@@ -1,0 +1,31 @@
+why using 2019 dataset for showing deaths , what about recent  ?  or show trend ? 
+why claim , 0 radiologist , ? education is spreading every where ?  and also other numbers on first slide 
+
+why say cracke last 5ms ? isnt it a very small number  ? 
+
+slide 3 : we are saying one architecture is better then other , but we know models are data dependent? we have to proff how we are saying our is better without any  of our implementation ? 
+
+need to make sure all claims and numbers are in paper , and be ready to show it from papers ? since they can ask aobut those papers, becuaes we are making very accurate numericals claims  ?
+why is spectogram a problem  ? why they didnt use raw audio from start ? 
+
+the most dangerous part is ? ternary weights related thigs, size , weights , and speed ? comparision , they are gona grab us by neck ? need to prepare hard 
+ , mostly this is hte base of our project , so dont make hard claim , or either be prepared to show some papers and exact location on those papers regarding the size and things  ?
+
+
+why go to ternary ? not 16 , not 8 not 4 ? 
+
+
+the most dangerous part is : imp question : but one questions is , if we are saying , doctors use this to do faster diagnostic , but ai is probabilistic and non deterministic ? so what if it says , we are good , and we have disease , ? what will happen ? becuase it is kind of a paradox ? if we say , doctors will make final verdict ? but doctors then need real clinical reports to make decesion? and if we are gona do it ? then why use our ai in first place ? 
+
+
+
+
+what is new we are trying to do ?? actually show it how it is new ?
+
+can dataset be biased , we already know humans have things diff from each other ? or not ? will thier dataset will work here in pk ? 
+
+
+
+
+
+
