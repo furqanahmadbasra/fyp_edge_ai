@@ -2,6 +2,7 @@
 data/
 dataset/
 datasets/
+data_set/
 *.csv
 *.tsv
 *.wav
