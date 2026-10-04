@@ -1,0 +1,37 @@
+# Ignore Data and Datasets
+data/
+dataset/
+datasets/
+*.csv
+*.tsv
+*.wav
+*.mp3
+*.png
+*.jpg
+*.jpeg
+*.npy
+*.npz
+
+# Ignore Machine Learning Models / Weights
+*.pt
+*.pth
+*.h5
+*.onnx
+*.bin
+models/weights/
+
+# Ignore Python Environment and Cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
+
+# Ignore Jupyter Notebook Checkpoints
+.ipynb_checkpoints/
+
+# OS generated files
+.DS_Store
+Thumbs.db

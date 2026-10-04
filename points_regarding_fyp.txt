@@ -1,0 +1,118 @@
+why use 2019 data , of deaths , and also why say 0 radiologist in rurl areas , where is the proff
+
+i think when presenting on projector , thigns are gona look blur becuase of coloring and contrast , and also smrims projects are the worst , when we were taking classes 
+
+why some lines are repeating , on slide 2 nad slide 3 , need to rephrase words , since most words are looking like direct claims and more in one direction
+
+where does it say 5 ms is duration if in papper ok , because it dont sound like it , 5ms is not notisable by humans , so how the doctors usually use sthethoscope to find diseases
+
+we are puting things in text , and also show in graphs , do one thing man
+
+
+slide 4 : going too much into our implementation details  , i dont think we need to win by showing technicality , but by showing the future wowrk required and the need ,,,
+
+
+slide 5 : need to veriy again , in which paper they tested the size , and do we have profo , becuase this graph is too much noticable and llm mam is definately gona ask questions , to show proff of your claim , and ok we are gona , be fast , reduce size and what so ever but what about efficiency  , and results ?? and same thing , text is not readable and too small 
+
+
+
+ok so we , talk about the voice part ? but where are the ,image nad text part ? we went to fusion right after voice ? 
+
+slide 7 : we are making so much hard claims about size and things ? we need prof since they will reject it clearly ? these claims make most people angry , like we are saying about these claims without any intial work of our own ? 
+
+
+
+slide all : we are not sure ternary weights are gona work ? but in every slide we are saying ternary thign ? 
+
+
+slide 9 : what is 4mo  ? it looking like a bullet name , 
+
+slide 10 ? why is this shit here anyway ? you are writing timelines in a defence presentation ? what are we gona defend ? the timelines ?
+
+slide 12 : so many hard claims ? without any initial work :  i am prety syre they are goan ask ? have you done any initial implementation , before making those claims ? and also that ternary thigns is gona destory the model ? how we are gona answer that ? ai is non deterministic how you expect people to make decesion based on that , what if it predict worng and people die ? 
+
+
+final : need improvement , look vibecoded , and teacheers are gona , deduct maks since these things laso have marks ? and also text is very small , i feel dificult readging it on laptop , and smris projectors are totla fucking useless , even front row peopl see blur things on it ,,,,
+
+they story of slide is not formated  , we need to maek thigs in a flow ? we are abruptly chanign the directiosn of presentation and in 10 minutes time it can creat confusion ,,, 
+
+=============================================General issues:
+
+Why are we using death data from 2019? We need to explain why 2019 data is still relevant.
+Why are we saying there are 0 radiologists in rural areas? Where is the proof or source for this claim?
+I think some things may look blurry when presenting on a projector because of the current colors and contrast. We should test the PPT on a projector before the final defense. The SMRIMS projectors we used during classes were especially bad. Even people sitting in the front could sometimes see things as blurry.
+Some lines and points are repeated on Slide 2 and Slide 3. We should rephrase them and avoid repeating the same idea.
+Many statements sound like direct and strong claims. We should use more careful and neutral wording, especially when we do not have our own experimental results to support them.
+
+Slide 2 and 3:
+
+Where does the paper say that 5 ms is the duration? If this is mentioned in the paper, we need to verify it and clearly show the source.
+The 5 ms statement does not sound clear right now. Also, if 5 ms is not noticeable by humans, then how do doctors normally use tools such as a stethoscope to identify diseases? We need to explain this properly so the panel does not get confused.
+We are putting the same information in text and then showing it again in graphs. We should choose one where possible instead of presenting the same information twice.
+
+Slide 4:
+
+We are going too much into our implementation details.
+I don't think we need to try to win the defense by showing too much technical complexity.
+We should focus more on the problem, the need for our work, the limitations of existing approaches, and the future work that is still required.
+Technical details should only be shown when they are important for explaining our approach.
+
+Slide 5:
+
+We need to verify again which paper actually tested the model size shown in this slide.
+Do we have proper proof for this claim?
+This graph is very noticeable, so the LLM professor will probably ask questions about it. We need to be able to show the actual source and evidence behind the graph.
+We can say that we are going to reduce the model size, but then what about efficiency and final results? We need to explain how reducing the size will affect performance and whether we have evidence for it.
+The text on this slide is also too small and difficult to read.
+
+Slide 6:
+
+We are talking about the voice part, but where are the image and text parts?
+Did we go directly from the voice part to the fusion part?
+The flow of the presentation needs to be clearer. We should explain how the voice, image, and text parts come together before moving to fusion.
+
+Slide 7:
+
+We are making many strong claims about model size and other improvements.
+We need proper evidence for these claims.
+We have not done our own initial implementation yet, so making very strong claims can create problems during the defense.
+The panel may ask: "Have you actually implemented and tested this before making these claims?"
+We should present these things as proposed approaches or expected improvements unless we have actual experimental results.
+
+All slides:
+
+We are not even sure yet whether ternary weights will work properly.
+However, almost every slide is already talking about ternary weights as if they are confirmed.
+We should be careful with this. Until we implement and test it, we should present ternary weights as a proposed approach, not as a guaranteed solution.
+
+Slide 9:
+
+What does "4mo" mean?
+Right now, it looks like a random bullet point or a heading.
+We should either explain it clearly or remove it.
+
+Slide 10:
+
+Why is this slide here?
+We are showing a timeline in a final defense presentation, but what are we actually defending here?
+A timeline does not seem very useful unless it directly supports our defense.
+We should consider removing it or replacing it with something more relevant to the actual work and research.
+
+Slide 12:
+
+There are again many strong claims without any initial implementation or experimental results.
+I am pretty sure the panel will ask whether we have actually implemented or tested these things before making these claims.
+The ternary-weight part can also raise questions about whether it will damage the model's performance.
+We need to be ready to explain how we will handle this.
+Another important question is the use of AI in medical decision-making. AI is not always correct. What happens if the model makes a wrong prediction and someone makes a medical decision based on it?
+We need to clearly explain the limitations, risks, validation requirements, and the role of doctors. We should not present the system as something that can independently make final medical decisions.
+
+Final overall review:
+
+The PPT still needs improvement.
+Right now, some parts look like they were quickly put together and do not have a consistent professional structure.
+The teachers are also going to give marks for the presentation quality, so these issues can affect our marks.
+The text is too small in several places. Even on a laptop, I find some parts difficult to read.
+This will become an even bigger problem on the SMRIMS projectors, where even people sitting in the front may see small text and low-contrast elements as blurry.
+We should increase the font size, improve contrast, simplify the slides, remove unnecessary text, and make sure every claim has proper evidence.
+Most importantly, we should clearly separate what is already proven by research, what we have actually implemented and tested, and what we are proposing as future work.==
