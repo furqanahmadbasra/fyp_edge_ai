@@ -112,3 +112,14 @@ This expanded document exhaustively details every flaw, the underlying mathemati
 * **The Correction:** We must build and evaluate simpler baselines to isolate the contribution of each novel component:
   1. **Baseline 1:** SincNet + CNN + Simple Linear Classifier (Proves if the front-end works).
   2. **Baseline 2:** SincNet + CNN + BiLSTM (Proves whether Mamba-3 is actually better at long sequences than traditional Recurrent Neural Networks).
+
+---
+
+## PART 5: IMPORTANT - The Conceptual Role of the "Others" Class (Catch-All Bucket)
+
+### 14. Redefining the "Others" Target (Focused Expert System)
+* **The Clarification:** We do *not* want the AI model to be an expert in diagnosing URTI, Asthma, LRTI, or Bronchiolitis. The core medical goal of this FYP is to build a highly focused 3-target system: **Normal (Healthy), COPD, and Pneumonia.**
+* **The Deep Reason:** The "Others" class is simply a UI fallback bucket. It exists solely to tell the user: *"The lungs are definitely not healthy, but this acoustic pattern is neither COPD nor Pneumonia; it is some other out-of-scope respiratory issue."* 
+* **The Implementation Strategy:** We will still map all remaining diseases (URTI, Asthma, etc.) to the label `3` (Others). However, we do this *only* to provide "negative examples" to the AI. By feeding the AI these files during training, we teach it to safely push unfamiliar anomalies into the `3` bucket, preventing it from falsely guessing "COPD" when it hears Asthma.
+* **Pros:** Drastically reduces the pressure to perfectly balance or acoustically clean the "Others" class. Our complex augmentation and class-balancing efforts (like SMOTE/Weighted Loss) can now be focused 100% on mastering the difficult boundary between Healthy, COPD, and Pneumonia.
+* **Cons:** None. This clarification makes the project scope much more medically defined and achievable for an FYP.
