@@ -1,0 +1,38 @@
+audio:
+  sample_rate: 16000
+  window_seconds: 5
+  input_samples: 80000
+  channels: 1
+
+sincnet:
+  filters: 80
+  kernel_size: 251
+  stride: 10
+  mel_init: true
+  use_abs: true
+
+cnn:
+  channels: [96, 128, 192]
+  kernel_size: 5
+  stride: 2
+  padding: 2
+
+mamba:
+  blocks: 4
+  d_model: 256
+  d_state: 16
+  expand: 2
+  headdim: 64
+  mimo_rank: 1
+  rope_fraction: 0.5
+  use_short_conv: false
+
+pooling:
+  method: masked_mean
+
+model:
+  embedding_dim: 256
+  num_classes: 4
+
+training:
+  precision: fp32
