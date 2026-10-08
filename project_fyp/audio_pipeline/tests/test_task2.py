@@ -4,11 +4,11 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 
-# Add src to path
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src')))
+# Add code directory to path
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'code')))
 
-from audio.sincnet import SincNetFrontEnd
-from audio.cnn_blocks import ResidualCNNEncoder
+from sincnet import SincNetFrontEnd
+from cnn_blocks import ResidualCNNEncoder
 
 def test_front_end_shapes():
     print("Testing Front-End Shapes...")
