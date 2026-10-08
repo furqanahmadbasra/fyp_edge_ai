@@ -3,10 +3,10 @@ import sys
 import torch
 import pandas as pd
 
-# Add src to path
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src')))
+# Add code directory to path
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'code')))
 
-from audio.dataset import AudioChunkDataset, get_dataloader
+from dataset import AudioChunkDataset, get_dataloader
 
 def test_patient_split_integrity(metadata_path):
     column_names = [
