@@ -1,6 +1,10 @@
 Seed: 42
 Config: {'audio': {'sample_rate': 16000, 'window_seconds': 5, 'input_samples': 80000, 'channels': 1}, 'sincnet': {'filters': 80, 'kernel_size': 251, 'stride': 10, 'mel_init': True, 'use_abs': True}, 'cnn': {'channels': [96, 128, 192], 'kernel_size': 5, 'stride': 2, 'padding': 2}, 'mamba': {'blocks': 4, 'd_model': 256, 'd_state': 16, 'expand': 2, 'headdim': 64, 'mimo_rank': 1, 'rope_fraction': 0.5, 'use_short_conv': False}, 'pooling': {'method': 'masked_mean'}, 'model': {'embedding_dim': 256, 'num_classes': 4}, 'training': {'precision': 'fp32'}}
-Class Weights: [22. 22. 22. 22.]
+Class Weights: [1.2222222 0.4888889 5.5       1.0476191]
 
-Epoch [1/10] | Train Loss: 74.2132 | Val Loss: 37.0998 | Patient Macro-F1: 0.2667 | AUROC: 0.6000 | Peak VRAM: 0.38 GB
-Epoch [2/10] | Train Loss: 9.6250 | Val Loss: 9.2602 | Patient Macro-F1: 0.2917 | AUROC: 0.6895 | Peak VRAM: 0.38 GB
+Epoch [1/50] | Train Loss: 31.9828 | Val Loss: 57.4683 | Patient Macro-F1: 0.3571 | AUROC: 0.6361 | Peak VRAM: 5.39 GB
+Epoch [2/50] | Train Loss: 33.4682 | Val Loss: 37.2097 | Patient Macro-F1: 0.1429 | AUROC: 0.4841 | Peak VRAM: 5.39 GB
+Epoch [3/50] | Train Loss: 36.2215 | Val Loss: 35.9979 | Patient Macro-F1: 0.1667 | AUROC: 0.5544 | Peak VRAM: 5.39 GB
+Epoch [4/50] | Train Loss: 31.6028 | Val Loss: 35.1302 | Patient Macro-F1: 0.2453 | AUROC: 0.5345 | Peak VRAM: 5.39 GB
+Epoch [5/50] | Train Loss: 32.8199 | Val Loss: 39.9129 | Patient Macro-F1: 0.2292 | AUROC: 0.6347 | Peak VRAM: 5.39 GB
+Epoch [6/50] | Train Loss: 29.7819 | Val Loss: 59.6499 | Patient Macro-F1: 0.2391 | AUROC: 0.5484 | Peak VRAM: 5.39 GB

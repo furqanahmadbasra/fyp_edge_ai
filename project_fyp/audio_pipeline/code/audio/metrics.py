@@ -72,9 +72,12 @@ def calculate_metrics(y_true, y_pred, y_probs, num_classes=4):
         sensitivities.append(sensitivity)
         specificities.append(specificity)
         
+    accuracy = np.trace(cm) / np.sum(cm) if np.sum(cm) > 0 else 0.0
+        
     return {
         'macro_f1': macro_f1,
         'auroc': auroc,
+        'accuracy': accuracy,
         'sensitivity_per_class': sensitivities,
         'specificity_per_class': specificities,
         'confusion_matrix': cm
@@ -88,12 +91,13 @@ def compute_class_weights(metadata_path, num_classes=4):
         "filename", "patient_id", "recording_id", "channel_id", 
         "label", "split", "chunk_id", "valid_samples"
     ]
-    df = pd.read_csv(metadata_path, names=column_names)
+    df = pd.read_csv(metadata_path, names=column_names, header=0)
     train_df = df[df['split'] == 'train']
     
     # We need to weight by patient, not by chunk, to avoid bias towards patients with more chunks.
     # So we drop duplicate patient_ids
-    patient_df = train_df.drop_duplicates(subset=['patient_id'])
+    patient_df = train_df.drop_duplicates(subset=['patient_id']).copy()
+    patient_df['label'] = patient_df['label'].astype(int)
     
     class_counts = patient_df['label'].value_counts().sort_index()
     
