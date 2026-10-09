@@ -1,0 +1,6 @@
+Seed: 42
+Config: {'audio': {'sample_rate': 16000, 'window_seconds': 5, 'input_samples': 80000, 'channels': 1}, 'sincnet': {'filters': 80, 'kernel_size': 251, 'stride': 10, 'mel_init': True, 'use_abs': True}, 'cnn': {'channels': [96, 128, 192], 'kernel_size': 5, 'stride': 2, 'padding': 2}, 'mamba': {'blocks': 4, 'd_model': 256, 'd_state': 16, 'expand': 2, 'headdim': 64, 'mimo_rank': 1, 'rope_fraction': 0.5, 'use_short_conv': False}, 'pooling': {'method': 'masked_mean'}, 'model': {'embedding_dim': 256, 'num_classes': 4}, 'training': {'precision': 'fp32'}}
+Class Weights: [22. 22. 22. 22.]
+
+Epoch [1/10] | Train Loss: 74.2132 | Val Loss: 37.0998 | Patient Macro-F1: 0.2667 | AUROC: 0.6000 | Peak VRAM: 0.38 GB
+Epoch [2/10] | Train Loss: 9.6250 | Val Loss: 9.2602 | Patient Macro-F1: 0.2917 | AUROC: 0.6895 | Peak VRAM: 0.38 GB
