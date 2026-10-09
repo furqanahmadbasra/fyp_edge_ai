@@ -44,9 +44,16 @@ class AudioChunkDataset(Dataset):
         # Structure: data_processed/{split}/{filename}
         file_path = os.path.join(self.data_dir, self.split, row['filename'])
         
-        # Load audio using torchaudio
+        # Load audio using soundfile directly to bypass torchaudio/torchcodec completely
         try:
-            waveform, sample_rate = torchaudio.load(file_path)
+            import soundfile as sf
+            data, sample_rate = sf.read(file_path, dtype='float32')
+            waveform = torch.from_numpy(data)
+            # soundfile returns [time, channels], torchaudio expects [channels, time]
+            if waveform.ndim == 1:
+                waveform = waveform.unsqueeze(0)
+            else:
+                waveform = waveform.t()
         except Exception as e:
             raise RuntimeError(f"Error loading {file_path}: {e}")
         
