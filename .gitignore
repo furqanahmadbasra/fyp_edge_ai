@@ -36,3 +36,6 @@ env/
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# Ignore the inner mamba folder, but track the outer audio_pipeline/mamba folder
+project_fyp/audio_pipeline/mamba/mamba/

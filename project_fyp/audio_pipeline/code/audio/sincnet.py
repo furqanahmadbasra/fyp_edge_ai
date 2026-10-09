@@ -1,108 +1,79 @@
 import math
-import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-def hz_to_mel(hz):
-    return 2595.0 * np.log10(1.0 + hz / 700.0)
-
-def mel_to_hz(mel):
-    return 700.0 * (10.0 ** (mel / 2595.0) - 1.0)
-
 class SincConv1d(nn.Module):
-    """
-    Sinc-based 1D convolution layer.
-    Extracts frequency information by learning strictly bounded band-pass filters.
-    """
-    def __init__(self, out_channels=80, kernel_size=251, stride=10, sample_rate=16000, min_freq=50.0, min_bandwidth=50.0):
-        super(SincConv1d, self).__init__()
-        
+    """Learnable sinc band-pass filters, initialized with Mel-spaced bands."""
+
+    def __init__(
+        self,
+        out_channels: int = 80,
+        kernel_size: int = 251,
+        stride: int = 10,
+        sample_rate: int = 16000,
+        min_low_hz: float = 30.0,
+        min_band_hz: float = 20.0,
+    ) -> None:
+        super().__init__()
+        if kernel_size % 2 != 1:
+            raise ValueError("kernel_size must be odd for a centered Sinc filter.")
+        if sample_rate <= 0 or out_channels <= 0:
+            raise ValueError("sample_rate and out_channels must be positive.")
+
         self.out_channels = out_channels
-        self.kernel_size = kernel_size if kernel_size % 2 != 0 else kernel_size + 1 # Ensure odd kernel size
+        self.kernel_size = kernel_size
         self.stride = stride
-        self.sample_rate = sample_rate
-        self.nyquist = sample_rate / 2.0
-        self.min_freq_norm = min_freq / self.nyquist
-        self.min_bandwidth_norm = min_bandwidth / self.nyquist
-        
-        # 1. Mel-spaced frequency initialization
-        mel_min = hz_to_mel(min_freq)
-        mel_max = hz_to_mel(self.nyquist - min_bandwidth)
-        mel_points = np.linspace(mel_min, mel_max, self.out_channels + 1)
-        hz_points = mel_to_hz(mel_points)
-        
-        f_low_init = hz_points[:-1] / self.nyquist
-        f_band_init = (hz_points[1:] - hz_points[:-1]) / self.nyquist
-        
-        # 2. Learnable cutoff parameters (initialized with Mel bounds)
-        # We store them as raw parameters to be optimized
-        self.p_low = nn.Parameter(torch.FloatTensor(f_low_init).view(-1, 1))
-        self.p_band = nn.Parameter(torch.FloatTensor(f_band_init).view(-1, 1))
-        
-        # 3. Hamming Window and time axis
-        n = torch.arange(-(self.kernel_size - 1) / 2.0, (self.kernel_size - 1) / 2.0 + 1)
-        window = 0.54 - 0.46 * torch.cos(2 * math.pi * (n + (self.kernel_size - 1) / 2.0) / (self.kernel_size - 1))
-        
-        self.register_buffer('window', window.view(1, -1))
-        self.register_buffer('n', n.view(1, -1))
+        self.sample_rate = float(sample_rate)
+        self.min_low_hz = float(min_low_hz)
+        self.min_band_hz = float(min_band_hz)
+        self.max_hz = self.sample_rate / 2.0
 
-    def forward(self, x):
-        # Enforce boundary constraints safely to prevent impossible filters
-        # f_low > 0
-        f_low = torch.clamp(torch.abs(self.p_low), min=self.min_freq_norm)
-        # f_band > min_bandwidth
-        f_band = torch.clamp(torch.abs(self.p_band), min=self.min_bandwidth_norm)
-        # f_high <= Nyquist (normalized to 1.0)
-        f_high = torch.clamp(f_low + f_band, max=0.99)
-        
-        # Convert back to bounded ranges
-        f_low = f_high - f_band
-        
-        # Band-pass filter construction (Difference of low-passes)
-        # Ideal digital low pass response is: 2 * f_c * sinc(2 * pi * f_c * n)
-        # Where f_c is frequency in [0, 0.5] (Hz / sample_rate).
-        # Since our f_high is in [0, 1] (Hz / Nyquist), f_c = f_high / 2
-        # Therefore, substituting f_c gives: sin(pi * f_high * n) / (pi * n)
-        
-        n_safe = self.n.clone()
-        n_safe[n_safe == 0] = 1e-8 # Prevent division by zero
-        
-        # Low-pass filter for f_high
-        low_pass_high = torch.sin(math.pi * f_high * n_safe) / (math.pi * n_safe)
-        
-        # Low-pass filter for f_low
-        low_pass_low = torch.sin(math.pi * f_low * n_safe) / (math.pi * n_safe)
-        
-        # Band-pass filter
-        band_pass = low_pass_high - low_pass_low
-        
-        # Apply window to reduce artifacts at edges
-        filters = band_pass * self.window
-        
-        # Shape output to match Conv1d weights: [out_channels, in_channels, kernel_size]
-        filters = filters.view(self.out_channels, 1, self.kernel_size)
-        
-        # Convolution
-        out = F.conv1d(x, filters, stride=self.stride, padding=0)
-        return out
+        if self.min_low_hz + self.min_band_hz >= self.max_hz:
+            raise ValueError("Frequency constraints leave no valid filter range.")
 
+        # Mel-spaced initial band edges. Use 2 intervals per filter for overlap.
+        mel_min = 2595.0 * math.log10(1.0 + self.min_low_hz / 700.0)
+        mel_max = 2595.0 * math.log10(1.0 + (self.max_hz - 1.0) / 700.0)
+        mel_edges = torch.linspace(mel_min, mel_max, out_channels + 2)
+        hz_edges = 700.0 * (torch.pow(10.0, mel_edges / 2595.0) - 1.0)
+        low_init = hz_edges[:-2]
+        high_init = hz_edges[2:].clamp(max=self.max_hz - 1.0)
+        width_init = (high_init - low_init).clamp(min=self.min_band_hz + 1e-2)
 
-class SincNetFrontEnd(nn.Module):
-    """
-    Complete SincNet module including the post-filter absolute value and batch normalization.
-    """
-    def __init__(self, out_channels=80, kernel_size=251, stride=10, sample_rate=16000):
-        super(SincNetFrontEnd, self).__init__()
-        self.sinc_conv = SincConv1d(out_channels=out_channels, kernel_size=kernel_size, 
-                                    stride=stride, sample_rate=sample_rate)
-        self.bn = nn.BatchNorm1d(out_channels)
-        
-    def forward(self, x):
-        # 1. Learnable Frequency Extraction
-        x = self.sinc_conv(x)
-        # 2. Magnitude / Absolute Value (ignore phase, focus on strength)
-        x = torch.abs(x)
-        # 3. Batch Normalization
-        x = self.bn(x)
-        return x
+        # Parameterization guarantees valid cutoffs during optimization.
+        low_room = self.max_hz - self.min_low_hz - self.min_band_hz
+        low_fraction = ((low_init - self.min_low_hz) / low_room).clamp(1e-4, 1.0 - 1e-4)
+        band_room = (self.max_hz - low_init - self.min_band_hz).clamp_min(1e-3)
+        band_fraction = ((width_init - self.min_band_hz) / band_room).clamp(1e-4, 1.0 - 1e-4)
+        self.low_raw = nn.Parameter(torch.logit(low_fraction))
+        self.band_raw = nn.Parameter(torch.logit(band_fraction))
+
+        n = torch.arange(-(kernel_size // 2), kernel_size // 2 + 1, dtype=torch.float32)
+        self.register_buffer("time_index", n)
+        window = 0.54 + 0.46 * torch.cos(2.0 * math.pi * n / (kernel_size - 1))
+        self.register_buffer("window", window)
+
+    def cutoff_frequencies(self):
+        low_room = self.max_hz - self.min_low_hz - self.min_band_hz
+        low = self.min_low_hz + torch.sigmoid(self.low_raw) * low_room
+        band_room = (self.max_hz - low - self.min_band_hz).clamp_min(1e-3)
+        bandwidth = self.min_band_hz + torch.sigmoid(self.band_raw) * band_room
+        high = low + bandwidth
+        return low, high
+
+    def forward(self, waveform: torch.Tensor) -> torch.Tensor:
+        # waveform: [batch, 1, time]
+        if waveform.ndim != 3 or waveform.shape[1] != 1:
+            raise ValueError(f"Expected [B,1,T], got {tuple(waveform.shape)}")
+        low, high = self.cutoff_frequencies()
+        t = self.time_index.to(device=waveform.device, dtype=waveform.dtype)
+        window = self.window.to(device=waveform.device, dtype=waveform.dtype)
+
+        # Ideal low-pass impulse response difference -> band-pass filter.
+        low_norm = (low / self.sample_rate).to(dtype=waveform.dtype)[:, None]
+        high_norm = (high / self.sample_rate).to(dtype=waveform.dtype)[:, None]
+        lp_high = 2.0 * high_norm * torch.sinc(2.0 * high_norm * t[None, :])
+        lp_low = 2.0 * low_norm * torch.sinc(2.0 * low_norm * t[None, :])
+        filters = ((lp_high - lp_low) * window[None, :]).unsqueeze(1)
+        return F.conv1d(waveform, filters, stride=self.stride, padding=0)
