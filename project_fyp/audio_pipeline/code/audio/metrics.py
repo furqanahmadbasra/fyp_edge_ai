@@ -75,6 +75,7 @@ def calculate_metrics(y_true, y_pred, y_probs, num_classes=4):
     accuracy = np.trace(cm) / np.sum(cm) if np.sum(cm) > 0 else 0.0
         
     return {
+        'cm': cm,
         'macro_f1': macro_f1,
         'auroc': auroc,
         'accuracy': accuracy,

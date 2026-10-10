@@ -87,6 +87,13 @@ class AudioChunkDataset(Dataset):
             "chunk_id": row['chunk_id']
         }
 
-def get_dataloader(metadata_path, data_dir, split="train", batch_size=16, shuffle=True, num_workers=0):
+def get_dataloader(metadata_path, data_dir, split="train", batch_size=16, shuffle=True, num_workers=4):
     dataset = AudioChunkDataset(metadata_path, data_dir, split=split)
-    return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle, num_workers=num_workers)
+    return DataLoader(
+        dataset, 
+        batch_size=batch_size, 
+        shuffle=shuffle, 
+        num_workers=num_workers,
+        pin_memory=True,
+        persistent_workers=True if num_workers > 0 else False
+    )
