@@ -31,18 +31,21 @@ def train_one_epoch(model, dataloader, optimizer, criterion, device):
         valid_samples = batch['valid_samples'].to(device)
         labels = batch['label'].to(device)
         
-        optimizer.zero_grad()
+        optimizer.zero_grad(set_to_none=True)
         
         logits, _ = model(waveform, valid_samples)
         loss = criterion(logits, labels)
         
         loss.backward()
         
-        # Gradient clipping as per roadmap Task 4.4
         torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
         
         optimizer.step()
+        
         total_loss += loss.item()
+        
+        # THERMAL THROTTLE: Force the GPU to physically sleep and cool down
+        time.sleep(0.5)
         
     return total_loss / len(dataloader)
 
@@ -63,6 +66,7 @@ def validate(model, dataloader, criterion, device):
             
             logits, _ = model(waveform, valid_samples)
             loss = criterion(logits, labels)
+                
             total_loss += loss.item()
             
             logits_np = logits.cpu().numpy()
@@ -85,6 +89,8 @@ def validate(model, dataloader, criterion, device):
     return avg_loss, metrics
 
 def main():
+    output_dir, graphs_dir = setup_directories()
+    sys.stdout = TerminalLogger(os.path.join(output_dir, "complete_audio_model_train_run_1.txt"))
     seed = 42
     set_seed(seed)
     
@@ -104,10 +110,13 @@ def main():
     class_weights = compute_class_weights(metadata_path).to(device)
     print(f"Computed Class Weights: {class_weights.cpu().numpy()}")
     
-    train_loader = get_dataloader(metadata_path, data_dir, split="train", batch_size=64, shuffle=True, num_workers=0)
-    val_loader = get_dataloader(metadata_path, data_dir, split="validation", batch_size=64, shuffle=False, num_workers=0)
+    train_loader = get_dataloader(metadata_path, data_dir, split="train", batch_size=16, shuffle=True, num_workers=2)
+    val_loader = get_dataloader(metadata_path, data_dir, split="validation", batch_size=16, shuffle=False, num_workers=2)
     
     model = AudioClassifier(num_classes=4, num_mamba_blocks=4, mimo_rank=4).to(device)
+
+    param_log_file = os.path.join(output_dir, "model_parameters_size.txt")
+    log_model_parameters(model, param_log_file)
     optimizer = optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-2)
     criterion = nn.CrossEntropyLoss(weight=class_weights)
     
@@ -115,6 +124,10 @@ def main():
     best_macro_f1 = -1.0
     best_metrics = None
     best_epoch = -1
+
+    history_train_loss = []
+    history_val_loss = []
+    history_val_macro_f1 = []
     checkpoint_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'checkpoints'))
     log_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'logs'))
     log_file_path = os.path.join(log_dir, 'experiment_log_fp32_baseline.txt')
@@ -145,7 +158,9 @@ def main():
     print(f"  \033[93mTrainable Parameters\033[0m  : \033[96m{trainable_params:,}\033[0m")
     print(f"  \033[93mAudio Configuration\033[0m   : \033[96m16kHz | 5s Chunks (80,000 samples)\033[0m")
     print(f"  \033[93mNumber of Classes\033[0m     : \033[96m4\033[0m")
-    print(f"  \033[93mBatch Size\033[0m            : \033[92m64\033[0m")
+    print(f"  \033[93mBatch Size\033[0m            : \033[92m16 (Eco Mode)\033[0m")
+    print(f"  \033[93mPrecision\033[0m             : \033[92mFP32 (Numerically Stable)\033[0m")
+    print(f"  \033[93mThermal Throttling\033[0m    : \033[92mActive (0.5s sleep/batch)\033[0m")
     print(f"  \033[93mBase Learning Rate\033[0m    : \033[92m1e-4\033[0m")
     print(f"  \033[93mWeight Decay\033[0m          : \033[92m1e-2\033[0m")
     print(f"  \033[93mOptimizer\033[0m             : \033[92mAdamW\033[0m")
@@ -159,11 +174,18 @@ def main():
         log_file.write(f"Config: {config}\n")
         log_file.write(f"Class Weights: {class_weights.cpu().numpy()}\n\n")
         
+        # Initialize AMP Scaler for Thermal Management
+        
+        
         for epoch in range(num_epochs):
             epoch_start = time.time()
             
             train_loss = train_one_epoch(model, train_loader, optimizer, criterion, device)
             val_loss, val_metrics = validate(model, val_loader, criterion, device)
+            
+            history_train_loss.append(train_loss)
+            history_val_loss.append(val_loss)
+            history_val_macro_f1.append(val_metrics['macro_f1'])
             
             epoch_time = time.time() - epoch_start
             current_lr = optimizer.param_groups[0]['lr']
@@ -242,7 +264,7 @@ def main():
     print("="*60 + "\033[0m")
     
     # 1. Load the test dataset
-    test_loader = get_dataloader(metadata_path, data_dir, split="test", batch_size=64, shuffle=False, num_workers=0)
+    test_loader = get_dataloader(metadata_path, data_dir, split="test", batch_size=16, shuffle=False, num_workers=2)
     
     # 2. Load the best saved checkpoint
     best_checkpoint_path = os.path.join(checkpoint_dir, 'best_fp32_baseline.pth')
