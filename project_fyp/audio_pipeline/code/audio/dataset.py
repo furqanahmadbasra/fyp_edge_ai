@@ -1,4 +1,5 @@
 import os
+import random
 import pandas as pd
 import torch
 import torchaudio
@@ -26,7 +27,7 @@ class AudioChunkDataset(Dataset):
             "filename", "patient_id", "recording_id", "channel_id", 
             "label", "split", "chunk_id", "valid_samples"
         ]
-        self.metadata = pd.read_csv(metadata_path, names=column_names)
+        self.metadata = pd.read_csv(metadata_path, names=column_names, header=0)
         
         # Filter by split
         self.metadata = self.metadata[self.metadata["split"] == split].reset_index(drop=True)
@@ -76,6 +77,21 @@ class AudioChunkDataset(Dataset):
             
         valid_samples = int(row['valid_samples'])
         label = int(row['label'])
+        
+        # --- On-the-fly Data Augmentation (Training Only) ---
+        if self.split == "train":
+            # 1. Add Gaussian noise (50% chance, mild SNR)
+            if random.random() < 0.5:
+                noise = torch.randn_like(waveform) * 0.005
+                waveform = waveform + noise
+            # 2. Random volume scaling ±20% (50% chance)
+            if random.random() < 0.5:
+                gain = random.uniform(0.8, 1.2)
+                waveform = waveform * gain
+            # 3. Random time shift ±0.25s = ±4000 samples (30% chance)
+            if random.random() < 0.3:
+                shift = random.randint(-4000, 4000)
+                waveform = torch.roll(waveform, shifts=shift, dims=-1)
         
         return {
             "waveform": waveform,

@@ -113,12 +113,13 @@ def main():
     train_loader = get_dataloader(metadata_path, data_dir, split="train", batch_size=16, shuffle=True, num_workers=2)
     val_loader = get_dataloader(metadata_path, data_dir, split="validation", batch_size=16, shuffle=False, num_workers=2)
     
-    model = AudioClassifier(num_classes=4, num_mamba_blocks=4, mimo_rank=4).to(device)
+    model = AudioClassifier(num_classes=4, num_mamba_blocks=4, mimo_rank=1).to(device)
 
     param_log_file = os.path.join(output_dir, "model_parameters_size.txt")
     log_model_parameters(model, param_log_file)
     optimizer = optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-2)
     criterion = nn.CrossEntropyLoss(weight=class_weights)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=50, eta_min=1e-6)
     
     num_epochs = 50
     best_macro_f1 = -1.0
