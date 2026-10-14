@@ -1,0 +1,12 @@
+=== RUN AT: 2026-10-14 10:39:47 ===
+1. SincNet Layer (with BatchNorm): 320
+2. Residual CNN Block 1: 46,464
+3. Residual CNN Block 2: 74,240
+4. Residual CNN Block 3: 148,224
+5. Linear Projection Head: 49,408
+6. Mamba-3 Blocks (4 layers total): 1,640,640
+7. Final Classifier Layer (Dense): 1,028
+---
+TOTAL SUM (Trainable Parameters): 1,960,324
+Estimated File Size (FP32): 7.48 MB
+

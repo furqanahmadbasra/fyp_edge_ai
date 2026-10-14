@@ -1,19 +1,95 @@
 import os
 import sys
+import re
+import datetime
 import yaml
 import torch
 import torch.nn as nn
 import torch.optim as optim
+import torch.nn.functional as F
 import random
 import numpy as np
 import time
+import matplotlib.pyplot as plt
 
 # Add code directory to path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from audio.dataset import get_dataloader
 from audio.audio_classifier import AudioClassifier
-from audio.metrics import compute_class_weights, aggregate_predictions, calculate_metrics
+from audio.metrics import aggregate_predictions, calculate_metrics
+
+class TerminalLogger(object):
+    """
+    Tees stdout so that everything printed to the terminal is also saved into a log file.
+    Automatically strips ANSI color escape codes before saving to disk.
+    """
+    def __init__(self, log_filepath):
+        self.terminal = sys.stdout
+        self.log = open(log_filepath, "w", encoding='utf-8')
+        self.log.write(f"--- RUN STARTED AT: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ---\n\n")
+        self.log.flush()
+
+    def write(self, message):
+        self.terminal.write(message)
+        # Strip ANSI escape codes for clean text file readability
+        clean_msg = re.sub(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])', '', message)
+        self.log.write(clean_msg)
+        self.log.flush()
+
+    def flush(self):
+        self.terminal.flush()
+        self.log.flush()
+
+def setup_directories():
+    base_dir = os.path.dirname(__file__)
+    output_dir = os.path.join(base_dir, "output_of_runnings")
+    graphs_dir = os.path.join(output_dir, "graphs")
+    os.makedirs(graphs_dir, exist_ok=True)
+    return output_dir, graphs_dir
+
+def log_model_parameters(model, filepath):
+    def count_params(module):
+        return sum(p.numel() for p in module.parameters())
+
+    p_sinc = count_params(model.encoder.sinc) + count_params(model.encoder.sinc_norm)
+    p_cnn1 = count_params(model.encoder.cnn1)
+    p_cnn2 = count_params(model.encoder.cnn2)
+    p_cnn3 = count_params(model.encoder.cnn3)
+    p_proj = count_params(model.encoder.feature_proj)
+    mamba_params = sum(count_params(block) for block in model.encoder.mamba_blocks)
+    p_class = count_params(model.classifier)
+    total_params = p_sinc + p_cnn1 + p_cnn2 + p_cnn3 + p_proj + mamba_params + p_class
+    size_mb = (total_params * 4) / (1024 * 1024)
+
+    with open(filepath, "a", encoding='utf-8') as f:
+        f.write(f"=== RUN AT: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ===\n")
+        f.write(f"1. SincNet Layer (with BatchNorm): {p_sinc:,}\n")
+        f.write(f"2. Residual CNN Block 1: {p_cnn1:,}\n")
+        f.write(f"3. Residual CNN Block 2: {p_cnn2:,}\n")
+        f.write(f"4. Residual CNN Block 3: {p_cnn3:,}\n")
+        f.write(f"5. Linear Projection Head: {p_proj:,}\n")
+        f.write(f"6. Mamba-3 Blocks ({len(model.encoder.mamba_blocks)} layers total): {mamba_params:,}\n")
+        f.write(f"7. Final Classifier Layer (Dense): {p_class:,}\n")
+        f.write(f"---\n")
+        f.write(f"TOTAL SUM (Trainable Parameters): {total_params:,}\n")
+        f.write(f"Estimated File Size (FP32): {size_mb:.2f} MB\n\n")
+
+def log_test_results(metrics, filepath):
+    with open(filepath, "a", encoding='utf-8') as f:
+        f.write(f"=== TEST RUN AT: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ===\n")
+        f.write(f"Macro-F1 Score : {metrics['macro_f1']:.4f}\n")
+        f.write(f"AUROC Score    : {metrics['auroc']:.4f}\n")
+        f.write(f"Overall Acc.   : {metrics.get('accuracy', 0.0)*100:.2f}%\n\n")
+        f.write("Class Performance (Sensitivity | Specificity):\n")
+        classes = ["Healthy", "COPD", "Pneumonia", "Others"]
+        cm = metrics.get('confusion_matrix', [])
+        for i, class_name in enumerate(classes):
+            sens = metrics.get('sensitivity_per_class', [0]*4)[i]
+            spec = metrics.get('specificity_per_class', [0]*4)[i]
+            row_str = str(cm[i].tolist()) if len(cm) > i else "[]"
+            f.write(f"  {class_name:<13} | Sens: {sens:.4f} | Spec: {spec:.4f} | CM: {row_str}\n")
+        f.write("\n")
 
 def set_seed(seed):
     random.seed(seed)
@@ -22,7 +98,7 @@ def set_seed(seed):
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
-def train_one_epoch(model, dataloader, optimizer, criterion, device):
+def train_one_epoch(model, dataloader, optimizer, criterion, device, max_grad_norm):
     model.train()
     total_loss = 0.0
     
@@ -30,28 +106,26 @@ def train_one_epoch(model, dataloader, optimizer, criterion, device):
         waveform = batch['waveform'].to(device)
         valid_samples = batch['valid_samples'].to(device)
         labels = batch['label'].to(device)
+        sample_weights = batch['loss_weight'].to(device=device, dtype=torch.float32)
         
         optimizer.zero_grad(set_to_none=True)
         
         logits, _ = model(waveform, valid_samples)
-        loss = criterion(logits, labels)
+        per_chunk_loss = criterion(logits, labels)
+        loss = (per_chunk_loss * sample_weights).mean()
         
         loss.backward()
         
-        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=max_grad_norm)
         
         optimizer.step()
         
         total_loss += loss.item()
         
-        # THERMAL THROTTLE: Force the GPU to physically sleep and cool down
-        time.sleep(0.5)
-        
     return total_loss / len(dataloader)
 
-def validate(model, dataloader, criterion, device):
+def validate(model, dataloader, device):
     model.eval()
-    total_loss = 0.0
     chunk_results = []
     
     with torch.no_grad():
@@ -60,35 +134,35 @@ def validate(model, dataloader, criterion, device):
             valid_samples = batch['valid_samples'].to(device)
             labels = batch['label'].to(device)
             patient_ids = batch['patient_id']
-            # Need to get recording_id from the batch. If not yielded by dataloader directly, we'll handle gracefully.
-            # Assuming dataset yields it if it's there.
-            recording_ids = batch.get('recording_id', patient_ids) 
+            source_recording_ids = batch['source_recording_id']
+            channel_ids = batch['channel_id']
             
             logits, _ = model(waveform, valid_samples)
-            loss = criterion(logits, labels)
-                
-            total_loss += loss.item()
-            
             logits_np = logits.cpu().numpy()
             labels_np = labels.cpu().numpy()
             
             for i in range(len(labels)):
                 pid = patient_ids[i].item() if isinstance(patient_ids[i], torch.Tensor) else patient_ids[i]
-                rid = recording_ids[i].item() if isinstance(recording_ids[i], torch.Tensor) else recording_ids[i]
+                source_id = source_recording_ids[i]
+                channel_id = channel_ids[i]
                 chunk_results.append({
                     'patient_id': pid,
-                    'recording_id': rid,
+                    'source_recording_id': source_id,
+                    'channel_id': channel_id,
                     'logits': logits_np[i],
                     'label': labels_np[i]
                 })
                 
-    avg_loss = total_loss / len(dataloader)
-    y_true, y_pred, y_probs = aggregate_predictions(chunk_results)
+    y_true, y_pred, y_probs, patient_logits = aggregate_predictions(chunk_results)
     metrics = calculate_metrics(y_true, y_pred, y_probs)
+    patient_logits_tensor = torch.as_tensor(patient_logits, device=device, dtype=torch.float32)
+    labels_tensor = torch.as_tensor(y_true, device=device, dtype=torch.long)
+    avg_loss = F.cross_entropy(patient_logits_tensor, labels_tensor).item()
     
     return avg_loss, metrics
 
 def main():
+    class_names = ["Healthy", "COPD", "Pneumonia", "Others"]
     output_dir, graphs_dir = setup_directories()
     sys.stdout = TerminalLogger(os.path.join(output_dir, "complete_audio_model_train_run_1.txt"))
     seed = 42
@@ -107,21 +181,97 @@ def main():
         
     device = torch.device("cuda:0")
     
-    class_weights = compute_class_weights(metadata_path).to(device)
-    print(f"Computed Class Weights: {class_weights.cpu().numpy()}")
-    
-    train_loader = get_dataloader(metadata_path, data_dir, split="train", batch_size=16, shuffle=True, num_workers=2)
-    val_loader = get_dataloader(metadata_path, data_dir, split="validation", batch_size=16, shuffle=False, num_workers=2)
-    
-    model = AudioClassifier(num_classes=4, num_mamba_blocks=4, mimo_rank=1).to(device)
+    audio_config = config["audio"]
+    sinc_config = config["sincnet"]
+    cnn_config = config["cnn"]
+    mamba_config = config["mamba"]
+    model_config = config["model"]
+    training_config = config["training"]
+    num_classes = int(model_config["num_classes"])
+    expected_samples = int(audio_config["sample_rate"] * audio_config["window_seconds"])
+    if expected_samples != int(audio_config["input_samples"]):
+        raise ValueError(
+            "Configured input_samples must equal sample_rate * window_seconds."
+        )
+    if int(audio_config["channels"]) != 1:
+        raise ValueError("The current dataset/model path supports mono input only.")
+    if not bool(sinc_config["mel_init"]):
+        raise ValueError("The Sinc frontend currently requires Mel initialization.")
+    if int(mamba_config["d_model"]) != int(model_config["embedding_dim"]):
+        raise ValueError("Mamba d_model must equal model embedding_dim.")
+    if config["pooling"]["method"] != "masked_mean":
+        raise ValueError("The current encoder supports masked_mean pooling only.")
+    if num_classes != 4:
+        raise ValueError("The configured model must match the four mapped diagnosis classes.")
+    if training_config["precision"].lower() != "fp32":
+        raise ValueError("This training implementation currently supports FP32 only.")
+
+    augmentation_config = training_config["augmentation"]
+    dataset_options = {
+        "target_sr": int(audio_config["sample_rate"]),
+        "target_samples": int(audio_config["input_samples"]),
+        "noise_probability": float(augmentation_config["noise_probability"]),
+        "gain_probability": float(augmentation_config["gain_probability"]),
+        "shift_probability": float(augmentation_config["shift_probability"]),
+        "max_shift_samples": int(augmentation_config["max_shift_samples"]),
+    }
+    train_loader = get_dataloader(
+        metadata_path,
+        data_dir,
+        split="train",
+        batch_size=int(training_config["batch_size"]),
+        shuffle=True,
+        num_workers=int(training_config["num_workers"]),
+        **dataset_options,
+    )
+    val_loader = get_dataloader(
+        metadata_path,
+        data_dir,
+        split="validation",
+        batch_size=int(training_config["batch_size"]),
+        shuffle=False,
+        num_workers=int(training_config["num_workers"]),
+        **dataset_options,
+    )
+
+    model = AudioClassifier(
+        num_classes=num_classes,
+        embedding_dim=int(model_config["embedding_dim"]),
+        input_samples=int(audio_config["input_samples"]),
+        sample_rate=int(audio_config["sample_rate"]),
+        sinc_filters=int(sinc_config["filters"]),
+        sinc_kernel_size=int(sinc_config["kernel_size"]),
+        sinc_stride=int(sinc_config["stride"]),
+        use_abs=bool(sinc_config["use_abs"]),
+        cnn_channels=tuple(int(value) for value in cnn_config["channels"]),
+        cnn_kernel_size=int(cnn_config["kernel_size"]),
+        cnn_stride=int(cnn_config["stride"]),
+        cnn_padding=int(cnn_config["padding"]),
+        num_mamba_blocks=int(mamba_config["blocks"]),
+        d_state=int(mamba_config["d_state"]),
+        expand=int(mamba_config["expand"]),
+        headdim=int(mamba_config["headdim"]),
+        mimo_rank=int(mamba_config["mimo_rank"]),
+        rope_fraction=float(mamba_config["rope_fraction"]),
+        dropout=float(model_config["dropout"]),
+    ).to(device)
 
     param_log_file = os.path.join(output_dir, "model_parameters_size.txt")
     log_model_parameters(model, param_log_file)
-    optimizer = optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-2)
-    criterion = nn.CrossEntropyLoss(weight=class_weights)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=50, eta_min=1e-6)
     
-    num_epochs = 50
+    optimizer = optim.AdamW(
+        model.parameters(),
+        lr=float(training_config["learning_rate"]),
+        weight_decay=float(training_config["weight_decay"]),
+    )
+    criterion = nn.CrossEntropyLoss(reduction="none")
+    num_epochs = int(training_config["epochs"])
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer,
+        T_max=num_epochs,
+        eta_min=float(training_config["min_learning_rate"]),
+    )
+
     best_macro_f1 = -1.0
     best_metrics = None
     best_epoch = -1
@@ -131,6 +281,8 @@ def main():
     history_val_macro_f1 = []
     checkpoint_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'checkpoints'))
     log_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'logs'))
+    os.makedirs(checkpoint_dir, exist_ok=True)
+    os.makedirs(log_dir, exist_ok=True)
     log_file_path = os.path.join(log_dir, 'experiment_log_fp32_baseline.txt')
     
     # Reset peak memory
@@ -173,16 +325,20 @@ def main():
     with open(log_file_path, 'w') as log_file:
         log_file.write(f"Seed: {seed}\n")
         log_file.write(f"Config: {config}\n")
-        log_file.write(f"Class Weights: {class_weights.cpu().numpy()}\n\n")
-        
-        # Initialize AMP Scaler for Thermal Management
-        
+        log_file.write("Chunk loss weights balance classes and patients.\n\n")
         
         for epoch in range(num_epochs):
             epoch_start = time.time()
             
-            train_loss = train_one_epoch(model, train_loader, optimizer, criterion, device)
-            val_loss, val_metrics = validate(model, val_loader, criterion, device)
+            train_loss = train_one_epoch(
+                model,
+                train_loader,
+                optimizer,
+                criterion,
+                device,
+                max_grad_norm=float(training_config["max_grad_norm"]),
+            )
+            val_loss, val_metrics = validate(model, val_loader, device)
             
             history_train_loss.append(train_loss)
             history_val_loss.append(val_loss)
@@ -211,8 +367,7 @@ def main():
             print(f"  Overall Acc.   : \033[92m{accuracy*100:.2f}%\033[0m\n")
             
             print("  \033[4mClass\033[0m         | \033[4mSens.\033[0m   | \033[4mSpec.\033[0m   | \033[4mConfusion (Predicted)\033[0m")
-            class_names = ["Healthy", "COPD", "Pneumonia", "Others"]
-            for i in range(4):
+            for i in range(num_classes):
                 sens = val_metrics['sensitivity_per_class'][i]
                 spec = val_metrics['specificity_per_class'][i]
                 row_str = " ".join([f"{int(x):2d}" for x in cm[i]])
@@ -241,6 +396,8 @@ def main():
                 }, checkpoint_path)
                 print(f"  \033[92m[!] New Best Model Saved -> {checkpoint_path}\033[0m")
                 print("\033[94m" + "="*60 + "\033[0m\n")
+
+            scheduler.step()
                 
     # --- Final Training Summary Table ---
     print("\n\n" + "\033[95m" + "="*60)
@@ -251,7 +408,7 @@ def main():
         print(f"  \033[1mBest AUROC Score\033[0m            : \033[92m{best_metrics['auroc']:.4f}\033[0m")
         print(f"  \033[1mOverall Accuracy\033[0m            : \033[92m{best_metrics.get('accuracy', 0.0)*100:.2f}%\033[0m\n")
         print("  \033[4mFinal Class Performance\033[0m")
-        for i in range(4):
+        for i in range(num_classes):
             sens = best_metrics['sensitivity_per_class'][i]
             spec = best_metrics['specificity_per_class'][i]
             print(f"  {class_names[i]:<13} -> Sensitivity: {sens:.4f} | Specificity: {spec:.4f}")
@@ -265,7 +422,15 @@ def main():
     print("="*60 + "\033[0m")
     
     # 1. Load the test dataset
-    test_loader = get_dataloader(metadata_path, data_dir, split="test", batch_size=16, shuffle=False, num_workers=2)
+    test_loader = get_dataloader(
+        metadata_path,
+        data_dir,
+        split="test",
+        batch_size=int(training_config["batch_size"]),
+        shuffle=False,
+        num_workers=int(training_config["num_workers"]),
+        **dataset_options,
+    )
     
     # 2. Load the best saved checkpoint
     best_checkpoint_path = os.path.join(checkpoint_dir, 'best_fp32_baseline.pth')
@@ -276,7 +441,7 @@ def main():
         
         # 3. Run validation on the test set
         print(f"  \033[93mRunning evaluation on Unseen Test Set...\033[0m\n")
-        test_loss, test_metrics = validate(model, test_loader, criterion, device)
+        _, test_metrics = validate(model, test_loader, device)
         
         test_macro_f1 = test_metrics['macro_f1']
         test_auroc = test_metrics['auroc']
@@ -290,14 +455,53 @@ def main():
         print(f"  \033[1mTest AUROC Score\033[0m            : \033[92m{test_auroc:.4f}\033[0m")
         print(f"  \033[1mTest Overall Accuracy\033[0m       : \033[92m{test_accuracy*100:.2f}%\033[0m\n")
         print("  \033[4mClass\033[0m         | \033[4mSens.\033[0m   | \033[4mSpec.\033[0m   | \033[4mConfusion (Predicted)\033[0m")
-        for i in range(4):
+        for i in range(num_classes):
             sens = test_metrics['sensitivity_per_class'][i]
             spec = test_metrics['specificity_per_class'][i]
             row_str = " ".join([f"{int(x):2d}" for x in test_cm[i]])
             print(f"  {class_names[i]:<13} | {sens:.4f}  | {spec:.4f}  | [{row_str} ]")
         print("\033[91m" + "="*60 + "\033[0m\n")
+
+        # Log test results to final_unseen_test_results.txt (append mode)
+        test_log_file = os.path.join(output_dir, "final_unseen_test_results.txt")
+        log_test_results(test_metrics, test_log_file)
     else:
         print("  \033[91mError: Could not find the best checkpoint to evaluate.\033[0m")
+
+    # ==========================================
+    # FINAL PHASE: GENERATE AND SAVE GRAPHS
+    # ==========================================
+    try:
+        epochs_range = list(range(1, len(history_train_loss) + 1))
+
+        # 1. Loss Curve
+        plt.figure(figsize=(10, 5))
+        plt.plot(epochs_range, history_train_loss, label='Train Loss', color='blue', linewidth=2)
+        plt.plot(epochs_range, history_val_loss, label='Validation Loss', color='red', linewidth=2)
+        plt.xlabel('Epoch', fontsize=12)
+        plt.ylabel('Loss', fontsize=12)
+        plt.title('Training and Validation Loss Curve', fontsize=14)
+        plt.legend(fontsize=11)
+        plt.grid(True, linestyle='--', alpha=0.6)
+        plt.tight_layout()
+        plt.savefig(os.path.join(graphs_dir, 'loss_curve.png'), dpi=300)
+        plt.close()
+
+        # 2. Macro-F1 Curve
+        plt.figure(figsize=(10, 5))
+        plt.plot(epochs_range, history_val_macro_f1, label='Val Macro-F1', color='green', linewidth=2)
+        plt.xlabel('Epoch', fontsize=12)
+        plt.ylabel('Macro-F1 Score', fontsize=12)
+        plt.title('Validation Macro-F1 Score Across Epochs', fontsize=14)
+        plt.legend(fontsize=11)
+        plt.grid(True, linestyle='--', alpha=0.6)
+        plt.tight_layout()
+        plt.savefig(os.path.join(graphs_dir, 'macro_f1_curve.png'), dpi=300)
+        plt.close()
+
+        print(f"  \033[92m[+] Successfully generated and saved training graphs to: {graphs_dir}\033[0m\n")
+    except Exception as e:
+        print(f"  \033[91m[-] Note: Could not generate graphs: {e}\033[0m\n")
 
 if __name__ == "__main__":
     main()

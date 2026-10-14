@@ -25,7 +25,6 @@ mamba:
   headdim: 64
   mimo_rank: 1
   rope_fraction: 0.5
-  use_short_conv: false
 
 pooling:
   method: masked_mean
@@ -33,6 +32,19 @@ pooling:
 model:
   embedding_dim: 256
   num_classes: 4
+  dropout: 0.3
 
 training:
   precision: fp32
+  batch_size: 16
+  num_workers: 2
+  epochs: 50
+  learning_rate: 0.0001
+  min_learning_rate: 0.000001
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  augmentation:
+    noise_probability: 0.5
+    gain_probability: 0.5
+    shift_probability: 0.3
+    max_shift_samples: 4000

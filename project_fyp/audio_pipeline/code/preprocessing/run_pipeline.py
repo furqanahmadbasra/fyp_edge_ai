@@ -28,8 +28,10 @@ def generate_dataset():
     print("\nExecuting Subtasks 3 through 9: Processing and saving the complete dataset...")
     audio_dir = RAW_DATA_DIR / "audio_and_txt_files"
     wav_files = glob.glob(os.path.join(audio_dir, "*.wav"))
-    
+
     metadata_records = []
+    files_without_chunks = []
+    processed_files = 0
     for split_name in ["train", "validation", "test"]:
         os.makedirs(PROCESSED_DATA_DIR / split_name, exist_ok=True)
         
@@ -39,11 +41,14 @@ def generate_dataset():
         filename = os.path.basename(file_path)
         parts = filename.replace(".wav", "").split("_")
         if len(parts) < 5:
-            continue
+            raise ValueError(f"Unexpected source audio filename format: {filename}")
             
         patient_id, recording_id, chest_location, acquisition_mode, equipment = parts[:5]
         if patient_id not in split_lookup.index:
-            continue
+            raise ValueError(
+                f"No diagnosis/split is available for source audio {filename} "
+                f"(patient {patient_id})."
+            )
             
         patient_info = split_lookup.loc[patient_id]
         dataset_split = patient_info["split"]
@@ -63,6 +68,9 @@ def generate_dataset():
         # Subtask 5: Parse Annotations
         txt_path = file_path.replace(".wav", ".txt")
         intervals = parse_annotations(txt_path)
+        source_recording_id = os.path.splitext(filename)[0]
+        processed_files += 1
+        chunks_before = len(metadata_records)
             
         for ch in channels:
             waveform = ch["waveform"]
@@ -85,10 +93,10 @@ def generate_dataset():
                 
                 # Subtask 9: Quality Control
                 assert normalized_chunk.shape == (80000,), f"Shape mismatch: {normalized_chunk.shape}"
-                assert not np.isnan(normalized_chunk).any(), "NaN values found!"
+                assert np.isfinite(normalized_chunk).all(), "Non-finite values found!"
                 
                 # Subtask 9: File Saving
-                out_filename = f"{patient_id}_{recording_id}_{ch_id}_chunk{chunk_idx:03d}.wav"
+                out_filename = f"{patient_id}_{recording_id}_{chest_location}_{acquisition_mode}_{equipment}_{ch_id}_chunk{chunk_idx:03d}.wav"
                 out_filepath = PROCESSED_DATA_DIR / dataset_split / out_filename
                 
                 sf.write(out_filepath, normalized_chunk, TARGET_SR, subtype='FLOAT')
@@ -97,19 +105,25 @@ def generate_dataset():
                     "filename": out_filename,
                     "patient_id": patient_id,
                     "recording_id": recording_id,
+                    "source_recording_id": source_recording_id,
                     "channel_id": ch_id,
                     "label": target_label,
                     "split": dataset_split,
                     "chunk_id": chunk_idx,
                     "valid_samples": valid_samples
                 })
-                
+        if len(metadata_records) == chunks_before:
+            files_without_chunks.append(filename)
+
     # Finalize Metadata
+    if not metadata_records:
+        raise RuntimeError("Preprocessing produced no audio chunks; metadata was not written.")
     metadata_df = pd.DataFrame(metadata_records)
     metadata_path = PROCESSED_DATA_DIR / "metadata.csv"
     metadata_df.to_csv(metadata_path, index=False)
     
-    print(f"\nSUCCESS! Processed {len(wav_files)} raw files.")
+    print(f"\nProcessed source files: {processed_files}/{len(wav_files)} discovered.")
+    print(f"Files with no qualifying annotated chunks: {len(files_without_chunks)}")
     print(f"Total verified & padded chunks saved: {len(metadata_df)}")
     print(f"Master metadata saved to: {metadata_path}")
     print("Pipeline execution is 100% complete!")

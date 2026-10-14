@@ -1,83 +1,92 @@
-import os
-import sys
-import torch
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
 import pandas as pd
+import soundfile as sf
+import torch
 
-# Add code directory to path
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+from audio.dataset import (
+    AudioChunkDataset,
+    shift_audio_without_wrap,
+    source_recording_id_from_filename,
+)
+from audio.metrics import patient_balanced_chunk_weights
 
-from audio.dataset import AudioChunkDataset, get_dataloader
 
-def test_patient_split_integrity(metadata_path):
-    column_names = [
-        "filename", "patient_id", "recording_id", "channel_id", 
-        "label", "split", "chunk_id", "valid_samples"
-    ]
-    df = pd.read_csv(metadata_path, names=column_names)
-    
-    train_patients = set(df[df['split'] == 'train']['patient_id'])
-    val_patients = set(df[df['split'] == 'validation']['patient_id'])
-    test_patients = set(df[df['split'] == 'test']['patient_id'])
-    
-    overlap_train_val = train_patients.intersection(val_patients)
-    overlap_train_test = train_patients.intersection(test_patients)
-    overlap_val_test = val_patients.intersection(test_patients)
-    
-    assert len(overlap_train_val) == 0, f"Overlap between Train and Validation: {overlap_train_val}"
-    assert len(overlap_train_test) == 0, f"Overlap between Train and Test: {overlap_train_test}"
-    assert len(overlap_val_test) == 0, f"Overlap between Validation and Test: {overlap_val_test}"
-    print("✓ Patient splits do not overlap")
+class TestAudioInputPipeline(unittest.TestCase):
+    def test_patient_balanced_weights_are_independent_of_chunk_count(self):
+        records = []
+        for label in range(4):
+            for patient_index, chunk_count in enumerate((1, 3)):
+                patient_id = f"{label}-{patient_index}"
+                records.extend(
+                    {"patient_id": patient_id, "label": label}
+                    for _ in range(chunk_count)
+                )
 
-def test_dataloader(metadata_path, data_dir):
-    dataloader = get_dataloader(metadata_path, data_dir, split="validation", batch_size=4, shuffle=False)
-    
-    for batch in dataloader:
-        waveforms = batch['waveform']
-        valid_samples = batch['valid_samples']
-        labels = batch['label']
-        
-        # Build the padding mask
-        B = waveforms.shape[0]
-        T = waveforms.shape[2]
-        
-        # Create mask: True = real audio, False = padding
-        # range tensor shape: [1, T], valid_samples shape: [B, 1]
-        range_tensor = torch.arange(T).unsqueeze(0).expand(B, T)
-        valid_samples_tensor = valid_samples.unsqueeze(1)
-        mask = range_tensor < valid_samples_tensor
-        
-        assert waveforms.dtype == torch.float32, f"Expected float32, got {waveforms.dtype}"
-        print("✓ float32 dtype")
-        
-        assert waveforms.shape[1] == 1, f"Expected 1 channel, got {waveforms.shape[1]}"
-        print("✓ one model channel")
-        
-        assert waveforms.shape[2] == 80000, f"Expected 80000 samples, got {waveforms.shape[2]}"
-        print("✓ 80000 samples")
-        
-        assert not torch.isnan(waveforms).any(), "Found NaN in waveforms"
-        print("✓ no NaN")
-        
-        assert not torch.isinf(waveforms).any(), "Found infinity in waveforms"
-        print("✓ no infinity")
-        
-        assert mask.shape == (B, T), f"Expected mask shape {(B, T)}, got {mask.shape}"
-        
-        # Test mask correctness on first item
-        first_valid = valid_samples[0].item()
-        assert mask[0, first_valid - 1] == True, "Mask should be True at last valid sample"
-        if first_valid < T:
-            assert mask[0, first_valid] == False, "Mask should be False at first padded sample"
-        print("✓ mask correct")
-        
-        print("✓ label and valid_samples correctly parsed")
-        break # Test only the first batch
-    
-    print("All Task 1 tests passed!")
+        metadata = pd.DataFrame(records)
+        weights = patient_balanced_chunk_weights(metadata)
+        patient_weight_sum = (
+            pd.DataFrame({"patient_id": metadata["patient_id"], "weight": weights})
+            .groupby("patient_id")["weight"]
+            .sum()
+        )
 
-if __name__ == "__main__":
-    metadata_path = r"c:\0_fyp\project_fyp\data_processed\metadata.csv"
-    data_dir = r"c:\0_fyp\project_fyp\data_processed"
-    
-    test_patient_split_integrity(metadata_path)
-    test_dataloader(metadata_path, data_dir)
+        self.assertTrue(np.allclose(patient_weight_sum, patient_weight_sum.iloc[0]))
+        self.assertAlmostEqual(float(weights.mean()), 1.0)
+
+    def test_shift_does_not_wrap_and_preserves_padding(self):
+        waveform = torch.tensor([[1.0, 2.0, 3.0, 4.0, 0.0, 0.0]])
+
+        shifted_right = shift_audio_without_wrap(waveform.clone(), 4, 1)
+        shifted_left = shift_audio_without_wrap(waveform.clone(), 4, -1)
+
+        self.assertTrue(torch.equal(
+            shifted_right, torch.tensor([[0.0, 1.0, 2.0, 3.0, 0.0, 0.0]])
+        ))
+        self.assertTrue(torch.equal(
+            shifted_left, torch.tensor([[2.0, 3.0, 4.0, 0.0, 0.0, 0.0]])
+        ))
+
+    def test_source_recording_id_retains_recording_signature(self):
+        filename = "101_1b1_Al_mc_AKGC417L_ch2_chunk004.wav"
+
+        self.assertEqual(
+            source_recording_id_from_filename(filename),
+            "101_1b1_Al_mc_AKGC417L",
+        )
+
+    def test_dataset_reads_header_and_returns_recording_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            filename = "101_1b1_Al_sc_Meditron_ch0_chunk000.wav"
+            split_dir = root / "validation"
+            split_dir.mkdir()
+            samples = np.zeros(80000, dtype=np.float32)
+            samples[:12000] = 0.25
+            sf.write(split_dir / filename, samples, 16000, subtype="FLOAT")
+
+            metadata_path = root / "metadata.csv"
+            pd.DataFrame([{
+                "filename": filename,
+                "patient_id": "101",
+                "recording_id": "1b1",
+                "channel_id": "ch0",
+                "label": 0,
+                "split": "validation",
+                "chunk_id": 0,
+                "valid_samples": 12000,
+            }]).to_csv(metadata_path, index=False)
+
+            dataset = AudioChunkDataset(metadata_path, root, split="validation")
+            item = dataset[0]
+
+            self.assertEqual(tuple(item["waveform"].shape), (1, 80000))
+            self.assertEqual(item["waveform"].dtype, torch.float32)
+            self.assertEqual(item["valid_samples"], 12000)
+            self.assertEqual(
+                item["source_recording_id"], "101_1b1_Al_sc_Meditron"
+            )
+            self.assertEqual(torch.count_nonzero(item["waveform"][:, 12000:]), 0)
