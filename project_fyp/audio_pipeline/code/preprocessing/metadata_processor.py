@@ -11,6 +11,9 @@ def load_and_map_labels():
     
     if df["label"].isnull().any():
         raise ValueError("Found unknown diagnoses in the dataset that are not mapped.")
+    if df["patient_id"].duplicated().any():
+        duplicates = df.loc[df["patient_id"].duplicated(), "patient_id"].tolist()
+        raise ValueError(f"Diagnosis file contains duplicate patient IDs: {duplicates}")
     return df
 
 def split_patients(df):
@@ -18,9 +21,12 @@ def split_patients(df):
     try:
         train_df, temp_df = train_test_split(df, test_size=0.30, random_state=RANDOM_SEED, stratify=df["label"])
         val_df, test_df = train_test_split(temp_df, test_size=0.50, random_state=RANDOM_SEED, stratify=temp_df["label"])
-    except ValueError:
-        train_df, temp_df = train_test_split(df, test_size=0.30, random_state=RANDOM_SEED)
-        val_df, test_df = train_test_split(temp_df, test_size=0.50, random_state=RANDOM_SEED)
+    except ValueError as exc:
+        raise ValueError(
+            "Could not create the requested stratified patient splits. "
+            "Review per-class patient counts instead of silently using an "
+            "unstratified split."
+        ) from exc
 
     train_df = train_df.copy()
     val_df = val_df.copy()
@@ -34,6 +40,14 @@ def split_patients(df):
     assert len(set(train_df.index) & set(val_df.index)) == 0, "Leakage Error: Train/Val overlap!"
     assert len(set(train_df.index) & set(test_df.index)) == 0, "Leakage Error: Train/Test overlap!"
     assert len(set(val_df.index) & set(test_df.index)) == 0, "Leakage Error: Val/Test overlap!"
+    for split_name, split_df in (
+        ("train", train_df), ("validation", val_df), ("test", test_df)
+    ):
+        missing_labels = set(df["label"].unique()) - set(split_df["label"].unique())
+        if missing_labels:
+            raise ValueError(
+                f"{split_name} split is missing classes: {sorted(missing_labels)}"
+            )
     print("QC Check Passed: Zero data leakage between patient splits.")
     
     return pd.concat([train_df, val_df, test_df]).set_index("patient_id")

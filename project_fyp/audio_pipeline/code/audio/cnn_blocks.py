@@ -11,15 +11,16 @@ class ResidualConvBlock(nn.Module):
         padding = kernel_size // 2
         self.conv = nn.Conv1d(in_channels, out_channels, kernel_size,
                               stride=stride, padding=padding, bias=False)
-        self.bn = nn.BatchNorm1d(out_channels)
+        self.norm = nn.LayerNorm(out_channels)
         self.shortcut = nn.Sequential(
             nn.Conv1d(in_channels, out_channels, kernel_size=1,
                       stride=stride, bias=False),
-            nn.BatchNorm1d(out_channels),
         )
+        self.shortcut_norm = nn.LayerNorm(out_channels)
         self.negative_slope = negative_slope
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        main = self.bn(self.conv(x))
+        main = self.norm(self.conv(x).transpose(1, 2)).transpose(1, 2)
         skip = self.shortcut(x)
+        skip = self.shortcut_norm(skip.transpose(1, 2)).transpose(1, 2)
         return F.leaky_relu(main + skip, negative_slope=self.negative_slope)

@@ -1,12 +1,46 @@
 import os
 import random
+import re
 import pandas as pd
 import torch
-import torchaudio
 from torch.utils.data import Dataset, DataLoader
+from audio.metrics import patient_balanced_chunk_weights
+
+
+def source_recording_id_from_filename(filename: str) -> str:
+    """Remove generated channel/chunk suffixes while retaining source-recording fields."""
+    return re.sub(r"_ch\d+_chunk\d+\.wav$", "", filename)
+
+
+def shift_audio_without_wrap(waveform: torch.Tensor, valid_samples: int, shift: int):
+    """Shift only the valid prefix, filling exposed samples with silence."""
+    if abs(shift) >= valid_samples:
+        raise ValueError("shift magnitude must be smaller than valid_samples.")
+    valid_audio = waveform[..., :valid_samples]
+    if shift > 0:
+        valid_audio = torch.nn.functional.pad(valid_audio, (shift, 0))[..., :valid_samples]
+    elif shift < 0:
+        valid_audio = torch.nn.functional.pad(valid_audio, (0, -shift))[
+            ..., -shift:valid_samples - shift
+        ]
+    waveform[..., :valid_samples] = valid_audio
+    waveform[..., valid_samples:] = 0
+    return waveform
+
 
 class AudioChunkDataset(Dataset):
-    def __init__(self, metadata_path, data_dir, split="train", target_sr=16000, target_samples=80000):
+    def __init__(
+        self,
+        metadata_path,
+        data_dir,
+        split="train",
+        target_sr=16000,
+        target_samples=80000,
+        noise_probability=0.5,
+        gain_probability=0.5,
+        shift_probability=0.3,
+        max_shift_samples=4000,
+    ):
         """
         Initializes the AudioChunkDataset.
 
@@ -21,19 +55,53 @@ class AudioChunkDataset(Dataset):
         self.target_sr = target_sr
         self.target_samples = target_samples
         self.split = split
+        self.noise_probability = noise_probability
+        self.gain_probability = gain_probability
+        self.shift_probability = shift_probability
+        self.max_shift_samples = max_shift_samples
+        for name, probability in (
+            ("noise_probability", noise_probability),
+            ("gain_probability", gain_probability),
+            ("shift_probability", shift_probability),
+        ):
+            if not 0.0 <= probability <= 1.0:
+                raise ValueError(f"{name} must be in [0, 1].")
+        if max_shift_samples < 0:
+            raise ValueError("max_shift_samples must be non-negative.")
+        if target_sr <= 0 or target_samples <= 0:
+            raise ValueError("target_sr and target_samples must be positive.")
         
-        # Read metadata (no header in the CSV)
-        column_names = [
-            "filename", "patient_id", "recording_id", "channel_id", 
-            "label", "split", "chunk_id", "valid_samples"
-        ]
-        self.metadata = pd.read_csv(metadata_path, names=column_names, header=0)
+        self.metadata = pd.read_csv(metadata_path)
+        required_columns = {
+            "filename", "patient_id", "recording_id", "channel_id",
+            "label", "split", "chunk_id", "valid_samples",
+        }
+        missing_columns = required_columns.difference(self.metadata.columns)
+        if missing_columns:
+            raise ValueError(
+                f"Metadata is missing required columns: {sorted(missing_columns)}"
+            )
         
         # Filter by split
         self.metadata = self.metadata[self.metadata["split"] == split].reset_index(drop=True)
-        
-        if len(self.metadata) == 0:
-            print(f"Warning: No data found for split '{split}'.")
+        if self.metadata.empty:
+            raise ValueError(f"No data found for split '{split}' in {metadata_path}.")
+
+        self.metadata["patient_id"] = self.metadata["patient_id"].astype(str)
+        self.metadata["label"] = self.metadata["label"].astype(int)
+        if "source_recording_id" not in self.metadata:
+            self.metadata["source_recording_id"] = self.metadata["filename"].map(
+                source_recording_id_from_filename
+            )
+        if self.metadata["source_recording_id"].isna().any():
+            raise ValueError("Metadata contains rows without a source recording ID.")
+
+        if self.split == "train":
+            self.metadata["loss_weight"] = patient_balanced_chunk_weights(
+                self.metadata
+            )
+        else:
+            self.metadata["loss_weight"] = 1.0
 
     def __len__(self):
         return len(self.metadata)
@@ -45,18 +113,16 @@ class AudioChunkDataset(Dataset):
         # Structure: data_processed/{split}/{filename}
         file_path = os.path.join(self.data_dir, self.split, row['filename'])
         
-        # Load audio using soundfile directly to bypass torchaudio/torchcodec completely
+        import soundfile as sf
         try:
-            import soundfile as sf
-            data, sample_rate = sf.read(file_path, dtype='float32')
-            waveform = torch.from_numpy(data)
-            # soundfile returns [time, channels], torchaudio expects [channels, time]
-            if waveform.ndim == 1:
-                waveform = waveform.unsqueeze(0)
-            else:
-                waveform = waveform.t()
-        except Exception as e:
-            raise RuntimeError(f"Error loading {file_path}: {e}")
+            data, sample_rate = sf.read(file_path, dtype="float32")
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise RuntimeError(f"Error loading {file_path}: {exc}") from exc
+        waveform = torch.from_numpy(data)
+        if waveform.ndim == 1:
+            waveform = waveform.unsqueeze(0)
+        else:
+            waveform = waveform.t()
         
         # Verify precision and channels
         if waveform.dtype != torch.float32:
@@ -77,34 +143,53 @@ class AudioChunkDataset(Dataset):
             
         valid_samples = int(row['valid_samples'])
         label = int(row['label'])
+        if not 1 <= valid_samples <= self.target_samples:
+            raise ValueError(
+                f"valid_samples must be in [1, {self.target_samples}] for {file_path}, "
+                f"got {valid_samples}"
+            )
+        waveform[..., valid_samples:] = 0
         
         # --- On-the-fly Data Augmentation (Training Only) ---
         if self.split == "train":
-            # 1. Add Gaussian noise (50% chance, mild SNR)
-            if random.random() < 0.5:
-                noise = torch.randn_like(waveform) * 0.005
-                waveform = waveform + noise
-            # 2. Random volume scaling ±20% (50% chance)
-            if random.random() < 0.5:
+            valid_audio = waveform[..., :valid_samples]
+            if random.random() < self.noise_probability:
+                valid_audio = valid_audio + torch.randn_like(valid_audio) * 0.005
+            if random.random() < self.gain_probability:
                 gain = random.uniform(0.8, 1.2)
-                waveform = waveform * gain
-            # 3. Random time shift ±0.25s = ±4000 samples (30% chance)
-            if random.random() < 0.3:
-                shift = random.randint(-4000, 4000)
-                waveform = torch.roll(waveform, shifts=shift, dims=-1)
+                valid_audio = valid_audio * gain
+            if self.max_shift_samples and random.random() < self.shift_probability:
+                max_shift = min(self.max_shift_samples, valid_samples - 1)
+                shift = random.randint(-max_shift, max_shift)
+                waveform = shift_audio_without_wrap(waveform, valid_samples, shift)
+                valid_audio = waveform[..., :valid_samples]
+            waveform[..., :valid_samples] = valid_audio.clamp(-3.0, 3.0)
+            waveform[..., valid_samples:] = 0
         
         return {
             "waveform": waveform,
             "valid_samples": valid_samples,
             "label": label,
+            "loss_weight": float(row["loss_weight"]),
             "patient_id": row['patient_id'],
             "recording_id": row['recording_id'],
+            "source_recording_id": row["source_recording_id"],
             "channel_id": row['channel_id'],
             "chunk_id": row['chunk_id']
         }
 
-def get_dataloader(metadata_path, data_dir, split="train", batch_size=16, shuffle=True, num_workers=4):
-    dataset = AudioChunkDataset(metadata_path, data_dir, split=split)
+def get_dataloader(
+    metadata_path,
+    data_dir,
+    split="train",
+    batch_size=16,
+    shuffle=True,
+    num_workers=4,
+    **dataset_options,
+):
+    dataset = AudioChunkDataset(
+        metadata_path, data_dir, split=split, **dataset_options
+    )
     return DataLoader(
         dataset, 
         batch_size=batch_size, 

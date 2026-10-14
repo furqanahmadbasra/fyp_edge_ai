@@ -1,113 +1,140 @@
 import numpy as np
-from sklearn.metrics import f1_score, confusion_matrix, roc_auc_score
 import pandas as pd
 import torch
+from sklearn.metrics import confusion_matrix, f1_score, roc_auc_score
+
+
+def patient_balanced_chunk_weights(metadata: pd.DataFrame, num_classes: int = 4) -> np.ndarray:
+    """Give every patient equal weight within a class and every class equal total weight."""
+    if metadata.empty:
+        raise ValueError("Cannot compute training weights from empty metadata.")
+
+    patient_labels = metadata[["patient_id", "label"]].drop_duplicates()
+    if patient_labels["patient_id"].duplicated().any():
+        raise ValueError("Each patient must have exactly one label.")
+
+    patient_labels["label"] = patient_labels["label"].astype(int)
+    invalid_labels = sorted(set(patient_labels["label"]) - set(range(num_classes)))
+    if invalid_labels:
+        raise ValueError(f"Training metadata contains invalid labels: {invalid_labels}")
+    class_counts = patient_labels["label"].value_counts().reindex(
+        range(num_classes), fill_value=0
+    )
+    missing_classes = class_counts[class_counts == 0].index.tolist()
+    if missing_classes:
+        raise ValueError(f"Training split is missing classes: {missing_classes}")
+
+    patients_per_class = patient_labels.set_index("patient_id")["label"].map(class_counts)
+    class_weight_by_patient = len(patient_labels) / (
+        num_classes * patients_per_class.to_numpy(dtype=np.float64)
+    )
+    chunks_per_patient = metadata.groupby("patient_id")["patient_id"].transform("size")
+    weights = class_weight_by_patient[
+        patient_labels.set_index("patient_id").index.get_indexer(metadata["patient_id"])
+    ] / chunks_per_patient.to_numpy(dtype=np.float64)
+    weights /= weights.mean()
+    return weights.astype(np.float32)
+
+
+def _one_label(group: pd.DataFrame, identifier: str) -> int:
+    labels = group["label"].astype(int).unique()
+    if len(labels) != 1:
+        raise ValueError(f"{identifier} contains inconsistent labels: {labels.tolist()}")
+    return int(labels[0])
+
 
 def aggregate_predictions(chunk_results):
-    """
-    Aggregates chunk-level logits to recording-level, then to patient-level.
-    """
+    """Average chunks per channel, channels per source recording, then recordings per patient."""
+    if not chunk_results:
+        raise ValueError("Cannot aggregate predictions: no chunks were evaluated.")
+
     df = pd.DataFrame(chunk_results)
-    
-    # 1. Recording-level aggregation (mean of chunk logits)
-    recording_preds = []
-    for (pid, rid), group in df.groupby(['patient_id', 'recording_id']):
-        rec_logits = np.mean(np.vstack(group['logits'].values), axis=0)
-        true_label = group['label'].iloc[0]
-        recording_preds.append({
-            'patient_id': pid,
-            'recording_id': rid,
-            'rec_logits': rec_logits,
-            'label': true_label
+    required = {"patient_id", "source_recording_id", "channel_id", "logits", "label"}
+    missing = required.difference(df.columns)
+    if missing:
+        raise ValueError(f"Prediction results are missing fields: {sorted(missing)}")
+
+    channel_results = []
+    channel_keys = ["patient_id", "source_recording_id", "channel_id"]
+    for (patient_id, source_recording_id, channel_id), group in df.groupby(
+        channel_keys, sort=True
+    ):
+        channel_results.append({
+            "patient_id": patient_id,
+            "source_recording_id": source_recording_id,
+            "channel_id": channel_id,
+            "logits": np.mean(np.stack(group["logits"].to_numpy()), axis=0),
+            "label": _one_label(group, f"Channel {channel_id} of {source_recording_id}"),
         })
-        
-    rec_df = pd.DataFrame(recording_preds)
-    
-    # 2. Patient-level aggregation (mean of recording logits)
-    patient_labels = []
-    patient_preds = []
-    patient_probs = []
-    
-    for pid, group in rec_df.groupby('patient_id'):
-        pat_logits = np.mean(np.vstack(group['rec_logits'].values), axis=0)
-        final_pred = np.argmax(pat_logits)
-        
-        # Convert logits to probabilities for AUROC
-        exp_logits = np.exp(pat_logits - np.max(pat_logits))
-        probs = exp_logits / np.sum(exp_logits)
-        
-        true_label = group['label'].iloc[0]
-        
-        patient_labels.append(true_label)
-        patient_preds.append(final_pred)
-        patient_probs.append(probs)
-        
-    return np.array(patient_labels), np.array(patient_preds), np.array(patient_probs)
+
+    channel_df = pd.DataFrame(channel_results)
+    recording_results = []
+    recording_keys = ["patient_id", "source_recording_id"]
+    for (patient_id, source_recording_id), group in channel_df.groupby(
+        recording_keys, sort=True
+    ):
+        recording_results.append({
+            "patient_id": patient_id,
+            "source_recording_id": source_recording_id,
+            "logits": np.mean(np.stack(group["logits"].to_numpy()), axis=0),
+            "label": _one_label(group, f"Recording {source_recording_id}"),
+        })
+
+    recording_df = pd.DataFrame(recording_results)
+    patient_results = []
+    for patient_id, group in recording_df.groupby("patient_id", sort=True):
+        patient_logits = np.mean(np.stack(group["logits"].to_numpy()), axis=0)
+        probabilities = torch.softmax(
+            torch.as_tensor(patient_logits, dtype=torch.float64), dim=0
+        ).numpy()
+        patient_results.append((
+            _one_label(group, f"Patient {patient_id}"),
+            int(np.argmax(patient_logits)),
+            probabilities,
+            patient_logits,
+        ))
+
+    y_true, y_pred, y_probs, patient_logits = zip(*patient_results)
+    return (
+        np.asarray(y_true),
+        np.asarray(y_pred),
+        np.stack(y_probs),
+        np.stack(patient_logits),
+    )
+
 
 def calculate_metrics(y_true, y_pred, y_probs, num_classes=4):
-    """
-    Calculates Macro-F1, Specificity, Sensitivity, and AUROC.
-    """
-    macro_f1 = f1_score(y_true, y_pred, average='macro', zero_division=0)
-    cm = confusion_matrix(y_true, y_pred, labels=range(num_classes))
-    
-    try:
-        # AUROC requires true labels and prediction probabilities
-        auroc = roc_auc_score(y_true, y_probs, multi_class='ovr', labels=range(num_classes))
-    except ValueError:
-        auroc = float('nan') # Can happen if a class is entirely missing in the validation set
-    
+    """Calculate fixed-class Macro-F1, specificity, sensitivity, and AUROC."""
+    labels = list(range(num_classes))
+    macro_f1 = f1_score(
+        y_true, y_pred, labels=labels, average="macro", zero_division=0
+    )
+    cm = confusion_matrix(y_true, y_pred, labels=labels)
+
+    if set(np.asarray(y_true).tolist()) == set(labels):
+        auroc = roc_auc_score(
+            y_true, y_probs, multi_class="ovr", labels=labels
+        )
+    else:
+        auroc = float("nan")
+
     sensitivities = []
     specificities = []
-    
-    for i in range(num_classes):
+    for i in labels:
         tp = cm[i, i]
         fn = np.sum(cm[i, :]) - tp
         fp = np.sum(cm[:, i]) - tp
         tn = np.sum(cm) - (tp + fp + fn)
-        
-        sensitivity = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-        specificity = tn / (tn + fp) if (tn + fp) > 0 else 0.0
-        
-        sensitivities.append(sensitivity)
-        specificities.append(specificity)
-        
-    accuracy = np.trace(cm) / np.sum(cm) if np.sum(cm) > 0 else 0.0
-        
-    return {
-        'cm': cm,
-        'macro_f1': macro_f1,
-        'auroc': auroc,
-        'accuracy': accuracy,
-        'sensitivity_per_class': sensitivities,
-        'specificity_per_class': specificities,
-        'confusion_matrix': cm
-    }
+        sensitivities.append(tp / (tp + fn) if tp + fn else 0.0)
+        specificities.append(tn / (tn + fp) if tn + fp else 0.0)
 
-def compute_class_weights(metadata_path, num_classes=4):
-    """
-    Computes class weights from the training set only.
-    """
-    column_names = [
-        "filename", "patient_id", "recording_id", "channel_id", 
-        "label", "split", "chunk_id", "valid_samples"
-    ]
-    df = pd.read_csv(metadata_path, names=column_names, header=0)
-    train_df = df[df['split'] == 'train']
-    
-    # We need to weight by patient, not by chunk, to avoid bias towards patients with more chunks.
-    # So we drop duplicate patient_ids
-    patient_df = train_df.drop_duplicates(subset=['patient_id']).copy()
-    patient_df['label'] = patient_df['label'].astype(int)
-    
-    class_counts = patient_df['label'].value_counts().sort_index()
-    
-    # If some classes are missing in the training set (should not happen), set count to 1 to avoid inf
-    counts = np.array([class_counts.get(i, 1) for i in range(num_classes)])
-    
-    total_patients = len(patient_df)
-    
-    # Standard inverse frequency weighting
-    weights = total_patients / (num_classes * counts)
-    
-    return torch.FloatTensor(weights)
+    accuracy = np.trace(cm) / np.sum(cm) if np.sum(cm) else 0.0
+    return {
+        "cm": cm,
+        "macro_f1": macro_f1,
+        "auroc": auroc,
+        "accuracy": accuracy,
+        "sensitivity_per_class": sensitivities,
+        "specificity_per_class": specificities,
+        "confusion_matrix": cm,
+    }

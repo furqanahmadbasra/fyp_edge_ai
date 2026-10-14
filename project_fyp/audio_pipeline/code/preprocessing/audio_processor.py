@@ -13,11 +13,18 @@ def clean_and_resample(audio, orig_sr):
 
 def parse_annotations(txt_path):
     # Task 5: Parse Annotations
-    intervals = []
     if not os.path.exists(txt_path):
-        return intervals
+        raise FileNotFoundError(f"Annotation file not found: {txt_path}")
     df = pd.read_csv(txt_path, sep=r'\s+', names=['start', 'end', 'crackle', 'wheeze'])
+    if df.empty:
+        raise ValueError(f"Annotation file contains no intervals: {txt_path}")
+
+    intervals = []
     for _, row in df.iterrows():
+        if not np.isfinite(row["start"]) or not np.isfinite(row["end"]):
+            raise ValueError(f"Non-finite annotation interval in {txt_path}")
+        if row["start"] < 0 or row["end"] <= row["start"]:
+            raise ValueError(f"Invalid annotation interval in {txt_path}: {row}")
         start_sample = int(row['start'] * TARGET_SR)
         end_sample = int(row['end'] * TARGET_SR)
         intervals.append((start_sample, end_sample))
@@ -25,11 +32,19 @@ def parse_annotations(txt_path):
 
 def check_overlap(chunk_start, chunk_end, intervals):
     overlap_samples = 0
-    for (start, end) in intervals:
-        o_start = max(chunk_start, start)
-        o_end = min(chunk_end, end)
-        if o_end > o_start:
-            overlap_samples += (o_end - o_start)
+    clipped = sorted(
+        (max(chunk_start, start), min(chunk_end, end))
+        for start, end in intervals
+        if min(chunk_end, end) > max(chunk_start, start)
+    )
+    merged = []
+    for start, end in clipped:
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    for start, end in merged:
+        overlap_samples += end - start
     return overlap_samples
 
 def chunk_audio(audio, intervals):

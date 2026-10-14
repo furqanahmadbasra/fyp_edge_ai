@@ -6,9 +6,10 @@ class Mamba3ResidualBlock(nn.Module):
     """Residual wrapper around the official Mamba3 mixer in MIMO mode."""
 
     def __init__(self, d_model: int = 256, d_state: int = 16, expand: int = 2,
-                 headdim: int = 64, mimo_rank: int = 4, dropout: float = 0.0) -> None:
+                 headdim: int = 64, mimo_rank: int = 1, rope_fraction: float = 0.5,
+                 dropout: float = 0.0) -> None:
         super().__init__()
-        if 32 % mimo_rank != 0:
+        if mimo_rank <= 0 or 32 % mimo_rank != 0:
             raise ValueError("For the FP32 starter, choose mimo_rank dividing 32.")
         self.norm = nn.RMSNorm(d_model)
         self.mixer = Mamba3(
@@ -18,6 +19,7 @@ class Mamba3ResidualBlock(nn.Module):
             headdim=headdim,
             is_mimo=True,
             mimo_rank=mimo_rank,
+            rope_fraction=rope_fraction,
             dtype=torch.float32,
         )
         self.dropout = nn.Dropout(dropout)
