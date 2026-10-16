@@ -1,0 +1,40 @@
+audio:
+  sample_rate: 16000
+  window_seconds: 5
+  input_samples: 80000
+  channels: 1
+
+# Mutation 2: Pure 1D CNN directly on raw audio waveforms (No SincNet, No Mamba)
+cnn:
+  stem_channels: 64
+  stem_kernel_size: 11
+  stem_stride: 5
+  stage_channels: [96, 128, 192, 256, 256]
+  stage_strides: [2, 2, 2, 2, 2]
+  num_refinement_blocks: 2
+  kernel_size: 5
+
+pooling:
+  method: masked_mean
+
+model:
+  embedding_dim: 256
+  num_classes: 4
+  dropout: 0.3
+
+training:
+  precision: fp32
+  batch_size: 16                     # Eco Mode: low VRAM footprint (~1.2 GB)
+  num_workers: 2                    # Preserves laptop CPU temperature & fan noise
+  epochs: 50
+  learning_rate: 0.0001
+  min_learning_rate: 0.000001
+  weight_decay: 0.01
+  max_grad_norm: 1.0                # Protects against gradient explosion & arithmetic spikes
+  thermal_pause_seconds: 0.10       # Laptop protection: CUDA sync + pause to cool GPU/VRMs
+  balanced_sampler: true            # WeightedRandomSampler for class balance
+  augmentation:
+    noise_probability: 0.5
+    gain_probability: 0.5
+    shift_probability: 0.3
+    max_shift_samples: 4000

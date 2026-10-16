@@ -33,7 +33,7 @@ The following corrections have since been made in the application code. This doe
 * The runtime `Mamba3` imported from `mamba3_ssm.layer` does not accept `chunk_size`; the unsupported argument has been removed from the application wrapper. Do not copy the vendored/example `chunk_size` setting into this runtime without first changing and validating the dependency.
 * Preprocessing now rejects missing/invalid annotations and diagnosis mappings, checks annotation intervals, merges overlaps, and reports actual processed counts. Split creation no longer silently retries without stratification.
 * Stale task tests were replaced with tests for current interfaces and core data/shape/aggregation behavior. The CUDA Mamba integration test is explicitly opt-in because it may compile kernels and was not run during this review.
-* The fixed per-batch sleep and benchmark's success-shaped exception handling have been removed.
+* Training now has a configurable 0.25-second pause after each training batch. CUDA work is synchronized before the pause so queued GPU work can finish; this reduces duty cycle but is not temperature-aware and cannot guarantee a safe laptop temperature. The benchmark's success-shaped exception handling has been removed.
 
 The focused CPU tests pass (7 passed; the CUDA integration test was skipped), and the model can be constructed from `baseline.yaml` with the installed Mamba3 implementation. No training, preprocessing pipeline, or CUDA forward/backward run was performed. A future training run is still required to determine whether these corrections improve patient-level performance; the old checkpoint is not valid evidence for the revised model. Consistent run-ID-based artifact naming and correction of older performance-document claims remain operational/documentation follow-ups.
 
@@ -145,13 +145,13 @@ Rename/document the threshold to describe annotation coverage, merge or validate
 
 **Evidence:** [`config.py`](../code/preprocessing/config.py#L11), [`config.py`](../code/preprocessing/config.py#L12), [`audio_processor.py`](../code/preprocessing/audio_processor.py#L26), [`audio_processor.py`](../code/preprocessing/audio_processor.py#L35), [`audio_processor.py`](../code/preprocessing/audio_processor.py#L39), [`audio_processor.py`](../code/preprocessing/audio_processor.py#L42).
 
-### 10. Medium — Training time is increased by a fixed per-batch sleep
+### 10. Medium — Thermal pause trades throughput for reduced sustained duty cycle
 
-`train_one_epoch` sleeps for 0.5 seconds after every optimizer step. The log shows roughly 115 seconds per epoch on the RTX 4060 Laptop GPU. This fixed delay does not measure temperature or throttle based on telemetry; it simply adds time and is not evidence of thermal safety. It is not a likely cause of the classification collapse, but it wastes run time and complicates throughput comparisons.
+The training loop now pauses for the configurable `training.thermal_pause_seconds` after each training batch (currently 0.25 seconds). When using CUDA, it calls `torch.cuda.synchronize(device)` first so previously queued GPU operations complete before the CPU waits. This can reduce sustained GPU duty cycle, but it is not temperature-aware, does not ensure temperatures fall between batches, and cannot guarantee thermal safety. The historical log's 0.5-second claim is not treated as evidence of what the current source code did.
 
-**Recommended correction**
+**Recommendation**
 
-Remove the fixed sleep, or make a measured, opt-in throttle that uses actual device telemetry and is clearly excluded from throughput benchmarking. Profile data loading, forward/backward, and kernel time separately before choosing batch size or precision.
+Keep the pause configurable and monitor actual CPU/GPU temperatures during training. Stop training if temperatures remain excessive; do not treat a fixed delay as a substitute for monitoring or the laptop's thermal protections. The pause increases training time and should be included when comparing throughput.
 
 **Evidence:** [`train_audio.py`](../code/audio/train_audio.py#L123), [`complete_audio_model_train_run_1.txt`](../code/audio/output_of_runnings/complete_audio_model_train_run_1.txt#L58).
 

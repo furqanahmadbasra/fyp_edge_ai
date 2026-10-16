@@ -1,0 +1,54 @@
+Seed: 42
+Config: {'audio': {'sample_rate': 16000, 'window_seconds': 5, 'input_samples': 80000, 'channels': 1}, 'cnn': {'stem_channels': 64, 'stem_kernel_size': 11, 'stem_stride': 5, 'stage_channels': [96, 128, 192, 256, 256], 'stage_strides': [2, 2, 2, 2, 2], 'num_refinement_blocks': 2, 'kernel_size': 5}, 'pooling': {'method': 'masked_mean'}, 'model': {'embedding_dim': 256, 'num_classes': 4, 'dropout': 0.3}, 'training': {'precision': 'fp32', 'batch_size': 16, 'num_workers': 2, 'epochs': 50, 'learning_rate': 0.0001, 'min_learning_rate': 1e-06, 'weight_decay': 0.01, 'max_grad_norm': 1.0, 'thermal_pause_seconds': 0.1, 'balanced_sampler': True, 'augmentation': {'noise_probability': 0.5, 'gain_probability': 0.5, 'shift_probability': 0.3, 'max_shift_samples': 4000}}}
+Sampler: Balanced Mini-Batch (WeightedRandomSampler)
+
+Epoch [1/50] | Train Loss: 1.3067 | Val Loss: 1.2359 | Patient Macro-F1: 0.3929 | AUROC: 0.7435 | Peak VRAM: 0.82 GB
+Epoch [2/50] | Train Loss: 1.1372 | Val Loss: 1.3421 | Patient Macro-F1: 0.2225 | AUROC: 0.7105 | Peak VRAM: 0.82 GB
+Epoch [3/50] | Train Loss: 1.0409 | Val Loss: 1.2094 | Patient Macro-F1: 0.2814 | AUROC: 0.7073 | Peak VRAM: 0.82 GB
+Epoch [4/50] | Train Loss: 0.9605 | Val Loss: 1.3230 | Patient Macro-F1: 0.4697 | AUROC: 0.7492 | Peak VRAM: 0.82 GB
+Epoch [5/50] | Train Loss: 0.8901 | Val Loss: 1.2705 | Patient Macro-F1: 0.4037 | AUROC: 0.7730 | Peak VRAM: 0.82 GB
+Epoch [6/50] | Train Loss: 0.8973 | Val Loss: 1.3190 | Patient Macro-F1: 0.4750 | AUROC: 0.7329 | Peak VRAM: 0.82 GB
+Epoch [7/50] | Train Loss: 0.8727 | Val Loss: 1.3159 | Patient Macro-F1: 0.3661 | AUROC: 0.6887 | Peak VRAM: 0.82 GB
+Epoch [8/50] | Train Loss: 0.8230 | Val Loss: 1.2423 | Patient Macro-F1: 0.3654 | AUROC: 0.7325 | Peak VRAM: 0.82 GB
+Epoch [9/50] | Train Loss: 0.8167 | Val Loss: 1.4693 | Patient Macro-F1: 0.4451 | AUROC: 0.7226 | Peak VRAM: 0.82 GB
+Epoch [10/50] | Train Loss: 0.7987 | Val Loss: 1.4681 | Patient Macro-F1: 0.3535 | AUROC: 0.6790 | Peak VRAM: 0.82 GB
+Epoch [11/50] | Train Loss: 0.7938 | Val Loss: 1.3554 | Patient Macro-F1: 0.3125 | AUROC: 0.7089 | Peak VRAM: 0.82 GB
+Epoch [12/50] | Train Loss: 0.7505 | Val Loss: 1.3406 | Patient Macro-F1: 0.4042 | AUROC: 0.6982 | Peak VRAM: 0.82 GB
+Epoch [13/50] | Train Loss: 0.7325 | Val Loss: 1.2890 | Patient Macro-F1: 0.2923 | AUROC: 0.6899 | Peak VRAM: 0.82 GB
+Epoch [14/50] | Train Loss: 0.7171 | Val Loss: 1.3535 | Patient Macro-F1: 0.3722 | AUROC: 0.7333 | Peak VRAM: 0.82 GB
+Epoch [15/50] | Train Loss: 0.7189 | Val Loss: 1.2423 | Patient Macro-F1: 0.3722 | AUROC: 0.7210 | Peak VRAM: 0.82 GB
+Epoch [16/50] | Train Loss: 0.6691 | Val Loss: 1.2734 | Patient Macro-F1: 0.4062 | AUROC: 0.7329 | Peak VRAM: 0.82 GB
+Epoch [17/50] | Train Loss: 0.6678 | Val Loss: 1.2702 | Patient Macro-F1: 0.3722 | AUROC: 0.7379 | Peak VRAM: 0.82 GB
+Epoch [18/50] | Train Loss: 0.6877 | Val Loss: 1.1566 | Patient Macro-F1: 0.4340 | AUROC: 0.7530 | Peak VRAM: 0.82 GB
+Epoch [19/50] | Train Loss: 0.6171 | Val Loss: 1.1590 | Patient Macro-F1: 0.4514 | AUROC: 0.7740 | Peak VRAM: 0.82 GB
+Epoch [20/50] | Train Loss: 0.6268 | Val Loss: 1.0998 | Patient Macro-F1: 0.4548 | AUROC: 0.7621 | Peak VRAM: 0.82 GB
+Epoch [21/50] | Train Loss: 0.6061 | Val Loss: 1.2457 | Patient Macro-F1: 0.4062 | AUROC: 0.7714 | Peak VRAM: 0.82 GB
+Epoch [22/50] | Train Loss: 0.5431 | Val Loss: 1.1812 | Patient Macro-F1: 0.4062 | AUROC: 0.7869 | Peak VRAM: 0.82 GB
+Epoch [23/50] | Train Loss: 0.5564 | Val Loss: 1.1532 | Patient Macro-F1: 0.4340 | AUROC: 0.7649 | Peak VRAM: 0.82 GB
+Epoch [24/50] | Train Loss: 0.5405 | Val Loss: 1.1411 | Patient Macro-F1: 0.5833 | AUROC: 0.7821 | Peak VRAM: 0.82 GB
+Epoch [25/50] | Train Loss: 0.5054 | Val Loss: 1.2303 | Patient Macro-F1: 0.3722 | AUROC: 0.7435 | Peak VRAM: 0.82 GB
+Epoch [26/50] | Train Loss: 0.4951 | Val Loss: 1.1795 | Patient Macro-F1: 0.5419 | AUROC: 0.7556 | Peak VRAM: 0.82 GB
+Epoch [27/50] | Train Loss: 0.4925 | Val Loss: 1.1485 | Patient Macro-F1: 0.4062 | AUROC: 0.8204 | Peak VRAM: 0.82 GB
+Epoch [28/50] | Train Loss: 0.4964 | Val Loss: 0.9843 | Patient Macro-F1: 0.5056 | AUROC: 0.8105 | Peak VRAM: 0.82 GB
+Epoch [29/50] | Train Loss: 0.4509 | Val Loss: 1.1592 | Patient Macro-F1: 0.4340 | AUROC: 0.8117 | Peak VRAM: 0.82 GB
+Epoch [30/50] | Train Loss: 0.4350 | Val Loss: 1.0631 | Patient Macro-F1: 0.4751 | AUROC: 0.8204 | Peak VRAM: 0.82 GB
+Epoch [31/50] | Train Loss: 0.3956 | Val Loss: 1.2539 | Patient Macro-F1: 0.3562 | AUROC: 0.8147 | Peak VRAM: 0.82 GB
+Epoch [32/50] | Train Loss: 0.3808 | Val Loss: 1.4143 | Patient Macro-F1: 0.2902 | AUROC: 0.8169 | Peak VRAM: 0.82 GB
+Epoch [33/50] | Train Loss: 0.3748 | Val Loss: 1.0373 | Patient Macro-F1: 0.3743 | AUROC: 0.8363 | Peak VRAM: 0.82 GB
+Epoch [34/50] | Train Loss: 0.3696 | Val Loss: 1.1425 | Patient Macro-F1: 0.4681 | AUROC: 0.8109 | Peak VRAM: 0.82 GB
+Epoch [35/50] | Train Loss: 0.3584 | Val Loss: 1.0885 | Patient Macro-F1: 0.5056 | AUROC: 0.8300 | Peak VRAM: 0.82 GB
+Epoch [36/50] | Train Loss: 0.3455 | Val Loss: 1.0856 | Patient Macro-F1: 0.4598 | AUROC: 0.8252 | Peak VRAM: 0.82 GB
+Epoch [37/50] | Train Loss: 0.3355 | Val Loss: 1.1357 | Patient Macro-F1: 0.4437 | AUROC: 0.8192 | Peak VRAM: 0.82 GB
+Epoch [38/50] | Train Loss: 0.3226 | Val Loss: 1.0123 | Patient Macro-F1: 0.4751 | AUROC: 0.8452 | Peak VRAM: 0.82 GB
+Epoch [39/50] | Train Loss: 0.2968 | Val Loss: 1.1288 | Patient Macro-F1: 0.5509 | AUROC: 0.8306 | Peak VRAM: 0.82 GB
+Epoch [40/50] | Train Loss: 0.3015 | Val Loss: 1.1273 | Patient Macro-F1: 0.4681 | AUROC: 0.8250 | Peak VRAM: 0.82 GB
+Epoch [41/50] | Train Loss: 0.2742 | Val Loss: 1.0228 | Patient Macro-F1: 0.4195 | AUROC: 0.8347 | Peak VRAM: 0.82 GB
+Epoch [42/50] | Train Loss: 0.2654 | Val Loss: 1.0098 | Patient Macro-F1: 0.5056 | AUROC: 0.8361 | Peak VRAM: 0.82 GB
+Epoch [43/50] | Train Loss: 0.2770 | Val Loss: 1.0928 | Patient Macro-F1: 0.4035 | AUROC: 0.8510 | Peak VRAM: 0.82 GB
+Epoch [44/50] | Train Loss: 0.2822 | Val Loss: 1.0992 | Patient Macro-F1: 0.3666 | AUROC: 0.8468 | Peak VRAM: 0.82 GB
+Epoch [45/50] | Train Loss: 0.2642 | Val Loss: 1.0226 | Patient Macro-F1: 0.4035 | AUROC: 0.8452 | Peak VRAM: 0.82 GB
+Epoch [46/50] | Train Loss: 0.2607 | Val Loss: 0.9922 | Patient Macro-F1: 0.4195 | AUROC: 0.8347 | Peak VRAM: 0.82 GB
+Epoch [47/50] | Train Loss: 0.2561 | Val Loss: 1.0441 | Patient Macro-F1: 0.3666 | AUROC: 0.8446 | Peak VRAM: 0.82 GB
+Epoch [48/50] | Train Loss: 0.2403 | Val Loss: 1.0434 | Patient Macro-F1: 0.4195 | AUROC: 0.8446 | Peak VRAM: 0.82 GB
+Epoch [49/50] | Train Loss: 0.2530 | Val Loss: 1.0943 | Patient Macro-F1: 0.3743 | AUROC: 0.8460 | Peak VRAM: 0.82 GB
+Epoch [50/50] | Train Loss: 0.2483 | Val Loss: 1.0219 | Patient Macro-F1: 0.4195 | AUROC: 0.8419 | Peak VRAM: 0.82 GB

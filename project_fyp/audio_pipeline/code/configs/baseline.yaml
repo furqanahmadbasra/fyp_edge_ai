@@ -43,6 +43,8 @@ training:
   min_learning_rate: 0.000001
   weight_decay: 0.01
   max_grad_norm: 1.0
+  thermal_pause_seconds: 0.10
+  balanced_sampler: true
   augmentation:
     noise_probability: 0.5
     gain_probability: 0.5

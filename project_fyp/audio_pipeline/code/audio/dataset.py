@@ -1,9 +1,10 @@
 import os
 import random
 import re
+import numpy as np
 import pandas as pd
 import torch
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import Dataset, DataLoader, WeightedRandomSampler
 from audio.metrics import patient_balanced_chunk_weights
 
 
@@ -185,15 +186,27 @@ def get_dataloader(
     batch_size=16,
     shuffle=True,
     num_workers=4,
+    balanced_sampler=False,
     **dataset_options,
 ):
     dataset = AudioChunkDataset(
         metadata_path, data_dir, split=split, **dataset_options
     )
+    sampler = None
+    if split == "train" and balanced_sampler:
+        weights = dataset.metadata["loss_weight"].to_numpy(dtype=np.float64)
+        sampler = WeightedRandomSampler(
+            weights=torch.as_tensor(weights, dtype=torch.double),
+            num_samples=len(dataset),
+            replacement=True,
+        )
+        shuffle = False
+
     return DataLoader(
         dataset, 
         batch_size=batch_size, 
-        shuffle=shuffle, 
+        shuffle=shuffle,
+        sampler=sampler,
         num_workers=num_workers,
         pin_memory=True,
         persistent_workers=True if num_workers > 0 else False

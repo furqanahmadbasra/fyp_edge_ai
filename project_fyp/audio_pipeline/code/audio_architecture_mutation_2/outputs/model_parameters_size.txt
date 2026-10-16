@@ -1,0 +1,32 @@
+=== RUN AT: 2026-10-15 00:29:32 ===
+Architecture: Pure 1D CNN Mutation 2 (No SincNet, No Mamba)
+1. 1D Convolutional Stem (k=11, s=5): 832
+2.1 Residual Conv Stage 1 (stride=2): 37,248
+2.2 Residual Conv Stage 2 (stride=2): 74,240
+2.3 Residual Conv Stage 3 (stride=2): 148,224
+2.4 Residual Conv Stage 4 (stride=2): 295,936
+2.5 Residual Conv Stage 5 (stride=2): 394,240
+2.6 Residual Conv Stage 6 (stride=1): 394,240
+2.7 Residual Conv Stage 7 (stride=1): 394,240
+4. Final LayerNorm: 512
+5. Final Classifier Layer (Dense): 1,028
+---
+TOTAL SUM (Trainable Parameters): 1,740,740
+Estimated File Size (FP32): 6.64 MB
+
+=== RUN AT: 2026-10-15 00:35:16 ===
+Architecture: Pure 1D CNN Mutation 2 (No SincNet, No Mamba)
+1. 1D Convolutional Stem (k=11, s=5): 832
+2.1 Residual Conv Stage 1 (stride=2): 37,248
+2.2 Residual Conv Stage 2 (stride=2): 74,240
+2.3 Residual Conv Stage 3 (stride=2): 148,224
+2.4 Residual Conv Stage 4 (stride=2): 295,936
+2.5 Residual Conv Stage 5 (stride=2): 394,240
+2.6 Residual Conv Stage 6 (stride=1): 394,240
+2.7 Residual Conv Stage 7 (stride=1): 394,240
+4. Final LayerNorm: 512
+5. Final Classifier Layer (Dense): 1,028
+---
+TOTAL SUM (Trainable Parameters): 1,740,740
+Estimated File Size (FP32): 6.64 MB
+

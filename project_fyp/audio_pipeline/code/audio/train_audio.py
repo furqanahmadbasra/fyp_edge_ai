@@ -98,7 +98,19 @@ def set_seed(seed):
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
-def train_one_epoch(model, dataloader, optimizer, criterion, device, max_grad_norm):
+def train_one_epoch(
+    model,
+    dataloader,
+    optimizer,
+    criterion,
+    device,
+    max_grad_norm,
+    thermal_pause_seconds=0.10,
+    use_balanced_sampler=False,
+):
+    if thermal_pause_seconds < 0:
+        raise ValueError("thermal_pause_seconds must be non-negative.")
+
     model.train()
     total_loss = 0.0
     
@@ -112,14 +124,22 @@ def train_one_epoch(model, dataloader, optimizer, criterion, device, max_grad_no
         
         logits, _ = model(waveform, valid_samples)
         per_chunk_loss = criterion(logits, labels)
-        loss = (per_chunk_loss * sample_weights).mean()
+        if use_balanced_sampler:
+            loss = per_chunk_loss.mean()
+        else:
+            loss = (per_chunk_loss * sample_weights).mean()
         
         loss.backward()
         
         torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=max_grad_norm)
         
         optimizer.step()
-        
+
+        if thermal_pause_seconds > 0:
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+            time.sleep(thermal_pause_seconds)
+
         total_loss += loss.item()
         
     return total_loss / len(dataloader)
@@ -215,13 +235,15 @@ def main():
         "shift_probability": float(augmentation_config["shift_probability"]),
         "max_shift_samples": int(augmentation_config["max_shift_samples"]),
     }
+    balanced_sampler = bool(training_config.get("balanced_sampler", True))
     train_loader = get_dataloader(
         metadata_path,
         data_dir,
         split="train",
         batch_size=int(training_config["batch_size"]),
-        shuffle=True,
+        shuffle=not balanced_sampler,
         num_workers=int(training_config["num_workers"]),
+        balanced_sampler=balanced_sampler,
         **dataset_options,
     )
     val_loader = get_dataloader(
@@ -313,7 +335,15 @@ def main():
     print(f"  \033[93mNumber of Classes\033[0m     : \033[96m4\033[0m")
     print(f"  \033[93mBatch Size\033[0m            : \033[92m16 (Eco Mode)\033[0m")
     print(f"  \033[93mPrecision\033[0m             : \033[92mFP32 (Numerically Stable)\033[0m")
-    print(f"  \033[93mThermal Throttling\033[0m    : \033[92mActive (0.5s sleep/batch)\033[0m")
+    thermal_pause_seconds = float(training_config["thermal_pause_seconds"])
+    if thermal_pause_seconds < 0:
+        raise ValueError("training.thermal_pause_seconds must be non-negative.")
+    sampler_desc = "Balanced Mini-Batch (WeightedRandomSampler)" if balanced_sampler else "Random Shuffle"
+    print(
+        f"  \033[93mThermal Pause\033[0m          : "
+        f"\033[92m{thermal_pause_seconds:g}s after each training batch\033[0m"
+    )
+    print(f"  \033[93mBatch Sampler\033[0m          : \033[92m{sampler_desc}\033[0m")
     print(f"  \033[93mBase Learning Rate\033[0m    : \033[92m1e-4\033[0m")
     print(f"  \033[93mWeight Decay\033[0m          : \033[92m1e-2\033[0m")
     print(f"  \033[93mOptimizer\033[0m             : \033[92mAdamW\033[0m")
@@ -325,7 +355,7 @@ def main():
     with open(log_file_path, 'w') as log_file:
         log_file.write(f"Seed: {seed}\n")
         log_file.write(f"Config: {config}\n")
-        log_file.write("Chunk loss weights balance classes and patients.\n\n")
+        log_file.write(f"Sampler: {sampler_desc}\n\n")
         
         for epoch in range(num_epochs):
             epoch_start = time.time()
@@ -337,6 +367,8 @@ def main():
                 criterion,
                 device,
                 max_grad_norm=float(training_config["max_grad_norm"]),
+                thermal_pause_seconds=thermal_pause_seconds,
+                use_balanced_sampler=balanced_sampler,
             )
             val_loss, val_metrics = validate(model, val_loader, device)
             
