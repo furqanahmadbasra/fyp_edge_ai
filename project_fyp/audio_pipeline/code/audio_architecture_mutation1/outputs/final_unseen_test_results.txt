@@ -1,0 +1,25 @@
+=== TEST RUN RESULTS PLACEHOLDER (MUTATION 1: MAMBA-ALONE) ===
+Run train_mamba_alone.py or evaluate to log test set results.
+
+Formatted template:
+=== TEST RUN AT: YYYY-MM-DD HH:MM:SS ===
+Macro-F1 Score : 0.0000
+AUROC Score    : 0.0000
+Overall Acc.   : 0.00%
+
+Class Performance (Sensitivity | Specificity):
+  Healthy       | Sens: 0.0000 | Spec: 0.0000 | CM: [0, 0, 0, 0]
+  COPD          | Sens: 0.0000 | Spec: 0.0000 | CM: [0, 0, 0, 0]
+  Pneumonia     | Sens: 0.0000 | Spec: 0.0000 | CM: [0, 0, 0, 0]
+  Others        | Sens: 0.0000 | Spec: 0.0000 | CM: [0, 0, 0, 0]
+=== TEST RUN AT: 2026-10-15 00:23:37 ===
+Macro-F1 Score : 0.4500
+AUROC Score    : 0.7028
+Overall Acc.   : 63.16%
+
+Class Performance (Sensitivity | Specificity):
+  Healthy       | Sens: 0.7500 | Spec: 0.9333 | CM: [3, 0, 1, 0]
+  COPD          | Sens: 0.8000 | Spec: 0.7778 | CM: [0, 8, 0, 2]
+  Pneumonia     | Sens: 0.0000 | Spec: 0.9444 | CM: [0, 0, 0, 1]
+  Others        | Sens: 0.2500 | Spec: 0.8000 | CM: [1, 2, 0, 1]
+

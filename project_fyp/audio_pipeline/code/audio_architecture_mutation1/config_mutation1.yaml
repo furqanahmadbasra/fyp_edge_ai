@@ -1,0 +1,44 @@
+audio:
+  sample_rate: 16000
+  window_seconds: 5
+  input_samples: 80000
+  channels: 1
+
+# Mutation 1: Direct 1D Linear Patch Tokenizer instead of SincNet + CNN
+patch_embed:
+  patch_size: 80       # 80 samples = 5ms frames at 16kHz -> 1,000 sequence length
+  patch_stride: 80     # Non-overlapping linear patch projection
+
+mamba:
+  blocks: 4
+  d_model: 256
+  d_state: 16
+  expand: 2
+  headdim: 64
+  mimo_rank: 1
+  rope_fraction: 0.5
+
+pooling:
+  method: masked_mean
+
+model:
+  embedding_dim: 256
+  num_classes: 4
+  dropout: 0.3
+
+training:
+  precision: fp32
+  batch_size: 16
+  num_workers: 2
+  epochs: 50
+  learning_rate: 0.0001
+  min_learning_rate: 0.000001
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  thermal_pause_seconds: 0.10
+  balanced_sampler: true
+  augmentation:
+    noise_probability: 0.5
+    gain_probability: 0.5
+    shift_probability: 0.3
+    max_shift_samples: 4000
