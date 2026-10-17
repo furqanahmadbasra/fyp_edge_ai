@@ -105,7 +105,7 @@ def train_one_epoch(
     criterion,
     device,
     max_grad_norm,
-    thermal_pause_seconds=0.10,
+    thermal_pause_seconds=0.20,
     use_balanced_sampler=False,
 ):
     if thermal_pause_seconds < 0:
@@ -144,7 +144,7 @@ def train_one_epoch(
         
     return total_loss / len(dataloader)
 
-def validate(model, dataloader, device):
+def validate(model, dataloader, device, label_smoothing: float = 0.0):
     model.eval()
     chunk_results = []
     
@@ -177,7 +177,7 @@ def validate(model, dataloader, device):
     metrics = calculate_metrics(y_true, y_pred, y_probs)
     patient_logits_tensor = torch.as_tensor(patient_logits, device=device, dtype=torch.float32)
     labels_tensor = torch.as_tensor(y_true, device=device, dtype=torch.long)
-    avg_loss = F.cross_entropy(patient_logits_tensor, labels_tensor).item()
+    avg_loss = F.cross_entropy(patient_logits_tensor, labels_tensor, label_smoothing=label_smoothing).item()
     
     return avg_loss, metrics
 
@@ -234,6 +234,8 @@ def main():
         "gain_probability": float(augmentation_config["gain_probability"]),
         "shift_probability": float(augmentation_config["shift_probability"]),
         "max_shift_samples": int(augmentation_config["max_shift_samples"]),
+        "freq_mask_probability": float(augmentation_config.get("freq_mask_probability", 0.3)),
+        "freq_mask_max_ratio": float(augmentation_config.get("freq_mask_max_ratio", 0.08)),
     }
     balanced_sampler = bool(training_config.get("balanced_sampler", True))
     train_loader = get_dataloader(
@@ -286,7 +288,8 @@ def main():
         lr=float(training_config["learning_rate"]),
         weight_decay=float(training_config["weight_decay"]),
     )
-    criterion = nn.CrossEntropyLoss(reduction="none")
+    label_smoothing = float(training_config.get("label_smoothing", 0.1))
+    criterion = nn.CrossEntropyLoss(reduction="none", label_smoothing=label_smoothing)
     num_epochs = int(training_config["epochs"])
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer,
@@ -344,6 +347,8 @@ def main():
         f"\033[92m{thermal_pause_seconds:g}s after each training batch\033[0m"
     )
     print(f"  \033[93mBatch Sampler\033[0m          : \033[92m{sampler_desc}\033[0m")
+    print(f"  \033[93mLabel Smoothing\033[0m        : \033[92m{label_smoothing:g}\033[0m")
+    print(f"  \033[93mFreq Masking\033[0m           : \033[92mprob={dataset_options['freq_mask_probability']}, max_ratio={dataset_options['freq_mask_max_ratio']}\033[0m")
     print(f"  \033[93mBase Learning Rate\033[0m    : \033[92m1e-4\033[0m")
     print(f"  \033[93mWeight Decay\033[0m          : \033[92m1e-2\033[0m")
     print(f"  \033[93mOptimizer\033[0m             : \033[92mAdamW\033[0m")
@@ -370,7 +375,7 @@ def main():
                 thermal_pause_seconds=thermal_pause_seconds,
                 use_balanced_sampler=balanced_sampler,
             )
-            val_loss, val_metrics = validate(model, val_loader, device)
+            val_loss, val_metrics = validate(model, val_loader, device, label_smoothing=label_smoothing)
             
             history_train_loss.append(train_loss)
             history_val_loss.append(val_loss)
@@ -473,7 +478,7 @@ def main():
         
         # 3. Run validation on the test set
         print(f"  \033[93mRunning evaluation on Unseen Test Set...\033[0m\n")
-        _, test_metrics = validate(model, test_loader, device)
+        _, test_metrics = validate(model, test_loader, device, label_smoothing=label_smoothing)
         
         test_macro_f1 = test_metrics['macro_f1']
         test_auroc = test_metrics['auroc']

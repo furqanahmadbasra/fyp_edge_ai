@@ -1,0 +1,43 @@
+audio:
+  sample_rate: 16000
+  window_seconds: 5
+  input_samples: 80000
+  channels: 1
+
+# Mutation 3: Pure 1D Audio Transformer directly on raw audio chunks
+patch_embed:
+  patch_size: 80       # 80 samples = 5ms frames at 16kHz -> 1,000 sequence length
+  patch_stride: 80     # Non-overlapping linear patch projection
+
+transformer:
+  embedding_dim: 256
+  num_layers: 3
+  nhead: 4
+  dim_feedforward: 512
+  encoder_dropout: 0.1
+  classifier_dropout: 0.3
+
+pooling:
+  method: masked_mean
+
+model:
+  embedding_dim: 256
+  num_classes: 4
+
+training:
+  precision: fp32
+  batch_size: 16                     # Eco Mode: low VRAM footprint (~0.9 GB)
+  num_workers: 2                    # Preserves laptop CPU temperature & fan noise
+  epochs: 50
+  learning_rate: 0.0001
+  min_learning_rate: 0.000001
+  weight_decay: 0.01
+  label_smoothing: 0.1              # Prevents overconfidence on composite 'Others' class
+  max_grad_norm: 1.0                # Protects against gradient explosion & arithmetic spikes
+  thermal_pause_seconds: 0.25       # Laptop protection: CUDA sync + pause to cool GPU/VRMs
+  balanced_sampler: true            # WeightedRandomSampler for class balance (prevents COPD collapse)
+  augmentation:
+    noise_probability: 0.5
+    gain_probability: 0.5
+    shift_probability: 0.3
+    max_shift_samples: 4000

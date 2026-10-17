@@ -38,15 +38,18 @@ training:
   precision: fp32
   batch_size: 16
   num_workers: 2
-  epochs: 50
+  epochs: 35
   learning_rate: 0.0001
   min_learning_rate: 0.000001
   weight_decay: 0.01
   max_grad_norm: 1.0
-  thermal_pause_seconds: 0.10
+  thermal_pause_seconds: 0.20
   balanced_sampler: true
+  label_smoothing: 0.1
   augmentation:
     noise_probability: 0.5
     gain_probability: 0.5
     shift_probability: 0.3
     max_shift_samples: 4000
+    freq_mask_probability: 0.3
+    freq_mask_max_ratio: 0.08
