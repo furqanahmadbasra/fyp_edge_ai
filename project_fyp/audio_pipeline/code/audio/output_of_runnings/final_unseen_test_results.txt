@@ -31,3 +31,14 @@ Class Performance (Sensitivity | Specificity):
   Pneumonia     | Sens: 1.0000 | Spec: 0.8889 | CM: [0, 0, 1, 0]
   Others        | Sens: 0.2500 | Spec: 0.8667 | CM: [1, 1, 1, 1]
 
+=== TEST RUN AT: 2026-10-17 14:59:48 ===
+Macro-F1 Score : 0.4300
+AUROC Score    : 0.7472
+Overall Acc.   : 52.63%
+
+Class Performance (Sensitivity | Specificity):
+  Healthy       | Sens: 0.2500 | Spec: 0.9333 | CM: [1, 0, 2, 1]
+  COPD          | Sens: 0.7000 | Spec: 0.7778 | CM: [1, 7, 0, 2]
+  Pneumonia     | Sens: 1.0000 | Spec: 0.8333 | CM: [0, 0, 1, 0]
+  Others        | Sens: 0.2500 | Spec: 0.8000 | CM: [0, 2, 1, 1]
+

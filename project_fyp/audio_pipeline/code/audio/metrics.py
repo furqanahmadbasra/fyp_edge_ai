@@ -43,8 +43,33 @@ def _one_label(group: pd.DataFrame, identifier: str) -> int:
     return int(labels[0])
 
 
-def aggregate_predictions(chunk_results):
-    """Average chunks per channel, channels per source recording, then recordings per patient."""
+def robust_aggregate_logits(
+    stacked: np.ndarray, method: str = "trimmed_mean", trim_ratio: float = 0.15
+) -> np.ndarray:
+    """Aggregate chunk or recording logits resisting noise spikes and outliers."""
+    if stacked.ndim == 1:
+        return stacked
+    N = stacked.shape[0]
+    if N <= 1:
+        return stacked[0]
+    if method == "mean" or N <= 2:
+        return np.mean(stacked, axis=0)
+    if method == "median":
+        return np.median(stacked, axis=0)
+    if method == "trimmed_mean":
+        k = max(1, int(round(N * trim_ratio)))
+        if 2 * k >= N:
+            k = (N - 1) // 2
+        if k == 0:
+            return np.mean(stacked, axis=0)
+        sorted_logits = np.sort(stacked, axis=0)
+        trimmed = sorted_logits[k : N - k]
+        return np.mean(trimmed, axis=0)
+    raise ValueError(f"Unknown aggregation method: {method}")
+
+
+def aggregate_predictions(chunk_results, method: str = "trimmed_mean", trim_ratio: float = 0.15):
+    """Aggregate chunks per channel, channels per source recording, then recordings per patient using robust trimmed mean."""
     if not chunk_results:
         raise ValueError("Cannot aggregate predictions: no chunks were evaluated.")
 
@@ -63,7 +88,9 @@ def aggregate_predictions(chunk_results):
             "patient_id": patient_id,
             "source_recording_id": source_recording_id,
             "channel_id": channel_id,
-            "logits": np.mean(np.stack(group["logits"].to_numpy()), axis=0),
+            "logits": robust_aggregate_logits(
+                np.stack(group["logits"].to_numpy()), method=method, trim_ratio=trim_ratio
+            ),
             "label": _one_label(group, f"Channel {channel_id} of {source_recording_id}"),
         })
 
@@ -76,14 +103,18 @@ def aggregate_predictions(chunk_results):
         recording_results.append({
             "patient_id": patient_id,
             "source_recording_id": source_recording_id,
-            "logits": np.mean(np.stack(group["logits"].to_numpy()), axis=0),
+            "logits": robust_aggregate_logits(
+                np.stack(group["logits"].to_numpy()), method=method, trim_ratio=trim_ratio
+            ),
             "label": _one_label(group, f"Recording {source_recording_id}"),
         })
 
     recording_df = pd.DataFrame(recording_results)
     patient_results = []
     for patient_id, group in recording_df.groupby("patient_id", sort=True):
-        patient_logits = np.mean(np.stack(group["logits"].to_numpy()), axis=0)
+        patient_logits = robust_aggregate_logits(
+            np.stack(group["logits"].to_numpy()), method=method, trim_ratio=trim_ratio
+        )
         probabilities = torch.softmax(
             torch.as_tensor(patient_logits, dtype=torch.float64), dim=0
         ).numpy()

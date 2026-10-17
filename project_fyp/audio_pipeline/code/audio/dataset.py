@@ -41,6 +41,8 @@ class AudioChunkDataset(Dataset):
         gain_probability=0.5,
         shift_probability=0.3,
         max_shift_samples=4000,
+        freq_mask_probability=0.3,
+        freq_mask_max_ratio=0.08,
     ):
         """
         Initializes the AudioChunkDataset.
@@ -60,13 +62,18 @@ class AudioChunkDataset(Dataset):
         self.gain_probability = gain_probability
         self.shift_probability = shift_probability
         self.max_shift_samples = max_shift_samples
+        self.freq_mask_probability = freq_mask_probability
+        self.freq_mask_max_ratio = freq_mask_max_ratio
         for name, probability in (
             ("noise_probability", noise_probability),
             ("gain_probability", gain_probability),
             ("shift_probability", shift_probability),
+            ("freq_mask_probability", freq_mask_probability),
         ):
             if not 0.0 <= probability <= 1.0:
                 raise ValueError(f"{name} must be in [0, 1].")
+        if not 0.0 <= freq_mask_max_ratio <= 1.0:
+            raise ValueError("freq_mask_max_ratio must be in [0, 1].")
         if max_shift_samples < 0:
             raise ValueError("max_shift_samples must be non-negative.")
         if target_sr <= 0 or target_samples <= 0:
@@ -164,6 +171,16 @@ class AudioChunkDataset(Dataset):
                 shift = random.randint(-max_shift, max_shift)
                 waveform = shift_audio_without_wrap(waveform, valid_samples, shift)
                 valid_audio = waveform[..., :valid_samples]
+            if self.freq_mask_probability > 0 and random.random() < self.freq_mask_probability:
+                valid_len = valid_audio.shape[-1]
+                if valid_len > 100:
+                    spec = torch.fft.rfft(valid_audio, dim=-1)
+                    num_bins = spec.shape[-1]
+                    max_bins = max(1, int(num_bins * self.freq_mask_max_ratio))
+                    mask_width = random.randint(1, max_bins)
+                    f0 = random.randint(0, num_bins - mask_width)
+                    spec[..., f0 : f0 + mask_width] = 0
+                    valid_audio = torch.fft.irfft(spec, n=valid_len, dim=-1)
             waveform[..., :valid_samples] = valid_audio.clamp(-3.0, 3.0)
             waveform[..., valid_samples:] = 0
         
