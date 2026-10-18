@@ -75,18 +75,20 @@ def log_model_parameters(model, filepath):
         f.write(f"TOTAL SUM (Trainable Parameters): {total_params:,}\n")
         f.write(f"Estimated File Size (FP32): {size_mb:.2f} MB\n\n")
 
-def log_test_results(metrics, filepath):
+def log_test_results(metrics, filepath, classes=None):
+    if classes is None:
+        classes = ["Healthy", "COPD", "Pneumonia"]
     with open(filepath, "a", encoding='utf-8') as f:
         f.write(f"=== TEST RUN AT: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ===\n")
         f.write(f"Macro-F1 Score : {metrics['macro_f1']:.4f}\n")
         f.write(f"AUROC Score    : {metrics['auroc']:.4f}\n")
         f.write(f"Overall Acc.   : {metrics.get('accuracy', 0.0)*100:.2f}%\n\n")
         f.write("Class Performance (Sensitivity | Specificity):\n")
-        classes = ["Healthy", "COPD", "Pneumonia", "Others"]
         cm = metrics.get('confusion_matrix', [])
+        num_c = len(classes)
         for i, class_name in enumerate(classes):
-            sens = metrics.get('sensitivity_per_class', [0]*4)[i]
-            spec = metrics.get('specificity_per_class', [0]*4)[i]
+            sens = metrics.get('sensitivity_per_class', [0]*num_c)[i]
+            spec = metrics.get('specificity_per_class', [0]*num_c)[i]
             row_str = str(cm[i].tolist()) if len(cm) > i else "[]"
             f.write(f"  {class_name:<13} | Sens: {sens:.4f} | Spec: {spec:.4f} | CM: {row_str}\n")
         f.write("\n")
@@ -144,7 +146,7 @@ def train_one_epoch(
         
     return total_loss / len(dataloader)
 
-def validate(model, dataloader, device, label_smoothing: float = 0.0):
+def validate(model, dataloader, device, num_classes=3):
     model.eval()
     chunk_results = []
     
@@ -174,15 +176,15 @@ def validate(model, dataloader, device, label_smoothing: float = 0.0):
                 })
                 
     y_true, y_pred, y_probs, patient_logits = aggregate_predictions(chunk_results)
-    metrics = calculate_metrics(y_true, y_pred, y_probs)
+    metrics = calculate_metrics(y_true, y_pred, y_probs, num_classes=num_classes)
     patient_logits_tensor = torch.as_tensor(patient_logits, device=device, dtype=torch.float32)
     labels_tensor = torch.as_tensor(y_true, device=device, dtype=torch.long)
-    avg_loss = F.cross_entropy(patient_logits_tensor, labels_tensor, label_smoothing=label_smoothing).item()
+    avg_loss = F.cross_entropy(patient_logits_tensor, labels_tensor).item()
     
     return avg_loss, metrics
 
 def main():
-    class_names = ["Healthy", "COPD", "Pneumonia", "Others"]
+    class_names = ["Healthy", "COPD", "Pneumonia"]
     output_dir, graphs_dir = setup_directories()
     sys.stdout = TerminalLogger(os.path.join(output_dir, "complete_audio_model_train_run_1.txt"))
     seed = 42
@@ -221,8 +223,8 @@ def main():
         raise ValueError("Mamba d_model must equal model embedding_dim.")
     if config["pooling"]["method"] != "masked_mean":
         raise ValueError("The current encoder supports masked_mean pooling only.")
-    if num_classes != 4:
-        raise ValueError("The configured model must match the four mapped diagnosis classes.")
+    if num_classes != len(class_names):
+        raise ValueError(f"The configured model num_classes ({num_classes}) must match class_names ({len(class_names)}).")
     if training_config["precision"].lower() != "fp32":
         raise ValueError("This training implementation currently supports FP32 only.")
 
@@ -230,12 +232,11 @@ def main():
     dataset_options = {
         "target_sr": int(audio_config["sample_rate"]),
         "target_samples": int(audio_config["input_samples"]),
+        "num_classes": num_classes,
         "noise_probability": float(augmentation_config["noise_probability"]),
         "gain_probability": float(augmentation_config["gain_probability"]),
         "shift_probability": float(augmentation_config["shift_probability"]),
         "max_shift_samples": int(augmentation_config["max_shift_samples"]),
-        "freq_mask_probability": float(augmentation_config.get("freq_mask_probability", 0.3)),
-        "freq_mask_max_ratio": float(augmentation_config.get("freq_mask_max_ratio", 0.08)),
     }
     balanced_sampler = bool(training_config.get("balanced_sampler", True))
     train_loader = get_dataloader(
@@ -288,8 +289,7 @@ def main():
         lr=float(training_config["learning_rate"]),
         weight_decay=float(training_config["weight_decay"]),
     )
-    label_smoothing = float(training_config.get("label_smoothing", 0.1))
-    criterion = nn.CrossEntropyLoss(reduction="none", label_smoothing=label_smoothing)
+    criterion = nn.CrossEntropyLoss(reduction="none")
     num_epochs = int(training_config["epochs"])
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer,
@@ -347,8 +347,6 @@ def main():
         f"\033[92m{thermal_pause_seconds:g}s after each training batch\033[0m"
     )
     print(f"  \033[93mBatch Sampler\033[0m          : \033[92m{sampler_desc}\033[0m")
-    print(f"  \033[93mLabel Smoothing\033[0m        : \033[92m{label_smoothing:g}\033[0m")
-    print(f"  \033[93mFreq Masking\033[0m           : \033[92mprob={dataset_options['freq_mask_probability']}, max_ratio={dataset_options['freq_mask_max_ratio']}\033[0m")
     print(f"  \033[93mBase Learning Rate\033[0m    : \033[92m1e-4\033[0m")
     print(f"  \033[93mWeight Decay\033[0m          : \033[92m1e-2\033[0m")
     print(f"  \033[93mOptimizer\033[0m             : \033[92mAdamW\033[0m")
@@ -375,7 +373,7 @@ def main():
                 thermal_pause_seconds=thermal_pause_seconds,
                 use_balanced_sampler=balanced_sampler,
             )
-            val_loss, val_metrics = validate(model, val_loader, device, label_smoothing=label_smoothing)
+            val_loss, val_metrics = validate(model, val_loader, device, num_classes=num_classes)
             
             history_train_loss.append(train_loss)
             history_val_loss.append(val_loss)
@@ -478,7 +476,7 @@ def main():
         
         # 3. Run validation on the test set
         print(f"  \033[93mRunning evaluation on Unseen Test Set...\033[0m\n")
-        _, test_metrics = validate(model, test_loader, device, label_smoothing=label_smoothing)
+        _, test_metrics = validate(model, test_loader, device, num_classes=num_classes)
         
         test_macro_f1 = test_metrics['macro_f1']
         test_auroc = test_metrics['auroc']
@@ -501,7 +499,7 @@ def main():
 
         # Log test results to final_unseen_test_results.txt (append mode)
         test_log_file = os.path.join(output_dir, "final_unseen_test_results.txt")
-        log_test_results(test_metrics, test_log_file)
+        log_test_results(test_metrics, test_log_file, classes=class_names)
     else:
         print("  \033[91mError: Could not find the best checkpoint to evaluate.\033[0m")
 

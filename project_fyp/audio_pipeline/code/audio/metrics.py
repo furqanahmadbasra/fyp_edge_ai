@@ -4,7 +4,7 @@ import torch
 from sklearn.metrics import confusion_matrix, f1_score, roc_auc_score
 
 
-def patient_balanced_chunk_weights(metadata: pd.DataFrame, num_classes: int = 4) -> np.ndarray:
+def patient_balanced_chunk_weights(metadata: pd.DataFrame, num_classes: int | None = None) -> np.ndarray:
     """Give every patient equal weight within a class and every class equal total weight."""
     if metadata.empty:
         raise ValueError("Cannot compute training weights from empty metadata.")
@@ -14,6 +14,8 @@ def patient_balanced_chunk_weights(metadata: pd.DataFrame, num_classes: int = 4)
         raise ValueError("Each patient must have exactly one label.")
 
     patient_labels["label"] = patient_labels["label"].astype(int)
+    if num_classes is None:
+        num_classes = int(patient_labels["label"].max()) + 1
     invalid_labels = sorted(set(patient_labels["label"]) - set(range(num_classes)))
     if invalid_labels:
         raise ValueError(f"Training metadata contains invalid labels: {invalid_labels}")
@@ -43,33 +45,8 @@ def _one_label(group: pd.DataFrame, identifier: str) -> int:
     return int(labels[0])
 
 
-def robust_aggregate_logits(
-    stacked: np.ndarray, method: str = "trimmed_mean", trim_ratio: float = 0.15
-) -> np.ndarray:
-    """Aggregate chunk or recording logits resisting noise spikes and outliers."""
-    if stacked.ndim == 1:
-        return stacked
-    N = stacked.shape[0]
-    if N <= 1:
-        return stacked[0]
-    if method == "mean" or N <= 2:
-        return np.mean(stacked, axis=0)
-    if method == "median":
-        return np.median(stacked, axis=0)
-    if method == "trimmed_mean":
-        k = max(1, int(round(N * trim_ratio)))
-        if 2 * k >= N:
-            k = (N - 1) // 2
-        if k == 0:
-            return np.mean(stacked, axis=0)
-        sorted_logits = np.sort(stacked, axis=0)
-        trimmed = sorted_logits[k : N - k]
-        return np.mean(trimmed, axis=0)
-    raise ValueError(f"Unknown aggregation method: {method}")
-
-
-def aggregate_predictions(chunk_results, method: str = "trimmed_mean", trim_ratio: float = 0.15):
-    """Aggregate chunks per channel, channels per source recording, then recordings per patient using robust trimmed mean."""
+def aggregate_predictions(chunk_results):
+    """Average chunks per channel, channels per source recording, then recordings per patient."""
     if not chunk_results:
         raise ValueError("Cannot aggregate predictions: no chunks were evaluated.")
 
@@ -88,9 +65,7 @@ def aggregate_predictions(chunk_results, method: str = "trimmed_mean", trim_rati
             "patient_id": patient_id,
             "source_recording_id": source_recording_id,
             "channel_id": channel_id,
-            "logits": robust_aggregate_logits(
-                np.stack(group["logits"].to_numpy()), method=method, trim_ratio=trim_ratio
-            ),
+            "logits": np.mean(np.stack(group["logits"].to_numpy()), axis=0),
             "label": _one_label(group, f"Channel {channel_id} of {source_recording_id}"),
         })
 
@@ -103,18 +78,14 @@ def aggregate_predictions(chunk_results, method: str = "trimmed_mean", trim_rati
         recording_results.append({
             "patient_id": patient_id,
             "source_recording_id": source_recording_id,
-            "logits": robust_aggregate_logits(
-                np.stack(group["logits"].to_numpy()), method=method, trim_ratio=trim_ratio
-            ),
+            "logits": np.mean(np.stack(group["logits"].to_numpy()), axis=0),
             "label": _one_label(group, f"Recording {source_recording_id}"),
         })
 
     recording_df = pd.DataFrame(recording_results)
     patient_results = []
     for patient_id, group in recording_df.groupby("patient_id", sort=True):
-        patient_logits = robust_aggregate_logits(
-            np.stack(group["logits"].to_numpy()), method=method, trim_ratio=trim_ratio
-        )
+        patient_logits = np.mean(np.stack(group["logits"].to_numpy()), axis=0)
         probabilities = torch.softmax(
             torch.as_tensor(patient_logits, dtype=torch.float64), dim=0
         ).numpy()
@@ -134,8 +105,13 @@ def aggregate_predictions(chunk_results, method: str = "trimmed_mean", trim_rati
     )
 
 
-def calculate_metrics(y_true, y_pred, y_probs, num_classes=4):
+def calculate_metrics(y_true, y_pred, y_probs, num_classes: int | None = None):
     """Calculate fixed-class Macro-F1, specificity, sensitivity, and AUROC."""
+    if num_classes is None:
+        if y_probs is not None and len(y_probs) > 0 and hasattr(y_probs[0], '__len__'):
+            num_classes = len(y_probs[0])
+        else:
+            num_classes = 4
     labels = list(range(num_classes))
     macro_f1 = f1_score(
         y_true, y_pred, labels=labels, average="macro", zero_division=0
