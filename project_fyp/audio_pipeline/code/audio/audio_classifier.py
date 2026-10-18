@@ -3,7 +3,7 @@ import torch.nn as nn
 from audio.audio_encoder import AudioEncoder
 
 class AudioClassifier(nn.Module):
-    def __init__(self, num_classes: int = 4, num_mamba_blocks: int = 4,
+    def __init__(self, num_classes: int = 3, num_mamba_blocks: int = 4,
                  mimo_rank: int = 1, embedding_dim: int = 256,
                  input_samples: int = 80000, sample_rate: int = 16000,
                  sinc_filters: int = 80, sinc_kernel_size: int = 251,
