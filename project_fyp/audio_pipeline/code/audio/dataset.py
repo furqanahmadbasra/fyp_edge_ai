@@ -4,6 +4,8 @@ import re
 import numpy as np
 import pandas as pd
 import torch
+import torchaudio.functional as F_audio
+from scipy.signal import butter, sosfiltfilt, sosfilt
 from torch.utils.data import Dataset, DataLoader, WeightedRandomSampler
 from audio.metrics import patient_balanced_chunk_weights
 
@@ -29,6 +31,71 @@ def shift_audio_without_wrap(waveform: torch.Tensor, valid_samples: int, shift: 
     return waveform
 
 
+def apply_highpass_filter(
+    waveform: torch.Tensor,
+    valid_samples: int,
+    cutoff_hz: float = 100.0,
+    sample_rate: int = 16000,
+    order: int = 5,
+) -> torch.Tensor:
+    """
+    Applies a zero-phase Butterworth high-pass filter to the valid audio prefix.
+    Strips sub-100Hz hardware rumble, body movement, and heartbeat artifacts.
+    Preserves trailing zero-padding in [valid_samples:].
+    """
+    if cutoff_hz <= 0.0 or cutoff_hz >= sample_rate / 2.0:
+        return waveform
+    if valid_samples <= 0:
+        return waveform
+
+    valid_np = waveform[..., :valid_samples].numpy()
+    sos = butter(order, cutoff_hz, btype="high", fs=sample_rate, output="sos")
+    padlen = 3 * (2 * order + 1)
+    if valid_np.shape[-1] > padlen:
+        filtered_np = sosfiltfilt(sos, valid_np, axis=-1).astype(np.float32)
+    else:
+        filtered_np = sosfilt(sos, valid_np, axis=-1).astype(np.float32)
+
+    waveform[..., :valid_samples] = torch.from_numpy(np.ascontiguousarray(filtered_np))
+    waveform[..., valid_samples:] = 0.0
+    return waveform
+
+
+def apply_pneumonia_augmentations(
+    waveform: torch.Tensor,
+    valid_samples: int,
+    sample_rate: int = 16000,
+    target_samples: int = 80000,
+    time_stretch_prob: float = 0.4,
+    time_stretch_range: tuple = (0.9, 1.1),
+    pitch_shift_prob: float = 0.4,
+    pitch_shift_range: tuple = (-1.0, 1.0),
+) -> tuple:
+    """
+    Applies minority-targeted acoustic variation (speed/time-stretch & pitch-shift)
+    specifically to Pneumonia chunks to prevent overfitting to the small patient cohort.
+    """
+    # 1. Pitch shift (preserves duration)
+    if pitch_shift_prob > 0.0 and random.random() < pitch_shift_prob:
+        n_steps = random.uniform(pitch_shift_range[0], pitch_shift_range[1])
+        valid_audio = waveform[..., :valid_samples]
+        shifted = F_audio.pitch_shift(valid_audio, sample_rate=sample_rate, n_steps=n_steps)
+        waveform[..., :valid_samples] = shifted
+
+    # 2. Speed / Time stretch (resampling)
+    if time_stretch_prob > 0.0 and random.random() < time_stretch_prob:
+        rate = random.uniform(time_stretch_range[0], time_stretch_range[1])
+        valid_audio = waveform[..., :valid_samples]
+        stretched = F_audio.resample(valid_audio, orig_freq=sample_rate, new_freq=int(sample_rate * rate))
+        new_len = min(stretched.shape[-1], target_samples)
+        new_waveform = torch.zeros_like(waveform)
+        new_waveform[..., :new_len] = stretched[..., :new_len]
+        waveform = new_waveform
+        valid_samples = new_len
+
+    return waveform, valid_samples
+
+
 class AudioChunkDataset(Dataset):
     def __init__(
         self,
@@ -41,6 +108,10 @@ class AudioChunkDataset(Dataset):
         gain_probability=0.5,
         shift_probability=0.3,
         max_shift_samples=4000,
+        highpass_cutoff_hz=100.0,
+        pneumonia_label=2,
+        pneumonia_time_stretch_probability=0.4,
+        pneumonia_pitch_shift_probability=0.4,
         num_classes=3,
     ):
         """
@@ -52,6 +123,10 @@ class AudioChunkDataset(Dataset):
             split (str): The dataset split to load ("train", "validation", "test").
             target_sr (int): Target sampling rate (default 16000).
             target_samples (int): Target number of samples per chunk (default 80000).
+            highpass_cutoff_hz (float): Cutoff frequency for highpass filter (default 100.0 Hz).
+            pneumonia_label (int): Integer label representing Pneumonia (default 2).
+            pneumonia_time_stretch_probability (float): Probability of time-stretching Pneumonia chunks.
+            pneumonia_pitch_shift_probability (float): Probability of pitch-shifting Pneumonia chunks.
         """
         self.data_dir = data_dir
         self.target_sr = target_sr
@@ -61,10 +136,17 @@ class AudioChunkDataset(Dataset):
         self.gain_probability = gain_probability
         self.shift_probability = shift_probability
         self.max_shift_samples = max_shift_samples
+        self.highpass_cutoff_hz = float(highpass_cutoff_hz) if highpass_cutoff_hz is not None else 0.0
+        self.pneumonia_label = int(pneumonia_label) if pneumonia_label is not None else 2
+        self.pneumonia_time_stretch_probability = float(pneumonia_time_stretch_probability)
+        self.pneumonia_pitch_shift_probability = float(pneumonia_pitch_shift_probability)
+
         for name, probability in (
             ("noise_probability", noise_probability),
             ("gain_probability", gain_probability),
             ("shift_probability", shift_probability),
+            ("pneumonia_time_stretch_probability", self.pneumonia_time_stretch_probability),
+            ("pneumonia_pitch_shift_probability", self.pneumonia_pitch_shift_probability),
         ):
             if not 0.0 <= probability <= 1.0:
                 raise ValueError(f"{name} must be in [0, 1].")
@@ -161,8 +243,28 @@ class AudioChunkDataset(Dataset):
             )
         waveform[..., valid_samples:] = 0
         
+        # --- High-Pass Filtering (Applied across all splits to strip <100Hz rumble) ---
+        if self.highpass_cutoff_hz > 0:
+            waveform = apply_highpass_filter(
+                waveform,
+                valid_samples=valid_samples,
+                cutoff_hz=self.highpass_cutoff_hz,
+                sample_rate=self.target_sr,
+            )
+
         # --- On-the-fly Data Augmentation (Training Only) ---
         if self.split == "train":
+            # Targeted minority augmentation for Pneumonia
+            if label == self.pneumonia_label:
+                waveform, valid_samples = apply_pneumonia_augmentations(
+                    waveform,
+                    valid_samples=valid_samples,
+                    sample_rate=self.target_sr,
+                    target_samples=self.target_samples,
+                    time_stretch_prob=self.pneumonia_time_stretch_probability,
+                    pitch_shift_prob=self.pneumonia_pitch_shift_probability,
+                )
+
             valid_audio = waveform[..., :valid_samples]
             if random.random() < self.noise_probability:
                 valid_audio = valid_audio + torch.randn_like(valid_audio) * 0.005

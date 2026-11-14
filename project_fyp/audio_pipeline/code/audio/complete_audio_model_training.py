@@ -17,7 +17,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from audio.dataset import get_dataloader
 from audio.audio_classifier import AudioClassifier
-from audio.metrics import aggregate_predictions, calculate_metrics
+from audio.metrics import aggregate_predictions, calculate_metrics, calculate_calibrated_metrics
 
 class TerminalLogger(object):
     """
@@ -107,7 +107,7 @@ def train_one_epoch(
     criterion,
     device,
     max_grad_norm,
-    thermal_pause_seconds=0.20,
+    thermal_pause_seconds=0.25,
     use_balanced_sampler=False,
 ):
     if thermal_pause_seconds < 0:
@@ -177,6 +177,8 @@ def validate(model, dataloader, device, num_classes=3):
                 
     y_true, y_pred, y_probs, patient_logits = aggregate_predictions(chunk_results)
     metrics = calculate_metrics(y_true, y_pred, y_probs, num_classes=num_classes)
+    metrics['y_true'] = y_true
+    metrics['y_probs'] = y_probs
     patient_logits_tensor = torch.as_tensor(patient_logits, device=device, dtype=torch.float32)
     labels_tensor = torch.as_tensor(y_true, device=device, dtype=torch.long)
     avg_loss = F.cross_entropy(patient_logits_tensor, labels_tensor).item()
@@ -233,10 +235,13 @@ def main():
         "target_sr": int(audio_config["sample_rate"]),
         "target_samples": int(audio_config["input_samples"]),
         "num_classes": num_classes,
+        "highpass_cutoff_hz": float(training_config.get("highpass_cutoff_hz", 100.0)),
         "noise_probability": float(augmentation_config["noise_probability"]),
         "gain_probability": float(augmentation_config["gain_probability"]),
         "shift_probability": float(augmentation_config["shift_probability"]),
         "max_shift_samples": int(augmentation_config["max_shift_samples"]),
+        "pneumonia_time_stretch_probability": float(augmentation_config.get("pneumonia_time_stretch_probability", 0.4)),
+        "pneumonia_pitch_shift_probability": float(augmentation_config.get("pneumonia_pitch_shift_probability", 0.4)),
     }
     balanced_sampler = bool(training_config.get("balanced_sampler", True))
     train_loader = get_dataloader(
@@ -284,10 +289,23 @@ def main():
     param_log_file = os.path.join(output_dir, "model_parameters_size.txt")
     log_model_parameters(model, param_log_file)
     
+    # Optimizer parameter splitting: 2D weights get weight_decay, 1D/SSM parameters get 0.0
+    decay_params = []
+    no_decay_params = []
+    for name, param in model.named_parameters():
+        if not param.requires_grad:
+            continue
+        if param.ndim <= 1 or any(kw in name for kw in ['bias', 'norm', 'A_log', 'D_param', 'dt_bias', 'B_bias', 'C_bias', 'low_hz', 'band_hz']):
+            no_decay_params.append(param)
+        else:
+            decay_params.append(param)
+
     optimizer = optim.AdamW(
-        model.parameters(),
+        [
+            {'params': decay_params, 'weight_decay': float(training_config["weight_decay"])},
+            {'params': no_decay_params, 'weight_decay': 0.0}
+        ],
         lr=float(training_config["learning_rate"]),
-        weight_decay=float(training_config["weight_decay"]),
     )
     criterion = nn.CrossEntropyLoss(reduction="none")
     num_epochs = int(training_config["epochs"])
@@ -335,7 +353,7 @@ def main():
     print(f"  \033[93mTotal Parameters\033[0m      : \033[96m{total_params:,}\033[0m")
     print(f"  \033[93mTrainable Parameters\033[0m  : \033[96m{trainable_params:,}\033[0m")
     print(f"  \033[93mAudio Configuration\033[0m   : \033[96m16kHz | 5s Chunks (80,000 samples)\033[0m")
-    print(f"  \033[93mNumber of Classes\033[0m     : \033[96m4\033[0m")
+    print(f"  \033[93mNumber of Classes\033[0m     : \033[96m{num_classes}\033[0m")
     print(f"  \033[93mBatch Size\033[0m            : \033[92m16 (Eco Mode)\033[0m")
     print(f"  \033[93mPrecision\033[0m             : \033[92mFP32 (Numerically Stable)\033[0m")
     thermal_pause_seconds = float(training_config["thermal_pause_seconds"])
@@ -347,8 +365,8 @@ def main():
         f"\033[92m{thermal_pause_seconds:g}s after each training batch\033[0m"
     )
     print(f"  \033[93mBatch Sampler\033[0m          : \033[92m{sampler_desc}\033[0m")
-    print(f"  \033[93mBase Learning Rate\033[0m    : \033[92m1e-4\033[0m")
-    print(f"  \033[93mWeight Decay\033[0m          : \033[92m1e-2\033[0m")
+    print(f"  \033[93mBase Learning Rate\033[0m    : \033[92m{training_config['learning_rate']}\033[0m")
+    print(f"  \033[93mWeight Decay\033[0m          : \033[92m{training_config['weight_decay']}\033[0m")
     print(f"  \033[93mOptimizer\033[0m             : \033[92mAdamW\033[0m")
     print(f"  \033[93mTotal Epochs\033[0m          : \033[92m{num_epochs}\033[0m")
     print("\033[96m" + "="*60 + "\033[0m\n")
@@ -484,7 +502,7 @@ def main():
         test_cm = test_metrics['confusion_matrix']
         
         print("\033[91m" + "="*60)
-        print("\033[1m FINAL UNSEEN TEST SET RESULTS \033[0m\033[91m".center(60 + 8, "="))
+        print("\033[1m FINAL UNSEEN TEST SET RESULTS (STANDARD ARGMAX) \033[0m\033[91m".center(60 + 8, "="))
         print("="*60 + "\033[0m")
         print(f"  \033[1mTest Patient-Level Macro-F1\033[0m : \033[92m{test_macro_f1:.4f}\033[0m")
         print(f"  \033[1mTest AUROC Score\033[0m            : \033[92m{test_auroc:.4f}\033[0m")
@@ -496,6 +514,23 @@ def main():
             row_str = " ".join([f"{int(x):2d}" for x in test_cm[i]])
             print(f"  {class_names[i]:<13} | {sens:.4f}  | {spec:.4f}  | [{row_str} ]")
         print("\033[91m" + "="*60 + "\033[0m\n")
+
+        # Calibrated Threshold Evaluation (Step 1 in Roadmap)
+        calib_metrics = calculate_calibrated_metrics(
+            test_metrics['y_true'], test_metrics['y_probs'], pneumonia_threshold=0.25, num_classes=num_classes
+        )
+        print("\033[93m" + "="*60)
+        print("\033[1m CLINICAL RISK-CALIBRATED RESULTS (Pneumonia τ >= 0.25) \033[0m\033[93m".center(60 + 8, "="))
+        print("="*60 + "\033[0m")
+        print(f"  \033[1mCalibrated Macro-F1\033[0m : \033[92m{calib_metrics['macro_f1']:.4f}\033[0m")
+        print(f"  \033[1mCalibrated Accuracy\033[0m : \033[92m{calib_metrics['accuracy']*100:.2f}%\033[0m\n")
+        print("  \033[4mClass\033[0m         | \033[4mSens.\033[0m   | \033[4mSpec.\033[0m   | \033[4mConfusion (Predicted)\033[0m")
+        for i in range(num_classes):
+            sens = calib_metrics['sensitivity_per_class'][i]
+            spec = calib_metrics['specificity_per_class'][i]
+            row_str = " ".join([f"{int(x):2d}" for x in calib_metrics['confusion_matrix'][i]])
+            print(f"  {class_names[i]:<13} | {sens:.4f}  | {spec:.4f}  | [{row_str} ]")
+        print("\033[93m" + "="*60 + "\033[0m\n")
 
         # Log test results to final_unseen_test_results.txt (append mode)
         test_log_file = os.path.join(output_dir, "final_unseen_test_results.txt")
