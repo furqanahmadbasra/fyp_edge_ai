@@ -2,13 +2,22 @@ import numpy as np
 import librosa
 import os
 import pandas as pd
+from scipy.signal import butter, sosfiltfilt
 from config import TARGET_SR, CHUNK_SAMPLES, OVERLAP_THRESHOLD
 
-def clean_and_resample(audio, orig_sr):
+def clean_and_resample(audio, orig_sr, cutoff_hz=100.0):
     # Task 4: Remove DC Offset & Resample
     audio = audio - np.mean(audio)
     if orig_sr != TARGET_SR:
         audio = librosa.resample(audio, orig_sr=orig_sr, target_sr=TARGET_SR)
+    
+    # Apply 100 Hz Butterworth High-Pass Filter (strip friction and rumble)
+    if cutoff_hz is not None and cutoff_hz > 0:
+        sos = butter(5, cutoff_hz, btype='high', fs=TARGET_SR, output='sos')
+        padlen = 3 * (2 * 5 + 1)
+        if len(audio) > padlen:
+            audio = sosfiltfilt(sos, audio).astype(np.float32)
+            
     return audio
 
 def parse_annotations(txt_path):

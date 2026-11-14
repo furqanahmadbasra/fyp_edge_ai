@@ -145,3 +145,17 @@ def calculate_metrics(y_true, y_pred, y_probs, num_classes: int | None = None):
         "specificity_per_class": specificities,
         "confusion_matrix": cm,
     }
+
+
+def calculate_calibrated_metrics(y_true, y_probs, pneumonia_threshold: float = 0.25, num_classes: int | None = None):
+    """
+    Evaluates patient-level predictions using a risk-calibrated threshold for Pneumonia (class 2)
+    instead of naive argmax, reflecting clinical diagnostic risk.
+    """
+    y_pred_calibrated = []
+    for probs in y_probs:
+        if len(probs) >= 3 and probs[2] >= pneumonia_threshold:
+            y_pred_calibrated.append(2)
+        else:
+            y_pred_calibrated.append(int(np.argmax(probs[:2])))
+    return calculate_metrics(y_true, y_pred_calibrated, y_probs, num_classes=num_classes)

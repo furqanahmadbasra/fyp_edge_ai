@@ -1,9 +1,14 @@
 import os
+import sys
+from pathlib import Path
 import glob
 import pandas as pd
 import numpy as np
 import librosa
 import soundfile as sf
+
+# Ensure script directory is in sys.path regardless of current working directory
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 # Import from our modular structure
 from config import RAW_DATA_DIR, PROCESSED_DATA_DIR, TARGET_SR
@@ -71,6 +76,9 @@ def generate_dataset():
         source_recording_id = os.path.splitext(filename)[0]
         processed_files += 1
         chunks_before = len(metadata_records)
+
+        if processed_files % 50 == 0 or processed_files == len(wav_files):
+            print(f"  -> Processed {processed_files}/{len(wav_files)} source files ({len(metadata_records)} chunks saved)...", flush=True)
             
         for ch in channels:
             waveform = ch["waveform"]
