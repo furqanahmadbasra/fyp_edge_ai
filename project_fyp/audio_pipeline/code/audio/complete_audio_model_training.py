@@ -1,9 +1,28 @@
 import os
 import sys
+import ctypes
+
+# --- Thermal & CPU Throttling Safeguards ---
+# Restrict CPU threads to 2 so your 13th Gen Intel Core i7 doesn't overheat all 16 cores at 115W
+os.environ["OMP_NUM_THREADS"] = "2"
+os.environ["MKL_NUM_THREADS"] = "2"
+os.environ["OPENBLAS_NUM_THREADS"] = "2"
+os.environ["NUMEXPR_NUM_THREADS"] = "2"
+
+# Set process priority to Below Normal on Windows to reduce aggressive Turbo Boost heat spikes
+try:
+    ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x00004000)
+except Exception:
+    pass
+
 import re
 import datetime
 import yaml
 import torch
+
+torch.set_num_threads(2)
+torch.set_num_interop_threads(2)
+
 import torch.nn as nn
 import torch.optim as optim
 import torch.nn.functional as F
@@ -107,16 +126,19 @@ def train_one_epoch(
     criterion,
     device,
     max_grad_norm,
-    thermal_pause_seconds=0.25,
+    thermal_pause_seconds=0.75,
     use_balanced_sampler=False,
+    epoch_idx=1,
+    total_epochs=25,
 ):
     if thermal_pause_seconds < 0:
         raise ValueError("thermal_pause_seconds must be non-negative.")
 
     model.train()
     total_loss = 0.0
+    total_batches = len(dataloader)
     
-    for batch in dataloader:
+    for batch_idx, batch in enumerate(dataloader, start=1):
         waveform = batch['waveform'].to(device)
         valid_samples = batch['valid_samples'].to(device)
         labels = batch['label'].to(device)
@@ -143,6 +165,16 @@ def train_one_epoch(
             time.sleep(thermal_pause_seconds)
 
         total_loss += loss.item()
+
+        # Print progress every 50 batches and at the final batch of the epoch
+        if batch_idx % 50 == 0 or batch_idx == total_batches:
+            running_loss = total_loss / batch_idx
+            print(
+                f"  \033[90m[Epoch {epoch_idx:02d}/{total_epochs:02d}]\033[0m "
+                f"\033[96mBatch {batch_idx:03d}/{total_batches:03d}\033[0m "
+                f"| Running Loss: \033[93m{running_loss:.4f}\033[0m",
+                flush=True
+            )
         
     return total_loss / len(dataloader)
 
@@ -390,6 +422,8 @@ def main():
                 max_grad_norm=float(training_config["max_grad_norm"]),
                 thermal_pause_seconds=thermal_pause_seconds,
                 use_balanced_sampler=balanced_sampler,
+                epoch_idx=epoch + 1,
+                total_epochs=num_epochs,
             )
             val_loss, val_metrics = validate(model, val_loader, device, num_classes=num_classes)
             
@@ -488,7 +522,10 @@ def main():
     # 2. Load the best saved checkpoint
     best_checkpoint_path = os.path.join(checkpoint_dir, 'best_fp32_baseline.pth')
     if os.path.exists(best_checkpoint_path):
-        checkpoint = torch.load(best_checkpoint_path, weights_only=True)
+        try:
+            checkpoint = torch.load(best_checkpoint_path, map_location=device, weights_only=False)
+        except TypeError:
+            checkpoint = torch.load(best_checkpoint_path, map_location=device)
         model.load_state_dict(checkpoint['model_state_dict'])
         print(f"  \033[92mSuccessfully loaded Best Model from Epoch {checkpoint['epoch'] + 1}\033[0m")
         

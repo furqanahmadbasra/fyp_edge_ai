@@ -1,0 +1,132 @@
+=== COMPLETE AUDIO MAMBA-3 TRAINING EXPERIMENT LOG ===
+Model: SincNet + 1D-CNN + Mamba-3 | Classes: ['Healthy', 'COPD', 'Pneumonia']
+Optimizer: AdamW | LR: 0.0001 | Weight Decay: 0.1 | Epochs: 25
+
+Epoch 01/25 | Train Loss: 14.9610 | Val Loss: 5.2949 | Macro-F1: 0.0669 | AUROC: 0.5470 | Acc: 9.57%
+  Healthy      -> Sens: 0.0000 | Spec: 0.9689 | CM: [0, 2, 14]
+  COPD         -> Sens: 0.0442 | Spec: 0.9286 | CM: [6, 8, 167]
+  Pneumonia    -> Sens: 1.0000 | Spec: 0.0812 | CM: [0, 0, 12]
+
+Epoch 02/25 | Train Loss: 13.0471 | Val Loss: 5.7484 | Macro-F1: 0.1629 | AUROC: 0.6320 | Acc: 13.88%
+  Healthy      -> Sens: 0.7500 | Spec: 0.6736 | CM: [12, 1, 3]
+  COPD         -> Sens: 0.0276 | Spec: 0.9643 | CM: [63, 5, 113]
+  Pneumonia    -> Sens: 1.0000 | Spec: 0.4112 | CM: [0, 0, 12]
+
+Epoch 03/25 | Train Loss: 16.5678 | Val Loss: 1.5364 | Macro-F1: 0.3166 | AUROC: 0.6287 | Acc: 73.08%
+  Healthy      -> Sens: 0.0000 | Spec: 0.9585 | CM: [0, 12, 3]
+  COPD         -> Sens: 0.8287 | Spec: 0.1852 | CM: [8, 150, 23]
+  Pneumonia    -> Sens: 0.1667 | Spec: 0.8673 | CM: [0, 10, 2]
+
+Epoch 04/25 | Train Loss: 16.5639 | Val Loss: 192.7946 | Macro-F1: 0.0365 | AUROC: 0.5636 | Acc: 5.56%
+  Healthy      -> Sens: 0.0000 | Spec: 0.9552 | CM: [0, 0, 15]
+  COPD         -> Sens: 0.0000 | Spec: 1.0000 | CM: [9, 0, 180]
+  Pneumonia    -> Sens: 1.0000 | Spec: 0.0441 | CM: [0, 0, 12]
+
+Epoch 05/25 | Train Loss: 19.3084 | Val Loss: 2.4705 | Macro-F1: 0.2300 | AUROC: 0.6448 | Acc: 33.02%
+  Healthy      -> Sens: 0.0625 | Spec: 0.9490 | CM: [1, 14, 1]
+  COPD         -> Sens: 0.3098 | Spec: 0.5000 | CM: [10, 57, 117]
+  Pneumonia    -> Sens: 1.0000 | Spec: 0.4100 | CM: [0, 0, 12]
+
+Epoch 06/25 | Train Loss: 7.0916 | Val Loss: 4.0293 | Macro-F1: 0.1781 | AUROC: 0.6726 | Acc: 20.37%
+  Healthy      -> Sens: 0.1250 | Spec: 0.9350 | CM: [2, 2, 12]
+  COPD         -> Sens: 0.1596 | Spec: 0.9286 | CM: [13, 30, 145]
+  Pneumonia    -> Sens: 1.0000 | Spec: 0.2304 | CM: [0, 0, 12]
+
+Epoch 07/25 | Train Loss: 2.2116 | Val Loss: 2.0613 | Macro-F1: 0.1915 | AUROC: 0.6687 | Acc: 11.32%
+  Healthy      -> Sens: 0.5625 | Spec: 0.9082 | CM: [9, 0, 7]
+  COPD         -> Sens: 0.0163 | Spec: 1.0000 | CM: [18, 3, 163]
+  Pneumonia    -> Sens: 1.0000 | Spec: 0.1500 | CM: [0, 0, 12]
+
+Epoch 08/25 | Train Loss: 1.1994 | Val Loss: 1.2789 | Macro-F1: 0.2853 | AUROC: 0.8093 | Acc: 29.25%
+  Healthy      -> Sens: 0.8125 | Spec: 0.7551 | CM: [13, 3, 0]
+  COPD         -> Sens: 0.2054 | Spec: 0.8889 | CM: [48, 38, 99]
+  Pneumonia    -> Sens: 1.0000 | Spec: 0.5075 | CM: [0, 0, 11]
+
+Epoch 09/25 | Train Loss: 5.0897 | Val Loss: 2.6613 | Macro-F1: 0.1059 | AUROC: 0.5924 | Acc: 11.52%
+  Healthy      -> Sens: 0.0625 | Spec: 0.9652 | CM: [1, 0, 15]
+  COPD         -> Sens: 0.0635 | Spec: 1.0000 | CM: [7, 12, 170]
+  Pneumonia    -> Sens: 1.0000 | Spec: 0.0976 | CM: [0, 0, 12]
+
+Epoch 10/25 | Train Loss: 3.9234 | Val Loss: 0.4206 | Macro-F1: 0.3570 | AUROC: 0.7260 | Acc: 82.71%
+  Healthy      -> Sens: 0.0000 | Spec: 0.9949 | CM: [0, 16, 0]
+  COPD         -> Sens: 0.9409 | Spec: 0.0714 | CM: [1, 175, 10]
+  Pneumonia    -> Sens: 0.1667 | Spec: 0.9505 | CM: [0, 10, 2]
+
+Epoch 11/25 | Train Loss: 2.3715 | Val Loss: 1.5023 | Macro-F1: 0.1581 | AUROC: 0.6297 | Acc: 9.39%
+  Healthy      -> Sens: 0.3125 | Spec: 0.9492 | CM: [5, 5, 6]
+  COPD         -> Sens: 0.0267 | Spec: 0.8077 | CM: [10, 5, 172]
+  Pneumonia    -> Sens: 1.0000 | Spec: 0.1232 | CM: [0, 0, 10]
+
+Epoch 12/25 | Train Loss: 0.9350 | Val Loss: 0.7130 | Macro-F1: 0.5121 | AUROC: 0.8015 | Acc: 64.65%
+  Healthy      -> Sens: 0.7500 | Spec: 0.9146 | CM: [12, 4, 0]
+  COPD         -> Sens: 0.6310 | Spec: 0.7500 | CM: [17, 118, 52]
+  Pneumonia    -> Sens: 0.7500 | Spec: 0.7438 | CM: [0, 3, 9]
+
+Epoch 13/25 | Train Loss: 0.7045 | Val Loss: 1.4245 | Macro-F1: 0.2827 | AUROC: 0.7802 | Acc: 42.18%
+  Healthy      -> Sens: 0.0667 | Spec: 0.9847 | CM: [1, 11, 3]
+  COPD         -> Sens: 0.4130 | Spec: 0.5926 | CM: [3, 76, 105]
+  Pneumonia    -> Sens: 1.0000 | Spec: 0.4573 | CM: [0, 0, 12]
+
+Epoch 14/25 | Train Loss: 0.5600 | Val Loss: 0.4200 | Macro-F1: 0.6324 | AUROC: 0.8256 | Acc: 81.86%
+  Healthy      -> Sens: 0.6875 | Spec: 1.0000 | CM: [11, 5, 0]
+  COPD         -> Sens: 0.8610 | Spec: 0.5357 | CM: [0, 161, 26]
+  Pneumonia    -> Sens: 0.3333 | Spec: 0.8719 | CM: [0, 8, 4]
+
+Epoch 15/25 | Train Loss: 0.4704 | Val Loss: 0.5135 | Macro-F1: 0.5492 | AUROC: 0.8083 | Acc: 77.10%
+  Healthy      -> Sens: 0.5000 | Spec: 0.9899 | CM: [8, 8, 0]
+  COPD         -> Sens: 0.8226 | Spec: 0.4286 | CM: [2, 153, 31]
+  Pneumonia    -> Sens: 0.3333 | Spec: 0.8465 | CM: [0, 8, 4]
+
+Epoch 16/25 | Train Loss: 0.4435 | Val Loss: 0.9042 | Macro-F1: 0.5423 | AUROC: 0.8246 | Acc: 66.51%
+  Healthy      -> Sens: 0.5000 | Spec: 0.9802 | CM: [8, 7, 1]
+  COPD         -> Sens: 0.6579 | Spec: 0.7500 | CM: [4, 125, 61]
+  Pneumonia    -> Sens: 1.0000 | Spec: 0.6990 | CM: [0, 0, 12]
+
+Epoch 17/25 | Train Loss: 0.3878 | Val Loss: 0.7006 | Macro-F1: 0.5588 | AUROC: 0.8624 | Acc: 73.49%
+  Healthy      -> Sens: 0.5625 | Spec: 0.9598 | CM: [9, 7, 0]
+  COPD         -> Sens: 0.7487 | Spec: 0.6429 | CM: [8, 140, 39]
+  Pneumonia    -> Sens: 0.7500 | Spec: 0.8079 | CM: [0, 3, 9]
+
+Epoch 18/25 | Train Loss: 0.4063 | Val Loss: 0.7157 | Macro-F1: 0.5600 | AUROC: 0.8023 | Acc: 73.24%
+  Healthy      -> Sens: 0.5000 | Spec: 0.9848 | CM: [8, 7, 1]
+  COPD         -> Sens: 0.7568 | Spec: 0.6071 | CM: [3, 140, 42]
+  Pneumonia    -> Sens: 0.6667 | Spec: 0.7861 | CM: [0, 4, 8]
+
+Epoch 19/25 | Train Loss: 0.3247 | Val Loss: 0.6839 | Macro-F1: 0.5977 | AUROC: 0.8020 | Acc: 72.77%
+  Healthy      -> Sens: 0.5000 | Spec: 1.0000 | CM: [8, 6, 2]
+  COPD         -> Sens: 0.7351 | Spec: 0.7500 | CM: [0, 136, 49]
+  Pneumonia    -> Sens: 0.9167 | Spec: 0.7463 | CM: [0, 1, 11]
+
+Epoch 20/25 | Train Loss: 0.2646 | Val Loss: 0.6459 | Macro-F1: 0.5487 | AUROC: 0.7821 | Acc: 75.69%
+  Healthy      -> Sens: 0.5000 | Spec: 0.9950 | CM: [8, 8, 0]
+  COPD         -> Sens: 0.8010 | Spec: 0.4444 | CM: [1, 153, 37]
+  Pneumonia    -> Sens: 0.3636 | Spec: 0.8213 | CM: [0, 7, 4]
+
+Epoch 21/25 | Train Loss: 0.2095 | Val Loss: 0.7814 | Macro-F1: 0.5463 | AUROC: 0.8618 | Acc: 76.15%
+  Healthy      -> Sens: 0.5000 | Spec: 0.9505 | CM: [8, 7, 1]
+  COPD         -> Sens: 0.7895 | Spec: 0.6071 | CM: [10, 150, 30]
+  Pneumonia    -> Sens: 0.6667 | Spec: 0.8495 | CM: [0, 4, 8]
+
+Epoch 22/25 | Train Loss: 0.1702 | Val Loss: 0.8638 | Macro-F1: 0.5709 | AUROC: 0.8566 | Acc: 77.42%
+  Healthy      -> Sens: 0.4375 | Spec: 0.9900 | CM: [7, 7, 2]
+  COPD         -> Sens: 0.8095 | Spec: 0.6071 | CM: [2, 153, 34]
+  Pneumonia    -> Sens: 0.6667 | Spec: 0.8244 | CM: [0, 4, 8]
+
+Epoch 23/25 | Train Loss: 0.1274 | Val Loss: 1.3592 | Macro-F1: 0.5040 | AUROC: 0.8358 | Acc: 71.30%
+  Healthy      -> Sens: 0.4375 | Spec: 0.9400 | CM: [7, 5, 4]
+  COPD         -> Sens: 0.7340 | Spec: 0.7143 | CM: [12, 138, 38]
+  Pneumonia    -> Sens: 0.7500 | Spec: 0.7941 | CM: [0, 3, 9]
+
+Epoch 24/25 | Train Loss: 0.1521 | Val Loss: 1.1159 | Macro-F1: 0.5543 | AUROC: 0.8471 | Acc: 76.61%
+  Healthy      -> Sens: 0.4375 | Spec: 0.9802 | CM: [7, 6, 3]
+  COPD         -> Sens: 0.8000 | Spec: 0.6429 | CM: [4, 152, 34]
+  Pneumonia    -> Sens: 0.6667 | Spec: 0.8204 | CM: [0, 4, 8]
+
+Epoch 25/25 | Train Loss: 0.1292 | Val Loss: 1.1856 | Macro-F1: 0.5466 | AUROC: 0.8442 | Acc: 76.30%
+  Healthy      -> Sens: 0.4375 | Spec: 0.9795 | CM: [7, 6, 3]
+  COPD         -> Sens: 0.7989 | Spec: 0.6296 | CM: [4, 147, 33]
+  Pneumonia    -> Sens: 0.6364 | Spec: 0.8200 | CM: [0, 4, 7]
+
+
+=== FINAL UNSEEN TEST SET RESULTS ===
+Standard Macro-F1: 0.3685 | Calibrated Macro-F1: 0.3573
