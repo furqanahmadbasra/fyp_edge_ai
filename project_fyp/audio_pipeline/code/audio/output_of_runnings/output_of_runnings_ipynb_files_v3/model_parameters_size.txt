@@ -1,0 +1,28 @@
+===============================================================================================
+RESPIRATORY SOUND MAMBA-3 ARCHITECTURE: DETAILED PARAMETER BREAKDOWN (RUN 9)
+===============================================================================================
+
+LAYER / MODULE DESCRIPTION                         |   PARAMETERS |  % TOTAL |    OUTPUT TENSOR
+-----------------------------------------------------------------------------------------------
+1. SincNet Mel Filterbank (80 filters, k=251, s=10) |          320 |    0.02% |    [B, 80, 7975]
+2. Fast Stream CNN (Solution C: 15ms Crackles)     |       53,056 |    2.75% |     [B, 96, 997]
+   - Fast Stage 1 (k=3, s=2, 80->48 ch)            |       15,552 |    0.81% |    [B, 48, 3988]
+   - Fast Stage 2 (k=3, s=2, 48->64 ch)            |       12,544 |    0.65% |    [B, 64, 1994]
+   - Fast Stage 3 (k=3, s=2, 64->96 ch)            |       24,960 |    1.29% |     [B, 96, 997]
+3. Slow Stream CNN (Solution C: 2-3s Wheezes)      |      131,392 |    6.81% |     [B, 96, 997]
+   - Slow Stage 1 (k=9, s=2, 80->48 ch)            |       38,592 |    2.00% |    [B, 48, 3988]
+   - Slow Stage 2 (k=9, s=2, 48->64 ch)            |       30,976 |    1.61% |    [B, 64, 1994]
+   - Slow Stage 3 (k=9, s=2, 64->96 ch)            |       61,824 |    3.20% |     [B, 96, 997]
+4. Multi-Scale Channel Fusion (1x1 Conv + LayerNorm) |       37,248 |    1.93% |    [B, 192, 997]
+5. Linear Feature Projection Head (192 -> 256)     |       49,408 |    2.56% |    [B, 997, 256]
+6. Mamba-3 SSM Layers (4 blocks with RoPE)         |    1,640,640 |   85.04% |    [B, 997, 256]
+   - Mamba-3 Residual Block 1                      |      410,160 |   21.26% |    [B, 997, 256]
+   - Mamba-3 Residual Block 2                      |      410,160 |   21.26% |    [B, 997, 256]
+   - Mamba-3 Residual Block 3                      |      410,160 |   21.26% |    [B, 997, 256]
+   - Mamba-3 Residual Block 4                      |      410,160 |   21.26% |    [B, 997, 256]
+7. Temporal Attention Pooling (Solution A)         |       16,512 |    0.86% |         [B, 256]
+8. Final Classifier Head (Dense 3-class)           |          771 |    0.04% |           [B, 3]
+-----------------------------------------------------------------------------------------------
+TOTAL TRAINABLE PARAMETERS                         |    1,929,347 |  100.00% |                -
+ESTIMATED FP32 WEIGHTS MEMORY SIZE                 |      7.36 MB |        - |                -
+===============================================================================================
