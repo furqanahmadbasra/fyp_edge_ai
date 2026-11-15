@@ -8,10 +8,10 @@ if errorlevel 1 (
 
 set "CUDA_HOME=C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.8"
 set "CUDA_PATH=C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.8"
-cd /d "C:\0_fyp\project_fyp"
+cd /d "%~dp0"
 
 echo.
 echo Visual Studio 2022 and CUDA environment are ready.
-echo Project: C:\0_fyp\project_fyp
+echo Project: %CD%
 echo.
 cmd /k

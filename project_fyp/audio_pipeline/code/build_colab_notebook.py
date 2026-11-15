@@ -126,6 +126,49 @@ try:
 except Exception as e:
     print(f"Drive mount notice: {e}")
 
+# Check for unified preprocessed multi-dataset zip in Google Drive, local content, or via gdown
+CANDIDATE_PATHS = [
+    "/content/drive/MyDrive/fyp_data/data_processed_combined.zip",
+    "/content/drive/MyDrive/data_processed_combined.zip",
+    "/content/data_processed_combined.zip"
+]
+
+COMBINED_ZIP = None
+for p in CANDIDATE_PATHS:
+    if os.path.exists(p):
+        COMBINED_ZIP = p
+        print(f"Detected dataset archive at: {COMBINED_ZIP}")
+        break
+
+# If not found in known candidate paths, search mounted Google Drive
+if not COMBINED_ZIP and os.path.exists("/content/drive"):
+    print("Searching mounted Google Drive for data_processed_combined.zip...")
+    zips = glob.glob("/content/drive/**/data_processed_combined.zip", recursive=True)
+    if zips:
+        COMBINED_ZIP = zips[0]
+        print(f"Auto-discovered dataset in Google Drive: {COMBINED_ZIP}")
+
+# Fallback: Download via gdown using the exact Google Drive file ID
+GDRIVE_FILE_ID = "10E3ocMnEPlqWU8zQDsRpQCP0tzbsGCTe"
+if not COMBINED_ZIP and not os.path.exists("/content/data_processed_combined/metadata.csv"):
+    print("\\nDataset archive not found in Drive mount. Downloading directly via gdown...")
+    import gdown
+    download_dest = "/content/data_processed_combined.zip"
+    try:
+        gdown.download(id=GDRIVE_FILE_ID, output=download_dest, quiet=False)
+        if os.path.exists(download_dest):
+            COMBINED_ZIP = download_dest
+    except Exception as e:
+        print(f"Direct gdown notice: {e}")
+
+if COMBINED_ZIP and not os.path.exists("/content/data_processed_combined/metadata.csv"):
+    print(f"\\nFound unified multi-dataset archive: {COMBINED_ZIP}")
+    print("Extracting to /content/data_processed_combined (takes ~15-20s)...")
+    import zipfile
+    with zipfile.ZipFile(COMBINED_ZIP, 'r') as zf:
+        zf.extractall("/content/")
+    print("SUCCESS: Unified multi-dataset extracted and ready at /content/data_processed_combined!")
+
 # Function to automatically discover where the ICBHI dataset files are located
 def auto_locate_dataset():
     # 1. Search in mounted Google Drive (searches MyDrive and Shared Drives)
@@ -151,7 +194,7 @@ AUDIO_DIR, wav_files = auto_locate_dataset()
 # ------------------------------------------------------------------------------
 # STEP 2: FALLBACK DOWNLOAD VIA GDOWN (If not already found in Google Drive)
 # ------------------------------------------------------------------------------
-if len(wav_files) == 0:
+if not os.path.exists("/content/data_processed_combined/metadata.csv") and len(wav_files) == 0:
     print("\\nDataset not detected in Google Drive yet. Attempting folder download via gdown...")
     import gdown
     GDRIVE_URL = "https://drive.google.com/drive/folders/1lJgpbRHbgUi5vG8vNZOjHlgaP4HbeUUL"
@@ -214,7 +257,13 @@ print()
 print("=" * 60)
 print("DATASET ACQUISITION SUMMARY".center(60))
 print("=" * 60)
-if len(wav_files) > 0:
+if os.path.exists("/content/data_processed_combined/metadata.csv"):
+    df_preview = pd.read_csv("/content/data_processed_combined/metadata.csv")
+    print(f"  Status        : SUCCESS (Unified Multi-Dataset Ready)")
+    print(f"  Data Folder   : /content/data_processed_combined")
+    print(f"  Total Chunks  : {len(df_preview):,}")
+    print(f"  Labels Dist   : {dict(df_preview['label'].value_counts())}")
+elif len(wav_files) > 0:
     txt_files = glob.glob(f"{AUDIO_DIR}/*.txt")
     print(f"  Status        : SUCCESS (Dataset Ready)")
     print(f"  Audio Folder  : {AUDIO_DIR}")
@@ -349,118 +398,135 @@ def pad_and_rms_normalize(audio_chunk):
 # ------------------------------------------------------------------------------
 # PREPROCESSING EXECUTION
 # ------------------------------------------------------------------------------
-print("=" * 60)
-print("STARTING COMPLETE AUDIO PREPROCESSING".center(60))
-print("=" * 60)
-
-# Check and verify audio file list from Cell 2
-if 'AUDIO_DIR' in locals() and AUDIO_DIR and os.path.exists(AUDIO_DIR):
-    wav_file_list = sorted(glob.glob(f"{AUDIO_DIR}/*.wav"))
+if os.path.exists("/content/data_processed_combined/metadata.csv"):
+    PROCESSED_DATA_DIR = "/content/data_processed_combined"
+    metadata_csv_path = os.path.join(PROCESSED_DATA_DIR, "metadata.csv")
+    meta_df = pd.read_csv(metadata_csv_path)
+    print("=" * 60)
+    print("USING PREPROCESSED UNIFIED MULTI-DATASET".center(60))
+    print("=" * 60)
+    print(f"  Processed Folder       : {PROCESSED_DATA_DIR}")
+    print(f"  Total Chunks Generated : {len(meta_df):,}")
+    print(f"  Train Chunks           : {len(meta_df[meta_df['split']=='train']):,}")
+    print(f"  Validation Chunks      : {len(meta_df[meta_df['split']=='validation']):,}")
+    print(f"  Test Chunks            : {len(meta_df[meta_df['split']=='test']):,}")
+    print(f"  Metadata Saved To      : {metadata_csv_path}")
+    print(f"  Labels Breakdown       : {dict(meta_df['label'].value_counts())}")
+    print("=" * 60)
+    print("SUCCESS: Multi-dataset is already preprocessed! Skipping raw audio slicing.")
 else:
-    wav_file_list = sorted(glob.glob("/content/drive/**/101_1b1*.wav", recursive=True))
-    if wav_file_list:
-        AUDIO_DIR = os.path.dirname(wav_file_list[0])
+    print("=" * 60)
+    print("STARTING COMPLETE AUDIO PREPROCESSING".center(60))
+    print("=" * 60)
+
+    # Check and verify audio file list from Cell 2
+    if 'AUDIO_DIR' in locals() and AUDIO_DIR and os.path.exists(AUDIO_DIR):
         wav_file_list = sorted(glob.glob(f"{AUDIO_DIR}/*.wav"))
     else:
-        wav_file_list = sorted(glob.glob("/content/dataset_raw/**/*.wav", recursive=True))
+        wav_file_list = sorted(glob.glob("/content/drive/**/101_1b1*.wav", recursive=True))
         if wav_file_list:
             AUDIO_DIR = os.path.dirname(wav_file_list[0])
+            wav_file_list = sorted(glob.glob(f"{AUDIO_DIR}/*.wav"))
+        else:
+            wav_file_list = sorted(glob.glob("/content/dataset_raw/**/*.wav", recursive=True))
+            if wav_file_list:
+                AUDIO_DIR = os.path.dirname(wav_file_list[0])
 
-if len(wav_file_list) == 0:
-    raise RuntimeError(
-        "ERROR: Found 0 audio (.wav) files!\\n"
-        "Please ensure Cell 2 ran successfully and located your dataset.\\n"
-        "Tip: Mount Google Drive in Cell 2 by running `drive.mount('/content/drive')`."
-    )
+    if len(wav_file_list) == 0:
+        raise RuntimeError(
+            "ERROR: Found 0 audio (.wav) files!\\n"
+            "Please ensure Cell 2 ran successfully and located your dataset.\\n"
+            "Tip: Mount Google Drive in Cell 2 by running `drive.mount('/content/drive')`."
+        )
 
-print(f"Active Audio Directory : {AUDIO_DIR}")
-print(f"Total Files to Process : {len(wav_file_list)}")
+    print(f"Active Audio Directory : {AUDIO_DIR}")
+    print(f"Total Files to Process : {len(wav_file_list)}")
 
-patient_df = load_patient_diagnoses(DIAGNOSIS_CSV_PATH)
-split_lookup = split_patient_cohort(patient_df)
+    patient_df = load_patient_diagnoses(DIAGNOSIS_CSV_PATH)
+    split_lookup = split_patient_cohort(patient_df)
 
-for sp in ["train", "validation", "test"]:
-    os.makedirs(os.path.join(PROCESSED_DATA_DIR, sp), exist_ok=True)
+    for sp in ["train", "validation", "test"]:
+        os.makedirs(os.path.join(PROCESSED_DATA_DIR, sp), exist_ok=True)
 
-metadata_records = []
-for idx, file_path in enumerate(wav_file_list, start=1):
-    fname = os.path.basename(file_path)
-    base_name = fname.replace(".wav", "")
-    parts = base_name.split("_")
-    if len(parts) < 5:
-        continue
-    patient_id, recording_id, chest_location, acquisition_mode, equipment = parts[:5]
-    if patient_id not in split_lookup.index:
-        continue
-        
-    p_info = split_lookup.loc[patient_id]
-    split_name = p_info["split"]
-    label = int(p_info["label"])
-    
-    # Load and clean audio
-    raw_audio, sr = librosa.load(file_path, sr=None)
-    clean_audio = clean_and_filter_audio(raw_audio, sr, cutoff_hz=100.0)
-    
-    # Parse annotations
-    txt_path = file_path.replace(".wav", ".txt")
-    intervals = parse_cycle_annotations(txt_path)
-    
-    total_samples = len(clean_audio)
-    chunk_idx = 0
-    for start_sample in range(0, total_samples, CHUNK_SAMPLES):
-        end_sample = start_sample + CHUNK_SAMPLES
-        actual_chunk_len = min(CHUNK_SAMPLES, total_samples - start_sample)
-        
-        # Check respiratory cycle overlap
-        overlap = calculate_cycle_overlap(start_sample, end_sample, intervals)
-        if len(intervals) > 0 and overlap < (OVERLAP_THRESHOLD * actual_chunk_len):
-            continue  # Skip chunks with less than 30% breathing cycle content
+    metadata_records = []
+    for idx, file_path in enumerate(wav_file_list, start=1):
+        fname = os.path.basename(file_path)
+        base_name = fname.replace(".wav", "")
+        parts = base_name.split("_")
+        if len(parts) < 5:
+            continue
+        patient_id, recording_id, chest_location, acquisition_mode, equipment = parts[:5]
+        if patient_id not in split_lookup.index:
+            continue
             
-        chunk_raw = clean_audio[start_sample:end_sample]
-        normalized_chunk, valid_samples = pad_and_rms_normalize(chunk_raw)
+        p_info = split_lookup.loc[patient_id]
+        split_name = p_info["split"]
+        label = int(p_info["label"])
         
-        chunk_filename = f"{base_name}_ch0_chunk{chunk_idx:03d}.wav"
-        save_path = os.path.join(PROCESSED_DATA_DIR, split_name, chunk_filename)
-        sf.write(save_path, normalized_chunk, TARGET_SR)
+        # Load and clean audio
+        raw_audio, sr = librosa.load(file_path, sr=None)
+        clean_audio = clean_and_filter_audio(raw_audio, sr, cutoff_hz=100.0)
         
-        metadata_records.append({
-            "filename": chunk_filename,
-            "patient_id": patient_id,
-            "recording_id": recording_id,
-            "source_recording_id": base_name,
-            "channel_id": "ch0",
-            "label": label,
-            "split": split_name,
-            "chunk_id": chunk_idx,
-            "valid_samples": valid_samples
-        })
-        chunk_idx += 1
+        # Parse annotations
+        txt_path = file_path.replace(".wav", ".txt")
+        intervals = parse_cycle_annotations(txt_path)
         
-    if idx % 50 == 0 or idx == len(wav_file_list):
-        print(f"  Processed [{idx:03d}/{len(wav_file_list):03d}] audio files | Generated {len(metadata_records)} chunks so far...", flush=True)
+        total_samples = len(clean_audio)
+        chunk_idx = 0
+        for start_sample in range(0, total_samples, CHUNK_SAMPLES):
+            end_sample = start_sample + CHUNK_SAMPLES
+            actual_chunk_len = min(CHUNK_SAMPLES, total_samples - start_sample)
+            
+            # Check respiratory cycle overlap
+            overlap = calculate_cycle_overlap(start_sample, end_sample, intervals)
+            if len(intervals) > 0 and overlap < (OVERLAP_THRESHOLD * actual_chunk_len):
+                continue  # Skip chunks with less than 30% breathing cycle content
+                
+            chunk_raw = clean_audio[start_sample:end_sample]
+            normalized_chunk, valid_samples = pad_and_rms_normalize(chunk_raw)
+            
+            chunk_filename = f"{base_name}_ch0_chunk{chunk_idx:03d}.wav"
+            save_path = os.path.join(PROCESSED_DATA_DIR, split_name, chunk_filename)
+            sf.write(save_path, normalized_chunk, TARGET_SR)
+            
+            metadata_records.append({
+                "filename": chunk_filename,
+                "patient_id": patient_id,
+                "recording_id": recording_id,
+                "source_recording_id": base_name,
+                "channel_id": "ch0",
+                "label": label,
+                "split": split_name,
+                "chunk_id": chunk_idx,
+                "valid_samples": valid_samples
+            })
+            chunk_idx += 1
+            
+        if idx % 50 == 0 or idx == len(wav_file_list):
+            print(f"  Processed [{idx:03d}/{len(wav_file_list):03d}] audio files | Generated {len(metadata_records)} chunks so far...", flush=True)
 
-# Build metadata dataframe with explicit column names
-METADATA_COLUMNS = [
-    "filename", "patient_id", "recording_id", "source_recording_id",
-    "channel_id", "label", "split", "chunk_id", "valid_samples"
-]
-meta_df = pd.DataFrame(metadata_records, columns=METADATA_COLUMNS)
-metadata_csv_path = os.path.join(PROCESSED_DATA_DIR, "metadata.csv")
-meta_df.to_csv(metadata_csv_path, index=False)
+    # Build metadata dataframe with explicit column names
+    METADATA_COLUMNS = [
+        "filename", "patient_id", "recording_id", "source_recording_id",
+        "channel_id", "label", "split", "chunk_id", "valid_samples"
+    ]
+    meta_df = pd.DataFrame(metadata_records, columns=METADATA_COLUMNS)
+    metadata_csv_path = os.path.join(PROCESSED_DATA_DIR, "metadata.csv")
+    meta_df.to_csv(metadata_csv_path, index=False)
 
-print()
-print("=" * 60)
-print("PREPROCESSING COMPLETED SUCCESSFULLY".center(60))
-print("=" * 60)
-print(f"  Total Chunks Generated : {len(meta_df)}")
-if len(meta_df) > 0:
-    print(f"  Train Chunks           : {len(meta_df[meta_df['split']=='train'])}")
-    print(f"  Validation Chunks      : {len(meta_df[meta_df['split']=='validation'])}")
-    print(f"  Test Chunks            : {len(meta_df[meta_df['split']=='test'])}")
-else:
-    print("  WARNING: 0 chunks were generated. Please check your source audio files.")
-print(f"  Metadata Saved To      : {metadata_csv_path}")
-print("=" * 60)'''
+    print()
+    print("=" * 60)
+    print("PREPROCESSING COMPLETED SUCCESSFULLY".center(60))
+    print("=" * 60)
+    print(f"  Total Chunks Generated : {len(meta_df)}")
+    if len(meta_df) > 0:
+        print(f"  Train Chunks           : {len(meta_df[meta_df['split']=='train'])}")
+        print(f"  Validation Chunks      : {len(meta_df[meta_df['split']=='validation'])}")
+        print(f"  Test Chunks            : {len(meta_df[meta_df['split']=='test'])}")
+    else:
+        print("  WARNING: 0 chunks were generated. Please check your source audio files.")
+    print(f"  Metadata Saved To      : {metadata_csv_path}")
+    print("=" * 60)'''
     add_code(cell_3_code)
 
     # CELL 4: Model Architecture
@@ -896,6 +962,12 @@ def compute_balanced_sampler_weights(meta_df, num_classes=3):
     weights /= weights.mean()
     return torch.as_tensor(weights, dtype=torch.double)
 
+# Robust directory fallback in case Cell 5 is run independently
+if 'PROCESSED_DATA_DIR' not in locals():
+    PROCESSED_DATA_DIR = "/content/data_processed_combined" if os.path.exists("/content/data_processed_combined/metadata.csv") else "/content/data_processed"
+if 'metadata_csv_path' not in locals():
+    metadata_csv_path = os.path.join(PROCESSED_DATA_DIR, "metadata.csv")
+
 # Instantiate Datasets and DataLoaders
 train_dataset = AudioChunkDataset(metadata_csv_path, PROCESSED_DATA_DIR, split="train", num_classes=3)
 val_dataset = AudioChunkDataset(metadata_csv_path, PROCESSED_DATA_DIR, split="validation", num_classes=3)
@@ -928,6 +1000,7 @@ print("=" * 60)'''
 import numpy as np
 import pandas as pd
 import torch
+import torch.nn as nn
 from sklearn.metrics import confusion_matrix, f1_score, roc_auc_score
 
 def aggregate_patient_predictions(chunk_results):
@@ -1309,6 +1382,7 @@ import shutil
 import zipfile
 from google.colab import files
 
+meta_path_for_backup = "/content/data_processed_combined/metadata.csv" if os.path.exists("/content/data_processed_combined/metadata.csv") else "/content/data_processed/metadata.csv"
 ARTIFACTS = [
     "/content/best_audio_mamba3_model.pth",      # Best Model Checkpoint
     "/content/final_audio_mamba3_model.pth",     # Final 25th Epoch Model Checkpoint
@@ -1316,7 +1390,7 @@ ARTIFACTS = [
     "/content/final_unseen_test_results.txt",    # Final Unseen Test Set Results
     "/content/model_parameters_size.txt",        # Model Parameter Breakdown
     "/content/training_curves.png",              # Loss & Macro-F1 Graphs
-    "/content/data_processed/metadata.csv"       # Preprocessed Chunks Metadata
+    meta_path_for_backup                         # Preprocessed Chunks Metadata
 ]
 
 # 1. Verify existence of all generated files

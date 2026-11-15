@@ -1,0 +1,12 @@
+=== COMPLETE MODEL ARCHITECTURE & PARAMETER BREAKDOWN ===
+
+1. SincNet (80 Mel Learnable Bandpass Filters) :        160
+2. Residual CNN Block 1 (stride 2, 96 ch)     :     46,464
+3. Residual CNN Block 2 (stride 2, 128 ch)    :     74,240
+4. Residual CNN Block 3 (stride 2, 192 ch)    :    148,224
+5. Linear Feature Projection Head (256 dim)   :     49,408
+6. Mamba-3 SSM Blocks (4 layers with RoPE)    :  1,640,640
+7. Final Classifier Dense Layer (3 classes)   :        771
+------------------------------------------------------------
+TOTAL SUM (Trainable Parameters)              :  1,960,067
+Estimated Weights File Size (FP32)            :      7.48 MB
