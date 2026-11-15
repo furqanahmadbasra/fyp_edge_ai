@@ -1,0 +1,8 @@
+=== FINAL UNSEEN TEST SET CLINICAL EVALUATION ===
+
+Standard Macro-F1: 0.4926 | AUROC: 0.7611 | Accuracy: 70.83%
+Calibrated Macro-F1: 0.4926 | Accuracy: 70.83%
+
+Healthy -> Sens: 0.6000 | Spec: 0.7857
+COPD -> Sens: 0.9167 | Spec: 0.7500
+Pneumonia -> Sens: 0.0000 | Spec: 0.9545

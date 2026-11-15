@@ -3,22 +3,45 @@ data/
 dataset/
 datasets/
 data_set/
+data_processed/
+data_processed_*/
+*data_processed*/
+*_dataset/
+*_data/
 *.csv
 *.tsv
 *.wav
 *.mp3
+*.flac
+*.ogg
 *.png
 *.jpg
 *.jpeg
 *.npy
 *.npz
 
-# Ignore Machine Learning Models / Weights
+# Compressed Archives & Big Files
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.rar
+*.7z
+*.bz2
+
+# Ignore Machine Learning Models / Weights / Checkpoints
 *.pt
 *.pth
 *.h5
 *.onnx
 *.bin
+*.ckpt
+*.safetensors
+*.pkl
+*.pickle
+*.joblib
+checkpoints/
 models/weights/
 
 # Ignore Python Environment and Cache
@@ -39,3 +62,4 @@ Thumbs.db
 
 # Ignore the inner mamba folder, but track the outer audio_pipeline/mamba folder
 project_fyp/audio_pipeline/mamba/mamba/
+
