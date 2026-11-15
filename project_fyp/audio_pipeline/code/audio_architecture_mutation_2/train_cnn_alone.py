@@ -210,8 +210,14 @@ def main():
     with open(config_path, 'r') as f:
         config = yaml.safe_load(f)
 
-    metadata_path = r"C:\0_fyp\project_fyp\data_processed\metadata.csv"
-    data_dir = r"C:\0_fyp\project_fyp\data_processed"
+    combined_meta = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'data_processed_combined', 'metadata.csv'))
+    combined_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'data_processed_combined'))
+    if os.path.exists(combined_meta) and os.path.isdir(combined_dir):
+        metadata_path = combined_meta
+        data_dir = combined_dir
+    else:
+        metadata_path = r"C:\0_fyp\project_fyp\data_processed\metadata.csv"
+        data_dir = r"C:\0_fyp\project_fyp\data_processed"
 
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 

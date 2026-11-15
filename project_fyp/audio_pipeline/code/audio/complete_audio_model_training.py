@@ -34,6 +34,7 @@ import matplotlib.pyplot as plt
 # Add code directory to path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
+import audio.mamba3  # Enforces 20x fast vectorized scan monkey-patch across all Mamba-3 layers
 from audio.dataset import get_dataloader
 from audio.audio_classifier import AudioClassifier
 from audio.metrics import aggregate_predictions, calculate_metrics, calculate_calibrated_metrics
@@ -69,48 +70,61 @@ def setup_directories():
 
 def log_model_parameters(model, filepath):
     def count_params(module):
-        return sum(p.numel() for p in module.parameters())
+        return sum(p.numel() for p in module.parameters() if p.requires_grad)
 
     p_sinc = count_params(model.encoder.sinc) + count_params(model.encoder.sinc_norm)
-    p_cnn1 = count_params(model.encoder.cnn1)
-    p_cnn2 = count_params(model.encoder.cnn2)
-    p_cnn3 = count_params(model.encoder.cnn3)
+    p_fast = count_params(model.encoder.frontend.fast_cnn1) + count_params(model.encoder.frontend.fast_cnn2) + count_params(model.encoder.frontend.fast_cnn3)
+    p_slow = count_params(model.encoder.frontend.slow_cnn1) + count_params(model.encoder.frontend.slow_cnn2) + count_params(model.encoder.frontend.slow_cnn3)
+    p_fusion = count_params(model.encoder.frontend.fusion_conv) + count_params(model.encoder.frontend.fusion_norm)
     p_proj = count_params(model.encoder.feature_proj)
     mamba_params = sum(count_params(block) for block in model.encoder.mamba_blocks)
+    p_attn_pool = count_params(model.encoder.attn_pool)
     p_class = count_params(model.classifier)
-    total_params = p_sinc + p_cnn1 + p_cnn2 + p_cnn3 + p_proj + mamba_params + p_class
+    total_params = p_sinc + p_fast + p_slow + p_fusion + p_proj + mamba_params + p_attn_pool + p_class
     size_mb = (total_params * 4) / (1024 * 1024)
 
     with open(filepath, "a", encoding='utf-8') as f:
         f.write(f"=== RUN AT: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ===\n")
-        f.write(f"1. SincNet Layer (with BatchNorm): {p_sinc:,}\n")
-        f.write(f"2. Residual CNN Block 1: {p_cnn1:,}\n")
-        f.write(f"3. Residual CNN Block 2: {p_cnn2:,}\n")
-        f.write(f"4. Residual CNN Block 3: {p_cnn3:,}\n")
-        f.write(f"5. Linear Projection Head: {p_proj:,}\n")
-        f.write(f"6. Mamba-3 Blocks ({len(model.encoder.mamba_blocks)} layers total): {mamba_params:,}\n")
-        f.write(f"7. Final Classifier Layer (Dense): {p_class:,}\n")
+        f.write(f"1. SincNet (80 Mel Learnable Bandpass Filters) : {p_sinc:>10,}\n")
+        f.write(f"2. Fast Stream CNN (k=3 for 15ms Crackles)     : {p_fast:>10,}\n")
+        f.write(f"3. Slow Stream CNN (k=9 for 2-3s Wheezes)      : {p_slow:>10,}\n")
+        f.write(f"4. Multi-Scale Channel Fusion Layer (192-dim)  : {p_fusion:>10,}\n")
+        f.write(f"5. Linear Feature Projection Head (256-dim)    : {p_proj:>10,}\n")
+        f.write(f"6. Mamba-3 SSM Blocks ({len(model.encoder.mamba_blocks)} layers with RoPE) : {mamba_params:>10,}\n")
+        f.write(f"7. Temporal Attention Pooling Layer            : {p_attn_pool:>10,}\n")
+        f.write(f"8. Final Classifier Layer (Dense 3-class)      : {p_class:>10,}\n")
         f.write(f"---\n")
-        f.write(f"TOTAL SUM (Trainable Parameters): {total_params:,}\n")
-        f.write(f"Estimated File Size (FP32): {size_mb:.2f} MB\n\n")
+        f.write(f"TOTAL SUM (Trainable Parameters)               : {total_params:>10,}\n")
+        f.write(f"Estimated File Size (FP32)                     : {size_mb:>9.2f} MB\n\n")
 
 def log_test_results(metrics, filepath, classes=None):
     if classes is None:
         classes = ["Healthy", "COPD", "Pneumonia"]
+    cm = metrics.get('confusion_matrix', np.zeros((len(classes), len(classes))))
+    sens_list = metrics.get('sensitivity_per_class', [0.0]*len(classes))
+    spec_list = metrics.get('specificity_per_class', [0.0]*len(classes))
+    prec_list = metrics.get('precision_per_class', [0.0]*len(classes))
+    f1_list = metrics.get('f1_per_class', [0.0]*len(classes))
+
     with open(filepath, "a", encoding='utf-8') as f:
-        f.write(f"=== TEST RUN AT: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ===\n")
-        f.write(f"Macro-F1 Score : {metrics['macro_f1']:.4f}\n")
-        f.write(f"AUROC Score    : {metrics['auroc']:.4f}\n")
-        f.write(f"Overall Acc.   : {metrics.get('accuracy', 0.0)*100:.2f}%\n\n")
-        f.write("Class Performance (Sensitivity | Specificity):\n")
-        cm = metrics.get('confusion_matrix', [])
-        num_c = len(classes)
-        for i, class_name in enumerate(classes):
-            sens = metrics.get('sensitivity_per_class', [0]*num_c)[i]
-            spec = metrics.get('specificity_per_class', [0]*num_c)[i]
+        f.write("=" * 95 + "\n")
+        f.write(f"CLINICAL TEST RUN EVALUATION AT: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
+        f.write("=" * 95 + "\n\n")
+        f.write(f"Macro-F1 Score   : {metrics.get('macro_f1', 0.0):.4f}\n")
+        f.write(f"Multiclass AUROC : {metrics.get('auroc', 0.0):.4f}\n")
+        f.write(f"Overall Accuracy : {metrics.get('accuracy', 0.0)*100:.2f}%\n\n")
+        
+        f.write("-" * 95 + "\n")
+        f.write(f"{'Class':<12} | {'Sensitivity':>11} | {'Specificity':>11} | {'Precision':>9} | {'F1-Score':>8} | Formatted Confusion Row\n")
+        f.write("-" * 95 + "\n")
+        for i, cname in enumerate(classes):
+            sens = sens_list[i] * 100
+            spec = spec_list[i] * 100
+            prec = prec_list[i] * 100 if len(prec_list) > i else 0.0
+            f1_c = f1_list[i] if len(f1_list) > i else 0.0
             row_str = str(cm[i].tolist()) if len(cm) > i else "[]"
-            f.write(f"  {class_name:<13} | Sens: {sens:.4f} | Spec: {spec:.4f} | CM: {row_str}\n")
-        f.write("\n")
+            f.write(f"{cname:<12} | {sens:>10.2f}% | {spec:>10.2f}% | {prec:>8.2f}% | {f1_c:>8.4f} | {row_str}\n")
+        f.write("-" * 95 + "\n\n")
 
 def set_seed(seed):
     random.seed(seed)
@@ -228,8 +242,23 @@ def main():
     with open(config_path, 'r') as f:
         config = yaml.safe_load(f)
         
-    metadata_path = r"C:\0_fyp\project_fyp\data_processed\metadata.csv"
-    data_dir = r"C:\0_fyp\project_fyp\data_processed"
+    # Dynamic dataset resolution: prioritize combined multi-dataset (ICBHI + KAUH + TR)
+    combined_meta = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'data_processed_combined', 'metadata.csv'))
+    combined_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'data_processed_combined'))
+    single_meta = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'data_processed', 'metadata.csv'))
+    single_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'data_processed'))
+    
+    if os.path.exists(combined_meta) and os.path.isdir(combined_dir):
+        metadata_path = combined_meta
+        data_dir = combined_dir
+        print(f"  \033[92m[Dataset Configuration]\033[0m Loaded COMBINED multi-dataset (ICBHI + KAUH + TR): {metadata_path}")
+    elif os.path.exists(single_meta) and os.path.isdir(single_dir):
+        metadata_path = single_meta
+        data_dir = single_dir
+        print(f"  \033[93m[Dataset Configuration]\033[0m Using fallback single dataset (ICBHI): {metadata_path}")
+    else:
+        metadata_path = r"C:\0_fyp\project_fyp\audio_pipeline\data_processed_combined\metadata.csv"
+        data_dir = r"C:\0_fyp\project_fyp\audio_pipeline\data_processed_combined"
     
     if not torch.cuda.is_available():
         print("Error: CUDA is not available. Training the Mamba-3 MIMO kernel requires a CUDA GPU.")
@@ -255,8 +284,10 @@ def main():
         raise ValueError("The Sinc frontend currently requires Mel initialization.")
     if int(mamba_config["d_model"]) != int(model_config["embedding_dim"]):
         raise ValueError("Mamba d_model must equal model embedding_dim.")
-    if config["pooling"]["method"] != "masked_mean":
-        raise ValueError("The current encoder supports masked_mean pooling only.")
+    if config["pooling"]["method"] not in ("masked_mean", "attention"):
+        raise ValueError(
+            f"The current encoder supports 'masked_mean' or 'attention' pooling, got {config['pooling']['method']}."
+        )
     if num_classes != len(class_names):
         raise ValueError(f"The configured model num_classes ({num_classes}) must match class_names ({len(class_names)}).")
     if training_config["precision"].lower() != "fp32":

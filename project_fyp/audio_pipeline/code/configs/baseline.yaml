@@ -27,7 +27,7 @@ mamba:
   rope_fraction: 0.5
 
 pooling:
-  method: masked_mean
+  method: attention
 
 model:
   embedding_dim: 256

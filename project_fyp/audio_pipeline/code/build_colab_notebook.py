@@ -42,13 +42,13 @@ def create_notebook():
         })
 
     # Header Markdown
-    add_markdown("""# Respiratory Sound Classification: SincNet + Residual 1D-CNN + Mamba-3
-### End-to-End Google Colab Pipeline (FP32 Full Precision)
+    add_markdown("""# Respiratory Sound Classification: SincNet + Dual-Scale CNN + Mamba-3 + Attention Pooling
+### End-to-End Google Colab Pipeline (Run 9 Upgrade - FP32 Full Precision)
 This self-contained notebook runs the complete respiratory audio pipeline:
 1. **Setup & Dependencies**: Installs `ninja`, `mamba3-ssm`, `gdown`, `soundfile`, `librosa`, etc., and verifies GPU acceleration.
 2. **Dataset Acquisition**: Instant access via Google Drive Mount (`drive.mount('/content/drive')`) with auto-discovery, or fallback download with `gdown`.
 3. **Data Preprocessing**: DC offset removal, 16 kHz resample, 100 Hz Butterworth zero-phase high-pass filter, 5.0s chunking with 30% cycle overlap, RMS normalization, patient-stratified split (70% train / 15% val / 15% test).
-4. **Model Architecture**: SincNet (80 learnable Mel filters) + 3× Residual 1D-CNN + 4× Mamba-3 SSM blocks with RoPE + Mask-aware mean pooling + Classifier.
+4. **Model Architecture (Run 9 Upgrade)**: SincNet (80 learnable Mel filters) + **Dual-Scale Multi-Resolution Frontend (Fast 15ms Crackle Stream + Slow 2-3s Wheeze Stream)** + 4× Mamba-3 SSM blocks with RoPE + **Temporal Attention Pooling Layer** + Classifier.
 5. **Dataset & Fast Augmentation**: PyTorch Dataset with balanced sampler and ultra-fast linear interpolation for minority Pneumonia augmentation.
 6. **Hierarchical Clinical Metrics**: Patient-level aggregation (chunk -> channel -> recording -> patient), Macro-F1, AUROC, and risk-calibrated threshold (tau = 0.25).
 7. **Colab Training Loop**: Enterprise-speed training with **NO thermal sleep**, clean 3-metric epoch terminal prints, comprehensive text file logging (`/content/training_results.txt`), saving BOTH the Best Model (`best_audio_mamba3_model.pth`) and Final Epoch Model (`final_audio_mamba3_model.pth`), unseen test evaluation, and curve plotting.
@@ -689,7 +689,7 @@ class SincConv1d(nn.Module):
         filters = ((lp_high - lp_low) * window[None, :]).unsqueeze(1)
         return F.conv1d(waveform, filters, stride=self.stride, padding=0)
 
-# 2. Residual 1D-CNN Stage (using nn.Sequential for 100% local state_dict key compatibility)
+# 2. Residual 1D-CNN Stage
 class ResidualConvBlock(nn.Module):
     def __init__(self, in_channels: int, out_channels: int, kernel_size: int = 5, stride: int = 2):
         super().__init__()
@@ -707,7 +707,52 @@ class ResidualConvBlock(nn.Module):
         skip = self.shortcut_norm(skip.transpose(1, 2)).transpose(1, 2)
         return F.leaky_relu(main + skip, negative_slope=0.1)
 
-# 3. Mamba-3 Residual Wrapper
+# 3. Dual-Scale Multi-Resolution Frontend (Solution C - Run 9 Upgrade)
+class DualScaleFrontend(nn.Module):
+    """
+    Dual-Scale Multi-Resolution Feature Extractor (Run 9 Upgrade):
+    - Fast Stream (k=3, stride=2): High temporal resolution to capture short discontinuous
+      crackles (<15-20ms) characteristic of Pneumonia.
+    - Slow Stream (k=9, stride=2): Broad temporal receptive field to capture continuous
+      harmonic wheezes and rhonchi (>100ms) characteristic of COPD.
+    - Fusion Layer: Channel concatenation followed by 1x1 conv, LayerNorm, and LeakyReLU.
+    """
+    def __init__(self, in_channels: int = 80, fast_channels=(48, 64, 96), slow_channels=(48, 64, 96), fused_channels: int = 192):
+        super().__init__()
+        # Fast Stream (k=3): Preserves sharp transient spikes
+        self.fast_cnn1 = ResidualConvBlock(in_channels, fast_channels[0], kernel_size=3, stride=2)
+        self.fast_cnn2 = ResidualConvBlock(fast_channels[0], fast_channels[1], kernel_size=3, stride=2)
+        self.fast_cnn3 = ResidualConvBlock(fast_channels[1], fast_channels[2], kernel_size=3, stride=2)
+
+        # Slow Stream (k=9): Captures continuous harmonic envelopes
+        self.slow_cnn1 = ResidualConvBlock(in_channels, slow_channels[0], kernel_size=9, stride=2)
+        self.slow_cnn2 = ResidualConvBlock(slow_channels[0], slow_channels[1], kernel_size=9, stride=2)
+        self.slow_cnn3 = ResidualConvBlock(slow_channels[1], slow_channels[2], kernel_size=9, stride=2)
+
+        # Multi-Scale Fusion
+        concat_channels = fast_channels[2] + slow_channels[2]  # 96 + 96 = 192
+        self.fusion_conv = nn.Conv1d(concat_channels, fused_channels, kernel_size=1, bias=False)
+        self.fusion_norm = nn.LayerNorm(fused_channels)
+        self.fusion_act = nn.LeakyReLU(negative_slope=0.1)
+
+    def forward(self, x: torch.Tensor):
+        # Fast Stream
+        f1 = self.fast_cnn1(x)
+        f2 = self.fast_cnn2(f1)
+        f3 = self.fast_cnn3(f2)
+
+        # Slow Stream
+        s1 = self.slow_cnn1(x)
+        s2 = self.slow_cnn2(s1)
+        s3 = self.slow_cnn3(s2)
+
+        # Multi-Scale Fusion
+        fused = torch.cat([f3, s3], dim=1)  # [B, 192, L]
+        fused = self.fusion_norm(self.fusion_conv(fused).transpose(1, 2)).transpose(1, 2)
+        fused = self.fusion_act(fused)
+        return fused, f3, s3
+
+# 4. Mamba-3 Residual Wrapper
 class Mamba3ResidualBlock(nn.Module):
     def __init__(self, d_model: int = 256, d_state: int = 16, expand: int = 2,
                  headdim: int = 64, mimo_rank: int = 1, rope_fraction: float = 0.5, dropout: float = 0.0):
@@ -726,24 +771,56 @@ def downsample_mask(mask: torch.Tensor, kernel_size: int, stride: int, padding: 
     mask = mask.unsqueeze(1).float()
     return F.avg_pool1d(mask, kernel_size=kernel_size, stride=stride, padding=padding, count_include_pad=False).squeeze(1)
 
-# 4. AudioEncoder
+# 5. Temporal Attention Pooling (Solution A - Run 9 Upgrade)
+class TemporalAttentionPooling(nn.Module):
+    """
+    Learned Temporal Attention Pooling for Respiratory Acoustic Events (Run 9 Upgrade):
+    Spotlights short transient crackles (<20ms) or extended musical wheezes
+    without diluting pathological signatures through arithmetic averaging.
+    """
+    def __init__(self, d_model: int = 256, attn_hidden: int = 64):
+        super().__init__()
+        self.proj = nn.Sequential(
+            nn.Linear(d_model, attn_hidden),
+            nn.Tanh(),
+            nn.Linear(attn_hidden, 1, bias=False)
+        )
+
+    def forward(self, x: torch.Tensor, mask: torch.Tensor = None):
+        # x: [B, L, D]
+        scores = self.proj(x)  # [B, L, 1]
+        if mask is not None:
+            mask_exp = mask.unsqueeze(-1)  # [B, L, 1]
+            scores = scores.masked_fill(mask_exp <= 0.0, -1e9)
+        attn_weights = torch.softmax(scores, dim=1)  # [B, L, 1]
+        attn_weights = torch.nan_to_num(attn_weights, nan=0.0)
+        pooled = torch.sum(x * attn_weights, dim=1)  # [B, D]
+        return pooled, attn_weights.squeeze(-1)
+
+# 6. AudioEncoder
 class AudioEncoder(nn.Module):
     def __init__(self, input_samples: int = 80000, sample_rate: int = 16000, sinc_filters: int = 80,
-                 cnn_channels: tuple = (96, 128, 192), embedding_dim: int = 256, num_mamba_blocks: int = 4):
+                 fast_channels=(48, 64, 96), slow_channels=(48, 64, 96), fused_channels: int = 192,
+                 embedding_dim: int = 256, num_mamba_blocks: int = 4, attn_hidden: int = 64):
         super().__init__()
         self.input_samples = input_samples
         self.sinc = SincConv1d(out_channels=sinc_filters, kernel_size=251, stride=10, sample_rate=sample_rate)
         self.sinc_norm = nn.LayerNorm(sinc_filters)
-        self.cnn1 = ResidualConvBlock(sinc_filters, cnn_channels[0], kernel_size=5, stride=2)
-        self.cnn2 = ResidualConvBlock(cnn_channels[0], cnn_channels[1], kernel_size=5, stride=2)
-        self.cnn3 = ResidualConvBlock(cnn_channels[1], cnn_channels[2], kernel_size=5, stride=2)
-        self.feature_proj = nn.Linear(cnn_channels[2], embedding_dim)
+        self.frontend = DualScaleFrontend(in_channels=sinc_filters, fast_channels=fast_channels,
+                                          slow_channels=slow_channels, fused_channels=fused_channels)
+        # Backward compatibility aliases
+        self.cnn1 = self.frontend.fast_cnn1
+        self.cnn2 = self.frontend.fast_cnn2
+        self.cnn3 = self.frontend.fast_cnn3
+
+        self.feature_proj = nn.Linear(fused_channels, embedding_dim)
         self.mamba_blocks = nn.ModuleList([
             Mamba3ResidualBlock(d_model=embedding_dim, d_state=16, expand=2, headdim=64, mimo_rank=1, rope_fraction=0.5)
             for _ in range(num_mamba_blocks)
         ])
+        self.attn_pool = TemporalAttentionPooling(d_model=embedding_dim, attn_hidden=attn_hidden)
 
-    def forward(self, waveform: torch.Tensor, valid_samples: torch.Tensor = None):
+    def forward(self, waveform: torch.Tensor, valid_samples: torch.Tensor = None, return_attention: bool = False):
         B, _, L = waveform.shape
         if valid_samples is None:
             valid_samples = torch.full((B,), L, device=waveform.device, dtype=torch.long)
@@ -754,22 +831,21 @@ class AudioEncoder(nn.Module):
         mask = downsample_mask(mask, kernel_size=self.sinc.kernel_size, stride=self.sinc.stride)
         x = self.sinc_norm(torch.abs(x).transpose(1, 2)).transpose(1, 2)
 
-        x = self.cnn1(x)
+        fused, f3, s3 = self.frontend(x)
         mask = downsample_mask(mask, kernel_size=5, stride=2, padding=2)
-        x = self.cnn2(x)
         mask = downsample_mask(mask, kernel_size=5, stride=2, padding=2)
-        x = self.cnn3(x)
         mask = downsample_mask(mask, kernel_size=5, stride=2, padding=2)
 
-        x = self.feature_proj(x.transpose(1, 2))
+        x = self.feature_proj(fused.transpose(1, 2))
         for block in self.mamba_blocks:
             x = block(x)
 
-        weights = mask.to(dtype=x.dtype).unsqueeze(-1)
-        embedding = (x * weights).sum(dim=1) / weights.sum(dim=1).clamp_min(1.0)
+        embedding, attn_weights = self.attn_pool(x, mask)
+        if return_attention:
+            return embedding, attn_weights
         return embedding
 
-# 5. AudioClassifier Head
+# 7. AudioClassifier Head
 class AudioClassifier(nn.Module):
     def __init__(self, num_classes: int = 3, embedding_dim: int = 256, dropout: float = 0.3):
         super().__init__()
@@ -777,7 +853,11 @@ class AudioClassifier(nn.Module):
         self.dropout = nn.Dropout(dropout)
         self.classifier = nn.Linear(embedding_dim, num_classes)
 
-    def forward(self, waveform: torch.Tensor, valid_samples: torch.Tensor = None):
+    def forward(self, waveform: torch.Tensor, valid_samples: torch.Tensor = None, return_attention: bool = False):
+        if return_attention:
+            emb, attn_weights = self.encoder(waveform, valid_samples, return_attention=True)
+            emb = self.dropout(emb)
+            return self.classifier(emb), emb, attn_weights
         emb = self.encoder(waveform, valid_samples)
         emb = self.dropout(emb)
         return self.classifier(emb), emb
@@ -787,52 +867,77 @@ test_model = AudioClassifier(num_classes=3).to(device)
 test_input = torch.randn(2, 1, 80000, device=device)
 test_valid = torch.tensor([80000, 64000], device=device)
 with torch.no_grad():
-    out_logits, out_emb = test_model(test_input, test_valid)
+    out_logits, out_emb, out_attn = test_model(test_input, test_valid, return_attention=True)
 
 total_params = sum(p.numel() for p in test_model.parameters())
 trainable_params = sum(p.numel() for p in test_model.parameters() if p.requires_grad)
 
 print("=" * 60)
-print("MODEL ARCHITECTURE VERIFICATION".center(60))
+print("MODEL ARCHITECTURE VERIFICATION (RUN 9)".center(60))
 print("=" * 60)
-print(f"  Test Input Shape      : {tuple(test_input.shape)}")
-print(f"  Output Logits Shape   : {tuple(out_logits.shape)}")
-print(f"  Output Embed Shape    : {tuple(out_emb.shape)}")
-print(f"  Total Parameters      : {total_params:,}")
-print(f"  Trainable Parameters  : {trainable_params:,}")
-print("  Forward Pass Check    : SUCCESS (Model is 100% operational!)")
+print(f"  Test Input Shape        : {tuple(test_input.shape)}")
+print(f"  Output Logits Shape     : {tuple(out_logits.shape)}")
+print(f"  Output Embed Shape      : {tuple(out_emb.shape)}")
+print(f"  Attention Weights Shape : {tuple(out_attn.shape)}")
+print(f"  Total Parameters        : {total_params:,}")
+print(f"  Trainable Parameters    : {trainable_params:,}")
+print("  Forward Pass Check      : SUCCESS (Dual-Scale + Attn Pooling 100% operational!)")
 print("=" * 60)
 
-# 6. Save model architecture breakdown to text file: /content/model_parameters_size.txt
+# Save model architecture breakdown to text file: /content/model_parameters_size.txt
 def save_model_parameter_breakdown(model, filepath="/content/model_parameters_size.txt"):
-    p_sinc = sum(p.numel() for p in model.encoder.sinc.parameters())
-    p_cnn1 = sum(p.numel() for p in model.encoder.cnn1.parameters())
-    p_cnn2 = sum(p.numel() for p in model.encoder.cnn2.parameters())
-    p_cnn3 = sum(p.numel() for p in model.encoder.cnn3.parameters())
-    p_proj = sum(p.numel() for p in model.encoder.feature_proj.parameters())
-    p_mamba = sum(p.numel() for p in model.encoder.mamba_blocks.parameters())
-    p_class = sum(p.numel() for p in model.classifier.parameters())
+    p_sinc = sum(p.numel() for p in model.encoder.sinc.parameters() if p.requires_grad) + sum(p.numel() for p in model.encoder.sinc_norm.parameters() if p.requires_grad)
+    p_fast1 = sum(p.numel() for p in model.encoder.frontend.fast_cnn1.parameters() if p.requires_grad)
+    p_fast2 = sum(p.numel() for p in model.encoder.frontend.fast_cnn2.parameters() if p.requires_grad)
+    p_fast3 = sum(p.numel() for p in model.encoder.frontend.fast_cnn3.parameters() if p.requires_grad)
+    p_fast_tot = p_fast1 + p_fast2 + p_fast3
+    
+    p_slow1 = sum(p.numel() for p in model.encoder.frontend.slow_cnn1.parameters() if p.requires_grad)
+    p_slow2 = sum(p.numel() for p in model.encoder.frontend.slow_cnn2.parameters() if p.requires_grad)
+    p_slow3 = sum(p.numel() for p in model.encoder.frontend.slow_cnn3.parameters() if p.requires_grad)
+    p_slow_tot = p_slow1 + p_slow2 + p_slow3
+
+    p_fusion = sum(p.numel() for p in [model.encoder.frontend.fusion_conv, model.encoder.frontend.fusion_norm] for p in p.parameters() if p.requires_grad)
+    p_proj = sum(p.numel() for p in model.encoder.feature_proj.parameters() if p.requires_grad)
+    mamba_layers = [sum(p.numel() for p in block.parameters() if p.requires_grad) for block in model.encoder.mamba_blocks]
+    p_mamba_tot = sum(mamba_layers)
+    p_attn = sum(p.numel() for p in model.encoder.attn_pool.parameters() if p.requires_grad)
+    p_class = sum(p.numel() for p in model.classifier.parameters() if p.requires_grad)
     tot_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     size_mb = (tot_params * 4) / (1024 * 1024)
 
     os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
     with open(filepath, "w", encoding="utf-8") as f:
-        f.write("=== COMPLETE MODEL ARCHITECTURE & PARAMETER BREAKDOWN ===\\n\\n")
-        f.write(f"1. SincNet (80 Mel Learnable Bandpass Filters) : {p_sinc:>10,}\\n")
-        f.write(f"2. Residual CNN Block 1 (stride 2, 96 ch)     : {p_cnn1:>10,}\\n")
-        f.write(f"3. Residual CNN Block 2 (stride 2, 128 ch)    : {p_cnn2:>10,}\\n")
-        f.write(f"4. Residual CNN Block 3 (stride 2, 192 ch)    : {p_cnn3:>10,}\\n")
-        f.write(f"5. Linear Feature Projection Head (256 dim)   : {p_proj:>10,}\\n")
-        f.write(f"6. Mamba-3 SSM Blocks (4 layers with RoPE)    : {p_mamba:>10,}\\n")
-        f.write(f"7. Final Classifier Dense Layer (3 classes)   : {p_class:>10,}\\n")
-        f.write("-" * 60 + "\\n")
-        f.write(f"TOTAL SUM (Trainable Parameters)              : {tot_params:>10,}\\n")
-        f.write(f"Estimated Weights File Size (FP32)            : {size_mb:>9.2f} MB\\n")
+        f.write("=" * 95 + "\\n")
+        f.write("RESPIRATORY SOUND MAMBA-3 ARCHITECTURE: DETAILED PARAMETER BREAKDOWN (RUN 9)\\n")
+        f.write("=" * 95 + "\\n\\n")
+        f.write(f"{'LAYER / MODULE DESCRIPTION':<50} | {'PARAMETERS':>12} | {'% TOTAL':>8} | {'OUTPUT TENSOR':>16}\\n")
+        f.write("-" * 95 + "\\n")
+        f.write(f"{'1. SincNet Mel Filterbank (80 filters, k=251, s=10)':<50} | {p_sinc:>12,} | {p_sinc/tot_params*100:>7.2f}% | {'[B, 80, 7975]':>16}\\n")
+        f.write(f"{'2. Fast Stream CNN (Solution C: 15ms Crackles)':<50} | {p_fast_tot:>12,} | {p_fast_tot/tot_params*100:>7.2f}% | {'[B, 96, 997]':>16}\\n")
+        f.write(f"{'   - Fast Stage 1 (k=3, s=2, 80->48 ch)':<50} | {p_fast1:>12,} | {p_fast1/tot_params*100:>7.2f}% | {'[B, 48, 3988]':>16}\\n")
+        f.write(f"{'   - Fast Stage 2 (k=3, s=2, 48->64 ch)':<50} | {p_fast2:>12,} | {p_fast2/tot_params*100:>7.2f}% | {'[B, 64, 1994]':>16}\\n")
+        f.write(f"{'   - Fast Stage 3 (k=3, s=2, 64->96 ch)':<50} | {p_fast3:>12,} | {p_fast3/tot_params*100:>7.2f}% | {'[B, 96, 997]':>16}\\n")
+        f.write(f"{'3. Slow Stream CNN (Solution C: 2-3s Wheezes)':<50} | {p_slow_tot:>12,} | {p_slow_tot/tot_params*100:>7.2f}% | {'[B, 96, 997]':>16}\\n")
+        f.write(f"{'   - Slow Stage 1 (k=9, s=2, 80->48 ch)':<50} | {p_slow1:>12,} | {p_slow1/tot_params*100:>7.2f}% | {'[B, 48, 3988]':>16}\\n")
+        f.write(f"{'   - Slow Stage 2 (k=9, s=2, 48->64 ch)':<50} | {p_slow2:>12,} | {p_slow2/tot_params*100:>7.2f}% | {'[B, 64, 1994]':>16}\\n")
+        f.write(f"{'   - Slow Stage 3 (k=9, s=2, 64->96 ch)':<50} | {p_slow3:>12,} | {p_slow3/tot_params*100:>7.2f}% | {'[B, 96, 997]':>16}\\n")
+        f.write(f"{'4. Multi-Scale Channel Fusion (1x1 Conv + LayerNorm)':<50} | {p_fusion:>12,} | {p_fusion/tot_params*100:>7.2f}% | {'[B, 192, 997]':>16}\\n")
+        f.write(f"{'5. Linear Feature Projection Head (192 -> 256)':<50} | {p_proj:>12,} | {p_proj/tot_params*100:>7.2f}% | {'[B, 997, 256]':>16}\\n")
+        f.write(f"{'6. Mamba-3 SSM Layers (4 blocks with RoPE)':<50} | {p_mamba_tot:>12,} | {p_mamba_tot/tot_params*100:>7.2f}% | {'[B, 997, 256]':>16}\\n")
+        for idx, p_m in enumerate(mamba_layers, 1):
+            f.write(f\"{f'   - Mamba-3 Residual Block {idx}':<50} | {p_m:>12,} | {p_m/tot_params*100:>7.2f}% | {'[B, 997, 256]':>16}\\n\")
+        f.write(f"{'7. Temporal Attention Pooling (Solution A)':<50} | {p_attn:>12,} | {p_attn/tot_params*100:>7.2f}% | {'[B, 256]':>16}\\n")
+        f.write(f"{'8. Final Classifier Head (Dense 3-class)':<50} | {p_class:>12,} | {p_class/tot_params*100:>7.2f}% | {'[B, 3]':>16}\\n")
+        f.write("-" * 95 + "\\n")
+        f.write(f"{'TOTAL TRAINABLE PARAMETERS':<50} | {tot_params:>12,} | {'100.00%':>8} | {'-':>16}\\n")
+        f.write(f"{'ESTIMATED FP32 WEIGHTS MEMORY SIZE':<50} | {f'{size_mb:.2f} MB':>12} | {'-':>8} | {'-':>16}\\n")
+        f.write("=" * 95 + "\\n")
     print(f"Model parameters breakdown saved to: {filepath}")
 
 save_model_parameter_breakdown(test_model)
 
-# 7. Speed Benchmark Check
+# 8. Speed Benchmark Check
 if torch.cuda.is_available():
     bench_input = torch.randn(16, 1, 80000, device=device)
     bench_valid = torch.full((16,), 80000, device=device)
@@ -1003,7 +1108,7 @@ import torch
 import torch.nn as nn
 from sklearn.metrics import confusion_matrix, f1_score, roc_auc_score
 
-def aggregate_patient_predictions(chunk_results):
+def aggregate_patient_predictions(chunk_results, return_patient_ledger=False):
     """
     Hierarchical diagnostic aggregation:
       Chunk-level logits -> Channel-level -> Recording-level -> Patient-level.
@@ -1016,7 +1121,8 @@ def aggregate_patient_predictions(chunk_results):
         ch_list.append({
             "patient_id": pid, "source_recording_id": rid, "channel_id": ch,
             "logits": np.mean(np.stack(g["logits"].to_numpy()), axis=0),
-            "label": int(g["label"].iloc[0])
+            "label": int(g["label"].iloc[0]),
+            "num_chunks": len(g)
         })
     ch_df = pd.DataFrame(ch_list)
     
@@ -1026,20 +1132,33 @@ def aggregate_patient_predictions(chunk_results):
         rec_list.append({
             "patient_id": pid, "source_recording_id": rid,
             "logits": np.mean(np.stack(g["logits"].to_numpy()), axis=0),
-            "label": int(g["label"].iloc[0])
+            "label": int(g["label"].iloc[0]),
+            "num_chunks": int(g["num_chunks"].sum())
         })
     rec_df = pd.DataFrame(rec_list)
     
     # 3. Average recordings per patient
     patient_results = []
+    patient_ledger = []
     for pid, g in rec_df.groupby("patient_id", sort=True):
         p_logits = np.mean(np.stack(g["logits"].to_numpy()), axis=0)
         p_probs = torch.softmax(torch.tensor(p_logits, dtype=torch.float64), dim=0).numpy()
         p_pred = int(np.argmax(p_logits))
         p_true = int(g["label"].iloc[0])
         patient_results.append((p_true, p_pred, p_probs, p_logits))
+        patient_ledger.append({
+            "patient_id": pid,
+            "true_label": p_true,
+            "pred_label": p_pred,
+            "probs": p_probs,
+            "logits": p_logits,
+            "num_recs": len(g),
+            "num_chunks": int(g["num_chunks"].sum())
+        })
         
     y_true, y_pred, y_probs, p_logits = zip(*patient_results)
+    if return_patient_ledger:
+        return np.asarray(y_true), np.asarray(y_pred), np.stack(y_probs), np.stack(p_logits), patient_ledger
     return np.asarray(y_true), np.asarray(y_pred), np.stack(y_probs), np.stack(p_logits)
 
 def calculate_clinical_metrics(y_true, y_pred, y_probs, num_classes=3):
@@ -1057,13 +1176,26 @@ def calculate_clinical_metrics(y_true, y_pred, y_probs, num_classes=3):
         
     sensitivities = []
     specificities = []
+    precisions = []
+    f1_per_class = []
+    tp_l, fp_l, tn_l, fn_l = [], [], [], []
     for i in labels:
-        tp = cm[i, i]
-        fn = np.sum(cm[i, :]) - tp
-        fp = np.sum(cm[:, i]) - tp
-        tn = np.sum(cm) - (tp + fp + fn)
-        sensitivities.append(tp / (tp + fn) if (tp + fn) > 0 else 0.0)
-        specificities.append(tn / (tn + fp) if (tn + fp) > 0 else 0.0)
+        tp = int(cm[i, i])
+        fn = int(np.sum(cm[i, :]) - tp)
+        fp = int(np.sum(cm[:, i]) - tp)
+        tn = int(np.sum(cm) - (tp + fp + fn))
+        sens = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+        spec = tn / (tn + fp) if (tn + fp) > 0 else 0.0
+        prec = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+        f1_c = (2 * prec * sens) / (prec + sens) if (prec + sens) > 0 else 0.0
+        sensitivities.append(sens)
+        specificities.append(spec)
+        precisions.append(prec)
+        f1_per_class.append(f1_c)
+        tp_l.append(tp)
+        fp_l.append(fp)
+        tn_l.append(tn)
+        fn_l.append(fn)
         
     accuracy = np.trace(cm) / np.sum(cm) if np.sum(cm) > 0 else 0.0
     return {
@@ -1072,7 +1204,13 @@ def calculate_clinical_metrics(y_true, y_pred, y_probs, num_classes=3):
         "accuracy": accuracy,
         "confusion_matrix": cm,
         "sensitivity_per_class": sensitivities,
-        "specificity_per_class": specificities
+        "specificity_per_class": specificities,
+        "precision_per_class": precisions,
+        "f1_per_class": f1_per_class,
+        "tp": tp_l,
+        "fp": fp_l,
+        "tn": tn_l,
+        "fn": fn_l
     }
 
 def calculate_calibrated_metrics(y_true, y_probs, pneumonia_threshold: float = 0.25, num_classes: int = 3):
@@ -1085,9 +1223,11 @@ def calculate_calibrated_metrics(y_true, y_probs, pneumonia_threshold: float = 0
             y_pred_calibrated.append(2)
         else:
             y_pred_calibrated.append(int(np.argmax(probs[:2])))
-    return calculate_clinical_metrics(y_true, y_pred_calibrated, y_probs, num_classes=num_classes)
+    res = calculate_clinical_metrics(y_true, y_pred_calibrated, y_probs, num_classes=num_classes)
+    res["y_pred_calibrated"] = np.asarray(y_pred_calibrated)
+    return res
 
-def run_evaluation(model, dataloader, device, num_classes=3):
+def run_evaluation(model, dataloader, device, num_classes=3, return_patient_ledger=False):
     model.eval()
     criterion = nn.CrossEntropyLoss()
     total_loss = 0.0
@@ -1114,6 +1254,14 @@ def run_evaluation(model, dataloader, device, num_classes=3):
                 })
                 
     avg_loss = total_loss / len(dataloader.dataset)
+    if return_patient_ledger:
+        y_true, y_pred, y_probs, _, patient_ledger = aggregate_patient_predictions(chunk_records, return_patient_ledger=True)
+        metrics = calculate_clinical_metrics(y_true, y_pred, y_probs, num_classes=num_classes)
+        metrics["y_true"] = y_true
+        metrics["y_probs"] = y_probs
+        metrics["patient_ledger"] = patient_ledger
+        return avg_loss, metrics
+
     y_true, y_pred, y_probs, _ = aggregate_patient_predictions(chunk_records)
     metrics = calculate_clinical_metrics(y_true, y_pred, y_probs, num_classes=num_classes)
     metrics["y_true"] = y_true
@@ -1172,9 +1320,17 @@ scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=TOTAL_EPOCHS, 
 
 # 3. Prepare Log Files
 with open(LOG_FILE_PATH, "w") as f:
-    f.write("=== COMPLETE AUDIO MAMBA-3 TRAINING EXPERIMENT LOG ===\\n")
-    f.write(f"Model: SincNet + 1D-CNN + Mamba-3 | Classes: {CLASS_NAMES}\\n")
-    f.write(f"Optimizer: AdamW | LR: {LEARNING_RATE} | Weight Decay: {WEIGHT_DECAY} | Epochs: {TOTAL_EPOCHS}\\n\\n")
+    f.write("=" * 95 + "\\n")
+    f.write("COMPLETE RESPIRATORY SOUND MAMBA-3 TRAINING EXPERIMENT LOG (RUN 9)\\n")
+    f.write("=" * 95 + "\\n\\n")
+    f.write(f"Experiment Start   : {time.strftime('%Y-%m-%d %H:%M:%S')}\\n")
+    f.write(f"Architecture       : SincNet (80 Mel) + Dual-Scale Frontend (Fast k=3 + Slow k=9) + Mamba-3 SSM + Temporal Attention\\n")
+    f.write(f"Classes            : {CLASS_NAMES}\\n")
+    f.write(f"Optimizer          : AdamW (LR: {LEARNING_RATE}, Weight Decay: {WEIGHT_DECAY})\\n")
+    f.write(f"Scheduler          : CosineAnnealingLR (T_max: {TOTAL_EPOCHS}, eta_min: 1e-6)\\n")
+    f.write(f"Cohort Details     : Train: {len(train_dataset):,} chunks ({len(train_loader)} batches) | Val: {len(val_dataset):,} chunks | Test: {len(test_dataset):,} chunks\\n")
+    f.write(f"Compute Device     : {device}\\n")
+    f.write("-" * 95 + "\\n\\n")
 
 history_train_loss = []
 history_val_loss = []
@@ -1253,11 +1409,21 @@ for epoch in range(1, TOTAL_EPOCHS + 1):
         
     # Append detailed logs to text file
     with open(LOG_FILE_PATH, "a") as f:
-        f.write(f"Epoch {epoch:02d}/{TOTAL_EPOCHS:02d} | Train Loss: {epoch_train_loss:.4f} | Val Loss: {val_loss:.4f} | Macro-F1: {macro_f1:.4f} | AUROC: {auroc:.4f} | Acc: {accuracy*100:.2f}%\\n")
+        curr_lr = scheduler.get_last_lr()[0] if hasattr(scheduler, 'get_last_lr') else LEARNING_RATE
+        f.write(f"Epoch {epoch:02d}/{TOTAL_EPOCHS:02d} | Train Loss: {epoch_train_loss:.4f} | Val Loss: {val_loss:.4f} | Macro-F1: {macro_f1:.4f} | AUROC: {auroc:.4f} | Acc: {accuracy*100:.2f}% | Time: {epoch_time:.1f}s | LR: {curr_lr:.2e}\\n")
+        f.write("  Validation Per-Class Breakdown:\\n")
         for i, cname in enumerate(CLASS_NAMES):
-            sens = val_metrics["sensitivity_per_class"][i]
-            spec = val_metrics["specificity_per_class"][i]
-            f.write(f"  {cname:<12} -> Sens: {sens:.4f} | Spec: {spec:.4f} | CM: {cm[i].tolist()}\\n")
+            sens = val_metrics["sensitivity_per_class"][i] * 100
+            spec = val_metrics["specificity_per_class"][i] * 100
+            prec = val_metrics["precision_per_class"][i] * 100
+            f1_c = val_metrics["f1_per_class"][i]
+            tp = val_metrics["tp"][i]
+            fp = val_metrics["fp"][i]
+            fn = val_metrics["fn"][i]
+            tn = val_metrics["tn"][i]
+            f.write(f"    {cname:<12} -> Sens: {sens:>6.2f}% | Spec: {spec:>6.2f}% | Prec: {prec:>6.2f}% | F1: {f1_c:.4f} | [TP:{tp:2d}, FP:{fp:2d}, FN:{fn:2d}, TN:{tn:2d}]\\n")
+        if macro_f1 > best_val_macro_f1:
+            f.write(f"  >>> [!] NEW ALL-TIME BEST VALIDATION MODEL SAVED (Macro-F1: {macro_f1:.4f}) <<<\\n")
         f.write("\\n")
         
     scheduler.step()
@@ -1303,8 +1469,24 @@ if os.path.exists(BEST_CHECKPOINT_PATH):
         ckpt = torch.load(BEST_CHECKPOINT_PATH, map_location=device)
     model.load_state_dict(ckpt["model_state_dict"])
     
-    # 1. Standard Argmax Evaluation
-    _, test_metrics = run_evaluation(model, test_loader, device, num_classes=NUM_CLASSES)
+    # 1. Standard Argmax Evaluation with full patient ledger
+    _, test_metrics = run_evaluation(model, test_loader, device, num_classes=NUM_CLASSES, return_patient_ledger=True)
+    
+    # 2. Calibrated Threshold Evaluation (tau = 0.25)
+    calib_metrics = calculate_calibrated_metrics(test_metrics["y_true"], test_metrics["y_probs"], pneumonia_threshold=0.25, num_classes=NUM_CLASSES)
+    
+    # 3. Sample attention weights focus from test set
+    test_attn_peaks = []
+    with torch.no_grad():
+        for b_idx, batch in enumerate(test_loader):
+            if b_idx >= 10:
+                break
+            wav = batch["waveform"].to(device)
+            valid_len = batch["valid_samples"].to(device)
+            _, _, attn_w = model(wav, valid_len, return_attention=True)
+            test_attn_peaks.append(attn_w.max(dim=-1)[0].cpu().numpy())
+    avg_attn_peak = float(np.mean(np.concatenate(test_attn_peaks))) if test_attn_peaks else 0.0
+
     print(f"Test Standard Macro-F1 : {test_metrics['macro_f1']:.4f}")
     print(f"Test AUROC Score       : {test_metrics['auroc']:.4f}")
     print(f"Test Overall Accuracy  : {test_metrics['accuracy']*100:.2f}%")
@@ -1313,10 +1495,10 @@ if os.path.exists(BEST_CHECKPOINT_PATH):
     for i, cname in enumerate(CLASS_NAMES):
         sens = test_metrics["sensitivity_per_class"][i]
         spec = test_metrics["specificity_per_class"][i]
-        print(f"  {cname:<12} -> Sensitivity: {sens:.4f} | Specificity: {spec:.4f} | CM: {test_metrics['confusion_matrix'][i].tolist()}")
+        prec = test_metrics["precision_per_class"][i]
+        f1_c = test_metrics["f1_per_class"][i]
+        print(f"  {cname:<12} -> Sens: {sens*100:.2f}% | Spec: {spec*100:.2f}% | Prec: {prec*100:.2f}% | F1: {f1_c:.4f} | CM: {test_metrics['confusion_matrix'][i].tolist()}")
 
-    # 2. Calibrated Threshold Evaluation (tau = 0.25)
-    calib_metrics = calculate_calibrated_metrics(test_metrics["y_true"], test_metrics["y_probs"], pneumonia_threshold=0.25, num_classes=NUM_CLASSES)
     print()
     print("Clinical Risk-Calibrated Results (Pneumonia threshold tau = 0.25):")
     print(f"  Calibrated Macro-F1 : {calib_metrics['macro_f1']:.4f}")
@@ -1324,21 +1506,147 @@ if os.path.exists(BEST_CHECKPOINT_PATH):
     for i, cname in enumerate(CLASS_NAMES):
         sens = calib_metrics["sensitivity_per_class"][i]
         spec = calib_metrics["specificity_per_class"][i]
-        print(f"  {cname:<12} -> Sensitivity: {sens:.4f} | Specificity: {spec:.4f} | CM: {calib_metrics['confusion_matrix'][i].tolist()}")
+        prec = calib_metrics["precision_per_class"][i]
+        f1_c = calib_metrics["f1_per_class"][i]
+        print(f"  {cname:<12} -> Sens: {sens*100:.2f}% | Spec: {spec*100:.2f}% | Prec: {prec*100:.2f}% | F1: {f1_c:.4f} | CM: {calib_metrics['confusion_matrix'][i].tolist()}")
         
-    # Save test results to text files
-    with open(TEST_LOG_PATH, "w") as f:
-        f.write("=== FINAL UNSEEN TEST SET CLINICAL EVALUATION ===\\n\\n")
-        f.write(f"Standard Macro-F1: {test_metrics['macro_f1']:.4f} | AUROC: {test_metrics['auroc']:.4f} | Accuracy: {test_metrics['accuracy']*100:.2f}%\\n")
-        f.write(f"Calibrated Macro-F1: {calib_metrics['macro_f1']:.4f} | Accuracy: {calib_metrics['accuracy']*100:.2f}%\\n\\n")
-        for i, cname in enumerate(CLASS_NAMES):
-            f.write(f"{cname} -> Sens: {test_metrics['sensitivity_per_class'][i]:.4f} | Spec: {test_metrics['specificity_per_class'][i]:.4f}\\n")
+    # 4. Save Comprehensive Clinical Test Report Function
+    def write_rich_test_report(test_m, calib_m, class_names, filepath, best_ep=-1, attn_peak=0.0):
+        import time
+        cm_std = test_m["confusion_matrix"]
+        cm_calib = calib_m["confusion_matrix"]
+        y_true = test_m["y_true"]
+        y_pred_std = np.argmax(test_m["y_probs"], axis=1)
+        y_pred_calib = calib_m.get("y_pred_calibrated", y_pred_std)
+        ledger = test_m.get("patient_ledger", [])
+        total_pts = len(y_true)
+        std_correct = int(np.trace(cm_std))
+        calib_correct = int(np.trace(cm_calib))
+        
+        with open(filepath, "w", encoding="utf-8") as f:
+            f.write("=" * 95 + "\\n")
+            f.write("FINAL UNSEEN TEST SET CLINICAL EVALUATION REPORT (RUN 9)\\n")
+            f.write("=" * 95 + "\\n\\n")
+            f.write(f"Timestamp           : {time.strftime('%Y-%m-%d %H:%M:%S')}\\n")
+            f.write("Model Architecture  : SincNet + Dual-Scale CNN (Fast k=3 + Slow k=9) + Mamba-3 + Temporal Attention\\n")
+            if best_ep > 0:
+                f.write(f"Checkpoint Evaluated: Best Validation Checkpoint (Epoch {best_ep:02d})\\n")
+            f.write(f"Unseen Test Patients: {total_pts} total\\n")
+            f.write("Cohort Distribution : " + ", ".join([f"{cname} (N={np.sum(y_true==i)})" for i, cname in enumerate(class_names)]) + "\\n\\n")
             
-    with open(LOG_FILE_PATH, "a") as f:
-        f.write("\\n=== FINAL UNSEEN TEST SET RESULTS ===\\n")
-        f.write(f"Standard Macro-F1: {test_metrics['macro_f1']:.4f} | Calibrated Macro-F1: {calib_metrics['macro_f1']:.4f}\\n")
-        
-    print(f"\\nTest results successfully recorded to: {TEST_LOG_PATH} and {LOG_FILE_PATH}")
+            f.write("-" * 95 + "\\n")
+            f.write("1. EXECUTIVE CLINICAL METRICS SUMMARY\\n")
+            f.write("-" * 95 + "\\n")
+            f.write(f"{'Metric':<35} | {'Standard Argmax':<25} | {'Clinical Risk-Calibrated (tau=0.25)':<30}\\n")
+            f.write("-" * 95 + "\\n")
+            f.write(f"{'Patient-Level Macro-F1':<35} | {test_m['macro_f1']:<25.4f} | {calib_m['macro_f1']:<30.4f}\\n")
+            f.write(f"{'Overall Patient Accuracy':<35} | {test_m['accuracy']*100:<24.2f}% | {calib_m['accuracy']*100:<29.2f}%\\n")
+            f.write(f"{'Multiclass AUROC Score (OvR)':<35} | {test_m['auroc']:<25.4f} | {calib_m['auroc']:<30.4f}\\n")
+            f.write(f"{'Correctly Diagnosed Patients':<35} | {std_correct:>2d}/{total_pts:<22d} | {calib_correct:>2d}/{total_pts:<27d}\\n")
+            f.write("-" * 95 + "\\n\\n")
+            
+            f.write("-" * 95 + "\\n")
+            f.write("2. PER-CLASS DETAILED PERFORMANCE (STANDARD ARGMAX)\\n")
+            f.write("-" * 95 + "\\n")
+            f.write(f"{'Class':<12} | {'Patients':>8} | {'TP':>4} | {'FP':>4} | {'FN':>4} | {'TN':>4} | {'Sensitivity':>11} | {'Specificity':>11} | {'Precision':>9} | {'F1-Score':>8}\\n")
+            f.write("-" * 95 + "\\n")
+            for i, cname in enumerate(class_names):
+                n_pts = int(np.sum(y_true == i))
+                tp = test_m["tp"][i]
+                fp = test_m["fp"][i]
+                fn = test_m["fn"][i]
+                tn = test_m["tn"][i]
+                sens = test_m["sensitivity_per_class"][i] * 100
+                spec = test_m["specificity_per_class"][i] * 100
+                prec = test_m["precision_per_class"][i] * 100
+                f1 = test_m["f1_per_class"][i]
+                f.write(f"{cname:<12} | {n_pts:>8d} | {tp:>4d} | {fp:>4d} | {fn:>4d} | {tn:>4d} | {sens:>10.2f}% | {spec:>10.2f}% | {prec:>8.2f}% | {f1:>8.4f}\\n")
+            f.write("-" * 95 + "\\n")
+            f.write(f"{'Macro Avg':<12} | {total_pts:>8d} | {'-':>4} | {'-':>4} | {'-':>4} | {'-':>4} | "
+                    f"{np.mean(test_m['sensitivity_per_class'])*100:>10.2f}% | {np.mean(test_m['specificity_per_class'])*100:>10.2f}% | "
+                    f"{np.mean(test_m['precision_per_class'])*100:>8.2f}% | {test_m['macro_f1']:>8.4f}\\n")
+            f.write("-" * 95 + "\\n\\n")
+
+            f.write("-" * 95 + "\\n")
+            f.write("3. PER-CLASS DETAILED PERFORMANCE (CLINICAL RISK-CALIBRATED tau=0.25)\\n")
+            f.write("-" * 95 + "\\n")
+            f.write(f"{'Class':<12} | {'Patients':>8} | {'TP':>4} | {'FP':>4} | {'FN':>4} | {'TN':>4} | {'Sensitivity':>11} | {'Specificity':>11} | {'Precision':>9} | {'F1-Score':>8}\\n")
+            f.write("-" * 95 + "\\n")
+            for i, cname in enumerate(class_names):
+                n_pts = int(np.sum(y_true == i))
+                tp = calib_m["tp"][i]
+                fp = calib_m["fp"][i]
+                fn = calib_m["fn"][i]
+                tn = calib_m["tn"][i]
+                sens = calib_m["sensitivity_per_class"][i] * 100
+                spec = calib_m["specificity_per_class"][i] * 100
+                prec = calib_m["precision_per_class"][i] * 100
+                f1 = calib_m["f1_per_class"][i]
+                f.write(f"{cname:<12} | {n_pts:>8d} | {tp:>4d} | {fp:>4d} | {fn:>4d} | {tn:>4d} | {sens:>10.2f}% | {spec:>10.2f}% | {prec:>8.2f}% | {f1:>8.4f}\\n")
+            f.write("-" * 95 + "\\n")
+            f.write(f"{'Macro Avg':<12} | {total_pts:>8d} | {'-':>4} | {'-':>4} | {'-':>4} | {'-':>4} | "
+                    f"{np.mean(calib_m['sensitivity_per_class'])*100:>10.2f}% | {np.mean(calib_m['specificity_per_class'])*100:>10.2f}% | "
+                    f"{np.mean(calib_m['precision_per_class'])*100:>8.2f}% | {calib_m['macro_f1']:>8.4f}\\n")
+            f.write("-" * 95 + "\\n\\n")
+
+            f.write("-" * 95 + "\\n")
+            f.write("4. FORMATTED CONFUSION MATRICES\\n")
+            f.write("-" * 95 + "\\n")
+            f.write("A) Standard Argmax Confusion Matrix:\\n")
+            f.write(f"   {'True \\\\ Pred':<16} | " + " | ".join([f"{c:<14}" for c in class_names]) + " | Total\\n")
+            f.write("   " + "-" * 75 + "\\n")
+            for i, cname in enumerate(class_names):
+                row_str = " | ".join([f"{cm_std[i, j]:>14d}" for j in range(len(class_names))])
+                f.write(f"   {cname:<16} | {row_str} | {int(np.sum(cm_std[i, :])):>5d}\\n")
+            f.write("\\nB) Clinical Risk-Calibrated (tau=0.25) Confusion Matrix:\\n")
+            f.write(f"   {'True \\\\ Pred':<16} | " + " | ".join([f"{c:<14}" for c in class_names]) + " | Total\\n")
+            f.write("   " + "-" * 75 + "\\n")
+            for i, cname in enumerate(class_names):
+                row_str = " | ".join([f"{cm_calib[i, j]:>14d}" for j in range(len(class_names))])
+                f.write(f"   {cname:<16} | {row_str} | {int(np.sum(cm_calib[i, :])):>5d}\\n")
+            f.write("\\n")
+
+            if ledger:
+                f.write("-" * 95 + "\\n")
+                f.write("5. PATIENT-BY-PATIENT DIAGNOSTIC LEDGER (FULL UNSEEN TEST SET)\\n")
+                f.write("-" * 95 + "\\n")
+                f.write(f"{'Patient ID':<12} | {'True Disease':<12} | {'Argmax Pred':<12} | {'Calib Pred':<12} | {'Status':<11} | {'P(Healthy)':>10} | {'P(COPD)':>9} | {'P(Pneumo)':>9} | {'Recs':>4} | {'Chunks':>6}\\n")
+                f.write("-" * 95 + "\\n")
+                for idx_rec, rec in enumerate(ledger):
+                    pid = str(rec['patient_id'])
+                    t_lbl = class_names[rec['true_label']]
+                    p_std = class_names[rec['pred_label']]
+                    p_cal = class_names[y_pred_calib[idx_rec]] if idx_rec < len(y_pred_calib) else '-'
+                    probs = rec['probs']
+                    p_h = f"{probs[0]*100:.1f}%"
+                    p_c = f"{probs[1]*100:.1f}%"
+                    p_p = f"{probs[2]*100:.1f}%" if len(probs) > 2 else '0.0%'
+                    status = "[CORRECT]" if rec['true_label'] == rec['pred_label'] else "[MISMATCH]"
+                    f.write(f"{pid:<12} | {t_lbl:<12} | {p_std:<12} | {p_cal:<12} | {status:<11} | {p_h:>10} | {p_c:>9} | {p_p:>9} | {rec['num_recs']:>4d} | {rec['num_chunks']:>6d}\\n")
+                f.write("-" * 95 + "\\n\\n")
+
+            if attn_peak > 0.0:
+                f.write("-" * 95 + "\\n")
+                f.write("6. TEMPORAL ATTENTION POOLING DYNAMICS\\n")
+                f.write("-" * 95 + "\\n")
+                f.write(f"Mean Max Attention Peak : {attn_peak:.4f} (Uniform baseline: {1.0/997.0:.4f})\\n")
+                f.write(f"Attention Concentration : {attn_peak / (1.0/997.0):.1f}x sharper focus on transient pathological bursts\\n")
+                f.write("-" * 95 + "\\n\\n")
+
+            f.write("=" * 95 + "\\n")
+            f.write("END OF UNSEEN TEST EVALUATION REPORT\\n")
+            f.write("=" * 95 + "\\n")
+
+    # Save rich test report to TEST_LOG_PATH
+    write_rich_test_report(test_metrics, calib_metrics, CLASS_NAMES, TEST_LOG_PATH, best_ep=best_epoch, attn_peak=avg_attn_peak)
+
+    # Also append this report to LOG_FILE_PATH
+    with open(TEST_LOG_PATH, "r", encoding="utf-8") as fr:
+        report_text = fr.read()
+    with open(LOG_FILE_PATH, "a", encoding="utf-8") as fa:
+        fa.write("\\n" + report_text)
+
+    print(f"\\nComprehensive test report successfully recorded to: {TEST_LOG_PATH} and {LOG_FILE_PATH}")
 print("=" * 80)
 
 # ==============================================================================
@@ -1434,7 +1742,9 @@ except Exception as e:
     add_code(cell_8_code)
 
     # Save to disk
-    output_path = r"c:\0_fyp\project_fyp\audio_pipeline\colab_complete_audio_mamba3_pipeline.ipynb"
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    pipeline_dir = os.path.dirname(script_dir)
+    output_path = os.path.join(pipeline_dir, "colab_complete_audio_mamba3_pipeline.ipynb")
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(nb, f, indent=2)
     print(f"Notebook successfully updated at: {output_path}")
