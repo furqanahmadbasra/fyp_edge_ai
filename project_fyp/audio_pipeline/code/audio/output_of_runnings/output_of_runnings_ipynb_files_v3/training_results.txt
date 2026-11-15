@@ -1,0 +1,267 @@
+===============================================================================================
+COMPLETE RESPIRATORY SOUND MAMBA-3 TRAINING EXPERIMENT LOG (RUN 9)
+===============================================================================================
+
+Experiment Start   : 2026-11-15 19:38:08
+Architecture       : SincNet (80 Mel) + Dual-Scale Frontend (Fast k=3 + Slow k=9) + Mamba-3 SSM + Temporal Attention
+Classes            : ['Healthy', 'COPD', 'Pneumonia']
+Optimizer          : AdamW (LR: 0.0001, Weight Decay: 0.1)
+Scheduler          : CosineAnnealingLR (T_max: 25, eta_min: 1e-6)
+Cohort Details     : Train: 3,291 chunks (206 batches) | Val: 386 chunks | Test: 596 chunks
+Compute Device     : cuda
+-----------------------------------------------------------------------------------------------
+
+Epoch 01/25 | Train Loss: 3.1497 | Val Loss: 1.8900 | Macro-F1: 0.2020 | AUROC: 0.5678 | Acc: 43.48% | Time: 129.9s | LR: 1.00e-04
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens: 100.00% | Spec:   0.00% | Prec:  43.48% | F1: 0.6061 | [TP:10, FP:13, FN: 0, TN: 0]
+    COPD         -> Sens:   0.00% | Spec: 100.00% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 0, FN:11, TN:12]
+    Pneumonia    -> Sens:   0.00% | Spec: 100.00% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 0, FN: 2, TN:21]
+
+Epoch 02/25 | Train Loss: 0.9405 | Val Loss: 0.7434 | Macro-F1: 0.3934 | AUROC: 0.6663 | Acc: 56.52% | Time: 129.1s | LR: 9.96e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  60.00% | Spec:  61.54% | Prec:  54.55% | F1: 0.5714 | [TP: 6, FP: 5, FN: 4, TN: 8]
+    COPD         -> Sens:  63.64% | Spec:  58.33% | Prec:  58.33% | F1: 0.6087 | [TP: 7, FP: 5, FN: 4, TN: 7]
+    Pneumonia    -> Sens:   0.00% | Spec: 100.00% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 0, FN: 2, TN:21]
+
+Epoch 03/25 | Train Loss: 0.7120 | Val Loss: 1.2103 | Macro-F1: 0.3670 | AUROC: 0.6250 | Acc: 47.83% | Time: 132.6s | LR: 9.84e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  60.00% | Spec:  53.85% | Prec:  50.00% | F1: 0.5455 | [TP: 6, FP: 6, FN: 4, TN: 7]
+    COPD         -> Sens:  45.45% | Spec:  83.33% | Prec:  71.43% | F1: 0.5556 | [TP: 5, FP: 2, FN: 6, TN:10]
+    Pneumonia    -> Sens:   0.00% | Spec:  80.95% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 4, FN: 2, TN:17]
+
+Epoch 04/25 | Train Loss: 0.5612 | Val Loss: 1.0808 | Macro-F1: 0.4419 | AUROC: 0.6334 | Acc: 47.83% | Time: 135.5s | LR: 9.65e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  60.00% | Spec:  61.54% | Prec:  54.55% | F1: 0.5714 | [TP: 6, FP: 5, FN: 4, TN: 8]
+    COPD         -> Sens:  36.36% | Spec:  66.67% | Prec:  50.00% | F1: 0.4211 | [TP: 4, FP: 4, FN: 7, TN: 8]
+    Pneumonia    -> Sens:  50.00% | Spec:  85.71% | Prec:  25.00% | F1: 0.3333 | [TP: 1, FP: 3, FN: 1, TN:18]
+
+Epoch 05/25 | Train Loss: 0.4629 | Val Loss: 1.2802 | Macro-F1: 0.3724 | AUROC: 0.6518 | Acc: 39.13% | Time: 130.6s | LR: 9.39e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  50.00% | Spec:  84.62% | Prec:  71.43% | F1: 0.5882 | [TP: 5, FP: 2, FN: 5, TN:11]
+    COPD         -> Sens:  27.27% | Spec:  83.33% | Prec:  60.00% | F1: 0.3750 | [TP: 3, FP: 2, FN: 8, TN:10]
+    Pneumonia    -> Sens:  50.00% | Spec:  52.38% | Prec:   9.09% | F1: 0.1538 | [TP: 1, FP:10, FN: 1, TN:11]
+
+Epoch 06/25 | Train Loss: 0.3764 | Val Loss: 0.9604 | Macro-F1: 0.4781 | AUROC: 0.6498 | Acc: 52.17% | Time: 128.6s | LR: 9.05e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  50.00% | Spec:  76.92% | Prec:  62.50% | F1: 0.5556 | [TP: 5, FP: 3, FN: 5, TN:10]
+    COPD         -> Sens:  54.55% | Spec:  58.33% | Prec:  54.55% | F1: 0.5455 | [TP: 6, FP: 5, FN: 5, TN: 7]
+    Pneumonia    -> Sens:  50.00% | Spec:  85.71% | Prec:  25.00% | F1: 0.3333 | [TP: 1, FP: 3, FN: 1, TN:18]
+
+Epoch 07/25 | Train Loss: 0.3386 | Val Loss: 1.1607 | Macro-F1: 0.4444 | AUROC: 0.6029 | Acc: 47.83% | Time: 127.6s | LR: 8.66e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  40.00% | Spec:  84.62% | Prec:  66.67% | F1: 0.5000 | [TP: 4, FP: 2, FN: 6, TN:11]
+    COPD         -> Sens:  54.55% | Spec:  41.67% | Prec:  46.15% | F1: 0.5000 | [TP: 6, FP: 7, FN: 5, TN: 5]
+    Pneumonia    -> Sens:  50.00% | Spec:  85.71% | Prec:  25.00% | F1: 0.3333 | [TP: 1, FP: 3, FN: 1, TN:18]
+
+Epoch 08/25 | Train Loss: 0.2568 | Val Loss: 1.0904 | Macro-F1: 0.3719 | AUROC: 0.6078 | Acc: 52.17% | Time: 127.4s | LR: 8.21e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  50.00% | Spec:  76.92% | Prec:  62.50% | F1: 0.5556 | [TP: 5, FP: 3, FN: 5, TN:10]
+    COPD         -> Sens:  63.64% | Spec:  41.67% | Prec:  50.00% | F1: 0.5600 | [TP: 7, FP: 7, FN: 4, TN: 5]
+    Pneumonia    -> Sens:   0.00% | Spec:  95.24% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 1, FN: 2, TN:20]
+
+Epoch 09/25 | Train Loss: 0.2795 | Val Loss: 1.7989 | Macro-F1: 0.3024 | AUROC: 0.6362 | Acc: 39.13% | Time: 129.7s | LR: 7.70e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  50.00% | Spec:  69.23% | Prec:  55.56% | F1: 0.5263 | [TP: 5, FP: 4, FN: 5, TN: 9]
+    COPD         -> Sens:  36.36% | Spec:  50.00% | Prec:  40.00% | F1: 0.3810 | [TP: 4, FP: 6, FN: 7, TN: 6]
+    Pneumonia    -> Sens:   0.00% | Spec:  80.95% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 4, FN: 2, TN:17]
+
+Epoch 10/25 | Train Loss: 0.1994 | Val Loss: 1.1050 | Macro-F1: 0.3651 | AUROC: 0.5848 | Acc: 56.52% | Time: 128.6s | LR: 7.16e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  30.00% | Spec:  92.31% | Prec:  75.00% | F1: 0.4286 | [TP: 3, FP: 1, FN: 7, TN:12]
+    COPD         -> Sens:  90.91% | Spec:  25.00% | Prec:  52.63% | F1: 0.6667 | [TP:10, FP: 9, FN: 1, TN: 3]
+    Pneumonia    -> Sens:   0.00% | Spec: 100.00% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 0, FN: 2, TN:21]
+
+Epoch 11/25 | Train Loss: 0.2132 | Val Loss: 1.7651 | Macro-F1: 0.3620 | AUROC: 0.6511 | Acc: 47.83% | Time: 127.4s | LR: 6.58e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  60.00% | Spec:  76.92% | Prec:  66.67% | F1: 0.6316 | [TP: 6, FP: 3, FN: 4, TN:10]
+    COPD         -> Sens:  45.45% | Spec:  50.00% | Prec:  45.45% | F1: 0.4545 | [TP: 5, FP: 6, FN: 6, TN: 6]
+    Pneumonia    -> Sens:   0.00% | Spec:  85.71% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 3, FN: 2, TN:18]
+
+Epoch 12/25 | Train Loss: 0.1408 | Val Loss: 1.4642 | Macro-F1: 0.4661 | AUROC: 0.6930 | Acc: 65.22% | Time: 127.0s | LR: 5.98e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  60.00% | Spec:  92.31% | Prec:  85.71% | F1: 0.7059 | [TP: 6, FP: 1, FN: 4, TN:12]
+    COPD         -> Sens:  81.82% | Spec:  50.00% | Prec:  60.00% | F1: 0.6923 | [TP: 9, FP: 6, FN: 2, TN: 6]
+    Pneumonia    -> Sens:   0.00% | Spec:  95.24% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 1, FN: 2, TN:20]
+
+Epoch 13/25 | Train Loss: 0.1014 | Val Loss: 1.6749 | Macro-F1: 0.3753 | AUROC: 0.6829 | Acc: 52.17% | Time: 127.3s | LR: 5.36e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  40.00% | Spec:  92.31% | Prec:  80.00% | F1: 0.5333 | [TP: 4, FP: 1, FN: 6, TN:12]
+    COPD         -> Sens:  72.73% | Spec:  33.33% | Prec:  50.00% | F1: 0.5926 | [TP: 8, FP: 8, FN: 3, TN: 4]
+    Pneumonia    -> Sens:   0.00% | Spec:  90.48% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 2, FN: 2, TN:19]
+
+Epoch 14/25 | Train Loss: 0.1944 | Val Loss: 1.9109 | Macro-F1: 0.4775 | AUROC: 0.6211 | Acc: 52.17% | Time: 127.7s | LR: 4.74e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  50.00% | Spec:  92.31% | Prec:  83.33% | F1: 0.6250 | [TP: 5, FP: 1, FN: 5, TN:12]
+    COPD         -> Sens:  54.55% | Spec:  50.00% | Prec:  50.00% | F1: 0.5217 | [TP: 6, FP: 6, FN: 5, TN: 6]
+    Pneumonia    -> Sens:  50.00% | Spec:  80.95% | Prec:  20.00% | F1: 0.2857 | [TP: 1, FP: 4, FN: 1, TN:17]
+
+Epoch 15/25 | Train Loss: 0.0609 | Val Loss: 2.3508 | Macro-F1: 0.3950 | AUROC: 0.6936 | Acc: 52.17% | Time: 129.2s | LR: 4.12e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  50.00% | Spec:  92.31% | Prec:  83.33% | F1: 0.6250 | [TP: 5, FP: 1, FN: 5, TN:12]
+    COPD         -> Sens:  63.64% | Spec:  41.67% | Prec:  50.00% | F1: 0.5600 | [TP: 7, FP: 7, FN: 4, TN: 5]
+    Pneumonia    -> Sens:   0.00% | Spec:  85.71% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 3, FN: 2, TN:18]
+
+Epoch 16/25 | Train Loss: 0.0769 | Val Loss: 1.5966 | Macro-F1: 0.3651 | AUROC: 0.6980 | Acc: 56.52% | Time: 131.9s | LR: 3.52e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  30.00% | Spec:  92.31% | Prec:  75.00% | F1: 0.4286 | [TP: 3, FP: 1, FN: 7, TN:12]
+    COPD         -> Sens:  90.91% | Spec:  25.00% | Prec:  52.63% | F1: 0.6667 | [TP:10, FP: 9, FN: 1, TN: 3]
+    Pneumonia    -> Sens:   0.00% | Spec: 100.00% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 0, FN: 2, TN:21]
+
+Epoch 17/25 | Train Loss: 0.0527 | Val Loss: 2.1177 | Macro-F1: 0.4012 | AUROC: 0.6872 | Acc: 56.52% | Time: 128.2s | LR: 2.94e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  50.00% | Spec:  84.62% | Prec:  71.43% | F1: 0.5882 | [TP: 5, FP: 2, FN: 5, TN:11]
+    COPD         -> Sens:  72.73% | Spec:  41.67% | Prec:  53.33% | F1: 0.6154 | [TP: 8, FP: 7, FN: 3, TN: 5]
+    Pneumonia    -> Sens:   0.00% | Spec:  95.24% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 1, FN: 2, TN:20]
+
+Epoch 18/25 | Train Loss: 0.0864 | Val Loss: 2.0224 | Macro-F1: 0.4077 | AUROC: 0.6695 | Acc: 60.87% | Time: 128.4s | LR: 2.40e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  40.00% | Spec:  92.31% | Prec:  80.00% | F1: 0.5333 | [TP: 4, FP: 1, FN: 6, TN:12]
+    COPD         -> Sens:  90.91% | Spec:  33.33% | Prec:  55.56% | F1: 0.6897 | [TP:10, FP: 8, FN: 1, TN: 4]
+    Pneumonia    -> Sens:   0.00% | Spec: 100.00% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 0, FN: 2, TN:21]
+
+Epoch 19/25 | Train Loss: 0.0291 | Val Loss: 2.1504 | Macro-F1: 0.4306 | AUROC: 0.6873 | Acc: 60.87% | Time: 128.2s | LR: 1.89e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  50.00% | Spec:  92.31% | Prec:  83.33% | F1: 0.6250 | [TP: 5, FP: 1, FN: 5, TN:12]
+    COPD         -> Sens:  81.82% | Spec:  41.67% | Prec:  56.25% | F1: 0.6667 | [TP: 9, FP: 7, FN: 2, TN: 5]
+    Pneumonia    -> Sens:   0.00% | Spec:  95.24% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 1, FN: 2, TN:20]
+
+Epoch 20/25 | Train Loss: 0.0270 | Val Loss: 2.3496 | Macro-F1: 0.4077 | AUROC: 0.6955 | Acc: 60.87% | Time: 128.5s | LR: 1.44e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  40.00% | Spec:  92.31% | Prec:  80.00% | F1: 0.5333 | [TP: 4, FP: 1, FN: 6, TN:12]
+    COPD         -> Sens:  90.91% | Spec:  33.33% | Prec:  55.56% | F1: 0.6897 | [TP:10, FP: 8, FN: 1, TN: 4]
+    Pneumonia    -> Sens:   0.00% | Spec: 100.00% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 0, FN: 2, TN:21]
+
+Epoch 21/25 | Train Loss: 0.0141 | Val Loss: 2.5293 | Macro-F1: 0.3921 | AUROC: 0.7077 | Acc: 56.52% | Time: 126.0s | LR: 1.05e-05
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  40.00% | Spec:  92.31% | Prec:  80.00% | F1: 0.5333 | [TP: 4, FP: 1, FN: 6, TN:12]
+    COPD         -> Sens:  81.82% | Spec:  33.33% | Prec:  52.94% | F1: 0.6429 | [TP: 9, FP: 8, FN: 2, TN: 4]
+    Pneumonia    -> Sens:   0.00% | Spec:  95.24% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 1, FN: 2, TN:20]
+
+Epoch 22/25 | Train Loss: 0.0200 | Val Loss: 2.4508 | Macro-F1: 0.4306 | AUROC: 0.7137 | Acc: 60.87% | Time: 126.7s | LR: 7.12e-06
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  50.00% | Spec:  92.31% | Prec:  83.33% | F1: 0.6250 | [TP: 5, FP: 1, FN: 5, TN:12]
+    COPD         -> Sens:  81.82% | Spec:  41.67% | Prec:  56.25% | F1: 0.6667 | [TP: 9, FP: 7, FN: 2, TN: 5]
+    Pneumonia    -> Sens:   0.00% | Spec:  95.24% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 1, FN: 2, TN:20]
+
+Epoch 23/25 | Train Loss: 0.0165 | Val Loss: 2.6551 | Macro-F1: 0.4306 | AUROC: 0.7061 | Acc: 60.87% | Time: 125.9s | LR: 4.48e-06
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  50.00% | Spec:  92.31% | Prec:  83.33% | F1: 0.6250 | [TP: 5, FP: 1, FN: 5, TN:12]
+    COPD         -> Sens:  81.82% | Spec:  41.67% | Prec:  56.25% | F1: 0.6667 | [TP: 9, FP: 7, FN: 2, TN: 5]
+    Pneumonia    -> Sens:   0.00% | Spec:  95.24% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 1, FN: 2, TN:20]
+
+Epoch 24/25 | Train Loss: 0.0136 | Val Loss: 2.7123 | Macro-F1: 0.3921 | AUROC: 0.7089 | Acc: 56.52% | Time: 125.2s | LR: 2.56e-06
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  40.00% | Spec:  92.31% | Prec:  80.00% | F1: 0.5333 | [TP: 4, FP: 1, FN: 6, TN:12]
+    COPD         -> Sens:  81.82% | Spec:  33.33% | Prec:  52.94% | F1: 0.6429 | [TP: 9, FP: 8, FN: 2, TN: 4]
+    Pneumonia    -> Sens:   0.00% | Spec:  95.24% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 1, FN: 2, TN:20]
+
+Epoch 25/25 | Train Loss: 0.0097 | Val Loss: 2.7188 | Macro-F1: 0.3921 | AUROC: 0.7052 | Acc: 56.52% | Time: 125.8s | LR: 1.39e-06
+  Validation Per-Class Breakdown:
+    Healthy      -> Sens:  40.00% | Spec:  92.31% | Prec:  80.00% | F1: 0.5333 | [TP: 4, FP: 1, FN: 6, TN:12]
+    COPD         -> Sens:  81.82% | Spec:  33.33% | Prec:  52.94% | F1: 0.6429 | [TP: 9, FP: 8, FN: 2, TN: 4]
+    Pneumonia    -> Sens:   0.00% | Spec:  95.24% | Prec:   0.00% | F1: 0.0000 | [TP: 0, FP: 1, FN: 2, TN:20]
+
+
+===============================================================================================
+FINAL UNSEEN TEST SET CLINICAL EVALUATION REPORT (RUN 9)
+===============================================================================================
+
+Timestamp           : 2026-11-15 20:31:51
+Model Architecture  : SincNet + Dual-Scale CNN (Fast k=3 + Slow k=9) + Mamba-3 + Temporal Attention
+Checkpoint Evaluated: Best Validation Checkpoint (Epoch 06)
+Unseen Test Patients: 24 total
+Cohort Distribution : Healthy (N=10), COPD (N=12), Pneumonia (N=2)
+
+-----------------------------------------------------------------------------------------------
+1. EXECUTIVE CLINICAL METRICS SUMMARY
+-----------------------------------------------------------------------------------------------
+Metric                              | Standard Argmax           | Clinical Risk-Calibrated (tau=0.25)
+-----------------------------------------------------------------------------------------------
+Patient-Level Macro-F1              | 0.4528                    | 0.4382                        
+Overall Patient Accuracy            | 66.67                   % | 62.50                        %
+Multiclass AUROC Score (OvR)        | 0.7661                    | 0.7661                        
+Correctly Diagnosed Patients        | 16/24                     | 15/24                         
+-----------------------------------------------------------------------------------------------
+
+-----------------------------------------------------------------------------------------------
+2. PER-CLASS DETAILED PERFORMANCE (STANDARD ARGMAX)
+-----------------------------------------------------------------------------------------------
+Class        | Patients |   TP |   FP |   FN |   TN | Sensitivity | Specificity | Precision | F1-Score
+-----------------------------------------------------------------------------------------------
+Healthy      |       10 |    5 |    1 |    5 |   13 |      50.00% |      92.86% |    83.33% |   0.6250
+COPD         |       12 |   11 |    7 |    1 |    5 |      91.67% |      41.67% |    61.11% |   0.7333
+Pneumonia    |        2 |    0 |    0 |    2 |   22 |       0.00% |     100.00% |     0.00% |   0.0000
+-----------------------------------------------------------------------------------------------
+Macro Avg    |       24 |    - |    - |    - |    - |      47.22% |      78.17% |    48.15% |   0.4528
+-----------------------------------------------------------------------------------------------
+
+-----------------------------------------------------------------------------------------------
+3. PER-CLASS DETAILED PERFORMANCE (CLINICAL RISK-CALIBRATED tau=0.25)
+-----------------------------------------------------------------------------------------------
+Class        | Patients |   TP |   FP |   FN |   TN | Sensitivity | Specificity | Precision | F1-Score
+-----------------------------------------------------------------------------------------------
+Healthy      |       10 |    5 |    1 |    5 |   13 |      50.00% |      92.86% |    83.33% |   0.6250
+COPD         |       12 |   10 |    7 |    2 |    5 |      83.33% |      41.67% |    58.82% |   0.6897
+Pneumonia    |        2 |    0 |    1 |    2 |   21 |       0.00% |      95.45% |     0.00% |   0.0000
+-----------------------------------------------------------------------------------------------
+Macro Avg    |       24 |    - |    - |    - |    - |      44.44% |      76.66% |    47.39% |   0.4382
+-----------------------------------------------------------------------------------------------
+
+-----------------------------------------------------------------------------------------------
+4. FORMATTED CONFUSION MATRICES
+-----------------------------------------------------------------------------------------------
+A) Standard Argmax Confusion Matrix:
+   True \ Pred      | Healthy        | COPD           | Pneumonia      | Total
+   ---------------------------------------------------------------------------
+   Healthy          |              5 |              5 |              0 |    10
+   COPD             |              1 |             11 |              0 |    12
+   Pneumonia        |              0 |              2 |              0 |     2
+
+B) Clinical Risk-Calibrated (tau=0.25) Confusion Matrix:
+   True \ Pred      | Healthy        | COPD           | Pneumonia      | Total
+   ---------------------------------------------------------------------------
+   Healthy          |              5 |              5 |              0 |    10
+   COPD             |              1 |             10 |              1 |    12
+   Pneumonia        |              0 |              2 |              0 |     2
+
+-----------------------------------------------------------------------------------------------
+5. PATIENT-BY-PATIENT DIAGNOSTIC LEDGER (FULL UNSEEN TEST SET)
+-----------------------------------------------------------------------------------------------
+Patient ID   | True Disease | Argmax Pred  | Calib Pred   | Status      | P(Healthy) |   P(COPD) | P(Pneumo) | Recs | Chunks
+-----------------------------------------------------------------------------------------------
+113          | COPD         | Healthy      | Healthy      | [MISMATCH]  |      81.2% |     18.8% |      0.0% |    6 |     24
+133          | COPD         | COPD         | COPD         | [CORRECT]   |       0.0% |    100.0% |      0.0% |   19 |     76
+142          | COPD         | COPD         | COPD         | [CORRECT]   |       0.2% |     97.9% |      1.8% |    1 |      4
+145          | COPD         | COPD         | COPD         | [CORRECT]   |       0.0% |     99.7% |      0.3% |    7 |     28
+151          | COPD         | COPD         | COPD         | [CORRECT]   |       0.0% |    100.0% |      0.0% |   28 |    112
+153          | Healthy      | COPD         | COPD         | [MISMATCH]  |       4.8% |     91.9% |      3.3% |    1 |      4
+174          | COPD         | COPD         | COPD         | [CORRECT]   |       0.0% |    100.0% |      0.0% |   23 |     92
+180          | COPD         | COPD         | COPD         | [CORRECT]   |       0.0% |    100.0% |      0.0% |    5 |     20
+182          | Healthy      | COPD         | COPD         | [MISMATCH]  |      12.3% |     87.7% |      0.0% |    1 |      4
+194          | Healthy      | COPD         | COPD         | [MISMATCH]  |       1.4% |     91.9% |      6.8% |    2 |      8
+195          | COPD         | COPD         | COPD         | [CORRECT]   |      23.5% |     76.3% |      0.2% |    6 |     33
+208          | Healthy      | COPD         | COPD         | [MISMATCH]  |       1.6% |     96.2% |      2.2% |    1 |      4
+212          | COPD         | COPD         | Pneumonia    | [CORRECT]   |       0.9% |     68.1% |     31.0% |    1 |      4
+218          | COPD         | COPD         | COPD         | [CORRECT]   |       0.0% |    100.0% |      0.0% |    8 |     92
+226          | Pneumonia    | COPD         | COPD         | [MISMATCH]  |       5.0% |     94.8% |      0.2% |    3 |     12
+KAUH_041     | Pneumonia    | COPD         | COPD         | [MISMATCH]  |       7.7% |     77.2% |     15.1% |    1 |      2
+KAUH_048     | Healthy      | COPD         | COPD         | [MISMATCH]  |       7.0% |     91.1% |      1.9% |    1 |      3
+KAUH_057     | COPD         | COPD         | COPD         | [CORRECT]   |      13.9% |     86.0% |      0.1% |    1 |      3
+KAUH_062     | COPD         | COPD         | COPD         | [CORRECT]   |      11.0% |     87.6% |      1.4% |    1 |      6
+KAUH_070     | Healthy      | Healthy      | Healthy      | [CORRECT]   |      81.7% |     17.3% |      1.1% |    1 |      3
+KAUH_074     | Healthy      | Healthy      | Healthy      | [CORRECT]   |      64.0% |     35.6% |      0.4% |    1 |      6
+KAUH_081     | Healthy      | Healthy      | Healthy      | [CORRECT]   |      89.7% |     10.3% |      0.0% |    1 |      5
+KAUH_093     | Healthy      | Healthy      | Healthy      | [CORRECT]   |      95.6% |      4.3% |      0.0% |    1 |      2
+TR_H021      | Healthy      | Healthy      | Healthy      | [CORRECT]   |     100.0% |      0.0% |      0.0% |   12 |     49
+-----------------------------------------------------------------------------------------------
+
+-----------------------------------------------------------------------------------------------
+6. TEMPORAL ATTENTION POOLING DYNAMICS
+-----------------------------------------------------------------------------------------------
+Mean Max Attention Peak : 0.0969 (Uniform baseline: 0.0010)
+Attention Concentration : 96.6x sharper focus on transient pathological bursts
+-----------------------------------------------------------------------------------------------
+
+===============================================================================================
+END OF UNSEEN TEST EVALUATION REPORT
+===============================================================================================
