@@ -3,8 +3,9 @@ import unittest
 import torch
 import torch.nn as nn
 
-from audio.cnn_blocks import ResidualConvBlock
+from audio.cnn_blocks import ResidualConvBlock, DualScaleFrontend
 from audio.sincnet import SincConv1d
+from audio.pooling import TemporalAttentionPooling
 
 
 class TestAudioFrontend(unittest.TestCase):
@@ -25,6 +26,44 @@ class TestAudioFrontend(unittest.TestCase):
         self.assertEqual(tuple(sinc_output.shape), (2, 80, 775))
         self.assertEqual(tuple(cnn_output.shape), (2, 192, 97))
         self.assertTrue(torch.isfinite(cnn_output).all())
+
+    def test_dual_scale_frontend_shapes_and_gradients(self):
+        frontend = DualScaleFrontend(in_channels=80, fast_channels=(48, 64, 96), slow_channels=(48, 64, 96), fused_channels=192)
+        sinc_output = torch.randn(2, 80, 775)
+        fused, f3, s3 = frontend(sinc_output)
+
+        self.assertEqual(tuple(f3.shape), (2, 96, 97))
+        self.assertEqual(tuple(s3.shape), (2, 96, 97))
+        self.assertEqual(tuple(fused.shape), (2, 192, 97))
+        self.assertTrue(torch.isfinite(fused).all())
+
+        loss = fused.sum()
+        loss.backward()
+        self.assertIsNotNone(frontend.fast_cnn1.conv.weight.grad)
+        self.assertIsNotNone(frontend.slow_cnn1.conv.weight.grad)
+        self.assertIsNotNone(frontend.fusion_conv.weight.grad)
+
+    def test_temporal_attention_pooling_masking(self):
+        attn_pool = TemporalAttentionPooling(d_model=256, attn_hidden=64)
+        x = torch.randn(2, 100, 256)
+        mask = torch.ones(2, 100)
+        mask[1, 60:] = 0.0  # mask last 40 tokens in sample 1
+
+        pooled, weights = attn_pool(x, mask)
+        self.assertEqual(tuple(pooled.shape), (2, 256))
+        self.assertEqual(tuple(weights.shape), (2, 100))
+
+        # Check that weights sum to ~1.0
+        self.assertTrue(torch.allclose(weights.sum(dim=1), torch.ones(2), atol=1e-5))
+
+        # Check that masked tokens have zero weight
+        self.assertTrue(torch.allclose(weights[1, 60:], torch.zeros(40), atol=1e-6))
+
+        # Verify gradient flow
+        loss = pooled.sum()
+        loss.backward()
+        self.assertIsNotNone(attn_pool.proj[0].weight.grad)
+        self.assertTrue(torch.isfinite(attn_pool.proj[0].weight.grad).all())
 
     def test_front_end_parameters_receive_gradients(self):
         torch.manual_seed(42)

@@ -1,5 +1,11 @@
 import torch
 import torch.nn as nn
+
+try:
+    import audio.mamba3  # Patches mamba3_ssm with fast vectorized scan
+except ImportError:
+    pass
+
 from mamba3_ssm import Mamba3
 
 
