@@ -3,7 +3,6 @@ import sys
 from pathlib import Path
 import pandas as pd
 import numpy as np
-import librosa
 import soundfile as sf
 
 # Ensure script directory is in sys.path
@@ -11,16 +10,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from config import PROCESSED_DATA_DIR, TARGET_SR
 from metadata_processor import load_and_map_kauh_metadata, split_kauh_patients
-from audio_processor import clean_and_resample, chunk_audio_continuous, pad_chunk, rms_normalize
+from audio_processor import clean_and_resample, chunk_audio_continuous, pad_chunk_cyclic, rms_normalize
 
 def generate_kauh_dataset():
     """
     Master orchestration script for KAUH dataset:
       1. Loads patient metadata and maps diagnoses to integer classes.
       2. Performs patient-stratified train/val/test splitting with zero data leakage.
-      3. Resamples audio from 4,000 Hz to 16,000 Hz.
+      3. Resamples audio from 4,000 Hz to 16,000 Hz and applies 100-2,000 Hz Band-pass filter.
       4. Slices continuous waveforms into 5.0-second chunks (80,000 samples).
-      5. Applies zero-padding and RMS energy normalization.
+      5. Applies cyclic wrap repetition and RMS energy normalization.
       6. Writes chunk .wav files to train/, validation/, and test/ folders.
       7. Exports standardized metadata.csv.
     """
@@ -45,7 +44,7 @@ def generate_kauh_dataset():
     processed_files = 0
     total_files = len(split_lookup)
     
-    print(f"\nProcessing {total_files} primary 'EP' stethoscope audio files...")
+    print(f"\nProcessing {total_files} primary 'EP' stethoscope audio files (100-2000Hz Bandpass + Cyclic Wrap)...")
     for patient_id, row in split_lookup.iterrows():
         file_path = row["file_path"]
         raw_filename = row["raw_filename"]
@@ -54,9 +53,9 @@ def generate_kauh_dataset():
         source_recording_id = Path(raw_filename).stem
         
         # Load audio (KAUH is 4,000 Hz mono)
-        audio_data, orig_sr = librosa.load(file_path, sr=None, mono=True)
+        audio_data, orig_sr = sf.read(file_path, dtype="float32")
         
-        # Clean (DC offset, high-pass filter) & resample to 16,000 Hz
+        # Clean (DC offset, 100-2,000 Hz bandpass filter) & resample to 16,000 Hz
         clean_audio = clean_and_resample(audio_data, orig_sr)
         
         # Chunk into 5-second windows (80,000 samples)
@@ -64,7 +63,7 @@ def generate_kauh_dataset():
         
         for chunk_idx, chunk_info in enumerate(chunks):
             raw_chunk = chunk_info["audio"]
-            padded_chunk, valid_samples = pad_chunk(raw_chunk)
+            padded_chunk, valid_samples = pad_chunk_cyclic(raw_chunk)
             normalized_chunk = rms_normalize(padded_chunk, valid_samples)
             
             # Quality asserts
