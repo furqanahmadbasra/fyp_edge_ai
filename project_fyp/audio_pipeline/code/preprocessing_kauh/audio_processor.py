@@ -2,20 +2,26 @@ import os
 import numpy as np
 import librosa
 from scipy.signal import butter, sosfiltfilt
-from config import TARGET_SR, CHUNK_SAMPLES, MIN_CHUNK_SAMPLES, HIGHPASS_CUTOFF_HZ
+from config import (
+    TARGET_SR,
+    CHUNK_SAMPLES,
+    MIN_CHUNK_SAMPLES,
+    BANDPASS_LOW_HZ,
+    BANDPASS_HIGH_HZ
+)
 
-def clean_and_resample(audio, orig_sr, cutoff_hz=HIGHPASS_CUTOFF_HZ):
+def clean_and_resample(audio, orig_sr, low_hz=BANDPASS_LOW_HZ, high_hz=BANDPASS_HIGH_HZ):
     """
     1. Removes DC offset.
     2. Resamples audio to TARGET_SR (16,000 Hz).
-    3. Applies 5th-order high-pass Butterworth filter at 100 Hz to remove friction rumble.
+    3. Applies 5th-order Butterworth Band-pass filter (100 Hz to 2,000 Hz).
     """
     audio = audio - np.mean(audio)
     if orig_sr != TARGET_SR:
         audio = librosa.resample(audio, orig_sr=orig_sr, target_sr=TARGET_SR)
         
-    if cutoff_hz is not None and cutoff_hz > 0:
-        sos = butter(5, cutoff_hz, btype='high', fs=TARGET_SR, output='sos')
+    if low_hz is not None and high_hz is not None:
+        sos = butter(5, [low_hz, high_hz], btype='bandpass', fs=TARGET_SR, output='sos')
         padlen = 3 * (2 * 5 + 1)
         if len(audio) > padlen:
             audio = sosfiltfilt(sos, audio).astype(np.float32)
@@ -41,19 +47,23 @@ def chunk_audio_continuous(audio, chunk_samples=CHUNK_SAMPLES, min_samples=MIN_C
             })
     return chunks
 
-def pad_chunk(audio_array, chunk_samples=CHUNK_SAMPLES):
+def pad_chunk_cyclic(audio_array, chunk_samples=CHUNK_SAMPLES):
     """
-    Right zero-pads chunks that are shorter than 80,000 samples and returns unpadded valid_samples count.
+    Standardizes short trailing chunks to exactly 80,000 samples using cyclic repetition (wrap mode).
+    Avoids artificial flat silence that distorts spectrograms.
     """
     valid_samples = len(audio_array)
     if valid_samples < chunk_samples:
         padding = chunk_samples - valid_samples
-        audio_array = np.pad(audio_array, (0, padding), 'constant', constant_values=0)
+        audio_array = np.pad(audio_array, (0, padding), mode='wrap')
+    elif valid_samples > chunk_samples:
+        audio_array = audio_array[:chunk_samples]
+        valid_samples = chunk_samples
     return audio_array, valid_samples
 
 def rms_normalize(audio_array, valid_samples, epsilon=1e-6, clip_val=3.0):
     """
-    Applies RMS energy normalization calculated strictly over valid non-padded samples,
+    Applies RMS energy normalization calculated strictly over valid non-repeated samples,
     standardizing acoustic amplitude across different recordings.
     """
     valid_audio = audio_array[:valid_samples]

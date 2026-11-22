@@ -9,16 +9,18 @@ ANNOTATION_FILE = RAW_DATA_DIR / "Data annotation.xlsx"
 
 PROCESSED_DATA_DIR = PROJECT_DIR / "audio_pipeline" / "data_processed_kauh"
 
-# Audio parameters (standardized to match ICBHI model input contract)
+# Audio parameters (standardized to match unified model input contract)
 TARGET_SR = 16000
 CHUNK_DURATION = 5.0  # seconds
 CHUNK_SAMPLES = int(TARGET_SR * CHUNK_DURATION)  # 80,000 samples
 MIN_CHUNK_SAMPLES = 16000  # Discard residual chunks shorter than 1.0 second
-HIGHPASS_CUTOFF_HZ = 100.0  # 100 Hz Butterworth filter to remove friction and low rumble
+
+# Clinical Bandpass Filter (100 Hz to 2,000 Hz):
+BANDPASS_LOW_HZ = 100.0
+BANDPASS_HIGH_HZ = 2000.0
 
 # Stethoscope Filter Mode:
-# In KAUH, each patient has BP (Bell: 20-250 Hz), DP (Diaphragm: 50-500 Hz), EP (Extended: 50-500 Hz).
-# We standardize on 'EP' (Extended Mode: 112 patients x 1 file = 112 recordings)
+# Standardize on 'EP' (Extended Mode: 112 patients x 1 file = 112 recordings)
 FILTER_MODE_PREFIX = "EP"
 
 # Diagnosis Label Mapping:
