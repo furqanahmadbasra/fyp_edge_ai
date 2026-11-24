@@ -56,6 +56,13 @@ env/
 # Ignore Jupyter Notebook Checkpoints
 .ipynb_checkpoints/
 
+# Node.js dependencies
+node_modules/
+
+# MS Office temporary and lock files
+~$*
+*.tmp
+
 # OS generated files
 .DS_Store
 Thumbs.db
