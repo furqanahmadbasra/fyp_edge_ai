@@ -46,3 +46,43 @@ class TemporalAttentionPooling(nn.Module):
         pooled = torch.sum(x * attn_weights, dim=1)  # [B, d_model]
         return pooled, attn_weights.squeeze(-1)
 
+
+class MaskedMeanTopKPooling(nn.Module):
+    """
+    Combines Masked Global Mean Pooling with Top-K Peak-Activation Mean Pooling.
+    Preserves continuous respiratory acoustics (mean) while preventing transient crackle
+    bursts from being washed out or collapsing onto a single noisy spike (top-k).
+    """
+    def __init__(self, top_k: int = 32, mean_weight: float = 0.7, topk_weight: float = 0.3):
+        super().__init__()
+        if top_k <= 0:
+            raise ValueError("top_k must be positive.")
+        self.top_k = int(top_k)
+        self.mean_weight = float(mean_weight)
+        self.topk_weight = float(topk_weight)
+
+    def forward(self, x: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+        B, L, _ = x.shape
+        if mask is None:
+            weights = torch.ones((B, L), device=x.device, dtype=x.dtype)
+        else:
+            weights = mask.clamp_min(0.0).to(dtype=x.dtype)
+
+        valid_bool = weights > 0.0
+        w_exp = weights.unsqueeze(-1)
+        mean_pool = (x * w_exp).sum(dim=1) / w_exp.sum(dim=1).clamp_min(1e-6)
+
+        k_eff = min(self.top_k, L)
+        abs_scores = x.abs().masked_fill(~valid_bool.unsqueeze(-1), -1.0)
+        _, topk_idx = torch.topk(abs_scores, k=k_eff, dim=1)
+        gathered = torch.gather(x, dim=1, index=topk_idx)
+        valid_topk = torch.gather(valid_bool.unsqueeze(-1).expand_as(x).to(dtype=x.dtype), dim=1, index=topk_idx)
+        topk_pool = (gathered * valid_topk).sum(dim=1) / valid_topk.sum(dim=1).clamp_min(1.0)
+
+        pooled = self.mean_weight * mean_pool + self.topk_weight * topk_pool
+
+        # Saliency distribution over time for interpretability diagnostics
+        energy = (x.pow(2).mean(dim=-1)) * valid_bool.to(dtype=x.dtype)
+        saliency = energy / energy.sum(dim=1, keepdim=True).clamp_min(1e-6)
+        return pooled, saliency
+

@@ -90,3 +90,35 @@ class TestAudioInputPipeline(unittest.TestCase):
                 item["source_recording_id"], "101_1b1_Al_sc_Meditron"
             )
             self.assertEqual(torch.count_nonzero(item["waveform"][:, 12000:]), 0)
+            self.assertEqual(tuple(item["concept_target"].shape), (2,))
+            self.assertEqual(float(item["concept_mask"].item()), 1.0)
+
+    def test_dampened_capped_sampler_preserves_class_parity(self):
+        from audio.metrics import calibrate_pneumonia_threshold
+
+        records = []
+        # Class 0 has 1 patient with 2 chunks & 1 patient with 200 chunks (100x disparity)
+        records.extend({"patient_id": "H0", "label": 0} for _ in range(2))
+        records.extend({"patient_id": "H1", "label": 0} for _ in range(200))
+        records.extend({"patient_id": "C0", "label": 1} for _ in range(50))
+        records.extend({"patient_id": "P0", "label": 2} for _ in range(4))
+        df = pd.DataFrame(records)
+
+        w = patient_balanced_chunk_weights(
+            df, num_classes=3, dampen_power=0.5, max_patient_ratio=8.0
+        )
+        df["w"] = w
+        class_shares = df.groupby("label")["w"].sum() / df["w"].sum()
+        self.assertTrue(np.allclose(class_shares.to_numpy(), [1/3, 1/3, 1/3], atol=1e-4))
+        h_weights = df[df["label"] == 0]["w"]
+        self.assertLessEqual(float(h_weights.max() / h_weights.min()), 8.0 + 1e-4)
+
+        yt = np.array([0, 0, 1, 1, 2, 2])
+        yp = np.array([
+            [0.8, 0.1, 0.1], [0.7, 0.2, 0.1],
+            [0.1, 0.8, 0.1], [0.1, 0.7, 0.2],
+            [0.4, 0.3, 0.3], [0.2, 0.4, 0.4],
+        ])
+        tau_star, m_cal = calibrate_pneumonia_threshold(yt, yp, num_classes=3)
+        self.assertTrue(0.21 <= tau_star <= 0.30)
+        self.assertAlmostEqual(m_cal["macro_f1"], 1.0)

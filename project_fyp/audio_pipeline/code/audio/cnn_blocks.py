@@ -3,7 +3,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 class ResidualConvBlock(nn.Module):
-    """One stride-2 Conv1d main path plus a matching 1x1 residual path."""
+    """One stride-2 Conv1d main path plus a matching 1x1 residual path using BatchNorm1d."""
 
     def __init__(self, in_channels: int, out_channels: int, kernel_size: int = 5,
                  stride: int = 2, negative_slope: float = 0.1) -> None:
@@ -11,18 +11,17 @@ class ResidualConvBlock(nn.Module):
         padding = kernel_size // 2
         self.conv = nn.Conv1d(in_channels, out_channels, kernel_size,
                               stride=stride, padding=padding, bias=False)
-        self.norm = nn.LayerNorm(out_channels)
+        self.norm = nn.BatchNorm1d(out_channels)
         self.shortcut = nn.Sequential(
             nn.Conv1d(in_channels, out_channels, kernel_size=1,
                       stride=stride, bias=False),
         )
-        self.shortcut_norm = nn.LayerNorm(out_channels)
+        self.shortcut_norm = nn.BatchNorm1d(out_channels)
         self.negative_slope = negative_slope
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        main = self.norm(self.conv(x).transpose(1, 2)).transpose(1, 2)
-        skip = self.shortcut(x)
-        skip = self.shortcut_norm(skip.transpose(1, 2)).transpose(1, 2)
+        main = self.norm(self.conv(x))
+        skip = self.shortcut_norm(self.shortcut(x))
         return F.leaky_relu(main + skip, negative_slope=self.negative_slope)
 
 
@@ -33,7 +32,7 @@ class DualScaleFrontend(nn.Module):
       crackles (<15-20ms) characteristic of Pneumonia.
     - Slow Stream (k=9, stride=2): Broad temporal receptive field to capture continuous
       harmonic wheezes and rhonchi (>100ms) characteristic of COPD.
-    - Fusion Layer: Channel concatenation followed by 1x1 conv, LayerNorm, and LeakyReLU.
+    - Fusion Layer: Channel concatenation followed by 1x1 conv, BatchNorm1d, and LeakyReLU.
     """
     def __init__(
         self,
@@ -56,7 +55,7 @@ class DualScaleFrontend(nn.Module):
         # Multi-Scale Fusion
         concat_channels = fast_channels[2] + slow_channels[2]  # 96 + 96 = 192
         self.fusion_conv = nn.Conv1d(concat_channels, fused_channels, kernel_size=1, bias=False)
-        self.fusion_norm = nn.LayerNorm(fused_channels)
+        self.fusion_norm = nn.BatchNorm1d(fused_channels)
         self.fusion_act = nn.LeakyReLU(negative_slope=0.1)
 
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
@@ -72,7 +71,6 @@ class DualScaleFrontend(nn.Module):
 
         # Multi-Scale Fusion
         fused = torch.cat([f3, s3], dim=1)  # [B, 192, L]
-        fused = self.fusion_norm(self.fusion_conv(fused).transpose(1, 2)).transpose(1, 2)
-        fused = self.fusion_act(fused)
+        fused = self.fusion_act(self.fusion_norm(self.fusion_conv(fused)))
         return fused, f3, s3
 

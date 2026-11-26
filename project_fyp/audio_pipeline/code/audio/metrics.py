@@ -4,8 +4,18 @@ import torch
 from sklearn.metrics import confusion_matrix, f1_score, roc_auc_score
 
 
-def patient_balanced_chunk_weights(metadata: pd.DataFrame, num_classes: int | None = None) -> np.ndarray:
-    """Give every patient equal weight within a class and every class equal total weight."""
+def patient_balanced_chunk_weights(
+    metadata: pd.DataFrame,
+    num_classes: int | None = None,
+    dampen_power: float = 1.0,
+    max_patient_ratio: float | None = None,
+) -> np.ndarray:
+    """
+    Compute chunk sampling weights with exact class parity (sum_c = 1/K).
+    When dampen_power < 1.0 (e.g. 0.5) and/or max_patient_ratio is set (e.g. 8.0),
+    weights are dampened and capped WITHIN each class first before normalizing class sums,
+    preventing rare-patient extreme oversampling while keeping mini-batches class-balanced.
+    """
     if metadata.empty:
         raise ValueError("Cannot compute training weights from empty metadata.")
 
@@ -26,14 +36,22 @@ def patient_balanced_chunk_weights(metadata: pd.DataFrame, num_classes: int | No
     if missing_classes:
         raise ValueError(f"Training split is missing classes: {missing_classes}")
 
-    patients_per_class = patient_labels.set_index("patient_id")["label"].map(class_counts)
-    class_weight_by_patient = len(patient_labels) / (
-        num_classes * patients_per_class.to_numpy(dtype=np.float64)
-    )
-    chunks_per_patient = metadata.groupby("patient_id")["patient_id"].transform("size")
-    weights = class_weight_by_patient[
-        patient_labels.set_index("patient_id").index.get_indexer(metadata["patient_id"])
-    ] / chunks_per_patient.to_numpy(dtype=np.float64)
+    chunks_per_patient = metadata.groupby("patient_id")["patient_id"].transform("size").to_numpy(dtype=np.float64)
+    labels_arr = metadata["label"].to_numpy(dtype=np.int64)
+    weights = np.zeros(len(metadata), dtype=np.float64)
+
+    for c in range(num_classes):
+        mask = labels_arr == c
+        raw = 1.0 / np.power(chunks_per_patient[mask], dampen_power)
+        if max_patient_ratio is not None and max_patient_ratio > 1.0:
+            med = float(np.median(raw))
+            half = float(np.sqrt(max_patient_ratio))
+            raw = np.clip(raw, med / half, med * half)
+        raw_sum = raw.sum()
+        if raw_sum <= 0:
+            raise ValueError(f"Class {c} produced non-positive weight sum.")
+        weights[mask] = (raw / raw_sum) / float(num_classes)
+
     weights /= weights.mean()
     return weights.astype(np.float32)
 
@@ -127,22 +145,32 @@ def calculate_metrics(y_true, y_pred, y_probs, num_classes: int | None = None):
 
     sensitivities = []
     specificities = []
+    precisions = []
+    f1_per_class = []
     for i in labels:
         tp = cm[i, i]
         fn = np.sum(cm[i, :]) - tp
         fp = np.sum(cm[:, i]) - tp
         tn = np.sum(cm) - (tp + fp + fn)
-        sensitivities.append(tp / (tp + fn) if tp + fn else 0.0)
-        specificities.append(tn / (tn + fp) if tn + fp else 0.0)
+        sens = tp / (tp + fn) if tp + fn else 0.0
+        spec = tn / (tn + fp) if tn + fp else 0.0
+        prec = tp / (tp + fp) if tp + fp else 0.0
+        f1_c = (2.0 * prec * sens) / (prec + sens) if (prec + sens) else 0.0
+        sensitivities.append(float(sens))
+        specificities.append(float(spec))
+        precisions.append(float(prec))
+        f1_per_class.append(float(f1_c))
 
     accuracy = np.trace(cm) / np.sum(cm) if np.sum(cm) else 0.0
     return {
         "cm": cm,
-        "macro_f1": macro_f1,
-        "auroc": auroc,
-        "accuracy": accuracy,
+        "macro_f1": float(macro_f1),
+        "auroc": float(auroc),
+        "accuracy": float(accuracy),
         "sensitivity_per_class": sensitivities,
         "specificity_per_class": specificities,
+        "precision_per_class": precisions,
+        "f1_per_class": f1_per_class,
         "confusion_matrix": cm,
     }
 
@@ -158,4 +186,39 @@ def calculate_calibrated_metrics(y_true, y_probs, pneumonia_threshold: float = 0
             y_pred_calibrated.append(2)
         else:
             y_pred_calibrated.append(int(np.argmax(probs[:2])))
-    return calculate_metrics(y_true, y_pred_calibrated, y_probs, num_classes=num_classes)
+    res = calculate_metrics(y_true, y_pred_calibrated, y_probs, num_classes=num_classes)
+    res["y_pred_calibrated"] = np.asarray(y_pred_calibrated)
+    res["threshold"] = float(pneumonia_threshold)
+    return res
+
+
+def calibrate_pneumonia_threshold(
+    y_true,
+    y_probs,
+    candidate_thresholds=None,
+    num_classes: int | None = None,
+):
+    """
+    Tune the Pneumonia decision threshold tau* strictly on validation probabilities
+    to maximize Validation Macro-F1 (with Pneumonia F1 & closeness to 0.30 as tie-breakers).
+    """
+    if candidate_thresholds is None:
+        candidate_thresholds = np.linspace(0.10, 0.60, 51)
+
+    best_tau = 0.30
+    best_metrics = None
+    best_key = (-1.0, -1.0, -1e9)
+
+    for tau in candidate_thresholds:
+        tau_f = float(round(float(tau), 4))
+        metrics = calculate_calibrated_metrics(
+            y_true, y_probs, pneumonia_threshold=tau_f, num_classes=num_classes
+        )
+        pneu_f1 = metrics["f1_per_class"][2] if len(metrics["f1_per_class"]) >= 3 else 0.0
+        key = (metrics["macro_f1"], pneu_f1, -abs(tau_f - 0.30))
+        if key > best_key:
+            best_key = key
+            best_tau = tau_f
+            best_metrics = metrics
+
+    return best_tau, best_metrics

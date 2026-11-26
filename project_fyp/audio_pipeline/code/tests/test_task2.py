@@ -5,7 +5,8 @@ import torch.nn as nn
 
 from audio.cnn_blocks import ResidualConvBlock, DualScaleFrontend
 from audio.sincnet import SincConv1d
-from audio.pooling import TemporalAttentionPooling
+from audio.pooling import TemporalAttentionPooling, MaskedMeanTopKPooling
+from audio.audio_encoder import MaskedGlobalChunkNorm
 
 
 class TestAudioFrontend(unittest.TestCase):
@@ -84,3 +85,26 @@ class TestAudioFrontend(unittest.TestCase):
         self.assertTrue(torch.isfinite(sinc.low_raw.grad).all())
         self.assertIsNotNone(block.conv.weight.grad)
         self.assertTrue(torch.isfinite(block.conv.weight.grad).all())
+
+    def test_sinc_range_chunk_norm_and_mean_topk_pooling(self):
+        sinc = SincConv1d(out_channels=80, kernel_size=251, stride=10, sample_rate=16000)
+        low, high = sinc.cutoff_frequencies()
+        self.assertGreaterEqual(float(low.min().item()), 80.0 - 1e-4)
+        self.assertLessEqual(float(high.max().item()), 2200.0 + 1e-4)
+
+        chunk_norm = MaskedGlobalChunkNorm(80)
+        x = torch.rand(2, 80, 100) + 0.01
+        x[:, :, :20] *= 50.0  # simulate loud transient burst
+        mask = torch.ones(2, 100)
+        mask[:, 80:] = 0.0
+        y = chunk_norm(x, mask)
+        self.assertEqual(torch.count_nonzero(y[:, :, 80:]), 0)
+        self.assertGreater(float(y[0, :, 0].std().item() / y[0, :, 50].std().item()), 10.0)
+
+        pool = MaskedMeanTopKPooling(top_k=16, mean_weight=0.7, topk_weight=0.3)
+        seq = torch.randn(2, 100, 64, requires_grad=True)
+        pooled, sal = pool(seq, mask)
+        self.assertEqual(tuple(pooled.shape), (2, 64))
+        self.assertTrue(torch.allclose(sal[:, 80:], torch.zeros(2, 20)))
+        pooled.sum().backward()
+        self.assertTrue(torch.isfinite(seq.grad).all())

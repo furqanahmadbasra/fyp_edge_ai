@@ -1,0 +1,3 @@
+Run 11 Architecture | Updated: 2026-11-26 18:57:47 PKT
+Total Trainable Params: 1,913,349 (7.30 MB FP32)
+SincNet Band Range: 80.2 Hz - 2199.0 Hz
