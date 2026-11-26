@@ -47,21 +47,34 @@ def chunk_audio_continuous(audio, chunk_samples=CHUNK_SAMPLES, min_samples=MIN_C
             })
     return chunks
 
-def pad_chunk_cyclic(audio_array, chunk_samples=CHUNK_SAMPLES):
+def pad_chunk_cyclic(audio_array, chunk_samples=CHUNK_SAMPLES, crossfade_samples=400):
     """
-    Standardizes short trailing chunks to exactly 80,000 samples using cyclic repetition (wrap mode).
-    Avoids artificial flat silence that distorts spectrograms.
+    Standardizes short trailing chunks to exactly 80,000 samples using cosine-crossfaded cyclic wrap.
+    Leaves [0:valid_samples] untouched and smooths wrap seams.
     """
     valid_samples = len(audio_array)
     if valid_samples < chunk_samples:
-        padding = chunk_samples - valid_samples
-        audio_array = np.pad(audio_array, (0, padding), mode='wrap')
+        out = np.empty(chunk_samples, dtype=np.float32)
+        out[:valid_samples] = audio_array
+        fade = min(crossfade_samples, valid_samples // 4)
+        pos = valid_samples
+        while pos < chunk_samples:
+            step = min(valid_samples, chunk_samples - pos)
+            seg = audio_array[:step].copy()
+            if fade > 0 and step >= 2:
+                f = min(fade, step)
+                t = np.linspace(0.0, np.pi / 2.0, f, dtype=np.float32)
+                tail_rev = out[pos - 1:pos - 1 - f:-1] if pos - f >= 1 else out[pos - 1]
+                seg[:f] = tail_rev * np.cos(t) + seg[:f] * np.sin(t)
+            out[pos:pos + step] = seg
+            pos += step
+        audio_array = out
     elif valid_samples > chunk_samples:
         audio_array = audio_array[:chunk_samples]
         valid_samples = chunk_samples
     return audio_array, valid_samples
 
-def rms_normalize(audio_array, valid_samples, epsilon=1e-6, clip_val=3.0):
+def rms_normalize(audio_array, valid_samples, epsilon=1e-6, clip_val=10.0):
     """
     Applies RMS energy normalization calculated strictly over valid non-repeated samples,
     standardizing acoustic amplitude across different recordings.

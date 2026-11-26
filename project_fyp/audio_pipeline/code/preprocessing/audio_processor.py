@@ -5,16 +5,20 @@ import pandas as pd
 from scipy.signal import butter, sosfiltfilt
 from config import TARGET_SR, CHUNK_SAMPLES, OVERLAP_THRESHOLD
 
-def clean_and_resample(audio, orig_sr, cutoff_hz=100.0):
+def clean_and_resample(audio, orig_sr, cutoff_hz=None, low_hz=100.0, high_hz=2000.0):
     # Task 4: Remove DC Offset & Resample
     audio = audio - np.mean(audio)
     if orig_sr != TARGET_SR:
         audio = librosa.resample(audio, orig_sr=orig_sr, target_sr=TARGET_SR)
     
-    # Apply 100 Hz Butterworth High-Pass Filter (strip friction and rumble)
+    # Apply 5th-order Butterworth Band-Pass filter [100 Hz, 2,000 Hz] (or legacy highpass if explicit)
+    padlen = 3 * (2 * 5 + 1)
     if cutoff_hz is not None and cutoff_hz > 0:
         sos = butter(5, cutoff_hz, btype='high', fs=TARGET_SR, output='sos')
-        padlen = 3 * (2 * 5 + 1)
+        if len(audio) > padlen:
+            audio = sosfiltfilt(sos, audio).astype(np.float32)
+    elif low_hz is not None and high_hz is not None and high_hz > low_hz > 0:
+        sos = butter(5, [low_hz, high_hz], btype='bandpass', fs=TARGET_SR, output='sos')
         if len(audio) > padlen:
             audio = sosfiltfilt(sos, audio).astype(np.float32)
             
@@ -74,22 +78,39 @@ def chunk_audio(audio, intervals):
             })
     return valid_chunks
 
-def pad_chunk(audio_array):
+def pad_chunk(audio_array, crossfade_samples=400):
     """
-    Subtask 7: Zero-Padding & Mask Tracking
-    Pads short audio chunks to exactly 80,000 samples and returns the valid length.
+    Subtask 7: Cosine-Crossfaded Cyclic Wrap & Mask Tracking
+    Standardizes short audio chunks to exactly 80,000 samples using smooth cosine crossfading
+    at wrap seams while leaving the original [0:valid_samples] audio 100% untouched.
     """
     valid_samples = len(audio_array)
     if valid_samples < CHUNK_SAMPLES:
-        padding = CHUNK_SAMPLES - valid_samples
-        audio_array = np.pad(audio_array, (0, padding), 'constant', constant_values=0)
+        out = np.empty(CHUNK_SAMPLES, dtype=np.float32)
+        out[:valid_samples] = audio_array
+        fade = min(crossfade_samples, valid_samples // 4)
+        pos = valid_samples
+        while pos < CHUNK_SAMPLES:
+            step = min(valid_samples, CHUNK_SAMPLES - pos)
+            seg = audio_array[:step].copy()
+            if fade > 0 and step >= 2:
+                f = min(fade, step)
+                t = np.linspace(0.0, np.pi / 2.0, f, dtype=np.float32)
+                tail_rev = out[pos - 1:pos - 1 - f:-1] if pos - f >= 1 else out[pos - 1]
+                seg[:f] = tail_rev * np.cos(t) + seg[:f] * np.sin(t)
+            out[pos:pos + step] = seg
+            pos += step
+        audio_array = out
+    elif valid_samples > CHUNK_SAMPLES:
+        audio_array = audio_array[:CHUNK_SAMPLES]
+        valid_samples = CHUNK_SAMPLES
     return audio_array, valid_samples
 
-def rms_normalize(audio_array, valid_samples, epsilon=1e-6, clip_val=3.0):
+def rms_normalize(audio_array, valid_samples, epsilon=1e-6, clip_val=10.0):
     """
     Subtask 8: RMS Normalization
     Scales amplitude using Root Mean Square, calculated ONLY on valid samples 
-    so zero-padding doesn't artificially lower the measured energy.
+    so padding doesn't artificially alter the measured energy.
     """
     valid_audio = audio_array[:valid_samples]
     # Guard against completely silent chunks
@@ -100,4 +121,4 @@ def rms_normalize(audio_array, valid_samples, epsilon=1e-6, clip_val=3.0):
     normalized = audio_array / (rms + epsilon)
     if clip_val is not None:
         normalized = np.clip(normalized, -clip_val, clip_val)
-    return normalized
+    return normalized.astype(np.float32)

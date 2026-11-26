@@ -1,4 +1,7 @@
 import os
+import json
+import zlib
+import base64
 import random
 import re
 import numpy as np
@@ -6,8 +9,85 @@ import pandas as pd
 import torch
 import torchaudio.functional as F_audio
 from scipy.signal import butter, sosfiltfilt, sosfilt
+from sklearn.model_selection import StratifiedGroupKFold
 from torch.utils.data import Dataset, DataLoader, WeightedRandomSampler
 from audio.metrics import patient_balanced_chunk_weights
+
+
+_CACHED_ICBHI_CONCEPTS: dict[str, str] | None = None
+
+
+def load_icbhi_cycle_concepts() -> dict[str, str]:
+    """Load recording-level ICBHI chunk concept codes ('0': none, '1': crackle, '2': wheeze, '3': both)."""
+    global _CACHED_ICBHI_CONCEPTS
+    if _CACHED_ICBHI_CONCEPTS is not None:
+        return _CACHED_ICBHI_CONCEPTS
+
+    configs_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "configs"))
+    json_path = os.path.join(configs_dir, "icbhi_cycle_concepts.json")
+    b64_path = os.path.join(configs_dir, "icbhi_cycle_concepts.b64")
+    if os.path.exists(json_path):
+        with open(json_path, "r", encoding="utf-8") as f:
+            _CACHED_ICBHI_CONCEPTS = json.load(f)
+    elif os.path.exists(b64_path):
+        with open(b64_path, "r", encoding="ascii") as f:
+            raw = zlib.decompress(base64.b64decode(f.read().strip())).decode("utf-8")
+            _CACHED_ICBHI_CONCEPTS = json.loads(raw)
+    else:
+        _CACHED_ICBHI_CONCEPTS = {}
+    return _CACHED_ICBHI_CONCEPTS
+
+
+def build_patient_disjoint_folds(
+    metadata_df: pd.DataFrame,
+    n_splits: int = 5,
+    num_classes: int = 3,
+    seed: int = 42,
+) -> list[dict]:
+    """
+    Build patient-disjoint StratifiedGroupKFold partitions across all patients.
+    Stratifies by (source_dataset, label) when source_dataset is available so every
+    fold contains patients from every hospital and every disease class.
+    Each fold yields:
+      - test fold = k
+      - val fold  = (k % n_splits) + 1
+      - train folds = remaining (n_splits - 2) folds
+    """
+    df = metadata_df[metadata_df["label"].astype(int) < num_classes].copy().reset_index(drop=True)
+    df["patient_id"] = df["patient_id"].astype(str)
+    if "source_dataset" in df.columns:
+        strata = df["source_dataset"].astype(str) + "_" + df["label"].astype(str)
+    else:
+        strata = df["label"].astype(str)
+
+    sgkf = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed)
+    fold_ids = np.zeros(len(df), dtype=np.int64)
+    for fold_idx, (_, test_idx) in enumerate(sgkf.split(df, strata, groups=df["patient_id"]), start=1):
+        fold_ids[test_idx] = fold_idx
+
+    df["_fold_id"] = fold_ids
+    folds = []
+    for k in range(1, n_splits + 1):
+        val_k = (k % n_splits) + 1
+        split_df = df.copy()
+        split_df["cv_split"] = "train"
+        split_df.loc[split_df["_fold_id"] == val_k, "cv_split"] = "validation"
+        split_df.loc[split_df["_fold_id"] == k, "cv_split"] = "test"
+
+        tr_p = set(split_df[split_df["cv_split"] == "train"]["patient_id"])
+        va_p = set(split_df[split_df["cv_split"] == "validation"]["patient_id"])
+        te_p = set(split_df[split_df["cv_split"] == "test"]["patient_id"])
+        assert tr_p.isdisjoint(va_p), f"Fold {k}: train/val patient leakage!"
+        assert tr_p.isdisjoint(te_p), f"Fold {k}: train/test patient leakage!"
+        assert va_p.isdisjoint(te_p), f"Fold {k}: val/test patient leakage!"
+        folds.append({
+            "fold": k,
+            "df": split_df.drop(columns=["_fold_id"]),
+            "train_patients": len(tr_p),
+            "val_patients": len(va_p),
+            "test_patients": len(te_p),
+        })
+    return folds
 
 
 def source_recording_id_from_filename(filename: str) -> str:
@@ -113,20 +193,20 @@ class AudioChunkDataset(Dataset):
         pneumonia_time_stretch_probability=0.4,
         pneumonia_pitch_shift_probability=0.4,
         num_classes=3,
+        metadata_df=None,
+        split_column="split",
+        sampler_dampen_power=0.5,
+        sampler_max_patient_ratio=8.0,
     ):
         """
         Initializes the AudioChunkDataset.
 
         Args:
-            metadata_path (str): Path to the metadata.csv file.
-            data_dir (str): Root directory where audio chunks are stored (e.g., data_processed/train).
+            metadata_path (str): Path to the metadata.csv file (ignored if metadata_df is passed).
+            data_dir (str): Root directory where audio chunks are stored (e.g., data_processed_combined).
             split (str): The dataset split to load ("train", "validation", "test").
-            target_sr (int): Target sampling rate (default 16000).
-            target_samples (int): Target number of samples per chunk (default 80000).
-            highpass_cutoff_hz (float): Cutoff frequency for highpass filter (default 100.0 Hz).
-            pneumonia_label (int): Integer label representing Pneumonia (default 2).
-            pneumonia_time_stretch_probability (float): Probability of time-stretching Pneumonia chunks.
-            pneumonia_pitch_shift_probability (float): Probability of pitch-shifting Pneumonia chunks.
+            metadata_df (pd.DataFrame | None): Optional pre-loaded/CV metadata DataFrame.
+            split_column (str): Column used to filter `split` ('split' for static, 'cv_split' for CV).
         """
         self.data_dir = data_dir
         self.target_sr = target_sr
@@ -154,8 +234,11 @@ class AudioChunkDataset(Dataset):
             raise ValueError("max_shift_samples must be non-negative.")
         if target_sr <= 0 or target_samples <= 0:
             raise ValueError("target_sr and target_samples must be positive.")
-        
-        self.metadata = pd.read_csv(metadata_path)
+
+        if metadata_df is not None:
+            self.metadata = metadata_df.copy()
+        else:
+            self.metadata = pd.read_csv(metadata_path)
         required_columns = {
             "filename", "patient_id", "recording_id", "channel_id",
             "label", "split", "chunk_id", "valid_samples",
@@ -165,11 +248,13 @@ class AudioChunkDataset(Dataset):
             raise ValueError(
                 f"Metadata is missing required columns: {sorted(missing_columns)}"
             )
-        
-        # Filter by split
-        self.metadata = self.metadata[self.metadata["split"] == split].reset_index(drop=True)
+        if split_column not in self.metadata.columns:
+            raise ValueError(f"Metadata is missing split_column '{split_column}'.")
+
+        # Filter by logical split (static 'split' or fold 'cv_split'), keeping 'split' for disk path
+        self.metadata = self.metadata[self.metadata[split_column] == split].reset_index(drop=True)
         if self.metadata.empty:
-            raise ValueError(f"No data found for split '{split}' in {metadata_path}.")
+            raise ValueError(f"No data found for split '{split}' in column '{split_column}'.")
 
         self.metadata["patient_id"] = self.metadata["patient_id"].astype(str)
         self.metadata["label"] = self.metadata["label"].astype(int)
@@ -189,9 +274,39 @@ class AudioChunkDataset(Dataset):
         if self.metadata["source_recording_id"].isna().any():
             raise ValueError("Metadata contains rows without a source recording ID.")
 
+        # Attach masked auxiliary cycle concepts (crackle, wheeze) for annotated ICBHI chunks
+        concepts_map = load_icbhi_cycle_concepts()
+        has_crackle = np.zeros(len(self.metadata), dtype=np.float32)
+        has_wheeze = np.zeros(len(self.metadata), dtype=np.float32)
+        concept_mask = np.zeros(len(self.metadata), dtype=np.float32)
+        is_icbhi = (
+            (self.metadata["source_dataset"].astype(str) == "ICBHI").to_numpy()
+            if "source_dataset" in self.metadata.columns
+            else np.ones(len(self.metadata), dtype=bool)
+        )
+        for idx_r, (rec_id, cid, icbhi_flag) in enumerate(
+            zip(self.metadata["source_recording_id"], self.metadata["chunk_id"], is_icbhi)
+        ):
+            if not icbhi_flag:
+                continue
+            bits = concepts_map.get(str(rec_id))
+            if bits is not None:
+                cid_i = int(cid)
+                if 0 <= cid_i < len(bits):
+                    code = int(bits[cid_i])
+                    has_crackle[idx_r] = float(code & 1)
+                    has_wheeze[idx_r] = float((code >> 1) & 1)
+                    concept_mask[idx_r] = 1.0
+        self.metadata["has_crackle"] = has_crackle
+        self.metadata["has_wheeze"] = has_wheeze
+        self.metadata["concept_mask"] = concept_mask
+
         if self.split == "train":
             self.metadata["loss_weight"] = patient_balanced_chunk_weights(
-                self.metadata, num_classes=self.num_classes
+                self.metadata,
+                num_classes=self.num_classes,
+                dampen_power=float(sampler_dampen_power),
+                max_patient_ratio=sampler_max_patient_ratio,
             )
         else:
             self.metadata["loss_weight"] = 1.0
@@ -202,9 +317,9 @@ class AudioChunkDataset(Dataset):
     def __getitem__(self, idx):
         row = self.metadata.iloc[idx]
         
-        # Build file path based on split and filename
-        # Structure: data_processed/{split}/{filename}
-        file_path = os.path.join(self.data_dir, self.split, row['filename'])
+        # Build file path based on original disk directory folder (row['split']) and filename
+        disk_split = str(row['split'])
+        file_path = os.path.join(self.data_dir, disk_split, row['filename'])
         
         import soundfile as sf
         try:
@@ -276,7 +391,7 @@ class AudioChunkDataset(Dataset):
                 shift = random.randint(-max_shift, max_shift)
                 waveform = shift_audio_without_wrap(waveform, valid_samples, shift)
                 valid_audio = waveform[..., :valid_samples]
-            waveform[..., :valid_samples] = valid_audio.clamp(-3.0, 3.0)
+            waveform[..., :valid_samples] = valid_audio.clamp(-10.0, 10.0)
             waveform[..., valid_samples:] = 0
         
         return {
@@ -284,6 +399,8 @@ class AudioChunkDataset(Dataset):
             "valid_samples": valid_samples,
             "label": label,
             "loss_weight": float(row["loss_weight"]),
+            "concept_target": torch.tensor([float(row["has_crackle"]), float(row["has_wheeze"])], dtype=torch.float32),
+            "concept_mask": torch.tensor(float(row["concept_mask"]), dtype=torch.float32),
             "patient_id": row['patient_id'],
             "recording_id": row['recording_id'],
             "source_recording_id": row["source_recording_id"],

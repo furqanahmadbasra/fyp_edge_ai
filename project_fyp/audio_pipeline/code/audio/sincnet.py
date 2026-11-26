@@ -12,8 +12,9 @@ class SincConv1d(nn.Module):
         kernel_size: int = 251,
         stride: int = 10,
         sample_rate: int = 16000,
-        min_low_hz: float = 30.0,
+        min_low_hz: float = 80.0,
         min_band_hz: float = 20.0,
+        max_high_hz: float | None = 2200.0,
     ) -> None:
         super().__init__()
         if kernel_size % 2 != 1:
@@ -27,7 +28,8 @@ class SincConv1d(nn.Module):
         self.sample_rate = float(sample_rate)
         self.min_low_hz = float(min_low_hz)
         self.min_band_hz = float(min_band_hz)
-        self.max_hz = self.sample_rate / 2.0
+        nyquist = self.sample_rate / 2.0
+        self.max_hz = float(min(nyquist, max_high_hz)) if max_high_hz is not None else nyquist
 
         if self.min_low_hz + self.min_band_hz >= self.max_hz:
             raise ValueError("Frequency constraints leave no valid filter range.")

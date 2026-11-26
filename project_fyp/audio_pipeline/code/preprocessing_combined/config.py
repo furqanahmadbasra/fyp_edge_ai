@@ -18,14 +18,13 @@ TR_DIR = PROJECT_DIR / "audio_pipeline" / "data_processed_tr"
 # Unified output directory
 COMBINED_DIR = PROJECT_DIR / "audio_pipeline" / "data_processed_combined"
 
-# Multi-dataset combination policy:
+# Multi-dataset combination policy (1_2_4 clean contract):
 # - ICBHI: All classes [0, 1, 2, 3]
 # - KAUH: All classes [0, 1, 2, 3]
-# - BRACETS: [0, 2] -> Specifically pool Healthy (0) and Pneumonia/Infection (2)
-#   to fix the two critical clinical deficits without further inflating the COPD class.
+# - BRACETS: All classes [0, 1, 2, 3] (including COPD=1 to prevent hospital-class shortcuts)
 # - TR: EXCLUDED (0 chunks)
 DATASET_INCLUSION_POLICY = {
     "ICBHI": [0, 1, 2, 3],
     "KAUH": [0, 1, 2, 3],
-    "BRACETS": [0, 2]  # Healthy + Pneumonia
+    "BRACETS": [0, 1, 2, 3]
 }

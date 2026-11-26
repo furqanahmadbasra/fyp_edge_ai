@@ -1,0 +1,67 @@
+RUN 11 TRAINING LOG | Notebook Updated: 2026-11-26 18:57:47 PKT
+=====================================================================================
+[fold_1] Ep 01/25 | TrLoss=10.7612 | VaLoss=1.2493 | F1=0.1905 | AUROC=0.6172 | Score=0.4038 | Recalls=[0.93,0.00,0.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 01, Score=0.4038) <<<
+[fold_1] Ep 02/25 | TrLoss=1.1876 | VaLoss=0.9156 | F1=0.5167 | AUROC=0.8174 | Score=0.6670 | Recalls=[0.47,0.57,0.75]
+[fold_1] Ep 03/25 | TrLoss=1.0861 | VaLoss=1.0796 | F1=0.5339 | AUROC=0.7739 | Score=0.6539 | Recalls=[0.67,0.43,0.75]
+[fold_1] Ep 04/25 | TrLoss=1.1798 | VaLoss=0.9103 | F1=0.2750 | AUROC=0.7382 | Score=0.5066 | Recalls=[0.07,1.00,0.00]
+[fold_1] Ep 05/25 | TrLoss=0.9273 | VaLoss=0.9895 | F1=0.4605 | AUROC=0.7558 | Score=0.6081 | Recalls=[0.33,0.76,0.25]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 05, Score=0.6081) <<<
+[fold_1] Ep 06/25 | TrLoss=0.8466 | VaLoss=0.9674 | F1=0.4595 | AUROC=0.8382 | Score=0.6489 | Recalls=[1.00,0.52,0.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 06, Score=0.6489) <<<
+[fold_1] Ep 07/25 | TrLoss=0.7628 | VaLoss=1.0334 | F1=0.5617 | AUROC=0.7927 | Score=0.6772 | Recalls=[0.60,0.81,0.25]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 07, Score=0.6772) <<<
+[fold_1] Ep 08/25 | TrLoss=0.7466 | VaLoss=0.8931 | F1=0.5680 | AUROC=0.8458 | Score=0.7069 | Recalls=[0.87,0.86,0.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 08, Score=0.7069) <<<
+[fold_1] Ep 09/25 | TrLoss=0.6612 | VaLoss=0.9958 | F1=0.5377 | AUROC=0.7866 | Score=0.6621 | Recalls=[0.93,0.71,0.00]
+[fold_1] Ep 10/25 | TrLoss=0.6074 | VaLoss=1.1113 | F1=0.6394 | AUROC=0.8968 | Score=0.7681 | Recalls=[0.80,0.71,0.50]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 10, Score=0.7681) <<<
+[fold_1] Ep 11/25 | TrLoss=0.6523 | VaLoss=1.1275 | F1=0.5484 | AUROC=0.8097 | Score=0.6790 | Recalls=[0.33,0.81,0.75]
+[fold_1] Ep 12/25 | TrLoss=0.5277 | VaLoss=1.1907 | F1=0.5511 | AUROC=0.7798 | Score=0.6655 | Recalls=[0.60,0.76,0.25]
+[fold_1] Ep 13/25 | TrLoss=0.4845 | VaLoss=1.1731 | F1=0.5431 | AUROC=0.7643 | Score=0.6537 | Recalls=[0.53,0.81,0.25]
+[fold_1] Ep 14/25 | TrLoss=0.4386 | VaLoss=1.0736 | F1=0.4282 | AUROC=0.8093 | Score=0.6188 | Recalls=[0.40,0.81,0.00]
+[fold_1] Ep 15/25 | TrLoss=0.4171 | VaLoss=1.1052 | F1=0.5896 | AUROC=0.7944 | Score=0.6920 | Recalls=[0.73,0.76,0.25]
+[fold_1] Ep 16/25 | TrLoss=0.3983 | VaLoss=1.1286 | F1=0.5459 | AUROC=0.7839 | Score=0.6649 | Recalls=[0.80,0.76,0.00]
+[fold_1] Ep 17/25 | TrLoss=0.3626 | VaLoss=1.1366 | F1=0.4275 | AUROC=0.7952 | Score=0.6114 | Recalls=[0.33,0.86,0.00]
+[fold_1] Ep 18/25 | TrLoss=0.3423 | VaLoss=1.0686 | F1=0.6097 | AUROC=0.8445 | Score=0.7271 | Recalls=[0.93,0.90,0.00]
+[fold_1] Ep 19/25 | TrLoss=0.3308 | VaLoss=1.1748 | F1=0.4895 | AUROC=0.7853 | Score=0.6374 | Recalls=[0.53,0.81,0.00]
+[fold_1] Ep 20/25 | TrLoss=0.3129 | VaLoss=1.1177 | F1=0.5690 | AUROC=0.8270 | Score=0.6980 | Recalls=[0.80,0.86,0.00]
+[fold_1] Ep 21/25 | TrLoss=0.3113 | VaLoss=1.1048 | F1=0.5690 | AUROC=0.8173 | Score=0.6932 | Recalls=[0.80,0.86,0.00]
+[fold_1] Ep 22/25 | TrLoss=0.2978 | VaLoss=1.1420 | F1=0.5053 | AUROC=0.8119 | Score=0.6586 | Recalls=[0.60,0.86,0.00]
+[fold_1] Ep 23/25 | TrLoss=0.2870 | VaLoss=1.1150 | F1=0.4819 | AUROC=0.8196 | Score=0.6508 | Recalls=[0.53,0.86,0.00]
+[fold_1] Ep 24/25 | TrLoss=0.2838 | VaLoss=1.1316 | F1=0.5019 | AUROC=0.8064 | Score=0.6541 | Recalls=[0.60,0.81,0.00]
+[fold_1] Ep 25/25 | TrLoss=0.2862 | VaLoss=1.1275 | F1=0.5019 | AUROC=0.7996 | Score=0.6507 | Recalls=[0.60,0.81,0.00]
+[fold_2] Ep 01/25 | TrLoss=9.0704 | VaLoss=0.9156 | F1=0.2599 | AUROC=0.4883 | Score=0.3741 | Recalls=[0.00,1.00,0.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 01, Score=0.3741) <<<
+[fold_2] Ep 02/25 | TrLoss=1.2208 | VaLoss=1.1883 | F1=0.3681 | AUROC=0.6843 | Score=0.5262 | Recalls=[0.50,0.30,0.67]
+[fold_2] Ep 03/25 | TrLoss=1.1237 | VaLoss=1.0787 | F1=0.3621 | AUROC=0.6814 | Score=0.5217 | Recalls=[0.30,0.39,0.67]
+[fold_2] Ep 04/25 | TrLoss=1.0156 | VaLoss=1.0634 | F1=0.4345 | AUROC=0.7863 | Score=0.6104 | Recalls=[0.90,0.35,0.33]
+[fold_2] Ep 05/25 | TrLoss=0.9671 | VaLoss=1.0070 | F1=0.5070 | AUROC=0.8338 | Score=0.6704 | Recalls=[0.90,0.35,0.67]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 05, Score=0.6704) <<<
+[fold_2] Ep 06/25 | TrLoss=0.8982 | VaLoss=0.5877 | F1=0.6000 | AUROC=0.7922 | Score=0.6961 | Recalls=[0.70,0.78,0.33]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 06, Score=0.6961) <<<
+[fold_2] Ep 07/25 | TrLoss=0.8793 | VaLoss=0.7162 | F1=0.6054 | AUROC=0.8282 | Score=0.7168 | Recalls=[0.90,0.70,0.33]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 07, Score=0.7168) <<<
+[fold_2] Ep 08/25 | TrLoss=0.7709 | VaLoss=1.7521 | F1=0.3537 | AUROC=0.8170 | Score=0.5854 | Recalls=[0.80,0.13,0.67]
+[fold_2] Ep 09/25 | TrLoss=0.7406 | VaLoss=0.9421 | F1=0.4930 | AUROC=0.8788 | Score=0.6859 | Recalls=[1.00,0.65,0.00]
+[fold_2] Ep 10/25 | TrLoss=0.6723 | VaLoss=0.6884 | F1=0.6310 | AUROC=0.8187 | Score=0.7248 | Recalls=[0.70,0.74,0.67]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 10, Score=0.7248) <<<
+[fold_2] Ep 11/25 | TrLoss=0.6281 | VaLoss=0.5334 | F1=0.5000 | AUROC=0.8821 | Score=0.6910 | Recalls=[0.70,0.87,0.00]
+[fold_2] Ep 12/25 | TrLoss=0.5807 | VaLoss=0.7778 | F1=0.6085 | AUROC=0.8582 | Score=0.7334 | Recalls=[0.90,0.70,0.33]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 12, Score=0.7334) <<<
+[fold_2] Ep 13/25 | TrLoss=0.5549 | VaLoss=0.6399 | F1=0.6181 | AUROC=0.8567 | Score=0.7374 | Recalls=[0.50,0.78,0.67]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 13, Score=0.7374) <<<
+[fold_2] Ep 14/25 | TrLoss=0.4936 | VaLoss=0.6715 | F1=0.6878 | AUROC=0.8607 | Score=0.7742 | Recalls=[0.80,0.78,0.67]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 14, Score=0.7742) <<<
+[fold_2] Ep 15/25 | TrLoss=0.4598 | VaLoss=0.5905 | F1=0.5524 | AUROC=0.9183 | Score=0.7354 | Recalls=[0.80,0.91,0.00]
+[fold_2] Ep 16/25 | TrLoss=0.4174 | VaLoss=0.5341 | F1=0.7250 | AUROC=0.9313 | Score=0.8282 | Recalls=[0.80,0.91,0.33]
+  >>> [*] SAVED NEW BEST CHECKPOINT (Ep 16, Score=0.8282) <<<
+[fold_2] Ep 17/25 | TrLoss=0.4012 | VaLoss=0.6747 | F1=0.7101 | AUROC=0.8939 | Score=0.8020 | Recalls=[0.60,0.83,1.00]
+[fold_2] Ep 18/25 | TrLoss=0.3756 | VaLoss=0.6026 | F1=0.5572 | AUROC=0.9037 | Score=0.7304 | Recalls=[0.90,0.87,0.00]
+[fold_2] Ep 19/25 | TrLoss=0.3491 | VaLoss=0.6188 | F1=0.7525 | AUROC=0.8958 | Score=0.8241 | Recalls=[0.80,0.83,0.67]
+[fold_2] Ep 20/25 | TrLoss=0.3305 | VaLoss=0.6187 | F1=0.4976 | AUROC=0.9099 | Score=0.7037 | Recalls=[0.70,0.83,0.00]
+[fold_2] Ep 21/25 | TrLoss=0.3228 | VaLoss=0.5787 | F1=0.5261 | AUROC=0.9013 | Score=0.7137 | Recalls=[0.80,0.87,0.00]
+[fold_2] Ep 22/25 | TrLoss=0.3177 | VaLoss=0.5733 | F1=0.6504 | AUROC=0.9242 | Score=0.7873 | Recalls=[0.70,0.87,0.33]
+[fold_2] Ep 23/25 | TrLoss=0.3070 | VaLoss=0.6297 | F1=0.6198 | AUROC=0.9178 | Score=0.7688 | Recalls=[0.70,0.83,0.33]
+[fold_2] Ep 24/25 | TrLoss=0.3057 | VaLoss=0.5732 | F1=0.6504 | AUROC=0.9135 | Score=0.7819 | Recalls=[0.70,0.87,0.33]
+[fold_2] Ep 25/25 | TrLoss=0.3020 | VaLoss=0.5908 | F1=0.6772 | AUROC=0.9317 | Score=0.8044 | Recalls=[0.80,0.87,0.33]

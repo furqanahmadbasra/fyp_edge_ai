@@ -4,14 +4,43 @@ import torch.nn as nn
 from audio.sincnet import SincConv1d
 from audio.cnn_blocks import ResidualConvBlock, DualScaleFrontend
 from audio.mamba3 import Mamba3ResidualBlock
-from audio.pooling import downsample_mask, TemporalAttentionPooling
+from audio.pooling import downsample_mask, TemporalAttentionPooling, MaskedMeanTopKPooling
+
+
+class MaskedGlobalChunkNorm(nn.Module):
+    """
+    Standardizes [B, C, L] SincNet log-envelope features globally over (C, T_valid) per chunk.
+    Preserves BOTH temporal burst loudness contrast and inter-channel frequency tilt,
+    while keeping masked padded tail frames at exact 0.0.
+    """
+    def __init__(self, num_channels: int, eps: float = 1e-5) -> None:
+        super().__init__()
+        self.num_channels = int(num_channels)
+        self.eps = float(eps)
+        self.weight = nn.Parameter(torch.ones(1, num_channels, 1))
+        self.bias = nn.Parameter(torch.zeros(1, num_channels, 1))
+
+    def forward(self, x: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
+        if mask is None:
+            valid = torch.ones((x.shape[0], 1, x.shape[2]), device=x.device, dtype=x.dtype)
+        else:
+            valid = (mask > 0.0).unsqueeze(1).to(dtype=x.dtype)
+
+        count = (valid.sum(dim=(1, 2), keepdim=True) * self.num_channels).clamp_min(1.0)
+        mean = (x * valid).sum(dim=(1, 2), keepdim=True) / count
+        var = (((x - mean) * valid) ** 2).sum(dim=(1, 2), keepdim=True) / count
+        normed = (x - mean) / torch.sqrt(var + self.eps)
+        return (normed * self.weight + self.bias) * valid
+
 
 class AudioEncoder(nn.Module):
     """
     Fixed-length waveform -> chunk embedding, all in FP32.
-    Upgraded for Run 9 with:
-    - Solution C: Dual-Scale Multi-Resolution Frontend (Fast 15ms Crackle Stream + Slow Wheeze Stream)
-    - Solution A: Temporal Attention Pooling Layer (Spotlights focal acoustic events)
+    - SincNet constrained to [80, 2200] Hz clinical respiratory band
+    - log1p(abs(x)) + MaskedGlobalChunkNorm (preserves 100x+ crackle contrast & spectral tilt)
+    - DualScaleFrontend with BatchNorm1d
+    - Mamba-3 SSM blocks with light residual dropout
+    - MaskedMean + Top-K Mean Pooling (prevents attention collapse)
     """
 
     def __init__(
@@ -21,6 +50,9 @@ class AudioEncoder(nn.Module):
         sinc_filters: int = 80,
         sinc_kernel_size: int = 251,
         sinc_stride: int = 10,
+        sinc_min_low_hz: float = 80.0,
+        sinc_min_band_hz: float = 20.0,
+        sinc_max_high_hz: float | None = 2200.0,
         use_abs: bool = True,
         fast_channels: tuple[int, int, int] = (48, 64, 96),
         slow_channels: tuple[int, int, int] = (48, 64, 96),
@@ -32,6 +64,11 @@ class AudioEncoder(nn.Module):
         headdim: int = 64,
         mimo_rank: int = 1,
         rope_fraction: float = 0.5,
+        mamba_dropout: float = 0.1,
+        pooling_method: str = "mean_topk",
+        pooling_top_k: int = 32,
+        pooling_mean_weight: float = 0.7,
+        pooling_topk_weight: float = 0.3,
         attn_hidden: int = 64,
         # Backward compatibility parameters
         cnn_channels: tuple[int, int, int] | None = None,
@@ -43,17 +80,21 @@ class AudioEncoder(nn.Module):
         self.input_samples = input_samples
         self.embedding_dim = embedding_dim
         self.use_abs = use_abs
+        self.pooling_method = pooling_method
 
-        # 1. SincNet Learnable Mel-Bandpass Filterbank
+        # 1. SincNet Learnable Bandpass Filterbank [80 Hz, 2200 Hz]
         self.sinc = SincConv1d(
             out_channels=sinc_filters,
             kernel_size=sinc_kernel_size,
             stride=sinc_stride,
             sample_rate=sample_rate,
+            min_low_hz=sinc_min_low_hz,
+            min_band_hz=sinc_min_band_hz,
+            max_high_hz=sinc_max_high_hz,
         )
-        self.sinc_norm = nn.LayerNorm(sinc_filters)
+        self.sinc_norm = MaskedGlobalChunkNorm(sinc_filters)
 
-        # 2. Dual-Scale Multi-Resolution Frontend (Solution C)
+        # 2. Dual-Scale Multi-Resolution Frontend (BatchNorm1d)
         self.frontend = DualScaleFrontend(
             in_channels=sinc_filters,
             fast_channels=fast_channels,
@@ -77,15 +118,24 @@ class AudioEncoder(nn.Module):
                 headdim=headdim,
                 mimo_rank=mimo_rank,
                 rope_fraction=rope_fraction,
+                dropout=mamba_dropout,
             )
             for _ in range(num_mamba_blocks)
         ])
 
-        # 5. Temporal Attention Pooling (Solution A)
-        self.attn_pool = TemporalAttentionPooling(
-            d_model=embedding_dim,
-            attn_hidden=attn_hidden,
-        )
+        # 5. Pooling Layer (MaskedMean + Top-K Mean by default)
+        if pooling_method == "attention":
+            self.pool = TemporalAttentionPooling(
+                d_model=embedding_dim,
+                attn_hidden=attn_hidden,
+            )
+        else:
+            self.pool = MaskedMeanTopKPooling(
+                top_k=pooling_top_k,
+                mean_weight=pooling_mean_weight,
+                topk_weight=pooling_topk_weight,
+            )
+        self.attn_pool = self.pool
 
     def forward(
         self,
@@ -119,14 +169,16 @@ class AudioEncoder(nn.Module):
         mask = (sample_positions[None, :] < valid_samples[:, None]).float()
         shapes = {"input": tuple(waveform.shape)}
 
-        # SincNet decomposition
+        # SincNet decomposition + log1p envelope + MaskedGlobalChunkNorm
         x = self.sinc(waveform)
         mask = downsample_mask(
             mask, kernel_size=self.sinc.kernel_size, stride=self.sinc.stride
         )
         if self.use_abs:
-            x = torch.abs(x)
-        x = self.sinc_norm(x.transpose(1, 2)).transpose(1, 2)
+            x = torch.log1p(torch.abs(x))
+        else:
+            x = torch.log1p(torch.abs(x)) * torch.sign(x)
+        x = self.sinc_norm(x, mask)
         shapes["sinc"] = tuple(x.shape)
 
         # Dual-Scale Multi-Resolution Frontend (Fast Stream + Slow Stream)
@@ -150,8 +202,8 @@ class AudioEncoder(nn.Module):
             x = block(x)
             shapes[f"mamba_{i}"] = tuple(x.shape)
 
-        # Temporal Attention Pooling (Solution A)
-        embedding, attn_weights = self.attn_pool(x, mask)
+        # Pooling (MaskedMean + Top-K)
+        embedding, attn_weights = self.pool(x, mask)
         shapes["attention_weights"] = tuple(attn_weights.shape)
         shapes["embedding"] = tuple(embedding.shape)
 
