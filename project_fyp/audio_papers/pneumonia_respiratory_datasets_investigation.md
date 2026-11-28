@@ -3,7 +3,7 @@
 **Last Updated:** 2026-11-27  
 **Document Status:** Audited & Grounded Clinical / Technical Reference  
 **Current Model Architecture:** 1D `SincNet (100–2,000 Hz) + 1D-CNN + Mamba-3` (`16 kHz` standardized raw waveforms)  
-**Outreach Templates & Emails:** See [datarequest.md](file:///c:/0_fyp/project_fyp/audio_papers/datarequest.md)
+**Outreach Templates & Emails:** See [datarequest.md](file:///c:/0_fyp/project_fyp/audio_papers/asking_for_request_for_dataset/datarequest.md)
 
 ---
 
@@ -104,6 +104,6 @@ Only external targets passing **all five criteria** were retained for outreach:
 
 ## 5. Strategic Outreach Execution Plan
 
-1. **Immediate Wave (Send Today):** Email **PKU** (`Target 1`), **DeepBreath / EPFL** (`Target 2`), and **SPRSound / SJTU** (`Target 3`) using the vetted templates in [datarequest.md](file:///c:/0_fyp/project_fyp/audio_papers/datarequest.md).
+1. **Immediate Wave (Send Today):** Email **PKU** (`Target 1`), **DeepBreath / EPFL** (`Target 2`), and **SPRSound / SJTU** (`Target 3`) using the vetted templates in [datarequest.md](file:///c:/0_fyp/project_fyp/audio_papers/asking_for_request_for_dataset/datarequest.md).
 2. **Secondary Wave (This Week):** Email **Jimma Univ.** (`Target 4`) and submit the **Zenodo Request Access form** for **MSCAD** (`Target 5`).
 3. **Optional Long-Lead Wave:** Submit **PERCH** (`Target 6`) inquiry only if project schedule accommodates a multi-week DUA process.
