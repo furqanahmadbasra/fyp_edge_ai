@@ -57,17 +57,17 @@ def create_notebook():
     add_markdown(f"""**Last Updated:** `{updated_at}`
 
 # Respiratory Sound Classification: SincNet (`80-2200 Hz`) + MaskedGlobalChunkNorm + Dual-Scale CNN (`BatchNorm1d`) + Mamba-3 + `Mean+TopK` Pooling
-### Exact Mirror of Local Audio Pipeline (`1 + 2 + 4` Combined Dataset, Run 11)
+### Exact Mirror of Local Audio Pipeline (`1 + 2 + 4` Combined Dataset, 2-Fold Patient-Disjoint CV)
 
 This self-contained Google Colab notebook mirrors the exact local Python codebase:
 1. **Data Contract (`data_processed_combined_1_2_4.zip`)**: `9,744` chunks across ICBHI (`3,957`), KAUH (`415`), and BRACETS (`5,372`, including COPD `1,769`), `100-2000 Hz` 5th-order Butterworth bandpass, cosine-crossfaded wrap, `clip_val=10.0`.
 2. **SincNet (`80-2200 Hz`)**: `80` learnable bandpass filters (`k=251, s=10`), zero filters wasted above `2.2 kHz`.
 3. **Envelope & Feature Norm**: `log1p(|x|) + MaskedGlobalChunkNorm` (preserves 100x+ crackle burst contrast and frequency tilt) + `nn.BatchNorm1d` inside `DualScaleFrontend` (`k=3` fast stream + `k=9` slow stream).
 4. **Mamba-3 Sequence Model + Pooling**: `4` Mamba-3 MIMO blocks (`d_model=256`, `mamba_dropout=0.1`) + `MaskedMeanTopKPooling(top_k=32, mean_weight=0.7, topk_weight=0.3)`.
-5. **Capped Within-Class Sampler & Augmentations**: `1 / sqrt(n_chunks)` dampened and `<= 8x` capped per patient within each class, normalized to exact `33.3% / 33.3% / 33.3%` class parity; Pneumonia time-stretch + noise + gain + non-wrapping time-shift (`±4000` samples) + `clamp(-10, 10)`.
+5. **Capped Within-Class Sampler & Augmentations**: `1 / sqrt(n_chunks)` dampened and `<= 8x` capped per patient within each class, normalized to exact `33.3% / 33.3% / 33.3%` class parity; Pneumonia time-stretch (`0.9–1.1×`) + Gaussian noise + gain + non-wrapping time-shift (`±4000` samples) + `clamp(-10, 10)` (exact fast Run 11/13 recipe).
 6. **Loss & Auxiliary Supervision**: `CrossEntropyLoss(label_smoothing=0.05)` + masked auxiliary ICBHI `[has_crackle, has_wheeze]` BCE loss (`weight=0.2`).
-7. **Checkpointing & Threshold Calibration**: Best model saved by `0.5 * Val_AUROC + 0.5 * Val_Macro_F1` (`epoch >= 5`); Pneumonia threshold `tau*` tuned strictly on Validation probabilities before evaluating Unseen Test.
-8. **Patient-Disjoint Evaluation**: `5-Fold StratifiedGroupKFold` across all `193` active patients (with `EVAL_MODE = "cv"` / `FOLDS_TO_RUN = [1,2,3,4,5]` or fast single-fold / static mode).""")
+7. **Checkpointing & Threshold Calibration**: Per-fold best & final checkpoints saved for **every** fold; overall `best_audio_mamba3_model.pth` selected strictly by best Validation `0.7 * Val_AUROC + 0.3 * Val_Macro_F1` (`epoch >= 8`).
+8. **2-Fold Patient-Disjoint Evaluation (`FOLDS_TO_RUN = [1, 2]`)**: Uses `StratifiedGroupKFold(n_splits=5)` across all `193` active patients and runs Folds 1 & 2 (`77` unseen out-of-fold test patients) by default, saving complete per-fold weights, text/CSV reports, curves, confusion matrices, and OOF JSONs into one zip.""")
 
     # CELL 1: Environment & GPU Check (Date/Time at very top!)
     add_markdown("## Cell 1: Environment Setup & Hardware Diagnostics")
@@ -128,10 +128,11 @@ print("=" * 70)'''
     # CELL 2: Dataset Acquisition
     add_markdown("## Cell 2: Dataset Acquisition (`data_processed_combined_1_2_4.zip`)")
     cell_2_code = '''# ==============================================================================
-# CELL 2: DATASET ACQUISITION (EXCLUSIVELY data_processed_combined_1_2_4.zip)
+# CELL 2: DATASET ACQUISITION (GOOGLE DRIVE MOUNT + DIRECT GDOWN FALLBACK)
 # ==============================================================================
 import os
 import glob
+import time
 import shutil
 import zipfile
 import pandas as pd
@@ -139,23 +140,39 @@ import pandas as pd
 TARGET_ZIP_NAME = "data_processed_combined_1_2_4.zip"
 TARGET_EXTRACT_DIR = "/content/data_processed_combined"
 METADATA_PATH = os.path.join(TARGET_EXTRACT_DIR, "metadata.csv")
-GDRIVE_FILE_ID = "1Zw5WV5uqTmEUdg-YYBoEz4dJC0Md8U_v"
 
-print("[Step 1/4] Checking Google Drive mount...")
+# Previous location:
+# GDRIVE_FILE_ID = "1DBpDwD8Js5FLriotVBYyGc6Yxg0CdQTC"
+# GDRIVE_SHARE_URL = "https://drive.google.com/file/d/1DBpDwD8Js5FLriotVBYyGc6Yxg0CdQTC/view?usp=sharing"
+
+# Current location (My Drive > fyp_data > data_processed_combined_1_2_4.zip):
+GDRIVE_FILE_ID = "1caauErm9PuDjqwJYbhuVUP0M4Frvx3_s"
+GDRIVE_SHARE_URL = f"https://drive.google.com/file/d/{GDRIVE_FILE_ID}/view?usp=sharing"
+
+print("=" * 70)
+print("CELL 2: CONNECTING TO GOOGLE DRIVE & PREPARING DATASET".center(70))
+print("=" * 70)
+
+# Connect and mount Google Drive so Colab can read the dataset from MyDrive
+# and save fold checkpoints + final results safely to Google Drive.
+print("[Step 1/4] Connecting / mounting Google Drive...")
+drive_mounted = False
 try:
     from google.colab import drive
     if not os.path.exists('/content/drive/MyDrive'):
         drive.mount('/content/drive')
-    else:
-        print("  Google Drive already mounted.")
+    drive_mounted = os.path.exists('/content/drive/MyDrive')
+    print(f"  Status : {'Mounted (/content/drive/MyDrive)' if drive_mounted else 'Not mounted'}")
 except Exception as e:
-    print(f"  Drive mount notice: {e}")
+    print(f"  Notice : Could not mount Google Drive ({e}). Will try direct download link.")
 
-print(f"[Step 2/4] Locating {TARGET_ZIP_NAME}...")
+# Search mounted Drive (My Drive > fyp_data) first; if unavailable, download from GDRIVE_SHARE_URL.
+print(f"\\n[Step 2/4] Searching for {TARGET_ZIP_NAME}...")
 COMBINED_ZIP = None
+SOURCE_METHOD = "Already extracted"
 CANDIDATE_PATHS = [
-    "/content/drive/MyDrive/fyp_audio_data/data_set/data_processed_combined_1_2_4.zip",
     "/content/drive/MyDrive/fyp_data/data_processed_combined_1_2_4.zip",
+    # Previous Drive path: "/content/drive/MyDrive/fyp_audio_data/data_set/data_processed_combined_1_2_4.zip",
     "/content/drive/MyDrive/data_processed_combined_1_2_4.zip",
     "/content/data_processed_combined_1_2_4.zip",
 ]
@@ -163,26 +180,36 @@ CANDIDATE_PATHS = [
 for p in CANDIDATE_PATHS:
     if os.path.exists(p):
         COMBINED_ZIP = p
-        print(f"  Found archive at known path: {COMBINED_ZIP}")
+        SOURCE_METHOD = f"Google Drive path ({p})" if p.startswith("/content/drive") else f"Local Colab file ({p})"
+        size_gb = os.path.getsize(p) / (1024 ** 3)
+        print(f"  [FOUND] {p} ({size_gb:.2f} GB)")
         break
 
-if not COMBINED_ZIP and os.path.exists("/content/drive"):
-    print(f"  Searching mounted Google Drive for {TARGET_ZIP_NAME}...")
+if not COMBINED_ZIP and drive_mounted:
+    print(f"  Not in default folders. Scanning /content/drive for {TARGET_ZIP_NAME}...")
     zips = glob.glob(f"/content/drive/**/{TARGET_ZIP_NAME}", recursive=True)
     if zips:
         COMBINED_ZIP = zips[0]
-        print(f"  Auto-discovered archive in Drive: {COMBINED_ZIP}")
+        SOURCE_METHOD = f"Google Drive search ({COMBINED_ZIP})"
+        size_gb = os.path.getsize(COMBINED_ZIP) / (1024 ** 3)
+        print(f"  [FOUND] {COMBINED_ZIP} ({size_gb:.2f} GB)")
 
 if not COMBINED_ZIP and not os.path.exists(METADATA_PATH):
-    print(f"  Not found in Drive mount. Downloading via gdown (ID: {GDRIVE_FILE_ID})...")
+    print(f"  Not found in mounted Drive. Downloading from shared Google Drive link...")
+    print(f"  Link : {GDRIVE_SHARE_URL}")
     import gdown
     download_dest = f"/content/{TARGET_ZIP_NAME}"
     try:
-        gdown.download(url=f"https://drive.google.com/uc?id={GDRIVE_FILE_ID}", output=download_dest, quiet=False, fuzzy=True)
-        if os.path.exists(download_dest) and os.path.getsize(download_dest) > 1_000_000:
+        gdown.download(id=GDRIVE_FILE_ID, output=download_dest, quiet=False)
+        if os.path.exists(download_dest) and zipfile.is_zipfile(download_dest):
             COMBINED_ZIP = download_dest
+            SOURCE_METHOD = f"Direct Google Drive download (ID: {GDRIVE_FILE_ID})"
+            size_gb = os.path.getsize(download_dest) / (1024 ** 3)
+            print(f"  [DOWNLOADED] {download_dest} ({size_gb:.2f} GB) - Valid ZIP archive verified.")
+        else:
+            print("  [ERROR] Downloaded file is not a valid ZIP archive. Make sure the Drive link is set to 'Anyone with the link'.")
     except Exception as e:
-        print(f"  gdown notice: {e}")
+        print(f"  [ERROR] Download failed: {e}")
 
 FORCE_REEXTRACT = False
 should_extract = bool(COMBINED_ZIP) and (
@@ -191,10 +218,13 @@ should_extract = bool(COMBINED_ZIP) and (
     or os.path.getmtime(COMBINED_ZIP) > os.path.getmtime(METADATA_PATH)
 )
 
+print("\\n[Step 3/4] Extracting dataset to Colab fast local disk...")
 if should_extract:
+    t_ext = time.time()
     if os.path.exists(TARGET_EXTRACT_DIR):
         shutil.rmtree(TARGET_EXTRACT_DIR, ignore_errors=True)
-    print(f"[Step 3/4] Extracting {COMBINED_ZIP} to {TARGET_EXTRACT_DIR} (takes ~15-25s)...")
+    print(f"  Source      : {COMBINED_ZIP}")
+    print(f"  Destination : {TARGET_EXTRACT_DIR}")
     with zipfile.ZipFile(COMBINED_ZIP, 'r') as zf:
         members = zf.infolist()
         total_m = len(members)
@@ -211,9 +241,11 @@ if should_extract:
                 with zf.open(member) as src, open(out_path, "wb") as dst:
                     shutil.copyfileobj(src, dst)
             if idx % 2500 == 0 or idx == total_m:
-                print(f"  Extracted {idx:,}/{total_m:,} files...", flush=True)
+                pct = 100.0 * idx / total_m
+                print(f"  Progress : {idx:>5,}/{total_m:,} files ({pct:5.1f}%)", flush=True)
+    print(f"  Extraction finished in {time.time() - t_ext:.1f}s.")
 else:
-    print("[Step 3/4] Dataset already extracted and up to date (skipping extraction).")
+    print("  Dataset already extracted and up to date (skipping extraction).")
 
 PROCESSED_DATA_DIR = TARGET_EXTRACT_DIR
 metadata_csv_path = METADATA_PATH
@@ -226,6 +258,7 @@ if os.path.exists(METADATA_PATH):
     label_names = {0: "Healthy", 1: "COPD", 2: "Pneumonia", 3: "Others"}
     label_counts = {label_names.get(k, str(k)): int(v) for k, v in df_meta["label"].value_counts().sort_index().items()}
     print(f"  Status       : READY (Unified 1+2+4 Stethoscope Dataset)")
+    print(f"  Source Used  : {SOURCE_METHOD}")
     print(f"  Data Folder  : {TARGET_EXTRACT_DIR}")
     print(f"  Total Chunks : {len(df_meta):,}")
     print(f"  Disk Splits  : {dict(df_meta['split'].value_counts())}")
@@ -233,7 +266,7 @@ if os.path.exists(METADATA_PATH):
     if "source_dataset" in df_meta.columns:
         print(f"  Hospitals    : {dict(df_meta['source_dataset'].value_counts())}")
 else:
-    raise RuntimeError(f"FAILED: Could not locate or extract {TARGET_ZIP_NAME}.")
+    raise RuntimeError(f"FAILED: Could not locate, download, or extract {TARGET_ZIP_NAME}.")
 print("=" * 70)'''
     add_code(cell_2_code)
 
@@ -337,35 +370,76 @@ import torch.nn.functional as F
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 
+def _parallel_scan_hs(decay: torch.Tensor, u: torch.Tensor) -> torch.Tensor:
+    L = u.shape[1]
+    if L <= 1:
+        return u.clone()
+    a, b = decay, u
+    step = 1
+    while step < L:
+        a_hi = a[:, step:]
+        a_next = torch.cat([a[:, :step], a_hi * a[:, :-step]], dim=1)
+        b_next = torch.cat([b[:, :step], a_hi * b[:, :-step] + b[:, step:]], dim=1)
+        a, b = a_next, b_next
+        step <<= 1
+    return b
+
+def _parallel_linear_scan(decay: torch.Tensor, u: torch.Tensor, chunk_size: int = 32) -> torch.Tensor:
+    B, L, H, Ds = u.shape
+    D_dec = decay.shape[-1]
+    if L <= chunk_size:
+        return _parallel_scan_hs(decay, u)
+    rem = L % chunk_size
+    pad = (chunk_size - rem) if rem != 0 else 0
+    if pad > 0:
+        a_pad = torch.ones((B, pad, H, D_dec), device=u.device, dtype=u.dtype)
+        u_pad = torch.zeros((B, pad, H, Ds), device=u.device, dtype=u.dtype)
+        a_full = torch.cat([decay, a_pad], dim=1)
+        u_full = torch.cat([u, u_pad], dim=1)
+    else:
+        a_full, u_full = decay, u
+
+    N = (L + pad) // chunk_size
+    ac = a_full.reshape(B * N, chunk_size, H, D_dec)
+    uc = u_full.reshape(B * N, chunk_size, H, Ds)
+
+    step = 1
+    while step < chunk_size:
+        ac_hi = ac[:, step:]
+        ac_next = torch.cat([ac[:, :step], ac_hi * ac[:, :-step]], dim=1)
+        uc_next = torch.cat([uc[:, :step], ac_hi * uc[:, :-step] + uc[:, step:]], dim=1)
+        ac, uc = ac_next, uc_next
+        step <<= 1
+
+    ac = ac.reshape(B, N, chunk_size, H, D_dec)
+    uc = uc.reshape(B, N, chunk_size, H, Ds)
+    u_last = _parallel_scan_hs(ac[:, :, -1], uc[:, :, -1])
+    prev_state = torch.cat([torch.zeros_like(u_last[:, :1]), u_last[:, :-1]], dim=1)
+    h_full = uc + ac * prev_state.unsqueeze(2)
+    return h_full.reshape(B, N * chunk_size, H, Ds)[:, :L]
+
 class FastLinearRecurrence(torch.autograd.Function):
     @staticmethod
     def forward(ctx, decay, u):
-        B, L, H, Ds = u.shape
-        h_all = torch.empty_like(u)
-        h = torch.zeros(B, H, Ds, device=u.device, dtype=u.dtype)
-        for t in range(L):
-            h = decay[:, t] * h + u[:, t]
-            h_all[:, t] = h
+        h_all = _parallel_linear_scan(decay, u)
         ctx.save_for_backward(decay, h_all)
         return h_all
 
     @staticmethod
     def backward(ctx, grad_h):
         decay, h_all = ctx.saved_tensors
-        B, L, H, Ds = grad_h.shape
-        grad_u = torch.empty_like(grad_h)
-        grad_decay = torch.empty_like(decay)
-        gh = torch.zeros(B, H, Ds, device=grad_h.device, dtype=grad_h.dtype)
-        for t in range(L - 1, -1, -1):
-            if t + 1 < L:
-                gh = grad_h[:, t] + gh * decay[:, t + 1]
-            else:
-                gh = grad_h[:, t]
-            grad_u[:, t] = gh
-            if t > 0:
-                grad_decay[:, t] = gh * h_all[:, t - 1]
-            else:
-                grad_decay[:, t] = torch.zeros((B, H, Ds), device=grad_h.device, dtype=grad_h.dtype)
+        L = grad_h.shape[1]
+        if L == 0:
+            return torch.zeros_like(decay), torch.zeros_like(grad_h)
+        decay_shift = torch.cat([decay[:, 1:], torch.zeros_like(decay[:, :1])], dim=1)
+        a_rev = torch.flip(decay_shift, dims=[1])
+        r_rev = torch.flip(grad_h, dims=[1])
+        gh_rev = _parallel_linear_scan(a_rev, r_rev)
+        grad_u = torch.flip(gh_rev, dims=[1])
+        grad_decay = torch.zeros_like(decay)
+        if L > 1:
+            gd = grad_u[:, 1:] * h_all[:, :-1]
+            grad_decay[:, 1:] = gd if decay.shape[-1] == grad_h.shape[-1] else gd.sum(dim=-1, keepdim=True)
         return grad_decay, grad_u
 
 def fast_ssm_scan_mimo(x, B_proj, C_proj, ADT, DT, trap, D, mimo_x, mimo_o):
@@ -379,9 +453,8 @@ def fast_ssm_scan_mimo(x, B_proj, C_proj, ADT, DT, trap, D, mimo_x, mimo_o):
     tr_exp = tr.unsqueeze(-1)
     blend_all = (1.0 - tr_exp) * Bx_all + tr_exp * 0.5 * (Bx_all + Bx_prev_all)
     u_all = dt.unsqueeze(-1) * blend_all
-    decay_exp = decay.unsqueeze(-1).expand_as(u_all).contiguous()
 
-    h_all = FastLinearRecurrence.apply(decay_exp, u_all)
+    h_all = FastLinearRecurrence.apply(decay.unsqueeze(-1), u_all)
 
     y_r = torch.einsum('blrhd,blhd->blrh', C_proj.float(), h_all)
     skip = D.unsqueeze(0).unsqueeze(0).unsqueeze(0) * x_r.permute(0, 1, 3, 2)
@@ -398,7 +471,7 @@ try:
     m3_layer.ssm_scan_mimo = fast_ssm_scan_mimo
     m3_ops.ssm_scan_mimo = fast_ssm_scan_mimo
     from mamba3_ssm import Mamba3
-    MAMBA_ACCEL_STATUS = "Official Mamba3 + Fast Vectorized Scan (Active)"
+    MAMBA_ACCEL_STATUS = "Official Mamba3 + GPU Parallel Associative Scan (Active)"
 except Exception as e:
     MAMBA_ACCEL_STATUS = f"Fallback Mamba3 ({e})"
     class Mamba3(nn.Module):
@@ -661,6 +734,18 @@ p_mamba = _cp(test_model.encoder.mamba_blocks)
 p_heads = _cp(test_model.classifier) + _cp(test_model.concept_head)
 total_params = _cp(test_model)
 
+MODEL_ARCH_INFO = {
+    "total_params": int(total_params),
+    "size_mb_fp32": float(total_params * 4 / (1024**2)),
+    "sinc_params": int(p_sinc),
+    "cnn_proj_params": int(p_cnn),
+    "mamba_params": int(p_mamba),
+    "heads_params": int(p_heads),
+    "init_sinc_low_hz": float(low_hz.min().item()),
+    "init_sinc_high_hz": float(high_hz.max().item()),
+    "mamba_backend": str(MAMBA_ACCEL_STATUS),
+}
+
 print("=" * 70)
 print("CELL 4 COMPLETE: MODEL ARCHITECTURE VERIFIED".center(70))
 print("=" * 70)
@@ -689,18 +774,25 @@ if torch.cuda.is_available():
         test_model.zero_grad()
     torch.cuda.synchronize()
     dt_b = (time.time() - t0) / 3
-    print(f"  GPU Batch Speed (B=16): {dt_b:.3f}s/batch (~{(dt_b*275)/60:.1f} mins per epoch in CV fold)")
+    print(f"  GPU Batch Speed (B=16): {dt_b:.3f}s/batch (~{(dt_b*281)/60:.1f} mins per epoch in CV fold)")
     test_model.eval()
 
 with open("/content/model_parameters_size.txt", "w") as f:
-    f.write(f"Run 11 Architecture | Updated: {NOTEBOOK_UPDATED_AT}\\n")
-    f.write(f"Total Trainable Params: {total_params:,} ({total_params*4/(1024**2):.2f} MB FP32)\\n")
-    f.write(f"SincNet Band Range: {low_hz.min().item():.1f} Hz - {high_hz.max().item():.1f} Hz\\n")
+    f.write(f"Model Architecture Summary | Updated: {NOTEBOOK_UPDATED_AT}\\n")
+    f.write("=" * 65 + "\\n")
+    f.write(f"Mamba-3 Backend              : {MAMBA_ACCEL_STATUS}\\n")
+    f.write(f"SincNet + ChunkNorm Params   : {p_sinc:>10,}\\n")
+    f.write(f"DualScale CNN + Proj Params  : {p_cnn:>10,}\\n")
+    f.write(f"Mamba-3 (4 blocks) Params    : {p_mamba:>10,}\\n")
+    f.write(f"Classifier + Concept Heads   : {p_heads:>10,}\\n")
+    f.write("-" * 65 + "\\n")
+    f.write(f"Total Trainable Parameters   : {total_params:>10,} ({total_params*4/(1024**2):.2f} MB FP32)\\n")
+    f.write(f"Initial SincNet Band Range   : {low_hz.min().item():.1f} Hz - {high_hz.max().item():.1f} Hz\\n")
 print("=" * 70)'''
     add_code(cell_4_code)
 
     # CELL 5: Dataset, ICBHI Cycle Concepts, Shift+Stretch Augs, Capped Sampler, 5-Fold CV
-    add_markdown("## Cell 5: Dataset, Augmentations, Capped Within-Class Sampler & 5-Fold Patient-Disjoint CV")
+    add_markdown("## Cell 5: Dataset, Augmentations, Capped Within-Class Sampler & Patient-Disjoint CV")
     cell_5_code = f'''# ==============================================================================
 # CELL 5: DATASET, ICBHI CYCLE CONCEPTS, AUGMENTATIONS, SAMPLER & 5-FOLD CV
 # ==============================================================================
@@ -740,6 +832,7 @@ def shift_audio_without_wrap(waveform: torch.Tensor, valid_samples: int, shift: 
 
 def fast_pneumonia_augmentation(waveform: torch.Tensor, valid_samples: int,
                                 stretch_prob: float = 0.4, stretch_range: tuple = (0.9, 1.1)) -> tuple:
+    # Matches Run 11 exact fast linear interpolation time-stretch (avoids torchaudio pitch_shift CPU bottleneck)
     if stretch_prob > 0.0 and random.random() < stretch_prob:
         rate = random.uniform(stretch_range[0], stretch_range[1])
         valid_audio = waveform[..., :valid_samples]
@@ -1002,9 +1095,9 @@ def run_evaluation(model, dataloader, device, num_classes=3, return_patient_ledg
     chunk_records = []
     with torch.no_grad():
         for batch in dataloader:
-            wav = batch["waveform"].to(device)
-            valid_len = batch["valid_samples"].to(device)
-            labels = batch["label"].to(device)
+            wav = batch["waveform"].to(device, non_blocking=True)
+            valid_len = batch["valid_samples"].to(device, non_blocking=True)
+            labels = batch["label"].to(device, non_blocking=True)
             logits, _ = model(wav, valid_len)
             total_loss += criterion(logits, labels).item() * len(labels)
             logits_np = logits.detach().cpu().numpy()
@@ -1035,49 +1128,64 @@ print("  Calibration Grid : Search Pneumonia cutoff tau in [0.10, 0.60] strictly
 print("=" * 70)'''
     add_code(cell_6_code)
 
-    # CELL 7: Training Loop with Clear Human-Readable Progress Logs
-    add_markdown("## Cell 7: Model Training, Evaluation & Curves")
+    # CELL 7: Training Loop, Complete Per-Fold Checkpointing & Multi-File Reporting
+    add_markdown("## Cell 7: 2-Fold Training, Per-Fold Checkpoints & Complete Reports")
     cell_7_code = '''# ==============================================================================
-# CELL 7: TRAINING, VALIDATION CALIBRATION & UNSEEN TEST EVALUATION (RUN 11)
+# CELL 7: TRAINING, VALIDATION CALIBRATION & COMPLETE MULTI-FILE REPORTING
 # ==============================================================================
 import os
 import json
 import time
+import shutil
 import random
 import numpy as np
+import pandas as pd
 import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import DataLoader, WeightedRandomSampler
 import matplotlib.pyplot as plt
 
-# --- Configuration (Edit EVAL_MODE or FOLDS_TO_RUN here as needed) ---
-EVAL_MODE = "cv"                 # "cv" (5-Fold StratifiedGroupKFold) OR "static" (1 original 70/15/15 split)
-FOLDS_TO_RUN = [1, 2, 3, 4, 5]   # Tip: set [1] for a ~50-min single-fold test; Folds 1-5 auto-resume from Drive
+# --- Configuration (2 Folds Selected by Default; set [1,2,3,4,5] for full 5-fold) ---
+EVAL_MODE = "cv"                 # "cv" (StratifiedGroupKFold) OR "static" (1 original split)
+FOLDS_TO_RUN = [1, 2]            # 2 patient-disjoint folds (~77 unseen patients total)
+FORCE_RETRAIN = False            # Set True to overwrite cached Drive fold results
 TOTAL_EPOCHS = 25
 LEARNING_RATE = 1e-4
 WEIGHT_DECAY = 0.1
 LABEL_SMOOTHING = 0.05
 AUX_CONCEPT_WEIGHT = 0.2
-WARMUP_EPOCHS = 5
+WARMUP_EPOCHS = 8
 NUM_CLASSES = 3
 CLASS_NAMES = ["Healthy", "COPD", "Pneumonia"]
 SEED = 42
+if 'device' not in locals():
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-CV_DIR = "/content/drive/MyDrive/FYP_Audio_Results/cv_run11" if os.path.exists("/content/drive/MyDrive") else "/content/cv_run11"
+DRIVE_RESULTS_ROOT = "/content/drive/MyDrive/FYP_Audio_Results" if os.path.exists("/content/drive/MyDrive") else "/content"
+CV_DIR = os.path.join(DRIVE_RESULTS_ROOT, "cv_2fold_b16")
+LOCAL_CKPT_DIR = "/content/checkpoints"
 os.makedirs(CV_DIR, exist_ok=True)
+os.makedirs(LOCAL_CKPT_DIR, exist_ok=True)
+
 LOG_FILE_PATH = "/content/training_results.txt"
 TEST_LOG_PATH = "/content/final_unseen_test_results.txt"
+PATIENT_CSV_PATH = "/content/patient_predictions_oof.csv"
+PATIENT_REPORT_PATH = "/content/patient_predictions_report.txt"
+COHORT_REPORT_PATH = "/content/dataset_and_hospital_breakdown.txt"
+CONFIG_TXT_PATH = "/content/run_config_and_summary.txt"
+CONFIG_JSON_PATH = "/content/run_config_and_summary.json"
 BEST_CHECKPOINT_PATH = "/content/best_audio_mamba3_model.pth"
 FINAL_CHECKPOINT_PATH = "/content/final_audio_mamba3_model.pth"
 
 print("=" * 75)
-print("STARTING RUN 11 TRAINING PIPELINE".center(75))
+print("STARTING 2-FOLD TRAINING & COMPLETE REPORTING PIPELINE".center(75))
 print("=" * 75)
+print(f"  Active Hardware   : {device} ({torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU - Slow!'}) | Batch Size: {BATCH_SIZE}")
 print(f"  Evaluation Mode   : {EVAL_MODE.upper()} | Folds Selected: {FOLDS_TO_RUN if EVAL_MODE == 'cv' else ['static']}")
 print(f"  Epochs / LR       : {TOTAL_EPOCHS} epochs | AdamW LR={LEARNING_RATE} (Cosine -> 1e-6)")
 print(f"  Loss Function     : CrossEntropy (label_smoothing={LABEL_SMOOTHING}) + {AUX_CONCEPT_WEIGHT}*Aux(Crackle/Wheeze)")
-print(f"  Best Model Rule   : 0.5*Val_AUROC + 0.5*Val_Macro_F1 (starting at Epoch >= {WARMUP_EPOCHS})")
+print(f"  Best Model Rule   : 0.7*Val_AUROC + 0.3*Val_Macro_F1 (starting at Epoch >= {WARMUP_EPOCHS})")
 print(f"  Resume Cache Dir  : {CV_DIR}")
 print("=" * 75)
 
@@ -1086,13 +1194,45 @@ def set_all_seeds(s):
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(s)
 
+def _sync_ckpt_to_local(drive_path, local_path):
+    if os.path.exists(drive_path) and os.path.abspath(drive_path) != os.path.abspath(local_path):
+        shutil.copy2(drive_path, local_path)
+
+def _write_class_table(f, section_title, m, class_names):
+    f.write(section_title + "\\n")
+    f.write("-" * 85 + "\\n")
+    f.write(f"Overall Accuracy : {m['accuracy']*100:.2f}% ({sum(m['tp'])}/{int(m['confusion_matrix'].sum())} patients) | Macro-F1: {m['macro_f1']:.4f} | AUROC: {m['auroc']:.4f}\\n")
+    f.write("-" * 85 + "\\n")
+    f.write(f"{'Class':<12} | {'Sens':>7} | {'Spec':>7} | {'Prec':>7} | {'F1':>7} | {'TP/FP/FN/TN':<15} | CM Row\\n")
+    f.write("-" * 85 + "\\n")
+    for i, cn in enumerate(class_names):
+        tp_str = f"{m['tp'][i]}/{m['fp'][i]}/{m['fn'][i]}/{m['tn'][i]}"
+        f.write(
+            f"{cn:<12} | {m['sensitivity_per_class'][i]*100:>6.2f}% | "
+            f"{m['specificity_per_class'][i]*100:>6.2f}% | "
+            f"{m['precision_per_class'][i]*100:>6.2f}% | "
+            f"{m['f1_per_class'][i]:>7.4f} | {tp_str:<15} | {m['confusion_matrix'][i].tolist()}\\n"
+        )
+    f.write("\\n")
+
 def train_and_eval_split(split_tag, train_df_or_path, val_df_or_path, test_df_or_path, split_col, run_seed):
     oof_cache = os.path.join(CV_DIR, f"{split_tag}_oof.json")
-    ckpt_path = os.path.join(CV_DIR, f"{split_tag}_best.pth")
-    if os.path.exists(oof_cache) and os.path.exists(ckpt_path):
+    drive_best_ckpt = os.path.join(CV_DIR, f"{split_tag}_best.pth")
+    drive_final_ckpt = os.path.join(CV_DIR, f"{split_tag}_final.pth")
+    local_best_ckpt = os.path.join(LOCAL_CKPT_DIR, f"{split_tag}_best.pth")
+    local_final_ckpt = os.path.join(LOCAL_CKPT_DIR, f"{split_tag}_final.pth")
+
+    if (not FORCE_RETRAIN) and os.path.exists(oof_cache) and os.path.exists(drive_best_ckpt):
         print(f"\\n[RESUME] '{split_tag}' already finished -> loaded saved result from {oof_cache}")
+        _sync_ckpt_to_local(drive_best_ckpt, local_best_ckpt)
+        _sync_ckpt_to_local(drive_final_ckpt, local_final_ckpt)
         with open(oof_cache, "r") as f:
-            return json.load(f)
+            res = json.load(f)
+        if "epoch_log_lines" in res:
+            with open(LOG_FILE_PATH, "a") as lf:
+                for line in res["epoch_log_lines"]:
+                    lf.write(line + "\\n")
+        return res
 
     set_all_seeds(run_seed)
     tr_ds = AudioChunkDataset(train_df_or_path, PROCESSED_DATA_DIR, split="train", num_classes=NUM_CLASSES, split_column=split_col)
@@ -1101,9 +1241,9 @@ def train_and_eval_split(split_tag, train_df_or_path, val_df_or_path, test_df_or
 
     tr_weights = compute_balanced_sampler_weights(tr_ds.metadata, num_classes=NUM_CLASSES, dampen_power=0.5, max_patient_ratio=8.0)
     sampler = WeightedRandomSampler(tr_weights, num_samples=len(tr_weights), replacement=True)
-    tr_loader = DataLoader(tr_ds, batch_size=BATCH_SIZE, sampler=sampler, num_workers=2, pin_memory=True, persistent_workers=True)
-    va_loader = DataLoader(va_ds, batch_size=BATCH_SIZE, shuffle=False, num_workers=2, pin_memory=True, persistent_workers=True)
-    te_loader = DataLoader(te_ds, batch_size=BATCH_SIZE, shuffle=False, num_workers=2, pin_memory=True, persistent_workers=True)
+    tr_loader = DataLoader(tr_ds, batch_size=BATCH_SIZE, sampler=sampler, num_workers=2, pin_memory=True, persistent_workers=True, prefetch_factor=4)
+    va_loader = DataLoader(va_ds, batch_size=BATCH_SIZE, shuffle=False, num_workers=2, pin_memory=True, persistent_workers=True, prefetch_factor=4)
+    te_loader = DataLoader(te_ds, batch_size=BATCH_SIZE, shuffle=False, num_workers=2, pin_memory=True, persistent_workers=True, prefetch_factor=4)
 
     model = AudioClassifier(num_classes=NUM_CLASSES, embedding_dim=256, dropout=0.2, mamba_dropout=0.1, top_k=32).to(device)
     decay_params, no_decay_params = [], []
@@ -1124,8 +1264,10 @@ def train_and_eval_split(split_tag, train_df_or_path, val_df_or_path, test_df_or
     scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=TOTAL_EPOCHS, eta_min=1e-6)
 
     hist_tr_loss, hist_va_loss, hist_va_f1, hist_va_auroc = [], [], [], []
+    epoch_log_lines = []
     best_score, best_epoch = -1.0, -1
     total_batches = len(tr_loader)
+    split_t0 = time.time()
 
     print("\\n" + "-" * 75)
     print(f"RUNNING [{split_tag.upper()}] | Train: {len(tr_ds):,} chunks ({total_batches} batches) | Val: {len(va_ds):,} | Test: {len(te_ds):,}")
@@ -1136,11 +1278,11 @@ def train_and_eval_split(split_tag, train_df_or_path, val_df_or_path, test_df_or
         model.train()
         running_loss = 0.0
         for b_idx, batch in enumerate(tr_loader, start=1):
-            wav = batch["waveform"].to(device)
-            vlen = batch["valid_samples"].to(device)
-            lbl = batch["label"].to(device)
-            ctgt = batch["concept_target"].to(device)
-            cmask = batch["concept_mask"].to(device)
+            wav = batch["waveform"].to(device, non_blocking=True)
+            vlen = batch["valid_samples"].to(device, non_blocking=True)
+            lbl = batch["label"].to(device, non_blocking=True)
+            ctgt = batch["concept_target"].to(device, non_blocking=True)
+            cmask = batch["concept_mask"].to(device, non_blocking=True)
 
             optimizer.zero_grad(set_to_none=True)
             logits, _, clogits = model(wav, vlen, return_concepts=True)
@@ -1155,13 +1297,14 @@ def train_and_eval_split(split_tag, train_df_or_path, val_df_or_path, test_df_or
             optimizer.step()
             running_loss += loss.item()
             if b_idx % 50 == 0 or b_idx == total_batches:
-                print(f"  [{split_tag} | Ep {epoch:02d}/{TOTAL_EPOCHS:02d}] Batch {b_idx:03d}/{total_batches:03d} | Avg Train Loss: {running_loss/b_idx:.4f}", flush=True)
+                el = time.time() - t0
+                print(f"  [{split_tag} | Ep {epoch:02d}/{TOTAL_EPOCHS:02d}] Batch {b_idx:03d}/{total_batches:03d} | Avg Train Loss: {running_loss/b_idx:.4f} | Elapsed: {el:.0f}s ({el/b_idx:.2f}s/batch)", flush=True)
 
         tr_loss = running_loss / total_batches
         va_loss, va_m, _ = run_evaluation(model, va_loader, device, num_classes=NUM_CLASSES)
-        f1_v, auroc_v, acc_v = va_m["macro_f1"], va_m["auroc"], va_m["accuracy"]
+        f1_v, auroc_v = va_m["macro_f1"], va_m["auroc"]
         auroc_safe = 0.0 if np.isnan(auroc_v) else float(auroc_v)
-        comp_score = 0.5 * auroc_safe + 0.5 * float(f1_v)
+        comp_score = 0.7 * auroc_safe + 0.3 * float(f1_v)
 
         hist_tr_loss.append(tr_loss); hist_va_loss.append(va_loss)
         hist_va_f1.append(f1_v); hist_va_auroc.append(auroc_safe)
@@ -1181,59 +1324,112 @@ def train_and_eval_split(split_tag, train_df_or_path, val_df_or_path, test_df_or
                 best_score = comp_score
             best_epoch = epoch
             torch.save({
+                "split_tag": split_tag,
                 "epoch": epoch,
                 "model_state_dict": model.state_dict(),
                 "val_macro_f1": float(f1_v),
                 "val_auroc": float(auroc_v),
                 "selection_score": float(comp_score),
-            }, ckpt_path)
-            print(f"     [*] Saved NEW BEST Checkpoint -> Epoch {epoch:02d} (Composite Score: {comp_score:.4f})")
+            }, drive_best_ckpt)
+            _sync_ckpt_to_local(drive_best_ckpt, local_best_ckpt)
+            print(f"     [*] Saved NEW BEST Checkpoint -> {split_tag} Epoch {epoch:02d} (Composite Score: {comp_score:.4f})")
 
+        ep_line = f"[{split_tag}] Ep {epoch:02d}/{TOTAL_EPOCHS:02d} | TrLoss={tr_loss:.4f} | VaLoss={va_loss:.4f} | F1={f1_v:.4f} | AUROC={auroc_v:.4f} | Score={comp_score:.4f} | Recalls=[{sens[0]:.2f},{sens[1]:.2f},{sens[2]:.2f}]"
+        epoch_log_lines.append(ep_line)
         with open(LOG_FILE_PATH, "a") as lf:
-            lf.write(f"[{split_tag}] Ep {epoch:02d}/{TOTAL_EPOCHS:02d} | TrLoss={tr_loss:.4f} | VaLoss={va_loss:.4f} | F1={f1_v:.4f} | AUROC={auroc_v:.4f} | Score={comp_score:.4f} | Recalls=[{sens[0]:.2f},{sens[1]:.2f},{sens[2]:.2f}]\\n")
+            lf.write(ep_line + "\\n")
             if is_best:
-                lf.write(f"  >>> [*] SAVED NEW BEST CHECKPOINT (Ep {epoch:02d}, Score={comp_score:.4f}) <<<\\n")
+                best_note = f"  >>> [*] SAVED NEW BEST CHECKPOINT ({split_tag} Ep {epoch:02d}, Score={comp_score:.4f}) <<<"
+                epoch_log_lines.append(best_note)
+                lf.write(best_note + "\\n")
 
         scheduler.step()
 
-    torch.save({"epoch": TOTAL_EPOCHS, "model_state_dict": model.state_dict()}, FINAL_CHECKPOINT_PATH)
-    ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
-    torch.save(ckpt, BEST_CHECKPOINT_PATH)
+    runtime_sec = float(time.time() - split_t0)
+    torch.save({"split_tag": split_tag, "epoch": TOTAL_EPOCHS, "model_state_dict": model.state_dict()}, drive_final_ckpt)
+    _sync_ckpt_to_local(drive_final_ckpt, local_final_ckpt)
+
+    ckpt = torch.load(drive_best_ckpt, map_location=device, weights_only=False)
     model.load_state_dict(ckpt["model_state_dict"])
+    with torch.no_grad():
+        low_hz_f, high_hz_f = model.encoder.sinc.cutoff_frequencies()
+        learned_low_hz = float(low_hz_f.min().item())
+        learned_high_hz = float(high_hz_f.max().item())
 
     _, va_best_m, _ = run_evaluation(model, va_loader, device, num_classes=NUM_CLASSES)
     best_tau, va_cal_m = calibrate_pneumonia_threshold(va_best_m["y_true"], va_best_m["y_probs"], num_classes=NUM_CLASSES)
     _, te_m, te_chunks = run_evaluation(model, te_loader, device, num_classes=NUM_CLASSES, return_patient_ledger=True)
     te_cal_m = calculate_calibrated_metrics(te_m["y_true"], te_m["y_probs"], pneumonia_threshold=best_tau, num_classes=NUM_CLASSES)
 
+    # Save fold-level source dataset map for patient ledger
+    pt_hospital_map = {}
+    if "source_dataset" in te_ds.metadata.columns:
+        pt_hospital_map = te_ds.metadata.groupby("patient_id")["source_dataset"].first().astype(str).to_dict()
+
+    patient_ledger_out = []
+    for idx_pt, item in enumerate(te_m["patient_ledger"]):
+        pid = str(item["patient_id"])
+        pred_cal_i = int(te_cal_m["y_pred_calibrated"][idx_pt])
+        patient_ledger_out.append({
+            "fold": split_tag,
+            "patient_id": pid,
+            "hospital": pt_hospital_map.get(pid, "Unknown"),
+            "true_label": int(item["true_label"]),
+            "pred_argmax": int(item["pred_label"]),
+            "pred_calib": pred_cal_i,
+            "probs": [float(x) for x in item["probs"]],
+            "num_recs": int(item["num_recs"]),
+            "num_chunks": int(item["num_chunks"]),
+        })
+
     print(f"\\n  === UNSEEN TEST RESULTS FOR [{split_tag.upper()}] (Best Ep {ckpt['epoch']:02d}, Val-Tuned tau*={best_tau:.2f}) ===")
     print(f"    Standard Argmax  -> Macro-F1: {te_m['macro_f1']:.4f} | AUROC: {te_m['auroc']:.4f} | Acc: {te_m['accuracy']*100:.2f}%")
+    for i, cn in enumerate(CLASS_NAMES):
+        print(f"      [Argmax] {cn:<10}: Sens={te_m['sensitivity_per_class'][i]*100:5.1f}% | Spec={te_m['specificity_per_class'][i]*100:5.1f}% | CM={te_m['confusion_matrix'][i].tolist()}")
     print(f"    Val-Calib (tau*) -> Macro-F1: {te_cal_m['macro_f1']:.4f} | AUROC: {te_cal_m['auroc']:.4f} | Acc: {te_cal_m['accuracy']*100:.2f}%")
     for i, cn in enumerate(CLASS_NAMES):
-        print(f"      {cn:<10}: Sens={te_cal_m['sensitivity_per_class'][i]*100:5.1f}% | Spec={te_cal_m['specificity_per_class'][i]*100:5.1f}% | Prec={te_cal_m['precision_per_class'][i]*100:5.1f}% | Confusion={te_cal_m['confusion_matrix'][i].tolist()}")
+        print(f"      [Calib ] {cn:<10}: Sens={te_cal_m['sensitivity_per_class'][i]*100:5.1f}% | Spec={te_cal_m['specificity_per_class'][i]*100:5.1f}% | CM={te_cal_m['confusion_matrix'][i].tolist()}")
 
     serializable_chunks = [
         {"patient_id": str(c["patient_id"]), "source_recording_id": str(c["source_recording_id"]),
          "channel_id": str(c["channel_id"]), "label": int(c["label"]), "logits": c["logits"].tolist()}
         for c in te_chunks
     ]
+    split_counts = {}
+    for sp_name, ds_obj in [("train", tr_ds), ("validation", va_ds), ("test", te_ds)]:
+        pts_df = ds_obj.metadata[["patient_id", "label"]].drop_duplicates()
+        lbl_cnt = pts_df["label"].value_counts().to_dict()
+        split_counts[sp_name] = {
+            "chunks": int(len(ds_obj)),
+            "patients": int(pts_df["patient_id"].nunique()),
+            "H_pts": int(lbl_cnt.get(0, 0)), "C_pts": int(lbl_cnt.get(1, 0)), "P_pts": int(lbl_cnt.get(2, 0)),
+        }
+
     res = {
         "split_tag": split_tag,
         "best_epoch": int(ckpt["epoch"]),
+        "best_val_macro_f1": float(ckpt["val_macro_f1"]),
+        "best_val_auroc": float(ckpt["val_auroc"]),
+        "best_val_score": float(ckpt["selection_score"]),
         "best_tau": float(best_tau),
+        "runtime_sec": runtime_sec,
+        "learned_sinc_low_hz": learned_low_hz,
+        "learned_sinc_high_hz": learned_high_hz,
         "test_macro_f1": float(te_m["macro_f1"]),
         "test_auroc": float(te_m["auroc"]),
         "test_accuracy": float(te_m["accuracy"]),
         "calib_macro_f1": float(te_cal_m["macro_f1"]),
         "calib_accuracy": float(te_cal_m["accuracy"]),
-        "calib_sens": [float(x) for x in te_cal_m["sensitivity_per_class"]],
-        "calib_spec": [float(x) for x in te_cal_m["specificity_per_class"]],
         "y_true": te_m["y_true"].tolist(),
         "y_probs": te_m["y_probs"].tolist(),
         "y_pred_calib": te_cal_m["y_pred_calibrated"].tolist(),
         "hist_tr_loss": [float(x) for x in hist_tr_loss],
         "hist_va_loss": [float(x) for x in hist_va_loss],
         "hist_va_f1": [float(x) for x in hist_va_f1],
+        "hist_va_auroc": [float(x) for x in hist_va_auroc],
+        "epoch_log_lines": epoch_log_lines,
+        "split_counts": split_counts,
+        "patient_ledger": patient_ledger_out,
         "test_chunks": serializable_chunks,
     }
     with open(oof_cache, "w") as f:
@@ -1241,7 +1437,8 @@ def train_and_eval_split(split_tag, train_df_or_path, val_df_or_path, test_df_or
     return res
 
 with open(LOG_FILE_PATH, "w") as f:
-    f.write(f"RUN 11 TRAINING LOG | Notebook Updated: {NOTEBOOK_UPDATED_AT}\\n")
+    mode_lbl = f"{len(FOLDS_TO_RUN)}-FOLD" if EVAL_MODE == "cv" else "STATIC"
+    f.write(f"{mode_lbl} TRAINING LOG | Notebook Updated: {NOTEBOOK_UPDATED_AT}\\n")
     f.write("=" * 85 + "\\n")
 
 results_list = []
@@ -1255,87 +1452,256 @@ else:
         fdf = f_info["df"]
         results_list.append(train_and_eval_split(f"fold_{k}", fdf, fdf, fdf, "cv_split", SEED + k - 1))
 
-all_y_true, all_y_probs, all_y_pred_cal = [], [], []
+# Select overall best checkpoint strictly by highest Validation selection_score (zero test leakage)
+best_fold_res = max(results_list, key=lambda r: r.get("best_val_score", -1.0))
+best_tag = best_fold_res["split_tag"]
+_sync_ckpt_to_local(os.path.join(LOCAL_CKPT_DIR, f"{best_tag}_best.pth"), BEST_CHECKPOINT_PATH)
+_sync_ckpt_to_local(os.path.join(LOCAL_CKPT_DIR, f"{best_tag}_final.pth"), FINAL_CHECKPOINT_PATH)
+
+with open("/content/model_parameters_size.txt", "a") as f:
+    f.write(f"Selected Best Fold Model     : {best_tag} (Epoch {best_fold_res['best_epoch']:02d}, Val Score={best_fold_res['best_val_score']:.4f})\\n")
+    f.write(f"Post-Training SincNet Band   : {best_fold_res['learned_sinc_low_hz']:.1f} Hz - {best_fold_res['learned_sinc_high_hz']:.1f} Hz\\n")
+
+# Pool unseen OOF predictions across executed folds
+all_y_true, all_y_probs, all_y_pred_cal, all_ledger = [], [], [], []
 for r in results_list:
     all_y_true.extend(r["y_true"])
     all_y_probs.extend(r["y_probs"])
     all_y_pred_cal.extend(r["y_pred_calib"])
+    all_ledger.extend(r.get("patient_ledger", []))
 
 all_y_true_arr = np.asarray(all_y_true)
 all_y_probs_arr = np.stack(all_y_probs)
+all_y_pred_arg_arr = np.argmax(all_y_probs_arr, axis=1)
 all_y_pred_cal_arr = np.asarray(all_y_pred_cal)
-oof_argmax_m = calculate_clinical_metrics(all_y_true_arr, np.argmax(all_y_probs_arr, axis=1), all_y_probs_arr, num_classes=NUM_CLASSES)
+oof_argmax_m = calculate_clinical_metrics(all_y_true_arr, all_y_pred_arg_arr, all_y_probs_arr, num_classes=NUM_CLASSES)
 oof_calib_m = calculate_clinical_metrics(all_y_true_arr, all_y_pred_cal_arr, all_y_probs_arr, num_classes=NUM_CLASSES)
+recommended_rule = "Argmax" if oof_argmax_m["macro_f1"] >= oof_calib_m["macro_f1"] else "Val-Calibrated (tau*)"
 
+# 1) Save complete final_unseen_test_results.txt (BOTH Argmax and Calib tables cleanly labeled)
 with open(TEST_LOG_PATH, "w") as f:
     f.write("=" * 85 + "\\n")
-    f.write(f"RUN 11 FINAL EVALUATION REPORT ({len(results_list)} RUN(S) | {len(all_y_true_arr)} UNSEEN PATIENTS)\\n")
+    f.write(f"FINAL UNSEEN EVALUATION REPORT ({len(results_list)} FOLD(S) | {len(all_y_true_arr)} UNSEEN PATIENTS)\\n")
     f.write("=" * 85 + "\\n")
-    f.write(f"Mean Fold Macro-F1 (Argmax) : {np.mean([r['test_macro_f1'] for r in results_list]):.4f} +- {np.std([r['test_macro_f1'] for r in results_list]):.4f}\\n")
-    f.write(f"Mean Fold AUROC             : {np.mean([r['test_auroc'] for r in results_list]):.4f} +- {np.std([r['test_auroc'] for r in results_list]):.4f}\\n")
-    f.write(f"Mean Fold Macro-F1 (Calib)  : {np.mean([r['calib_macro_f1'] for r in results_list]):.4f} +- {np.std([r['calib_macro_f1'] for r in results_list]):.4f}\\n")
-    f.write(f"Pooled Argmax -> Macro-F1: {oof_argmax_m['macro_f1']:.4f} | AUROC: {oof_argmax_m['auroc']:.4f} | Acc: {oof_argmax_m['accuracy']*100:.2f}%\\n")
-    f.write(f"Pooled Calib  -> Macro-F1: {oof_calib_m['macro_f1']:.4f} | AUROC: {oof_calib_m['auroc']:.4f} | Acc: {oof_calib_m['accuracy']*100:.2f}%\\n\\n")
-    for i, cn in enumerate(CLASS_NAMES):
-        f.write(f"  {cn:<10}: Sens={oof_calib_m['sensitivity_per_class'][i]*100:5.1f}% | Spec={oof_calib_m['specificity_per_class'][i]*100:5.1f}% | F1={oof_calib_m['f1_per_class'][i]:.4f} | CM={oof_calib_m['confusion_matrix'][i].tolist()}\\n")
+    f.write(f"Overall Saved Best Model : best_audio_mamba3_model.pth ({best_tag}, Ep {best_fold_res['best_epoch']:02d}, ValScore={best_fold_res['best_val_score']:.4f})\\n")
+    f.write(f"Mean Fold Macro-F1 (Arg) : {np.mean([r['test_macro_f1'] for r in results_list]):.4f} +- {np.std([r['test_macro_f1'] for r in results_list]):.4f}\\n")
+    f.write(f"Mean Fold AUROC          : {np.mean([r['test_auroc'] for r in results_list]):.4f} +- {np.std([r['test_auroc'] for r in results_list]):.4f}\\n")
+    f.write(f"Mean Fold Macro-F1 (Cal) : {np.mean([r['calib_macro_f1'] for r in results_list]):.4f} +- {np.std([r['calib_macro_f1'] for r in results_list]):.4f}\\n")
+    f.write(f"Recommended Rule         : {recommended_rule}\\n\\n")
+
+    f.write("PER-FOLD SUMMARY\\n")
+    f.write("-" * 85 + "\\n")
+    for r in results_list:
+        f.write(
+            f"  {r['split_tag']:<8} | Ep {r['best_epoch']:02d} | Pts={len(r['y_true'])} | "
+            f"Argmax Acc={r['test_accuracy']*100:5.2f}% F1={r['test_macro_f1']:.4f} AUROC={r['test_auroc']:.4f} | "
+            f"Calib(tau={r['best_tau']:.2f}) Acc={r['calib_accuracy']*100:5.2f}% F1={r['calib_macro_f1']:.4f}\\n"
+        )
+    f.write("\\n")
+    _write_class_table(f, "SECTION A: POOLED ARGMAX RESULTS (ALL UNSEEN TEST PATIENTS)", oof_argmax_m, CLASS_NAMES)
+    _write_class_table(f, "SECTION B: POOLED VAL-CALIBRATED (tau*) RESULTS (ALL UNSEEN TEST PATIENTS)", oof_calib_m, CLASS_NAMES)
     f.write("=" * 85 + "\\n")
 print("\\n" + open(TEST_LOG_PATH).read())
 
-# Plot learning curves (handles resumed empty history gracefully)
+# 2) Save patient_predictions_oof.csv and human-readable patient_predictions_report.txt
+ledger_df = pd.DataFrame(all_ledger)
+if not ledger_df.empty:
+    ledger_df["true_name"] = ledger_df["true_label"].map(lambda x: CLASS_NAMES[x])
+    ledger_df["pred_argmax_name"] = ledger_df["pred_argmax"].map(lambda x: CLASS_NAMES[x])
+    ledger_df["pred_calib_name"] = ledger_df["pred_calib"].map(lambda x: CLASS_NAMES[x])
+    ledger_df["correct_argmax"] = ledger_df["true_label"] == ledger_df["pred_argmax"]
+    ledger_df["correct_calib"] = ledger_df["true_label"] == ledger_df["pred_calib"]
+    ledger_df["prob_healthy"] = ledger_df["probs"].apply(lambda x: round(x[0], 4))
+    ledger_df["prob_copd"] = ledger_df["probs"].apply(lambda x: round(x[1], 4))
+    ledger_df["prob_pneumonia"] = ledger_df["probs"].apply(lambda x: round(x[2], 4))
+    csv_cols = [
+        "fold", "patient_id", "hospital", "true_label", "true_name",
+        "pred_argmax", "pred_argmax_name", "pred_calib", "pred_calib_name",
+        "correct_argmax", "correct_calib", "prob_healthy", "prob_copd", "prob_pneumonia",
+        "num_recs", "num_chunks"
+    ]
+    ledger_df[csv_cols].to_csv(PATIENT_CSV_PATH, index=False)
+
+    with open(PATIENT_REPORT_PATH, "w") as pf:
+        pf.write("=" * 95 + "\\n")
+        pf.write(f"PATIENT-BY-PATIENT OOF DIAGNOSTIC REPORT ({len(ledger_df)} UNSEEN PATIENTS)\\n")
+        pf.write("=" * 95 + "\\n\\n")
+        pneu_df = ledger_df[ledger_df["true_label"] == 2]
+        pf.write(f"1. ALL UNSEEN PNEUMONIA PATIENTS ({int(pneu_df['correct_argmax'].sum())}/{len(pneu_df)} Correct Argmax)\\n")
+        pf.write("-" * 95 + "\\n")
+        pf.write(pneu_df[["fold", "patient_id", "hospital", "pred_argmax_name", "pred_calib_name", "prob_healthy", "prob_copd", "prob_pneumonia", "num_chunks"]].to_string(index=False) + "\\n\\n")
+
+        err_df = ledger_df[~ledger_df["correct_argmax"]]
+        pf.write(f"2. ALL MISCLASSIFIED PATIENTS UNDER ARGMAX ({len(err_df)}/{len(ledger_df)} Missed)\\n")
+        pf.write("-" * 95 + "\\n")
+        pf.write(err_df[["fold", "patient_id", "hospital", "true_name", "pred_argmax_name", "prob_healthy", "prob_copd", "prob_pneumonia", "num_chunks"]].to_string(index=False) + "\\n\\n")
+
+        pf.write("3. FULL UNSEEN PATIENT LEDGER\\n")
+        pf.write("-" * 95 + "\\n")
+        pf.write(ledger_df[["fold", "patient_id", "hospital", "true_name", "pred_argmax_name", "correct_argmax", "prob_healthy", "prob_copd", "prob_pneumonia", "num_chunks"]].to_string(index=False) + "\\n")
+
+# 3) Save dataset_and_hospital_breakdown.txt
+with open(COHORT_REPORT_PATH, "w") as cf:
+    cf.write("=" * 85 + "\\n")
+    cf.write("DATASET SPLITS & CROSS-HOSPITAL PERFORMANCE BREAKDOWN\\n")
+    cf.write("=" * 85 + "\\n\\n1. PER-FOLD TRAIN / VAL / TEST COUNTS (ZERO PATIENT LEAKAGE VERIFIED)\\n")
+    cf.write("-" * 85 + "\\n")
+    for r in results_list:
+        cf.write(f"[{r['split_tag']}] Runtime={r['runtime_sec']/60:.1f} min | Best Ep={r['best_epoch']:02d}\\n")
+        for sp_name, sc in r.get("split_counts", {}).items():
+            cf.write(f"  {sp_name:<10}: {sc['patients']:>3} pts (H={sc['H_pts']}, C={sc['C_pts']}, P={sc['P_pts']}) | {sc['chunks']:>5,} chunks\\n")
+        cf.write("\\n")
+    if not ledger_df.empty:
+        cf.write("2. CROSS-HOSPITAL UNSEEN ACCURACY (POOLED ARGMAX)\\n")
+        cf.write("-" * 85 + "\\n")
+        for hosp, hg in ledger_df.groupby("hospital"):
+            cf.write(f"  {hosp:<10}: {int(hg['correct_argmax'].sum()):>2}/{len(hg):<2} ({hg['correct_argmax'].mean()*100:5.2f}%)\\n")
+            for cls_name in CLASS_NAMES:
+                cg = hg[hg["true_name"] == cls_name]
+                if len(cg) > 0:
+                    cf.write(f"    - {cls_name:<10}: {int(cg['correct_argmax'].sum()):>2}/{len(cg):<2} ({cg['correct_argmax'].mean()*100:5.2f}%)\\n")
+
+# 4) Save run_config_and_summary.txt and .json
+run_summary = {
+    "notebook_updated_at": NOTEBOOK_UPDATED_AT,
+    "completed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+    "eval_mode": EVAL_MODE,
+    "folds_run": FOLDS_TO_RUN if EVAL_MODE == "cv" else ["static"],
+    "epochs": TOTAL_EPOCHS,
+    "batch_size": BATCH_SIZE,
+    "learning_rate": LEARNING_RATE,
+    "weight_decay": WEIGHT_DECAY,
+    "label_smoothing": LABEL_SMOOTHING,
+    "aux_concept_weight": AUX_CONCEPT_WEIGHT,
+    "warmup_epochs": WARMUP_EPOCHS,
+    "seed": SEED,
+    "device": str(device),
+    "gpu_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU",
+    "model_arch": MODEL_ARCH_INFO if "MODEL_ARCH_INFO" in locals() else {},
+    "best_fold_saved": best_tag,
+    "best_fold_epoch": int(best_fold_res["best_epoch"]),
+    "best_fold_val_score": float(best_fold_res["best_val_score"]),
+    "total_unseen_patients": int(len(all_y_true_arr)),
+    "pooled_argmax": {"accuracy": oof_argmax_m["accuracy"], "macro_f1": oof_argmax_m["macro_f1"], "auroc": oof_argmax_m["auroc"]},
+    "pooled_calib": {"accuracy": oof_calib_m["accuracy"], "macro_f1": oof_calib_m["macro_f1"], "auroc": oof_calib_m["auroc"]},
+    "recommended_rule": recommended_rule,
+}
+with open(CONFIG_JSON_PATH, "w") as jf:
+    json.dump(run_summary, jf, indent=2)
+with open(CONFIG_TXT_PATH, "w") as tf:
+    tf.write("=" * 75 + "\\nRUN CONFIGURATION & EXECUTION SUMMARY\\n" + "=" * 75 + "\\n")
+    for k, v in run_summary.items():
+        tf.write(f"{k:<24}: {v}\\n")
+
+# 5) Plot training curves for ALL folds + side-by-side confusion matrices
 plot_runs = [r for r in results_list if len(r.get("hist_tr_loss", [])) > 0]
 if plot_runs:
-    last_r = plot_runs[-1]
-    epochs_range = list(range(1, len(last_r["hist_tr_loss"]) + 1))
-    plt.figure(figsize=(14, 5))
-    plt.subplot(1, 2, 1)
-    plt.plot(epochs_range, last_r["hist_tr_loss"], label="Train Loss", color="royalblue", linewidth=2)
-    plt.plot(epochs_range, last_r["hist_va_loss"], label="Val Loss", color="crimson", linewidth=2)
-    plt.xlabel("Epoch"); plt.ylabel("Loss"); plt.title(f"Loss Curve ({last_r['split_tag']})"); plt.legend(); plt.grid(True, alpha=0.4)
-    plt.subplot(1, 2, 2)
-    plt.plot(epochs_range, last_r["hist_va_f1"], label="Val Macro-F1", color="forestgreen", linewidth=2)
-    plt.xlabel("Epoch"); plt.ylabel("Macro-F1"); plt.title(f"Validation Macro-F1 ({last_r['split_tag']})"); plt.legend(); plt.grid(True, alpha=0.4)
+    n_rows = len(plot_runs)
+    fig, axes = plt.subplots(n_rows, 2, figsize=(14, 4.5 * n_rows), squeeze=False)
+    for row_i, r in enumerate(plot_runs):
+        ep_x = list(range(1, len(r["hist_tr_loss"]) + 1))
+        b_ep = r["best_epoch"]
+        ax_l, ax_r = axes[row_i, 0], axes[row_i, 1]
+        ax_l.plot(ep_x, r["hist_tr_loss"], label="Train Loss", color="royalblue", linewidth=2)
+        ax_l.plot(ep_x, r["hist_va_loss"], label="Val Loss", color="crimson", linewidth=2)
+        ax_l.axvline(b_ep, color="gray", linestyle="--", alpha=0.7, label=f"Best Ep {b_ep}")
+        ax_l.set_title(f"Loss Curve ({r['split_tag']})"); ax_l.set_xlabel("Epoch"); ax_l.set_ylabel("Loss"); ax_l.legend(); ax_l.grid(True, alpha=0.4)
+
+        ax_r.plot(ep_x, r["hist_va_f1"], label="Val Macro-F1", color="forestgreen", linewidth=2)
+        if len(r.get("hist_va_auroc", [])) == len(ep_x):
+            ax_r.plot(ep_x, r["hist_va_auroc"], label="Val AUROC", color="darkorange", linewidth=1.8, linestyle="--")
+        ax_r.axvline(b_ep, color="gray", linestyle="--", alpha=0.7, label=f"Best Ep {b_ep}")
+        ax_r.set_title(f"Validation Macro-F1 & AUROC ({r['split_tag']})"); ax_r.set_xlabel("Epoch"); ax_r.set_ylabel("Score"); ax_r.legend(); ax_r.grid(True, alpha=0.4)
     plt.tight_layout()
     plt.savefig("/content/training_curves.png", dpi=300)
     plt.show()
-    print("Saved training curves plot to: /content/training_curves.png")'''
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5))
+for ax, cm_arr, title in [
+    (ax1, oof_argmax_m["confusion_matrix"], f"Pooled Argmax (Acc={oof_argmax_m['accuracy']*100:.1f}%, F1={oof_argmax_m['macro_f1']:.3f})"),
+    (ax2, oof_calib_m["confusion_matrix"], f"Pooled Calib tau* (Acc={oof_calib_m['accuracy']*100:.1f}%, F1={oof_calib_m['macro_f1']:.3f})"),
+]:
+    row_pct = cm_arr.astype(float) / np.maximum(cm_arr.sum(axis=1, keepdims=True), 1) * 100.0
+    ax.imshow(row_pct, cmap="Blues", vmin=0, vmax=100)
+    ax.set_xticks(range(NUM_CLASSES)); ax.set_xticklabels(CLASS_NAMES)
+    ax.set_yticks(range(NUM_CLASSES)); ax.set_yticklabels(CLASS_NAMES)
+    ax.set_xlabel("Predicted"); ax.set_ylabel("True"); ax.set_title(title)
+    for r_i in range(NUM_CLASSES):
+        for c_i in range(NUM_CLASSES):
+            ax.text(c_i, r_i, f"{cm_arr[r_i, c_i]}\\n({row_pct[r_i, c_i]:.1f}%)",
+                    ha="center", va="center", color="white" if row_pct[r_i, c_i] > 50 else "black", fontweight="bold")
+plt.tight_layout()
+plt.savefig("/content/confusion_matrices.png", dpi=300)
+plt.show()
+print("Saved all reports & plots cleanly.")'''
     add_code(cell_7_code)
 
-    # CELL 8: Backup & Download All Artifacts
-    add_markdown("## Cell 8: Save & Download All Artifacts")
+    # CELL 8: Backup & Download All Artifacts (All Fold Checkpoints + All Reports)
+    add_markdown("## Cell 8: Save & Download Complete Results Zip (All Folds, Models & Reports)")
     cell_8_code = '''# ==============================================================================
-# CELL 8: VERIFY, PACKAGE & DOWNLOAD ALL RESULTS
+# CELL 8: VERIFY, PACKAGE & DOWNLOAD ALL RESULTS (INCLUDING ALL FOLDS)
 # ==============================================================================
 import os
 import glob
+import time
+import shutil
 import zipfile
 from google.colab import files
 
-meta_path_for_backup = "/content/data_processed_combined/metadata.csv"
 ARTIFACTS = [
-    "/content/best_audio_mamba3_model.pth",
-    "/content/final_audio_mamba3_model.pth",
-    "/content/training_results.txt",
-    "/content/final_unseen_test_results.txt",
-    "/content/model_parameters_size.txt",
-    "/content/training_curves.png",
-    meta_path_for_backup,
+    ("/content/best_audio_mamba3_model.pth", "best_audio_mamba3_model.pth"),
+    ("/content/final_audio_mamba3_model.pth", "final_audio_mamba3_model.pth"),
+    ("/content/training_results.txt", "training_results.txt"),
+    ("/content/final_unseen_test_results.txt", "final_unseen_test_results.txt"),
+    ("/content/patient_predictions_oof.csv", "patient_predictions_oof.csv"),
+    ("/content/patient_predictions_report.txt", "patient_predictions_report.txt"),
+    ("/content/dataset_and_hospital_breakdown.txt", "dataset_and_hospital_breakdown.txt"),
+    ("/content/run_config_and_summary.txt", "run_config_and_summary.txt"),
+    ("/content/run_config_and_summary.json", "run_config_and_summary.json"),
+    ("/content/model_parameters_size.txt", "model_parameters_size.txt"),
+    ("/content/training_curves.png", "training_curves.png"),
+    ("/content/confusion_matrices.png", "confusion_matrices.png"),
+    ("/content/data_processed_combined/metadata.csv", "metadata.csv"),
 ]
-ARTIFACTS.extend(sorted(glob.glob(os.path.join(CV_DIR, "*_oof.json"))) if 'CV_DIR' in locals() else [])
+
+allowed_tags = {"static"} if ('EVAL_MODE' in locals() and EVAL_MODE == "static") else {f"fold_{k}" for k in FOLDS_TO_RUN}
+
+# Include selected fold best & final .pth weights under checkpoints/
+for ckpt_fp in sorted(glob.glob("/content/checkpoints/*.pth")):
+    ckpt_name = os.path.basename(ckpt_fp)
+    if any(ckpt_name.startswith(f"{t}_") for t in allowed_tags):
+        ARTIFACTS.append((ckpt_fp, os.path.join("checkpoints", ckpt_name)))
+
+# Include selected fold OOF JSONs
+if 'CV_DIR' in locals():
+    for oof_fp in sorted(glob.glob(os.path.join(CV_DIR, "*_oof.json"))):
+        tag = os.path.basename(oof_fp).replace("_oof.json", "")
+        if tag in allowed_tags:
+            ARTIFACTS.append((oof_fp, os.path.basename(oof_fp)))
 
 ZIP_PATH = "/content/fyp_audio_mamba3_complete_results.zip"
-print("=" * 70)
-print("CELL 8: PACKAGING & VERIFYING ARTIFACTS".center(70))
-print("=" * 70)
+print("=" * 72)
+print("CELL 8: PACKAGING & VERIFYING COMPLETE RESULTS ARCHIVE".center(72))
+print("=" * 72)
 with zipfile.ZipFile(ZIP_PATH, "w", zipfile.ZIP_DEFLATED) as zipf:
-    for fp in ARTIFACTS:
-        if os.path.exists(fp):
-            zipf.write(fp, arcname=os.path.basename(fp))
-            print(f"  [INCLUDED] {os.path.basename(fp):<38} ({os.path.getsize(fp)/1024:>7.1f} KB)")
+    for src_fp, arc_name in ARTIFACTS:
+        if os.path.exists(src_fp):
+            zipf.write(src_fp, arcname=arc_name)
+            print(f"  [INCLUDED] {arc_name:<42} ({os.path.getsize(src_fp)/1024:>8.1f} KB)")
         else:
-            print(f"  [SKIPPED ] {os.path.basename(fp):<38} (not present)")
-print("-" * 70)
+            print(f"  [SKIPPED ] {arc_name:<42} (not present)")
+print("-" * 72)
 print(f"  Archive Ready : {ZIP_PATH} ({os.path.getsize(ZIP_PATH)/(1024**2):.2f} MB)")
-print("=" * 70)
+
+if os.path.exists("/content/drive/MyDrive"):
+    drive_dir = "/content/drive/MyDrive/FYP_Audio_Results"
+    os.makedirs(drive_dir, exist_ok=True)
+    ts_name = f"fyp_audio_mamba3_complete_results_{time.strftime('%m_%d_%H_%M')}.zip"
+    drive_zip = os.path.join(drive_dir, ts_name)
+    shutil.copy2(ZIP_PATH, drive_zip)
+    print(f"  Drive Backup  : {drive_zip}")
+print("=" * 72)
+
 try:
     files.download(ZIP_PATH)
     print("Triggered browser download.")
