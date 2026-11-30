@@ -57,7 +57,7 @@ def create_notebook():
     add_markdown(f"""**Last Updated:** `{updated_at}`
 
 # Respiratory Sound Classification: SincNet (`80-2200 Hz`) + MaskedGlobalChunkNorm + Dual-Scale CNN (`BatchNorm1d`) + Mamba-3 + `Mean+TopK` Pooling
-### Exact Mirror of Local Audio Pipeline (`1 + 2 + 4` Combined Dataset, 2-Fold Patient-Disjoint CV)
+### Exact Mirror of Local Audio Pipeline (`1 + 2 + 4` Combined Dataset, 3-Fold Patient-Disjoint CV)
 
 This self-contained Google Colab notebook mirrors the exact local Python codebase:
 1. **Data Contract (`data_processed_combined_1_2_4.zip`)**: `9,744` chunks across ICBHI (`3,957`), KAUH (`415`), and BRACETS (`5,372`, including COPD `1,769`), `100-2000 Hz` 5th-order Butterworth bandpass, cosine-crossfaded wrap, `clip_val=10.0`.
@@ -67,7 +67,7 @@ This self-contained Google Colab notebook mirrors the exact local Python codebas
 5. **Capped Within-Class Sampler & Augmentations**: `1 / sqrt(n_chunks)` dampened and `<= 8x` capped per patient within each class, normalized to exact `33.3% / 33.3% / 33.3%` class parity; Pneumonia time-stretch (`0.9–1.1×`) + Gaussian noise + gain + non-wrapping time-shift (`±4000` samples) + `clamp(-10, 10)` (exact fast Run 11/13 recipe).
 6. **Loss & Auxiliary Supervision**: `CrossEntropyLoss(label_smoothing=0.05)` + masked auxiliary ICBHI `[has_crackle, has_wheeze]` BCE loss (`weight=0.2`).
 7. **Checkpointing & Threshold Calibration**: Per-fold best & final checkpoints saved for **every** fold; overall `best_audio_mamba3_model.pth` selected strictly by best Validation `0.7 * Val_AUROC + 0.3 * Val_Macro_F1` (`epoch >= 8`).
-8. **2-Fold Patient-Disjoint Evaluation (`FOLDS_TO_RUN = [1, 2]`)**: Uses `StratifiedGroupKFold(n_splits=5)` across all `193` active patients and runs Folds 1 & 2 (`77` unseen out-of-fold test patients) by default, saving complete per-fold weights, text/CSV reports, curves, confusion matrices, and OOF JSONs into one zip.""")
+8. **3-Fold Patient-Disjoint Evaluation (`FOLDS_TO_RUN = [1, 2, 3]`)**: Uses `StratifiedGroupKFold(n_splits=5)` across all `193` active patients and runs Folds 1, 2 & 3 (`113` unseen out-of-fold test patients, `10` Pneumonia) by default, saving complete per-fold weights, text/CSV reports, curves, confusion matrices, and OOF JSONs into one zip.""")
 
     # CELL 1: Environment & GPU Check (Date/Time at very top!)
     add_markdown("## Cell 1: Environment Setup & Hardware Diagnostics")
@@ -1129,7 +1129,7 @@ print("=" * 70)'''
     add_code(cell_6_code)
 
     # CELL 7: Training Loop, Complete Per-Fold Checkpointing & Multi-File Reporting
-    add_markdown("## Cell 7: 2-Fold Training, Per-Fold Checkpoints & Complete Reports")
+    add_markdown("## Cell 7: 3-Fold Training, Per-Fold Checkpoints & Complete Reports")
     cell_7_code = '''# ==============================================================================
 # CELL 7: TRAINING, VALIDATION CALIBRATION & COMPLETE MULTI-FILE REPORTING
 # ==============================================================================
@@ -1146,9 +1146,9 @@ import torch.optim as optim
 from torch.utils.data import DataLoader, WeightedRandomSampler
 import matplotlib.pyplot as plt
 
-# --- Configuration (2 Folds Selected by Default; set [1,2,3,4,5] for full 5-fold) ---
+# --- Configuration (3 Folds Selected; ~113 unseen patients total in ~70 min on T4) ---
 EVAL_MODE = "cv"                 # "cv" (StratifiedGroupKFold) OR "static" (1 original split)
-FOLDS_TO_RUN = [1, 2]            # 2 patient-disjoint folds (~77 unseen patients total)
+FOLDS_TO_RUN = [1, 2, 3]         # 3 patient-disjoint folds (~113 unseen patients, 10 Pneumonia)
 FORCE_RETRAIN = False            # Set True to overwrite cached Drive fold results
 TOTAL_EPOCHS = 25
 LEARNING_RATE = 1e-4
@@ -1163,7 +1163,7 @@ if 'device' not in locals():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 DRIVE_RESULTS_ROOT = "/content/drive/MyDrive/FYP_Audio_Results" if os.path.exists("/content/drive/MyDrive") else "/content"
-CV_DIR = os.path.join(DRIVE_RESULTS_ROOT, "cv_2fold_b16")
+CV_DIR = os.path.join(DRIVE_RESULTS_ROOT, "cv_3fold_b16")
 LOCAL_CKPT_DIR = "/content/checkpoints"
 os.makedirs(CV_DIR, exist_ok=True)
 os.makedirs(LOCAL_CKPT_DIR, exist_ok=True)
@@ -1179,7 +1179,7 @@ BEST_CHECKPOINT_PATH = "/content/best_audio_mamba3_model.pth"
 FINAL_CHECKPOINT_PATH = "/content/final_audio_mamba3_model.pth"
 
 print("=" * 75)
-print("STARTING 2-FOLD TRAINING & COMPLETE REPORTING PIPELINE".center(75))
+print(f"STARTING {len(FOLDS_TO_RUN)}-FOLD TRAINING & COMPLETE REPORTING PIPELINE".center(75))
 print("=" * 75)
 print(f"  Active Hardware   : {device} ({torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU - Slow!'}) | Batch Size: {BATCH_SIZE}")
 print(f"  Evaluation Mode   : {EVAL_MODE.upper()} | Folds Selected: {FOLDS_TO_RUN if EVAL_MODE == 'cv' else ['static']}")
