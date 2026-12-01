@@ -1,0 +1,53 @@
+{
+  "selected_teacher": "t_lr4e-5_6ep",
+  "students": [
+    {
+      "name": "s_v2_sum_w0.5",
+      "epochs": 18,
+      "val_macro_f1": 0.4783902595266538,
+      "test_macro_f1": 0.4982043910477366,
+      "test_accuracy": 0.5511482254697286,
+      "test_auroc": 0.7950870041216327,
+      "test_ece": 0.04671175308167809,
+      "recall": {
+        "normal": 0.6099195710455764,
+        "pneumonia": 0.46153846153846156,
+        "copd": 0.569060773480663,
+        "other_respiratory": 0.5165562913907285
+      },
+      "n_test": 1916
+    },
+    {
+      "name": "s_v2_nolayer",
+      "epochs": 15,
+      "val_macro_f1": 0.47457647327302355,
+      "test_macro_f1": 0.5015861351090034,
+      "test_accuracy": 0.5610647181628392,
+      "test_auroc": 0.7910656996176388,
+      "test_ece": 0.050376865258420944,
+      "recall": {
+        "normal": 0.6434316353887399,
+        "pneumonia": 0.4444444444444444,
+        "copd": 0.5303867403314917,
+        "other_respiratory": 0.5231788079470199
+      },
+      "n_test": 1916
+    },
+    {
+      "name": "s_sum_w0.5",
+      "epochs": 18,
+      "val_macro_f1": 0.4645129807815619,
+      "test_macro_f1": 0.4788752224519992,
+      "test_accuracy": 0.5349686847599165,
+      "test_auroc": 0.7882483104967201,
+      "test_ece": 0.055590231834846675,
+      "recall": {
+        "normal": 0.5924932975871313,
+        "pneumonia": 0.36324786324786323,
+        "copd": 0.6077348066298343,
+        "other_respiratory": 0.5139072847682119
+      },
+      "n_test": 1916
+    }
+  ]
+}

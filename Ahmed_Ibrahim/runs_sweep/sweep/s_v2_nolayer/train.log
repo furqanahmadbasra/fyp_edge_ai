@@ -1,0 +1,140 @@
+2026-10-14 14:12:38,694 | INFO | ===== phase: students =====
+2026-10-14 14:12:39,731 | INFO | text rows: train 14394, val 1964, test 1916
+2026-10-14 14:12:47,586 | INFO | phase 2: text student distilled from emilyalsentzer/Bio_ClinicalBERT
+2026-10-14 14:12:51,177 | INFO | epoch 1 step 50  ce=1.3498  kd=0.6073  loss=1.9571
+2026-10-14 14:12:53,867 | INFO | epoch 1 step 100  ce=1.2840  kd=0.4820  loss=1.7660
+2026-10-14 14:12:56,539 | INFO | epoch 1 step 150  ce=1.2340  kd=0.4015  loss=1.6355
+2026-10-14 14:12:59,213 | INFO | epoch 1 step 200  ce=1.2087  kd=0.3511  loss=1.5598
+2026-10-14 14:13:01,982 | INFO | epoch 1 step 250  ce=1.1931  kd=0.3158  loss=1.5089
+2026-10-14 14:13:04,727 | INFO | epoch 1 step 300  ce=1.1842  kd=0.2952  loss=1.4794
+2026-10-14 14:13:07,414 | INFO | epoch 1 step 350  ce=1.1735  kd=0.2769  loss=1.4504
+2026-10-14 14:13:10,101 | INFO | epoch 1 step 400  ce=1.1681  kd=0.2633  loss=1.4314
+2026-10-14 14:13:14,494 | INFO | epoch 1  loss=1.4151  macro_f1=0.4068  (best)
+2026-10-14 14:13:17,315 | INFO | epoch 2 step 50  ce=1.0982  kd=0.1718  loss=1.2700
+2026-10-14 14:13:20,708 | INFO | epoch 2 step 100  ce=1.1119  kd=0.1774  loss=1.2892
+2026-10-14 14:13:24,254 | INFO | epoch 2 step 150  ce=1.1082  kd=0.1736  loss=1.2819
+2026-10-14 14:13:27,667 | INFO | epoch 2 step 200  ce=1.1097  kd=0.1676  loss=1.2773
+2026-10-14 14:13:31,065 | INFO | epoch 2 step 250  ce=1.1114  kd=0.1634  loss=1.2748
+2026-10-14 14:13:34,529 | INFO | epoch 2 step 300  ce=1.1099  kd=0.1605  loss=1.2704
+2026-10-14 14:13:38,001 | INFO | epoch 2 step 350  ce=1.1076  kd=0.1575  loss=1.2651
+2026-10-14 14:13:41,457 | INFO | epoch 2 step 400  ce=1.1040  kd=0.1567  loss=1.2607
+2026-10-14 14:13:46,266 | INFO | epoch 2  loss=1.2612  macro_f1=0.4555  (best)
+2026-10-14 14:13:49,740 | INFO | epoch 3 step 50  ce=1.1043  kd=0.1416  loss=1.2459
+2026-10-14 14:13:53,150 | INFO | epoch 3 step 100  ce=1.1066  kd=0.1380  loss=1.2447
+2026-10-14 14:13:56,532 | INFO | epoch 3 step 150  ce=1.0960  kd=0.1376  loss=1.2336
+2026-10-14 14:13:59,926 | INFO | epoch 3 step 200  ce=1.0979  kd=0.1389  loss=1.2368
+2026-10-14 14:14:03,335 | INFO | epoch 3 step 250  ce=1.0941  kd=0.1382  loss=1.2323
+2026-10-14 14:14:06,793 | INFO | epoch 3 step 300  ce=1.0923  kd=0.1374  loss=1.2297
+2026-10-14 14:14:10,194 | INFO | epoch 3 step 350  ce=1.0907  kd=0.1368  loss=1.2274
+2026-10-14 14:14:13,643 | INFO | epoch 3 step 400  ce=1.0914  kd=0.1363  loss=1.2277
+2026-10-14 14:14:18,431 | INFO | epoch 3  loss=1.2261  macro_f1=0.4700  (best)
+2026-10-14 14:14:21,826 | INFO | epoch 4 step 50  ce=1.0992  kd=0.1308  loss=1.2300
+2026-10-14 14:14:25,310 | INFO | epoch 4 step 100  ce=1.0773  kd=0.1304  loss=1.2077
+2026-10-14 14:14:28,756 | INFO | epoch 4 step 150  ce=1.0849  kd=0.1309  loss=1.2158
+2026-10-14 14:14:32,275 | INFO | epoch 4 step 200  ce=1.0877  kd=0.1299  loss=1.2177
+2026-10-14 14:14:35,837 | INFO | epoch 4 step 250  ce=1.0858  kd=0.1297  loss=1.2155
+2026-10-14 14:14:39,373 | INFO | epoch 4 step 300  ce=1.0838  kd=0.1305  loss=1.2143
+2026-10-14 14:14:42,827 | INFO | epoch 4 step 350  ce=1.0840  kd=0.1297  loss=1.2137
+2026-10-14 14:14:46,247 | INFO | epoch 4 step 400  ce=1.0850  kd=0.1298  loss=1.2148
+2026-10-14 14:14:51,081 | INFO | epoch 4  loss=1.2133  macro_f1=0.4738  (best)
+2026-10-14 14:14:54,634 | INFO | epoch 5 step 50  ce=1.0764  kd=0.1271  loss=1.2035
+2026-10-14 14:14:58,071 | INFO | epoch 5 step 100  ce=1.0774  kd=0.1258  loss=1.2032
+2026-10-14 14:15:01,506 | INFO | epoch 5 step 150  ce=1.0776  kd=0.1266  loss=1.2042
+2026-10-14 14:15:05,037 | INFO | epoch 5 step 200  ce=1.0768  kd=0.1265  loss=1.2033
+2026-10-14 14:15:08,605 | INFO | epoch 5 step 250  ce=1.0782  kd=0.1254  loss=1.2036
+2026-10-14 14:15:12,118 | INFO | epoch 5 step 300  ce=1.0792  kd=0.1249  loss=1.2041
+2026-10-14 14:15:15,688 | INFO | epoch 5 step 350  ce=1.0745  kd=0.1252  loss=1.1996
+2026-10-14 14:15:19,169 | INFO | epoch 5 step 400  ce=1.0737  kd=0.1251  loss=1.1988
+2026-10-14 14:15:24,049 | INFO | epoch 5  loss=1.1959  macro_f1=0.4485
+2026-10-14 14:15:27,558 | INFO | epoch 6 step 50  ce=1.0607  kd=0.1203  loss=1.1810
+2026-10-14 14:15:30,994 | INFO | epoch 6 step 100  ce=1.0566  kd=0.1205  loss=1.1770
+2026-10-14 14:15:34,488 | INFO | epoch 6 step 150  ce=1.0654  kd=0.1201  loss=1.1855
+2026-10-14 14:15:38,036 | INFO | epoch 6 step 200  ce=1.0645  kd=0.1213  loss=1.1858
+2026-10-14 14:15:41,471 | INFO | epoch 6 step 250  ce=1.0653  kd=0.1206  loss=1.1858
+2026-10-14 14:15:45,041 | INFO | epoch 6 step 300  ce=1.0666  kd=0.1203  loss=1.1869
+2026-10-14 14:15:48,481 | INFO | epoch 6 step 350  ce=1.0691  kd=0.1203  loss=1.1894
+2026-10-14 14:15:51,899 | INFO | epoch 6 step 400  ce=1.0694  kd=0.1202  loss=1.1896
+2026-10-14 14:15:56,789 | INFO | epoch 6  loss=1.1906  macro_f1=0.4705
+2026-10-14 14:16:00,308 | INFO | epoch 7 step 50  ce=1.0438  kd=0.1100  loss=1.1537
+2026-10-14 14:16:03,840 | INFO | epoch 7 step 100  ce=1.0503  kd=0.1112  loss=1.1614
+2026-10-14 14:16:07,324 | INFO | epoch 7 step 150  ce=1.0564  kd=0.1113  loss=1.1677
+2026-10-14 14:16:10,819 | INFO | epoch 7 step 200  ce=1.0541  kd=0.1121  loss=1.1662
+2026-10-14 14:16:14,300 | INFO | epoch 7 step 250  ce=1.0567  kd=0.1136  loss=1.1703
+2026-10-14 14:16:17,732 | INFO | epoch 7 step 300  ce=1.0574  kd=0.1144  loss=1.1718
+2026-10-14 14:16:21,082 | INFO | epoch 7 step 350  ce=1.0564  kd=0.1148  loss=1.1712
+2026-10-14 14:16:24,559 | INFO | epoch 7 step 400  ce=1.0568  kd=0.1146  loss=1.1715
+2026-10-14 14:16:29,332 | INFO | epoch 7  loss=1.1697  macro_f1=0.4683
+2026-10-14 14:16:32,864 | INFO | epoch 8 step 50  ce=1.0927  kd=0.1222  loss=1.2149
+2026-10-14 14:16:36,452 | INFO | epoch 8 step 100  ce=1.0654  kd=0.1202  loss=1.1856
+2026-10-14 14:16:39,885 | INFO | epoch 8 step 150  ce=1.0573  kd=0.1206  loss=1.1780
+2026-10-14 14:16:43,340 | INFO | epoch 8 step 200  ce=1.0576  kd=0.1187  loss=1.1763
+2026-10-14 14:16:46,837 | INFO | epoch 8 step 250  ce=1.0540  kd=0.1183  loss=1.1722
+2026-10-14 14:16:50,327 | INFO | epoch 8 step 300  ce=1.0569  kd=0.1175  loss=1.1744
+2026-10-14 14:16:53,779 | INFO | epoch 8 step 350  ce=1.0547  kd=0.1173  loss=1.1720
+2026-10-14 14:16:57,213 | INFO | epoch 8 step 400  ce=1.0536  kd=0.1174  loss=1.1710
+2026-10-14 14:17:01,923 | INFO | epoch 8  loss=1.1737  macro_f1=0.4537
+2026-10-14 14:17:05,464 | INFO | epoch 9 step 50  ce=1.0797  kd=0.1130  loss=1.1927
+2026-10-14 14:17:09,007 | INFO | epoch 9 step 100  ce=1.0680  kd=0.1111  loss=1.1792
+2026-10-14 14:17:12,452 | INFO | epoch 9 step 150  ce=1.0607  kd=0.1127  loss=1.1734
+2026-10-14 14:17:15,974 | INFO | epoch 9 step 200  ce=1.0546  kd=0.1146  loss=1.1692
+2026-10-14 14:17:19,470 | INFO | epoch 9 step 250  ce=1.0542  kd=0.1131  loss=1.1673
+2026-10-14 14:17:22,889 | INFO | epoch 9 step 300  ce=1.0579  kd=0.1134  loss=1.1713
+2026-10-14 14:17:26,374 | INFO | epoch 9 step 350  ce=1.0551  kd=0.1134  loss=1.1685
+2026-10-14 14:17:29,818 | INFO | epoch 9 step 400  ce=1.0566  kd=0.1139  loss=1.1705
+2026-10-14 14:17:34,552 | INFO | epoch 9  loss=1.1711  macro_f1=0.4746  (best)
+2026-10-14 14:17:38,115 | INFO | epoch 10 step 50  ce=1.0266  kd=0.1094  loss=1.1361
+2026-10-14 14:17:41,479 | INFO | epoch 10 step 100  ce=1.0406  kd=0.1130  loss=1.1536
+2026-10-14 14:17:44,855 | INFO | epoch 10 step 150  ce=1.0381  kd=0.1117  loss=1.1498
+2026-10-14 14:17:48,201 | INFO | epoch 10 step 200  ce=1.0341  kd=0.1107  loss=1.1448
+2026-10-14 14:17:51,557 | INFO | epoch 10 step 250  ce=1.0347  kd=0.1102  loss=1.1450
+2026-10-14 14:17:55,005 | INFO | epoch 10 step 300  ce=1.0362  kd=0.1105  loss=1.1467
+2026-10-14 14:17:58,347 | INFO | epoch 10 step 350  ce=1.0368  kd=0.1111  loss=1.1479
+2026-10-14 14:18:01,695 | INFO | epoch 10 step 400  ce=1.0357  kd=0.1116  loss=1.1474
+2026-10-14 14:18:06,552 | INFO | epoch 10  loss=1.1522  macro_f1=0.4496
+2026-10-14 14:18:09,975 | INFO | epoch 11 step 50  ce=1.0240  kd=0.1136  loss=1.1376
+2026-10-14 14:18:13,359 | INFO | epoch 11 step 100  ce=1.0343  kd=0.1109  loss=1.1452
+2026-10-14 14:18:16,859 | INFO | epoch 11 step 150  ce=1.0392  kd=0.1117  loss=1.1508
+2026-10-14 14:18:20,320 | INFO | epoch 11 step 200  ce=1.0444  kd=0.1123  loss=1.1566
+2026-10-14 14:18:23,729 | INFO | epoch 11 step 250  ce=1.0481  kd=0.1131  loss=1.1612
+2026-10-14 14:18:27,161 | INFO | epoch 11 step 300  ce=1.0433  kd=0.1124  loss=1.1557
+2026-10-14 14:18:30,558 | INFO | epoch 11 step 350  ce=1.0425  kd=0.1124  loss=1.1549
+2026-10-14 14:18:34,046 | INFO | epoch 11 step 400  ce=1.0402  kd=0.1124  loss=1.1525
+2026-10-14 14:18:38,900 | INFO | epoch 11  loss=1.1515  macro_f1=0.4537
+2026-10-14 14:18:42,314 | INFO | epoch 12 step 50  ce=1.0283  kd=0.1120  loss=1.1403
+2026-10-14 14:18:45,773 | INFO | epoch 12 step 100  ce=1.0252  kd=0.1142  loss=1.1394
+2026-10-14 14:18:49,207 | INFO | epoch 12 step 150  ce=1.0305  kd=0.1123  loss=1.1428
+2026-10-14 14:18:52,652 | INFO | epoch 12 step 200  ce=1.0330  kd=0.1130  loss=1.1460
+2026-10-14 14:18:56,145 | INFO | epoch 12 step 250  ce=1.0303  kd=0.1128  loss=1.1431
+2026-10-14 14:18:59,506 | INFO | epoch 12 step 300  ce=1.0238  kd=0.1122  loss=1.1361
+2026-10-14 14:19:02,829 | INFO | epoch 12 step 350  ce=1.0251  kd=0.1124  loss=1.1375
+2026-10-14 14:19:06,314 | INFO | epoch 12 step 400  ce=1.0224  kd=0.1120  loss=1.1343
+2026-10-14 14:19:11,127 | INFO | epoch 12  loss=1.1310  macro_f1=0.4594
+2026-10-14 14:19:14,563 | INFO | epoch 13 step 50  ce=1.0367  kd=0.1126  loss=1.1494
+2026-10-14 14:19:18,087 | INFO | epoch 13 step 100  ce=1.0297  kd=0.1121  loss=1.1418
+2026-10-14 14:19:21,604 | INFO | epoch 13 step 150  ce=1.0347  kd=0.1124  loss=1.1471
+2026-10-14 14:19:25,189 | INFO | epoch 13 step 200  ce=1.0333  kd=0.1113  loss=1.1446
+2026-10-14 14:19:28,688 | INFO | epoch 13 step 250  ce=1.0300  kd=0.1104  loss=1.1404
+2026-10-14 14:19:32,090 | INFO | epoch 13 step 300  ce=1.0299  kd=0.1113  loss=1.1412
+2026-10-14 14:19:35,531 | INFO | epoch 13 step 350  ce=1.0321  kd=0.1117  loss=1.1438
+2026-10-14 14:19:39,024 | INFO | epoch 13 step 400  ce=1.0318  kd=0.1112  loss=1.1430
+2026-10-14 14:19:43,906 | INFO | epoch 13  loss=1.1417  macro_f1=0.4674
+2026-10-14 14:19:47,494 | INFO | epoch 14 step 50  ce=1.0037  kd=0.1144  loss=1.1181
+2026-10-14 14:19:51,023 | INFO | epoch 14 step 100  ce=1.0138  kd=0.1097  loss=1.1235
+2026-10-14 14:19:54,506 | INFO | epoch 14 step 150  ce=1.0094  kd=0.1115  loss=1.1208
+2026-10-14 14:19:57,943 | INFO | epoch 14 step 200  ce=1.0087  kd=0.1115  loss=1.1202
+2026-10-14 14:20:01,391 | INFO | epoch 14 step 250  ce=1.0109  kd=0.1124  loss=1.1234
+2026-10-14 14:20:04,793 | INFO | epoch 14 step 300  ce=1.0102  kd=0.1124  loss=1.1227
+2026-10-14 14:20:08,213 | INFO | epoch 14 step 350  ce=1.0123  kd=0.1120  loss=1.1244
+2026-10-14 14:20:11,626 | INFO | epoch 14 step 400  ce=1.0128  kd=0.1109  loss=1.1237
+2026-10-14 14:20:16,452 | INFO | epoch 14  loss=1.1254  macro_f1=0.4564
+2026-10-14 14:20:19,983 | INFO | epoch 15 step 50  ce=0.9774  kd=0.1097  loss=1.0871
+2026-10-14 14:20:23,327 | INFO | epoch 15 step 100  ce=0.9950  kd=0.1082  loss=1.1032
+2026-10-14 14:20:26,686 | INFO | epoch 15 step 150  ce=1.0039  kd=0.1084  loss=1.1123
+2026-10-14 14:20:30,107 | INFO | epoch 15 step 200  ce=1.0090  kd=0.1081  loss=1.1171
+2026-10-14 14:20:33,473 | INFO | epoch 15 step 250  ce=1.0115  kd=0.1074  loss=1.1188
+2026-10-14 14:20:36,884 | INFO | epoch 15 step 300  ce=1.0140  kd=0.1071  loss=1.1211
+2026-10-14 14:20:40,282 | INFO | epoch 15 step 350  ce=1.0183  kd=0.1071  loss=1.1254
+2026-10-14 14:20:43,633 | INFO | epoch 15 step 400  ce=1.0175  kd=0.1082  loss=1.1257
+2026-10-14 14:20:48,553 | INFO | epoch 15  loss=1.1217  macro_f1=0.4621
+2026-10-14 14:20:48,553 | INFO | early stopping after 6 epochs without improvement
+2026-10-14 14:20:50,148 | INFO | report written to /content/sweep/s_v2_nolayer/reports/student_text.json

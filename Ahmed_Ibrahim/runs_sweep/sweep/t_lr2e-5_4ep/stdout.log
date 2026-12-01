@@ -1,0 +1,59 @@
+13:41:00 | INFO | ===== phase: teachers =====
+13:41:01 | INFO | text split saved to /content/sweep/t_lr2e-5_4ep/splits/text.json (train: 655 patients, val: 139 patients, test: 139 patients)
+13:41:01 | INFO | text rows: train 14394, val 1964, test 1916
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 20901.15it/s]
+[transformers] [1mBertModel LOAD REPORT[0m from: emilyalsentzer/Bio_ClinicalBERT
+Key                                        | Status     |  | 
+-------------------------------------------+------------+--+-
+cls.predictions.decoder.weight             | UNEXPECTED |  | 
+cls.predictions.transform.LayerNorm.weight | UNEXPECTED |  | 
+cls.predictions.transform.dense.bias       | UNEXPECTED |  | 
+cls.seq_relationship.weight                | UNEXPECTED |  | 
+cls.predictions.bias                       | UNEXPECTED |  | 
+cls.seq_relationship.bias                  | UNEXPECTED |  | 
+cls.predictions.transform.LayerNorm.bias   | UNEXPECTED |  | 
+cls.predictions.transform.dense.weight     | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+13:41:23 | INFO | phase 1: text teacher (emilyalsentzer/Bio_ClinicalBERT), 14394 visits
+/content/implementation/ternary_diagnostic/training/trainer.py:113: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  self.scheduler.step()
+13:41:32 | INFO | epoch 1 step 50  loss=1.4009
+13:41:38 | INFO | epoch 1 step 100  loss=1.3898
+13:41:44 | INFO | epoch 1 step 150  loss=1.3783
+13:41:50 | INFO | epoch 1 step 200  loss=1.3561
+13:41:56 | INFO | epoch 1 step 250  loss=1.3366
+13:42:02 | INFO | epoch 1 step 300  loss=1.3137
+13:42:08 | INFO | epoch 1 step 350  loss=1.2919
+13:42:14 | INFO | epoch 1 step 400  loss=1.2740
+13:42:22 | INFO | epoch 1  loss=1.2573  macro_f1=0.4752  (best)
+13:42:28 | INFO | epoch 2 step 50  loss=1.1146
+13:42:34 | INFO | epoch 2 step 100  loss=1.1199
+13:42:40 | INFO | epoch 2 step 150  loss=1.1169
+13:42:46 | INFO | epoch 2 step 200  loss=1.1191
+13:42:52 | INFO | epoch 2 step 250  loss=1.1171
+13:42:58 | INFO | epoch 2 step 300  loss=1.1152
+13:43:04 | INFO | epoch 2 step 350  loss=1.1121
+13:43:11 | INFO | epoch 2 step 400  loss=1.1087
+13:43:19 | INFO | epoch 2  loss=1.1090  macro_f1=0.4450
+13:43:25 | INFO | epoch 3 step 50  loss=1.0982
+13:43:31 | INFO | epoch 3 step 100  loss=1.1006
+13:43:37 | INFO | epoch 3 step 150  loss=1.0990
+13:43:43 | INFO | epoch 3 step 200  loss=1.0943
+13:43:49 | INFO | epoch 3 step 250  loss=1.0876
+13:43:55 | INFO | epoch 3 step 300  loss=1.0860
+13:44:01 | INFO | epoch 3 step 350  loss=1.0803
+13:44:07 | INFO | epoch 3 step 400  loss=1.0776
+13:44:15 | INFO | epoch 3  loss=1.0760  macro_f1=0.4667
+13:44:21 | INFO | epoch 4 step 50  loss=1.0679
+13:44:27 | INFO | epoch 4 step 100  loss=1.0600
+13:44:34 | INFO | epoch 4 step 150  loss=1.0661
+13:44:40 | INFO | epoch 4 step 200  loss=1.0666
+13:44:46 | INFO | epoch 4 step 250  loss=1.0623
+13:44:52 | INFO | epoch 4 step 300  loss=1.0618
+13:44:58 | INFO | epoch 4 step 350  loss=1.0621
+13:45:04 | INFO | epoch 4 step 400  loss=1.0616
+13:45:12 | INFO | epoch 4  loss=1.0625  macro_f1=0.4763  (best)
+13:45:20 | INFO | report written to /content/sweep/t_lr2e-5_4ep/reports/teacher_text.json
