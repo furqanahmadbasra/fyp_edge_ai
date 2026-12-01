@@ -70,3 +70,6 @@ Thumbs.db
 # Ignore the inner mamba folder, but track the outer audio_pipeline/mamba folder
 project_fyp/audio_pipeline/mamba/mamba/
 
+
+# The source package ternary_diagnostic/data is code, not a dataset
+!Ahmed_Ibrahim/implementation/ternary_diagnostic/data/
