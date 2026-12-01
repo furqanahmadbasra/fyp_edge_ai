@@ -1,0 +1,508 @@
+--- slide 1
+−1
+0
++1
+weights take only three values
+FYP-1 PROPOSAL DEFENSE (G1)  ·  NUST SEECS
+Ternary-Diagnostic
+1.58-bit multimodal edge intelligence for rural respiratory triage
+Malik Muhammad Hassaan   460233
+Furqan Ahmad Basra   462974
+Ahmed Ibrahim   464503
+Advisor: Muhammad Khuram Shahzad
+Co-Advisor: Syed Imran Ali
+School of Electrical Engineering and Computer Science, NUST Islamabad  ·  2026
+--- slide 2
+01  THE PROBLEM
+Rural respiratory care rests on a short examination
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Ahmed Ibrahim     2
+740,180
+children under five died of pneumonia in 2019, 14% of all deaths at that age
+WHO fact sheet, 2022
+61%
+of Pakistan’s population lives in rural areas, about 148 million people
+Pakistan Census 2023
+5,400+
+Basic Health Units, the first point of care, rarely with imaging or specialists
+Pakistan Economic Survey 2024–25
+Auscultation is hard to do reliably
+In a study of 185 physicians and medical students, only pulmonologists recognised recorded respiratory sounds markedly better than the other groups.
+Hafke-Dys et al., PLoS ONE, 2019
+Triage and referral decisions depend on a brief clinical examination, often without any imaging.
+--- slide 3
+02  THE GAP
+Today’s medical AI is built for hospitals, not BHUs
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Ahmed Ibrahim     3
+Built for hospitals
+80 to 110 million+ parameters per model; Bio_ClinicalBERT alone is about 440 MB
+Often deployed as cloud services
+Expects every input to be present
+Usually one modality at a time
+What a rural clinic has
+An ordinary laptop, often without a dedicated GPU
+Unreliable internet, or none at all
+Patient data that should stay on the device
+Very often no chest X-ray
+--- slide 4
+03  PROBLEM AND SCOPE
+Problem statement and research questions
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Malik Muhammad Hassaan     4
+Problem statement   There is no offline, low-cost diagnostic aid that tolerates missing inputs and helps frontline workers tell pneumonia, COPD and other respiratory abnormalities apart from normal findings.
+RQ1
+Can ternary-weight encoders preserve diagnostic accuracy on clinical audio, chest radiographs and structured clinical data?
+RQ2
+How should such encoders be fused when they are trained on separate datasets and inputs are missing at test time?
+In scope
+4 classes: normal, pneumonia, COPD, other
+3 inputs: audio, chest X-ray, checklist
+Offline inference on a CPU-only laptop
+Structured outputs only
+Out of scope
+Microcontrollers under 2 MB RAM
+Free-text diagnosis or advice
+New patient data or clinical trials
+Replacing the clinician
+--- slide 5
+04  LITERATURE REVIEW
+What exists, and what is still missing
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Malik Muhammad Hassaan     5
+Work
+Clinical data
+Ternary weights
+Multimodal
+Missing inputs
+Runs on edge hardware
+Patch-Mix + AST (lung sounds)
+●
+○
+○
+○
+○
+CheXNet (chest X-ray)
+●
+○
+○
+○
+○
+Bio_ClinicalBERT, Meerkat (clinical text)
+●
+○
+○
+○
+○
+ViT-1.58b (natural images)
+○
+●
+○
+○
+○
+BitNet b1.58 + bitnet.cpp (language)
+○
+●
+○
+○
+●
+BitMedViT (medical images)
+●
+●
+○
+○
+●
+Missing-modality methods
+●
+○
+●
+●
+○
+Ternary-Diagnostic (ours)
+●
+●
+●
+●
+●
+●  addressed      ○  not addressed
+Bae et al. 2023; Rajpurkar et al. 2017; Alsentzer et al. 2019; Kim et al. 2025; Yuan et al. 2024; Ma et al. 2024; Wang et al. 2024; Walczak et al. 2025; Wu et al. 2024
+--- slide 6
+05  PROPOSED SOLUTION
+One offline system that uses whatever is available
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Furqan Ahmad Basra     6
+Stethoscope recording
+Chest X-ray, if available
+Clinical checklist
+Ternary-Diagnostic
+about 3.5 MB  ·  CPU-only  ·  offline
+runs on an ordinary laptop
+Output
+Probabilities: normal, pneumonia, COPD, other
+Confidence score
+Prediction of each input
+Conflict warning
+Offline and private
+no patient data leaves the clinic
+Over 10× smaller
+than the same model in 32-bit floating point
+Handles missing inputs
+any of the seven input combinations
+Shows its evidence
+per-input predictions, not a single label
+--- slide 7
+06  SYSTEM ARCHITECTURE
+Three ternary encoders, one availability-aware fusion
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Furqan Ahmad Basra     7
+Stethoscope audio
+Audio encoder
+W1.58A8
+SincNet  →  ternary 1D CNN
+→  Mamba-3 (bidirectional)
+→  attentive pooling
+256-D
+Chest X-ray
+Image encoder
+W1.58A8
+16 × 16 patches  →  ternary ViT
+(8 blocks, 192-D, 3 heads)
+→  CLS token
+256-D
+Clinical checklist
+Text encoder
+W1.58A8
+32-token tokenizer  →  6-layer
+ternary transformer (256-D)
+→  mean pooling
+256-D
+MULTIMODAL INTEGRATION LAYER
+Projectors and shared 256-D semantic space
+Availability mask and reliability estimation
+Reliability-weighted set fusion
+Prediction head:  4-class probabilities  ·  confidence  ·  per-input evidence  ·  conflict warning
+--- slide 8
+07  CORE TECHNIQUE
+How ternary weights remove multiplications
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Furqan Ahmad Basra     8
+32-bit weights
+ternary weights
+0.42
++1
+−0.07
+0
+−0.61
+−1
+0.15
+0
+−0.33
+−1
+0.58
++1
+0.04
+0
+−0.22
+−1
+0.09
+0
+−0.49
+−1
+0.27
++1
+0.71
++1
+−0.12
+0
+0.36
++1
+−0.55
+−1
+0.02
+0
+÷ γ = 0.31
+round, clip
+γ = mean |W|,   W̃ = RoundClip(W / γ, −1, 1)
+activations: 8-bit integers,   training: straight-through estimator
++1  →  add
+−1  →  subtract
+0  →  skip
+2 bits
+per weight after training, the packed format used by bitnet.cpp
+71.4×
+lower matrix-multiplication energy, estimated by the BitNet b1.58 authors (7 nm)
+1.37–6.17×
+faster CPU inference reported for bitnet.cpp on ARM and x86
+--- slide 9
+08  AUDIO BRANCH
+Audio encoder: straight from the raw waveform
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Furqan Ahmad Basra     9
+1
+Raw audio
+16 kHz, 5-second windows
+2
+SincNet
+80 learnable band-pass filters
+3
+Ternary 1D CNN
+3 residual blocks for short events such as crackles
+4
+Mamba-3
+4 bidirectional state-space blocks
+5
+Audio embedding
+attentive statistical pooling to 256-D
+Why not a spectrogram?
+Fixed spectrogram windows can blur very short events such as crackles
+SincNet learns its filter cut-offs from the waveform, two parameters per filter
+SincNet cut-offs and state-space recurrence stay at higher precision
+Data and baselines
+ICBHI 2017: 920 recordings, 126 subjects
+KAUH: recordings from 112 adults
+Baselines: log-Mel with ResNet-18; published AST and Patch-Mix (ICBHI score 62.37%)
+--- slide 10
+09  CHEST X-RAY BRANCH
+Image encoder: a compact ternary vision transformer
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Malik Muhammad Hassaan     10
+1
+Radiograph
+CLAHE, 224 × 224 grayscale
+2
+Patches
+16 × 16 pixels, 196 tokens
+3
+Ternary ViT
+8 blocks, 192-D, 3 heads
+4
+Image embedding
+CLS token projected to 256-D
+Training
+Distillation from a full-precision teacher pre-trained on ChestX-ray14, as in BitMedViT
+Ternary attention and MLP weights as in ViT-1.58b
+Normalisation, softmax and residuals stay at higher precision
+Data and baselines
+NIH ChestX-ray14: 112,120 images, 30,805 patients
+Paediatric CXR (Kermany et al.): 5,856 images
+Baselines: full-precision ResNet-18 and DenseNet-121
+--- slide 11
+10  CLINICAL TEXT BRANCH
+Text encoder: a checklist, not a long note
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Ahmed Ibrahim     11
+1
+Checklist
+age, sex, vital signs, complaints
+2
+Tokenizer
+32-token vocabulary, up to 16 tokens
+3
+INT8 embedding
+256-D vectors, 8 KB table
+4
+Transformer
+6 ternary layers, 256-D, 4 heads
+5
+Text embedding
+mean pooling to 256-D
+Knowledge distillation
+Teacher
+Bio_ClinicalBERT
+110M parameters, ~440 MB
+soft labels +
+layer matching
+Student
+Ternary transformer
+3.16M parameters, ~789 KB
+The teacher is used only during training.
+Data
+MIMIC-IV-ED: over 400,000 emergency visits
+PhysioNet credentialing; open demo subset first
+Variables follow WHO IMCI and TIMCI, with adult thresholds
+--- slide 12
+11  MISSING INPUTS
+Works with any of the seven input combinations
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Furqan Ahmad Basra     12
+A
+Audio
+X
+X-ray
+T
+Text
+A
+X
+Audio + X-ray
+A
+T
+Audio + Text
+X
+T
+X-ray + Text
+A
+X
+T
+Audio + X-ray + Text
+Availability mask
+Missing inputs are left out, never replaced by zeros
+Reliability weighting
+Each input is scored from its embedding, uncertainty and quality; the fused embedding is the weighted average
+Safety net
+Calibrated branch predictions are combined, and a warning is raised when branches disagree
+Limitation: our datasets do not share patients, so fusion is trained on class-consistent pseudo-sets. This is stated with every fused result.
+--- slide 13
+12  DATA
+Public datasets and one shared label set
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Malik Muhammad Hassaan     13
+AUDIO
+ICBHI 2017
+920 recordings
+126 subjects
+Open download
+AUDIO
+KAUH
+Recordings from
+112 adults
+Open (Mendeley)
+X-RAY
+ChestX-ray14
+112,120 images
+30,805 patients
+Open download
+X-RAY
+Paediatric CXR
+5,856 images
+Kermany et al.
+Open download
+CLINICAL
+MIMIC-IV-ED
+400,000+ visits
+triage vitals, ICD codes
+Credentialed
+Every label is mapped to four shared classes
+0  ·  Normal
+1  ·  Pneumonia
+2  ·  COPD
+3  ·  Other respiratory
+All datasets are public and de-identified; splits are made at patient level; results are reported per dataset.
+--- slide 14
+13  BASELINES
+What we compare against
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Malik Muhammad Hassaan     14
+All baselines use the same patient-level splits as our model.
+Precision
+The same architecture in 32-bit floating point, and 8-bit post-training quantization
+cost of ternary quantization
+Audio
+Log-Mel spectrogram with ResNet-18; published AST and Patch-Mix results
+raw waveform vs spectrograms
+Chest X-ray
+Full-precision ResNet-18 and DenseNet-121
+ternary ViT vs standard CNNs
+Clinical data
+Fine-tuned Bio_ClinicalBERT; XGBoost on the same triage fields
+vs a large model and a tabular method
+Fusion
+Concatenation with zero imputation; averaging of available predictions
+vs common missing-data strategies
+--- slide 15
+14  MEASURABLE TARGETS
+Success is defined by thresholds, set in advance
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Ahmed Ibrahim     15
+Model size
+under 4 MB and at least 10× smaller than FP32
+Accuracy
+macro-F1 drop of at most 5 points per branch
+Clinical safety
+pneumonia sensitivity drop of at most 3 points
+Audio benchmark
+ICBHI score within 5 points of FP32
+Missing inputs
+beat concatenation in all six incomplete combinations
+Latency
+under 500 ms per patient on a CPU-only laptop
+Total:  40.06 MB  →  3.51 MB  (about 11.4× smaller)
+--- slide 16
+15  FEASIBILITY
+Feasible with our resources, with risks planned for
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Furqan Ahmad Basra     16
+Feasibility
+Team laptops with GPUs for training; CPU-only laptop for deployment
+PyTorch, Hugging Face Transformers, Gradio or Streamlit, GitHub
+Free public datasets
+Development cost about PKR 20,000
+Risks and mitigation
+Small audio datasets: augmentation, KAUH, patient-level splits
+Unstable ternary training: distillation, gradual switch
+Mamba-3 hard to quantize: fall back to Mamba
+No paired patients: class-level alignment, unimodal fallback
+Ethics and AI compliance
+De-identified public data under data use agreements
+All processing stays on the device
+Decision support only, reviewed by a health worker (WHO guidance)
+Per-class and per-dataset reporting
+Costing:  development about PKR 20,000   ·   one clinic unit PKR 173,000 – 286,000, or 63,000 – 126,000 with an existing computer (indicative)
+--- slide 17
+16  TIMELINE
+A plan aligned with the FYDP stage gates
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Malik Muhammad Hassaan     17
+Semester 7  ·  FYDP-I
+Semester 8  ·  FYDP-II
+G1
+Proposal
+G2
+MVS
+G3
+Industry
+G4
+Final
+M1  Proposal, data access, label ontology
+M2  FP32 teachers, baselines, ternary encoders
+M3  MVS, SRS, SDS and test plan
+M4  Shared space, reliability heads, fusion
+M5  Evaluation, CPU benchmarks, offline app
+M6  Industry demonstration
+M7  Final report and reproducibility guide
+Progress reports on TMS every 30 days
+--- slide 18
+17  TEAM AND IMPACT
+One branch each, shared integration
+Ternary-Diagnostic  ·  FYP-1 Proposal Defense (G1)
+Presenter: Ahmed Ibrahim     18
+Malik Muhammad Hassaan
+460233  ·  Chest X-ray branch
+Radiograph preprocessing and CLAHE
+Full-precision teacher and ternary ViT
+ResNet-18 and DenseNet-121 baselines
+Image quality features for fusion
+Furqan Ahmad Basra
+462974  ·  Audio branch
+Waveform preprocessing and augmentation
+SincNet, ternary CNN and Mamba-3
+Spectrogram baselines, ICBHI score
+Audio quality features for fusion
+Ahmed Ibrahim
+464503  ·  Clinical text branch
+MIMIC-IV-ED cohort and tokenizer
+Bio_ClinicalBERT teacher, ternary student
+XGBoost and Bio_ClinicalBERT baselines
+Checklist completeness for fusion
+Shared by all:  label ontology  ·  shared space and fusion  ·  offline application  ·  SRS, SDS and reports
+SDG 3   Good health: earlier referral of child pneumonia
+SDG 9   Innovation: low-bit AI without cloud servers
+SDG 10   Reduced inequalities: diagnosis support in rural clinics
+--- slide 19
+Thank you
+Ternary-weight multimodal triage on a laptop that a rural clinic can afford.
+Offline and private
+About 3.5 MB
+Any available input
+We welcome your questions.
+Advisor: Muhammad Khuram Shahzad   ·   Co-Advisor: Syed Imran Ali
+Malik Muhammad Hassaan  ·  Furqan Ahmad Basra  ·  Ahmed Ibrahim   |   NUST SEECS  ·  2026

@@ -1,0 +1,110 @@
+
+# ================================================================= LaTeX mirror
+# Each helper also writes its LaTeX equivalent, so the .tex file has exactly the same content as the docx.
+from tex_emitter import TexDoc  # noqa: E402
+
+TEX = TexDoc()
+EQ_TEX = {
+    1: r"\gamma = \frac{1}{nm}\sum_{i,j} \lvert W_{ij} \rvert, \qquad "
+       r"\widetilde{W} = \mathrm{RoundClip}\!\left(\frac{W}{\gamma + \varepsilon}, -1, 1\right)",
+    2: r"\tilde{x} = \mathrm{Clip}\!\left(\mathrm{Round}\!\left(\frac{127\, x}{\max \lvert x \rvert}"
+       r"\right), -128, 127\right)",
+}
+KEYWORDS_TEX = ("\\vspace{6pt}\\textbf{Keywords:} ternary quantization, multimodal learning, missing "
+                "modalities, respiratory triage, edge computing\n")
+BODY_START_TEX = "\\clearpage\n\\pagenumbering{arabic}\n"
+_ALIGN = {J: "J", C: "C", L: "L", R: "R"}
+_docx = {"para": para, "h1": h1, "h2": h2, "h3": h3, "bullets": bullets, "numbered": numbered,
+         "caption": caption, "figure": figure, "table": table, "equation": equation,
+         "page_break": page_break, "callout": callout, "toc_field": toc_field}
+
+
+def para(text, align=J, after=6, keep_next=False, size=None, italic=False, spacing=None):
+    TEX.para(text, _ALIGN[align], size, italic)
+    return _docx["para"](text, align, after, keep_next, size, italic, spacing)
+
+
+def h1(text):
+    TEX.heading(1, text)
+    return _docx["h1"](text)
+
+
+def h2(text):
+    TEX.heading(2, text)
+    return _docx["h2"](text)
+
+
+def h3(text):
+    TEX.heading(3, text)
+    return _docx["h3"](text)
+
+
+def bullets(items):
+    TEX.bullets(items)
+    return _docx["bullets"](items)
+
+
+def numbered(items):
+    TEX.numbered(items)
+    return _docx["numbered"](items)
+
+
+def caption(kind, text, keep_next=False):
+    TEX.caption(kind, text)
+    return _docx["caption"](kind, text, keep_next)
+
+
+def figure(path, width, text):
+    TEX.figure(os.path.basename(path), width, text)
+    TEX.in_figure = True
+    try:
+        return _docx["figure"](path, width, text)
+    finally:
+        TEX.in_figure = False
+
+
+def table(headers, rows, widths, size=10, aligns=None, bold_last=False, bold_rows=(), keep_all=False):
+    TEX.table(headers, rows, widths, size, [_ALIGN[a] for a in aligns] if aligns else None, bold_last,
+              bold_rows)
+    return _docx["table"](headers, rows, widths, size, aligns, bold_last, bold_rows, keep_all)
+
+
+def equation(text):
+    number = _docx["equation"](text)
+    TEX.equation(EQ_TEX[number])
+    return number
+
+
+def page_break():
+    TEX.page_break()
+    return _docx["page_break"]()
+
+
+def callout(label, text):
+    TEX.callout(label, text)
+    return _docx["callout"](label, text)
+
+
+def toc_field(instr):
+    if '\\c "Figure"' in instr:
+        TEX.raw("\\listoffigures\n")
+    elif '\\c "Table"' in instr:
+        TEX.raw("\\listoftables\n")
+    else:
+        TEX.raw("\\tableofcontents\n")
+    return _docx["toc_field"](instr)
+
+
+def write_tex():
+    # Overleaf-ready folder: main.tex plus the figure it includes.
+    import shutil
+    os.makedirs(TEX_DIR, exist_ok=True)
+    shutil.copy(os.path.join(HERE, "fig1_architecture.png"), os.path.join(TEX_DIR, "fig1_architecture.png"))
+    with open(TEX_OUT, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(TEX.render(
+            "TERNARY-DIAGNOSTIC: 1.58-BIT MULTIMODAL EDGE INTELLIGENCE FOR RURAL HEALTHCARE",
+            ["Malik Muhammad Hassaan (460233)", "Furqan Ahmad Basra (462974)", "Ahmed Ibrahim (464503)"],
+            "Muhammad Khuram Shahzad", "Syed Imran Ali", "Keywords",
+            [(key, REFS[key]) for key in CITED], cp.title))
+    print("saved:", TEX_OUT)
+

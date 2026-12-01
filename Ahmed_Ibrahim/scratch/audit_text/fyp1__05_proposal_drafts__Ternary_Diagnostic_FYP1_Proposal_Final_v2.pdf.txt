@@ -1,0 +1,933 @@
+TERNARY-DIAGNOSTIC: 1.58-BIT MULTIMODAL EDGE
+        INTELLIGENCE FOR RURAL HEALTHCARE
+
+                                     Final Year Project Proposal
+                                                    by
+
+                             Malik Muhammad Hassaan (460233)
+                                 Furqan Ahmad Basra (462974)
+                                     Ahmed Ibrahim (464503)
+
+                             Advisor: Muhammad Khuram Shahzad
+                                    Co-Advisor: Syed Imran Ali
+
+                   School of Electrical Engineering and Computer Science
+                        National University of Sciences and Technology
+                                         Islamabad, Pakistan
+                                                 (2026)
+Ternary-Diagnostic: FYP-1 Proposal  NUST SEECS
+
+ABSTRACT
+
+Pneumonia and chronic obstructive pulmonary disease (COPD) are among the leading
+causes of preventable death in low- and middle-income countries. In rural Pakistan,
+patients are first seen at Basic Health Units and Rural Health Centres, where specialists,
+imaging and internet access are often unavailable, while existing diagnostic models are
+large, depend on a network connection and expect every input to be present. This project
+proposes Ternary-Diagnostic, an offline respiratory triage system for an ordinary laptop. It
+accepts any combination of a stethoscope recording, a chest radiograph and a short clinical
+checklist. Each input is processed by a separate encoder whose weights are restricted to
+-1, 0 and +1 using the 1.58-bit scheme of BitNet b1.58, and an availability-aware fusion
+module combines whichever inputs are present. The output is limited to probabilities over
+four classes (normal, pneumonia, COPD and other respiratory abnormality), a confidence
+score and the evidence from each modality. The complete model is estimated at about 3.4
+MB, more than ten times smaller than its full-precision equivalent, and the target is to
+classify a patient in under half a second on a CPU.
+
+Keywords: ternary quantization, multimodal learning, missing modalities, respiratory
+triage, edge computing
+
+                                    i
+Ternary-Diagnostic: FYP-1 Proposal  NUST SEECS
+
+TABLE OF CONTENTS
+
+ABSTRACT......................................................................................................................... i
+LIST OF FIGURES ........................................................................................................... iii
+LIST OF TABLES ............................................................................................................. iii
+1. INTRODUCTION .......................................................................................................... 1
+2. PROBLEM STATEMENT ............................................................................................. 2
+
+     2.1 Unmet Need or Problem ........................................................................................ 2
+     2.2 Who Needs It ......................................................................................................... 2
+3. LITERATURE REVIEW ............................................................................................... 3
+     3.1 Modality-Specific Diagnosis ................................................................................. 3
+     3.2 Low-Bit Quantization ............................................................................................ 4
+     3.3 Multimodal Fusion with Missing Modalities ........................................................ 4
+     3.4 Research Gap ......................................................................................................... 5
+4. PROJECT OVERVIEW AND GOAL............................................................................ 6
+     4.1 Goal and Objectives............................................................................................... 6
+     4.2 Proposed Solution and Value Proposition ............................................................. 6
+     4.3 Scope...................................................................................................................... 7
+     4.4 Baselines and Measurable Targets......................................................................... 8
+     4.5 Alignment with the UN Sustainable Development Goals ..................................... 9
+5. PROJECT DEVELOPMENT METHODOLOGY AND ARCHITECTURE ................ 9
+     5.1 Datasets and Label Ontology............................................................................... 11
+     5.2 Modality Encoders............................................................................................... 11
+     5.3 Multimodal Integration and Fusion ..................................................................... 12
+     5.4 Training and Evaluation Strategy ........................................................................ 13
+     5.5 Tools and Technologies ....................................................................................... 13
+     5.6 Ethical Considerations and AI Compliance......................................................... 14
+     5.7 Risks and Mitigation............................................................................................ 14
+6. PROJECT MILESTONES AND DELIVERABLES ................................................... 14
+7. WORK DIVISION........................................................................................................ 16
+8. COSTING ..................................................................................................................... 16
+9. REFERENCES ............................................................................................................. 17
+
+                                    ii
+Ternary-Diagnostic: FYP-1 Proposal  NUST SEECS
+
+LIST OF FIGURES
+
+Figure 1: High-level architecture of the proposed Ternary-Diagnostic system............... 10
+
+LIST OF TABLES
+
+Table 1: Existing approaches and the gap addressed by this project ................................. 5
+Table 2: Baseline systems used for comparison ................................................................ 8
+Table 3: Measurable targets and success thresholds .......................................................... 8
+Table 4: Alignment with the UN Sustainable Development Goals ................................... 9
+Table 5: Project modules and deliverables ...................................................................... 10
+Table 6: Datasets used in the project ............................................................................... 11
+Table 7: Technical risks and mitigation ........................................................................... 14
+Table 8: Project milestones and deliverables ................................................................... 15
+Table 9: Gantt chart of project activities.......................................................................... 15
+Table 10: Division of work among group members ........................................................ 16
+Table 11: Estimated development cost and indicative cost of one deployment unit ....... 16
+
+                                    iii
+Ternary-Diagnostic: FYP-1 Proposal  NUST SEECS
+
+1. INTRODUCTION
+
+Respiratory disease remains one of the main causes of preventable death worldwide.
+Pneumonia killed 740,180 children under the age of five in 2019, which is 14 percent of
+all deaths in that age group [1], and chronic obstructive pulmonary disease (COPD) causes
+more than three million deaths each year [2]. In both conditions the outcome depends
+heavily on early recognition and timely referral. In Pakistan about 61 percent of the
+population, close to 148 million people, lives in rural areas [3], where the first point of care
+is usually one of more than 5,400 Basic Health Units (BHUs) [4] or a Rural Health Centre
+(RHC). These facilities are typically staffed by a medical officer, dispensers and lady health
+workers, and rarely have radiography, specialist support or a dependable internet
+connection.
+
+At this level the decision to treat or refer rests largely on a short clinical examination.
+Auscultation, the main bedside tool for the lungs, is difficult to perform reliably: in a study
+of 185 physicians and medical students, only pulmonologists recognised recorded
+respiratory sounds markedly better than the other groups [5]. Machine learning models that
+classify chest radiographs [6], lung sounds [7] and clinical notes [8] already exist, but they
+were designed for hospitals. They contain tens to hundreds of millions of 32-bit parameters,
+are often run as cloud services, and assume that every input is available when a prediction
+is made.
+
+Two recent lines of research make it possible to close this gap. BitNet b1.58 showed that
+neural network weights can be restricted to the three values {-1, 0, +1}, which replaces
+most multiplications with additions and greatly reduces memory [9], while work on
+multimodal learning with missing modalities studies models that remain useful when some
+inputs are absent [10], and recent work shows that unpaired data from other modalities can
+strengthen the representation of each modality [11]. This project combines the two for
+respiratory triage. The aim is a single system that runs offline on a laptop, combines lung
+sounds, chest radiographs and clinical signs, and still works when one or two of these inputs
+are missing, while being trained only on separate public datasets.
+
+                                    1
+Ternary-Diagnostic: FYP-1 Proposal  NUST SEECS
+
+2. PROBLEM STATEMENT
+
+2.1 Unmet Need or Problem
+Frontline staff in rural primary care need an objective, low-cost aid that helps them tell
+pneumonia apart from COPD and other respiratory conditions at the first visit, so that
+seriously ill patients are referred in time and antibiotics are not prescribed without need.
+The aid must work without internet access, run on hardware that clinics can afford, keep
+patient data on the device, and remain usable when only part of the clinical picture is
+available.
+
+Existing models do not meet these constraints. Bio_ClinicalBERT alone has about 110
+million parameters, roughly 440 MB in 32-bit floating point [8], and the Audio
+Spectrogram Transformer and ViT-Base each exceed 80 million parameters [12], [13].
+Three such models cannot run together on a clinic laptop without a server, and none of
+them is designed for missing inputs.
+
+  Problem statement. There is no offline, low-cost diagnostic aid that tolerates missing
+  inputs and helps frontline workers distinguish pneumonia, COPD and other respiratory
+  abnormalities from normal findings, using whatever combination of lung sounds, chest
+  radiographs and clinical signs is available at the visit.
+
+As a research problem, two questions remain open. Ternary weights have so far been
+validated mainly on language and natural-image benchmarks [9], [14], and combining
+separate single-modality datasets into a model that handles missing modalities has been
+identified as future work in unpaired multimodal learning [11]:
+
+  Research questions. RQ1: Can ternary-weight encoders preserve diagnostic accuracy
+  on clinical audio, chest radiographs and structured clinical data?
+  RQ2: How should such encoders be fused when they are trained on disjoint datasets
+  and inputs are missing at test time?
+
+2.2 Who Needs It
+� Frontline health workers at the more than 5,400 BHUs and the RHCs of Pakistan [4],
+
+    who make triage and referral decisions without specialist support.
+
+                                    2
+Ternary-Diagnostic: FYP-1 Proposal  NUST SEECS
+
+� About 148 million rural residents [3], who would benefit from earlier recognition of
+    serious illness and fewer unnecessary journeys to district hospitals.
+
+� Provincial health departments and non-governmental programmes, which could add a
+    low-cost offline tool to existing digital health initiatives without paying for cloud
+    services.
+
+� Researchers in medical AI for low-resource settings and in low-bit neural networks,
+    since the project evaluates ternary encoders outside language modelling, where most
+    existing evidence comes from.
+
+3. LITERATURE REVIEW
+
+3.1 Modality-Specific Diagnosis
+The ICBHI 2017 database is the standard public benchmark for lung sounds, with 920
+recordings from 126 subjects and 6,898 annotated respiratory cycles [15]. Most methods
+convert the audio into log-Mel spectrograms and apply image models; Patch-Mix
+contrastive learning with the Audio Spectrogram Transformer reported an ICBHI score of
+62.37 percent on the official 60/40 split, in which no patient appears in both the training
+and the test set [7], [12], but such models are large and fix the time and frequency resolution
+in advance. Recent disease-level classifiers are heavier still: MFITN-E2NetGA fuses
+MFCC, Mel-spectrogram and cochleogram features with a transformer before an enhanced
+EfficientNetV2 classifier [16], and Han et al. separate heart sounds with non-negative
+matrix factorisation before a convolutional recurrent network [17]. Both report disease-
+level accuracy above 96 percent, but such figures are not comparable with the official
+benchmark. Han et al., for example, split their data by recording, so recordings of the same
+subject can appear in both training and test sets, and they name subject-independent
+evaluation and compression for digital stethoscopes and edge devices as future work [17].
+This project therefore uses patient-level splits, reports the official ICBHI score, and
+compares against results obtained on the official split. As an alternative to fixed
+spectrograms, SincNet learns band-pass filters directly from the raw waveform with two
+parameters per filter [18], and selective state-space models such as Mamba and Mamba-3
+model long sequences in linear time [19], [20].
+
+                                    3
+Ternary-Diagnostic: FYP-1 Proposal  NUST SEECS
+
+For chest radiographs, NIH ChestX-ray14 with 112,120 images [21] and the paediatric
+dataset of Kermany et al. with 5,856 images [22] support models such as CheXNet [6].
+ViT-1.58b showed that vision transformers with ternary weights and 8-bit activations stay
+close to full precision on ImageNet-1k [14], and BitMedViT reported 86 percent accuracy
+on MedMNIST with a 43-fold smaller model [23]. Neither combines radiographs with
+other clinical inputs.
+
+For clinical text, Bio_ClinicalBERT is the usual starting point [8], and the Meerkat models
+showed that 7- to 8-billion-parameter models trained on medical textbooks outperform
+larger open models on medical questions [24], although they still need several gigabytes of
+memory. At a rural facility, however, the text input is a short structured record of vital signs
+and danger signs, as in the WHO IMCI guidelines [25] and the TIMCI study of pulse
+oximetry and decision support in primary care [26].
+
+3.2 Low-Bit Quantization
+Extreme quantization relies on quantization-aware training with the straight-through
+estimator [27]. TernaryBERT showed that distillation-aware training keeps a ternary
+BERT model close to its full-precision accuracy [28]. BitNet b1.58 uses ternary weights
+scaled by their mean absolute value together with 8-bit activations. At 3 billion parameters
+it matched a full-precision LLaMA model while running 2.71 times faster with 3.55 times
+less memory, and its authors estimate a 71.4-fold reduction in the energy of matrix
+multiplication [9]. The bitnet.cpp kernels reported speed-ups of 1.37 to 5.07 times on ARM
+and 2.37 to 6.17 times on x86 CPUs [29], and Bi-Mamba showed that Mamba models
+tolerate low-bit projections when the state-space parameters keep higher precision [30].
+
+3.3 Multimodal Fusion with Missing Modalities
+Multimodal medical AI combines complementary sources of evidence [31], but many
+methods assume complete inputs and degrade when a modality is missing [10]. Common
+remedies include modality dropout during training [32] and set-based architectures that
+accept a variable number of inputs [33], and patient representations have been learned from
+clinical data in which both modalities and labels are missing [34]. Learning without paired
+data is a more recent direction. Gupta et al. showed that sharing weights across modalities
+lets unpaired data from one modality improve the representation of another, and named the
+
+                                    4
+Ternary-Diagnostic: FYP-1 Proposal                                                  NUST SEECS
+
+combination of separate single-modality datasets with missing modalities as future work
+[11]; Kim and Kim start from separately pre-trained unimodal models and predict the
+embedding of a missing modality at inference [35]. In the present setting the public audio,
+radiograph and text datasets come from different patients, so no training example contains
+all three modalities.
+
+For respiratory health, RespLLM combines respiratory audio with demographics, medical
+history and symptoms inside a multimodal large language model [36], and MultiSense-
+Pneumo combines cough audio, speech, a symptom questionnaire and chest radiographs
+for laptop-class hardware, using fusion weights set by hand [37]. Neither combines lung
+auscultation, chest radiographs and structured clinical signs in a compact model with
+learned, availability-aware fusion.
+
+3.4 Research Gap
+Table 1 summarises the main approaches and the gap addressed by this project. Each
+component has been studied on its own, but not in combination and not for respiratory
+triage under the constraints of rural primary care.
+
+                Table 1: Existing approaches and the gap addressed by this project
+
+Area               Representative work        Limitation for rural      Direction in this project
+                                                     edge use
+
+Lung sound         Log-Mel CNNs, AST,         Large full-precision      Raw-waveform SincNet
+classification     Patch-Mix; multi-          models; fixed             with ternary CNN and
+                   representation pipelines   spectrogram front end;    state-space model
+                   [7], [12], [16], [17]      high accuracy often
+                                              reported on recording-
+                                              level splits
+
+Chest radiographs  CheXNet; ViT-1.58b,        Single modality;          Ternary ViT used as one
+                   BitMedViT [6], [14], [23]  quantized models not      branch of a multimodal
+                                              combined with other       system
+                                              inputs
+
+Clinical text      Bio_ClinicalBERT,          110 million to 8 billion  Six-layer ternary encoder
+                   Meerkat [8], [24]          parameters; designed for  for structured triage data
+                                              free text
+
+                   BitNet b1.58,              Evaluated mainly on       Applied to clinical audio,
+                                                                        radiographs and structured
+Low-bit networks TernaryBERT, bitnet.cpp, language and natural          data
+
+                   Bi-Mamba [9], [28]�[30] images
+
+                                                                                                    5
+Ternary-Diagnostic: FYP-1 Proposal                                   NUST SEECS
+
+       Area       Representative work        Limitation for rural     Direction in this project
+                                                     edge use
+Multimodal      Concatenation, modality                              Availability-aware set
+fusion          dropout, unpaired          Assumes complete or       fusion trained on unpaired
+                learning [10], [11], [32]  patient-paired data;      datasets
+Multimodal                                 unpaired learning leaves
+respiratory AI  RespLLM, MultiSense-       missing modalities to     Auscultation, radiographs
+                Pneumo [36], [37]          future work               and clinical signs in one
+                                                                     ternary model with learned
+                                           Large language model      reliability weights
+                                           without radiographs, or
+                                           cough audio with fixed
+                                           fusion weights
+
+4. PROJECT OVERVIEW AND GOAL
+
+4.1 Goal and Objectives
+The goal of the project is to design, implement and evaluate an offline respiratory triage
+system that combines up to three clinical inputs using ternary-weight neural networks. The
+objectives are:
+1. To build three encoders, for stethoscope audio, chest radiographs and clinical
+
+      checklists, with ternary weights and 8-bit activations.
+2. To align the three encoders in a shared four-class representation space using only
+
+      unpaired public datasets.
+3. To develop a fusion module that gives a valid prediction for all seven combinations
+
+      of available inputs.
+4. To deliver an offline application for a CPU-only laptop and evaluate it against the
+
+      baselines and targets in Section 4.4.
+
+4.2 Proposed Solution and Value Proposition
+The final output is software, delivered with its source code and trained model files, that
+runs entirely on a laptop without a network connection. A health worker enters whatever
+is available for the patient: an electronic stethoscope recording, a digital chest radiograph
+and a short checklist of age group, vital signs and symptoms. The system returns
+probabilities for four classes (normal, pneumonia, COPD and other respiratory
+abnormality), a confidence score, the prediction of each available modality, and a warning
+
+                                                                                                                     6
+Ternary-Diagnostic: FYP-1 Proposal  NUST SEECS
+
+when the modalities disagree. It is packaged as an installable offline application. The
+hardware is a commodity CPU-only laptop, an electronic stethoscope and a pulse oximeter;
+GPUs are used only for training.
+
+The value of the solution lies in four properties. It runs offline, so no patient data leaves
+the clinic. Its encoders are stored in ternary form, which makes the model more than ten
+times smaller than its full-precision equivalent. It accepts incomplete inputs by design.
+Finally, it shows the evidence behind each prediction instead of a single unexplained label.
+
+4.3 Scope
+Within the scope of the project:
+� Four target classes and three input modalities, with ternary weights and 8-bit activations
+
+    in the encoders.
+� Offline inference on commodity laptops, evaluated on public, de-identified datasets.
+� Structured outputs only: class probabilities, confidence and per-modality evidence.
+
+Outside the scope of the project:
+� Microcontrollers and other devices with less than about 2 MB of RAM.
+� Free-text generation of diagnoses or treatment advice, which would add hallucination
+
+    risk.
+� Collection of new patient data and clinical trials. The system supports clinical
+
+    judgement and does not replace it.
+
+                                    7
+Ternary-Diagnostic: FYP-1 Proposal                                                     NUST SEECS
+
+4.4 Baselines and Measurable Targets
+The system is compared with the baselines in Table 2, all trained and tested on the same
+patient-level splits, and success is judged against the thresholds in Table 3.
+
+                    Table 2: Baseline systems used for comparison
+
+       Aspect                        Baseline                         Purpose of the comparison
+Numerical
+precision           The same architecture in 32-bit floating   Measures the accuracy lost through
+                    point (teacher), and 8-bit post-training   ternary quantization
+Audio               quantization of it
+
+Chest radiographs   Log-Mel spectrogram with ResNet-18         Raw-waveform design against
+Clinical data       [38]; published AST and Patch-Mix results  spectrogram models
+Fusion              [7], [12]
+
+                    Full-precision ResNet-18 and DenseNet- Ternary ViT against standard
+
+                    121 [6], [38]                              convolutional networks
+
+                    Fine-tuned Bio_ClinicalBERT [8];           Large clinical model and strong
+                    XGBoost on the same triage fields [39]     tabular method
+
+                    Concatenation with zero imputation;        Common strategies for missing data
+                    averaging of the available predictions
+
+                    Table 3: Measurable targets and success thresholds
+
+Objective           Metric                     Reference point          Success threshold
+
+Model size          Size on disk of the        Same architecture in   Under 4 MB and at least
+                    deployable model           FP32 (39.74 MB)        ten times smaller than FP32
+
+Accuracy retention  Macro-F1 of each branch    FP32 version of the    Drop of no more than 5
+                    on its test split          branch                 percentage points
+
+Clinical safety     Sensitivity for            FP32 version of the    Drop of no more than 3
+                    pneumonia                  branch                 percentage points
+
+Audio benchmark     ICBHI score on the         FP32 audio model;      Within 5 points of the FP32
+                    official split             published results [7]  audio model
+
+                    Macro-F1 for each of the Zero-imputation          Better than concatenation
+                                                                      in all six incomplete
+Missing inputs      seven input                concatenation; best    combinations and never
+                                                                      worse than the best
+                    combinations               single branch          available branch
+
+Latency             Inference time per         Not applicable         Under 500 ms on a CPU-
+                    patient                                           only laptop
+
+                                                                                                   8
+Ternary-Diagnostic: FYP-1 Proposal                            NUST SEECS
+
+4.5 Alignment with the UN Sustainable Development Goals
+The project contributes to the Sustainable Development Goals listed in Table 4.
+
+Table 4: Alignment with the UN Sustainable Development Goals
+
+Goal                                Relevant target        Contribution of the project
+
+SDG 3: Good Health and  3.2 End preventable deaths of      Supports earlier recognition and
+Well-being              children under five; 3.8           referral of pneumonia and COPD in
+                        Universal health coverage          primary care
+SDG 9: Industry,
+Innovation and          9.5 Enhance scientific research Develops low-bit multimodal models
+Infrastructure
+                        and technological capability       that run without cloud infrastructure
+SDG 10: Reduced
+Inequalities            Reduction of inequality of access  Brings a diagnostic aid to rural
+                        to services                        facilities that lack specialists and
+                                                           imaging
+
+5. PROJECT DEVELOPMENT METHODOLOGY AND
+ARCHITECTURE
+
+The system consists of three modality encoders, an integration layer and a prediction head
+(Figure 1). Each encoder turns one raw input into a 256-dimensional embedding. The
+integration layer aligns the embeddings, determines which inputs are present and how far
+
+                                                                                                  9
+Ternary-Diagnostic: FYP-1 Proposal         NUST SEECS
+
+each can be trusted, and fuses them; the prediction head gives the final output. The work
+is divided into the modules listed in Table 5.
+
+Figure 1: High-level architecture of the proposed Ternary-Diagnostic system
+
+Table 5: Project modules and deliverables
+
+                 Module                                             Deliverable
+M0: Data and label ontology         Curated datasets, patient-level splits and label mapping
+M1: Audio encoder                   Full-precision and ternary audio encoders
+M2: Chest radiograph encoder        Full-precision and ternary image encoders
+M3: Clinical text encoder           Clinical tokenizer, teacher model and ternary text encoder
+M4: Integration and fusion          Shared space, reliability heads and fusion module
+M5: Application and evaluation      Offline demonstration application and evaluation report
+
+                                                                                                10
+Ternary-Diagnostic: FYP-1 Proposal                                                  NUST SEECS
+
+5.1 Datasets and Label Ontology
+All work uses the public, de-identified datasets in Table 6; no new patient data is collected.
+
+               Table 6: Datasets used in the project
+
+   Modality    Dataset                Content                                       Access
+Audio
+Audio          ICBHI 2017 [15]        920 recordings from 126 subjects; eight       Open download
+Radiograph     KAUH lung sounds [40]  diagnoses
+Radiograph     NIH ChestX-ray14 [21]
+               Paediatric CXR [22]    Recordings from 112 adults: healthy           Open (Mendeley
+Clinical data                         and seven conditions                          Data)
+
+                                      112,120 frontal images from 30,805            Open download
+                                      patients; 14 findings
+
+                                      5,856 images: normal, bacterial and           Open download
+                                      viral pneumonia
+
+                                                Over 400,000 emergency visits with  Credentialed
+               MIMIC-IV-ED v2.2 [41] triage vital signs, chief complaint and        (PhysioNet)
+
+                                                ICD codes
+
+The datasets label patients in different ways: ICBHI and KAUH give a diagnosis per
+subject, ChestX-ray14 gives findings extracted from reports, and MIMIC-IV-ED gives
+ICD discharge codes. Each label is therefore mapped to four common classes: normal,
+pneumonia (including other acute lower respiratory infection), COPD (including
+emphysema), and other respiratory abnormality such as asthma or bronchitis, so that every
+class is represented in every modality. Splits are made at patient level, and results are
+reported per dataset because the populations differ in age. Access to MIMIC-IV-ED
+requires PhysioNet credentialing, and its open demo subset will be used until access is
+granted.
+
+5.2 Modality Encoders
+All encoders use the BitLinear scheme of BitNet b1.58 [9]. For a weight matrix W with n
+� m entries, the weights are divided by their mean absolute value  and rounded to the
+nearest value in {-1, 0, +1} (Equation 1), and the activations entering each layer are
+quantized to 8-bit integers using their largest absolute value (Equation 2). Matrix products
+then need only integer additions and subtractions, followed by a single rescaling.
+
+                = (1/nm) i,j |Wij|, W = RoundClip(W / ( + ), -1, 1)                               (1)
+
+               x = Clip(Round(127 � x / max|x|), -128, 127)                                       (2)
+
+                                                                                                  11
+Ternary-Diagnostic: FYP-1 Proposal  NUST SEECS
+
+Training uses the straight-through estimator with a full-precision copy of the weights [27].
+After training only the ternary values are kept, stored at 2 bits each. A few layers that hold
+few parameters but strongly affect accuracy, such as normalisation, embeddings and the
+integration layer, stay at 8-bit or 16-bit precision [14], [30]. Each encoder also has its own
+classifier, so that it can give a prediction when it is the only input available.
+
+Audio encoder. Recordings are resampled to 16 kHz and cut into 5-second windows. A
+SincNet layer with 80 learnable band-pass filters [18] is followed by three ternary residual
+1D convolution blocks that detect short events such as crackles and reduce each window
+to 1,000 steps. Four bidirectional state-space blocks following Mamba-3 [20] model the
+breathing cycle, and attentive statistical pooling produces the audio embedding.
+
+Chest radiograph encoder. Radiographs are standardised with CLAHE [42] and resized to
+224 � 224 pixels. A vision transformer with 16 � 16 patches, 8 blocks, 192 dimensions and
+3 heads uses ternary attention and MLP weights as in ViT-1.58b [14], and is trained by
+distillation from a full-precision teacher pre-trained on ChestX-ray14, following the
+approach of BitMedViT [23].
+
+Clinical text encoder. Each triage record is converted into at most 16 tokens from a 32-
+token vocabulary covering age group, sex, banded vital signs (respiratory rate, oxygen
+saturation, temperature, heart rate and blood pressure) and key complaints such as cough,
+shortness of breath and fever. The variables follow WHO IMCI and TIMCI [25], [26], with
+adult thresholds because MIMIC-IV-ED contains adult visits. A six-layer ternary
+transformer with 256 dimensions and 4 heads, followed by masked mean pooling, produces
+the text embedding. It is distilled from a fine-tuned Bio_ClinicalBERT teacher using soft
+labels and matching of pooled layer representations [43], [44], and occupies about 0.81
+MB.
+
+5.3 Multimodal Integration and Fusion
+Each embedding passes through its own projector and a shared adapter into a common 256-
+dimensional space. Because the datasets do not share patients, training never creates
+artificial patients. It alternates single-modality batches and draws samples of the same class
+from all modalities towards a shared class prototype [45], so that alignment takes place at
+the level of classes.
+
+                                    12
+Ternary-Diagnostic: FYP-1 Proposal  NUST SEECS
+
+At inference an availability mask records which of the seven possible input combinations
+is present, and missing inputs are left out rather than replaced by zeros. A small reliability
+head scores each available input from its embedding, its prediction entropy and simple
+quality measures, and the fused embedding is the reliability-weighted average of the
+available embeddings, which accepts one, two or three inputs [33]. The final prediction
+also takes into account the calibrated predictions of the individual branches [46], and a
+conflict warning is raised when branches disagree strongly. The fusion weights are trained
+on class-consistent pseudo-sets formed from different patients with modality dropout [32].
+Since these are not real multimodal records, this limitation will be stated with all fused
+results.
+
+5.4 Training and Evaluation Strategy
+Training proceeds in five phases: full-precision teachers and baselines for each modality;
+ternary students trained by quantization-aware training and distillation; shared alignment;
+calibration and reliability estimation; and fusion training followed by a short final
+quantization-aware fine-tuning. Computed from the implemented architecture, the
+deployable model occupies 3.37 MB, compared with 39.74 MB for the same architecture
+in 32-bit floating point, a reduction of 11.8 times.
+
+Each branch is evaluated on the held-out test split of its own dataset using macro-F1, per-
+class sensitivity and specificity, and AUROC; the audio branch also reports the ICBHI
+score for comparison with published work [15]. The fused system is evaluated separately
+for each of the seven input combinations, latency is measured on a CPU-only laptop, and
+all experiments are repeated with three random seeds.
+
+5.5 Tools and Technologies
+The system is implemented in Python with PyTorch [47], which supports custom ternary
+layers and runs on Windows and on CPUs; the state-space blocks are written in plain
+PyTorch to avoid custom GPU kernels. torchaudio, torchvision and OpenCV handle
+preprocessing, Hugging Face Transformers provides the Bio_ClinicalBERT teacher,
+pandas, scikit-learn and XGBoost support data handling and baselines, Gradio or Streamlit
+provides the offline interface, and Git with GitHub is used for version control.
+
+                                    13
+Ternary-Diagnostic: FYP-1 Proposal                                                   NUST SEECS
+
+5.6 Ethical Considerations and AI Compliance
+� Only public, de-identified datasets are used, and MIMIC-IV-ED is used under the
+
+    PhysioNet data use agreement.
+� All processing takes place on the local device, so no patient data is transmitted.
+� The system is decision support: every output is intended for review by a health worker,
+
+    in line with the WHO guidance on the ethics and governance of AI for health [48].
+� Class imbalance and differences between datasets are handled with class-balanced
+
+    training and per-class, per-dataset reporting.
+
+5.7 Risks and Mitigation
+The main technical risks and the planned responses are listed in Table 7.
+
+                              Table 7: Technical risks and mitigation
+
+                    Risk               Impact                          Mitigation
+                                        High
+Small audio datasets lead to                   Augmentation, merging with KAUH and patient-
+overfitting                                    level splits
+
+Ternary training is unstable or loses  High    Distillation from full-precision teachers and a
+accuracy                                       gradual switch to ternary weights
+Mamba-3 blocks are difficult to
+quantize                               Medium Fall back to the original Mamba block
+
+No patient-paired multimodal data      Medium  Class-level alignment and fallback to calibrated
+                                         Low   unimodal predictions
+Delay in PhysioNet access
+                                               Early ethics course and development on the open
+                                               demo subset
+
+6. PROJECT MILESTONES AND DELIVERABLES
+
+The schedule follows the stage gates of the FYDP SOP: the G1 Proposal Defense in Weeks
+3 to 4 of Semester 7, the G2 evaluation of the minimum viable solution and documentation
+at the end of Semester 7 and start of Semester 8, the G3 Industrial Evaluation in Week 12
+of Semester 8, and the G4 Complete Project Defense in Week 16 of Semester 8. Progress
+reports are submitted on TMS every 30 days. The minimum viable solution consists of the
+three quantized encoders, each giving its own diagnosis, combined by averaging and
+
+                                                                                                 14
+Ternary-Diagnostic: FYP-1 Proposal                                                        NUST SEECS
+
+running offline in a local interface. The milestones are listed in Table 8 and the schedule
+in Table 9.
+
+                     Table 8: Project milestones and deliverables
+
+No.  Period                                    Deliverables                         Evaluation
+
+M1 Sem 7, Weeks 1�4 Proposal, dataset access and label ontology G1 Proposal Defense
+
+M2   Sem 7, Weeks 5�12              Full-precision teachers and baselines; ternary  Monthly TMS reports
+                                    encoders
+
+M3   Sem 7, Weeks 13�17             Minimum viable solution; SRS, SDS and test      G2 submission and
+                                    plan; GitHub repository                         evaluation
+
+M4 Sem 8, Weeks 1�8                 Shared alignment, reliability heads and         Monthly TMS reports
+                                    availability-aware fusion
+
+M5   Sem 8, Weeks 9�11              Evaluation, CPU benchmarking and offline        Monthly TMS reports
+                                    application
+
+M6 Sem 8, Week 12                   Demonstration to industry evaluators            G3 Industrial
+                                                                                    Evaluation
+
+M7 Sem 8, Weeks 13�16 Final report and reproducibility guide                        G4 Complete Project
+                                                                                    Defense
+
+                                Table 9: Gantt chart of project activities
+
+Coloured cells show the planned period of each activity by phase: planning (blue), model development
+(green), integration, evaluation and application (orange), documentation (gold) and progress reporting
+
+                    (grey). G1 to G4 mark the gate evaluations defined in the FYDP SOP.
+
+                                             FYDP-I (Semester 7)                    FYDP-II (Semester 8)
+
+                     Activity            W1�4  W5�8  W9�12   W13�            W1�4   W5�8  W9�12    W13�
+Literature review and proposal                                 17                                    16
+
+Dataset access and label ontology
+Full-precision teachers and baselines
+Ternary encoders (QAT and distillation)
+MVS, SRS, SDS and test plan
+Alignment, reliability heads and fusion
+Evaluation and CPU benchmarking
+
+Offline application interface
+Final report and defense preparation
+Monthly progress reports on TMS
+
+Gate evaluations                         G1                       G2 G2                   G3 G4
+
+                                                                                                          15
+Ternary-Diagnostic: FYP-1 Proposal                                           NUST SEECS
+
+7. WORK DIVISION
+
+Each member owns one modality branch from data preparation to its quantized encoder,
+while the integration layer, evaluation and application are shared. Each member also
+reviews the code of the other two branches so that the whole team understands the complete
+code base. The division is shown in Table 10.
+
+                       Table 10: Division of work among group members
+
+Member (Reg. No.)                   Responsibility               Main tasks
+
+Malik Muhammad Hassaan Chest radiograph             � Radiograph preprocessing and CLAHE
+                                                    � Full-precision teacher and ternary vision
+(460233)               branch                       transformer
+                                                    � Radiograph baselines and image quality features
+
+Furqan Ahmad Basra     Audio branch                 � Waveform preprocessing and augmentation
+(462974)                                            � SincNet, ternary 1D CNN and state-space blocks
+                                                    � Spectrogram baselines and ICBHI evaluation
+
+Ahmed Ibrahim          Clinical text branch         � MIMIC-IV-ED cohort and clinical tokenizer
+(464503)                                            � Bio_ClinicalBERT teacher and ternary student
+                                                    � XGBoost and Bio_ClinicalBERT baselines
+
+All members            Shared modules               � Label ontology, shared space and fusion module
+                                                    � Offline application and CPU benchmarking
+                                                    � SRS, SDS, test plan and final report
+
+8. COSTING
+
+Development uses hardware already owned by the group, open-source software and
+datasets that are free for research use. The cost of the final product is given as the indicative
+cost of equipping one clinic; these prices are estimates and will be confirmed before any
+purchase. Both are shown in Table 11.
+
+Table 11: Estimated development cost and indicative cost of one deployment unit
+
+          Item                                      Description              Estimated cost
+                                                                                  (PKR)
+
+A. Development
+
+Hardware and software  Team laptops (already owned) and open-source                                    0
+                       tools
+
+Datasets               Public research datasets                                                        0
+
+                                                                                                       16
+Ternary-Diagnostic: FYP-1 Proposal                                       NUST SEECS
+
+              Item                              Description               Estimated cost
+Cloud GPU (contingency)  Google Colab Pro for up to four months                (PKR)
+Documentation            Printing, binding and open-house poster                       12,000
+Subtotal A                                                                              8,000
+B. One deployment unit   CPU-only, Intel Core i5 class, 8 GB RAM, or an                20,000
+(indicative)             existing clinic computer
+Laptop                   Entry-level digital stethoscope with recording  110,000 � 160,000
+                         support
+Electronic stethoscope   Fingertip pulse oximeter                         60,000 � 120,000
+Pulse oximeter           Per clinic; 63,000 � 126,000 if a computer is         3,000 � 6,000
+Subtotal B               already available
+                                                                         173,000 � 286,000
+
+9. REFERENCES
+
+[1] World Health Organization, "Pneumonia in children," Fact sheet, Nov. 2022. [Online].
+        Available: https://www.who.int/news-room/fact-sheets/detail/pneumonia
+
+[2] World Health Organization, "Chronic obstructive pulmonary disease (COPD)," Fact sheet,
+        2024. [Online]. Available: https://www.who.int/news-room/fact-sheets/detail/chronic-
+        obstructive-pulmonary-disease-(copd)
+
+[3] Pakistan Bureau of Statistics, 7th Population and Housing Census 2023: The Digital
+        Census, Final Results. Islamabad, Pakistan, 2023.
+
+[4] Finance Division, Government of Pakistan, "Health and nutrition," in Pakistan Economic
+        Survey 2024�25. Islamabad, Pakistan, 2025.
+
+[5] H. Hafke-Dys, A. Brborowicz, P. Kleka, J. Kociski, and A. Biniakowski, "The accuracy
+        of lung auscultation in the practice of physicians and medical students," PLoS ONE, vol.
+        14, no. 8, Art. no. e0220606, 2019.
+
+[6] P. Rajpurkar et al., "CheXNet: Radiologist-level pneumonia detection on chest X-rays
+        with deep learning," arXiv preprint arXiv:1711.05225, 2017.
+
+[7] S. Bae et al., "Patch-Mix contrastive learning with audio spectrogram transformer on
+        respiratory sound classification," in Proc. Interspeech, 2023, pp. 5436�5440.
+
+[8] E. Alsentzer et al., "Publicly available clinical BERT embeddings," in Proc. 2nd Clinical
+        Natural Language Processing Workshop, 2019, pp. 72�78.
+
+[9] S. Ma et al., "The era of 1-bit LLMs: All large language models are in 1.58 bits," arXiv
+        preprint arXiv:2402.17764, 2024.
+
+[10] R. Wu, H. Wang, H.-T. Chen, and G. Carneiro, "Deep multimodal learning with missing
+        modality: A survey," Transactions on Machine Learning Research, 2026; arXiv preprint
+        arXiv:2409.07825.
+
+                                                                                                                   17
+Ternary-Diagnostic: FYP-1 Proposal  NUST SEECS
+
+[11] S. Gupta, S. Sundaram, C. Wang, S. Jegelka, and P. Isola, "Better together: Leveraging
+        unpaired multimodal data for stronger unimodal models," in Proc. Int. Conf. Learning
+        Representations (ICLR), 2026.
+
+[12] Y. Gong, Y.-A. Chung, and J. Glass, "AST: Audio spectrogram transformer," in Proc.
+        Interspeech, 2021, pp. 571�575.
+
+[13] A. Dosovitskiy et al., "An image is worth 16x16 words: Transformers for image
+        recognition at scale," in Proc. Int. Conf. Learning Representations (ICLR), 2021.
+
+[14] Z. Yuan, R. Zhou, H. Wang, L. He, Y. Ye, and L. Sun, "ViT-1.58b: Mobile vision
+        transformers in the 1-bit era," arXiv preprint arXiv:2406.18051, 2024.
+
+[15] B. M. Rocha et al., "An open access database for the evaluation of respiratory sound
+        classification algorithms," Physiological Measurement, vol. 40, no. 3, Art. no. 035001,
+        2019.
+
+[16] M. Jagadish and S. N. Mohanty, "MFITN-E2NetGA: A transformer-based multi-level
+        fusion framework for multi-class respiratory disease classification from lung sounds,"
+        Connection Science, vol. 37, no. 1, Art. no. 2587472, 2025, doi:
+        10.1080/09540091.2025.2587472.
+
+[17] B. Han, W. Quan, B. Matuszewski, and D. Corbett, "Respiratory disease classification
+        using NMF-enhanced log-Mel spectrograms and convolutional recurrent neural
+        networks," Sensors, vol. 26, no. 13, Art. no. 4268, 2026, doi: 10.3390/s26134268.
+
+[18] M. Ravanelli and Y. Bengio, "Speaker recognition from raw waveform with SincNet," in
+        Proc. IEEE Spoken Language Technology Workshop (SLT), 2018, pp. 1021�1028.
+
+[19] A. Gu and T. Dao, "Mamba: Linear-time sequence modeling with selective state spaces,"
+        arXiv preprint arXiv:2312.00752, 2023.
+
+[20] A. Lahoti et al., "Mamba-3: Improved sequence modeling using state space principles," in
+        Proc. Int. Conf. Learning Representations (ICLR), 2026.
+
+[21] X. Wang, Y. Peng, L. Lu, Z. Lu, M. Bagheri, and R. M. Summers, "ChestX-ray8:
+        Hospital-scale chest X-ray database and benchmarks on weakly-supervised classification
+        and localization of common thorax diseases," in Proc. IEEE Conf. Computer Vision and
+        Pattern Recognition (CVPR), 2017, pp. 2097�2106.
+
+[22] D. S. Kermany et al., "Identifying medical diagnoses and treatable diseases by image-
+        based deep learning," Cell, vol. 172, no. 5, pp. 1122�1131, 2018.
+
+[23] M. Walczak, U. Kallakuri, E. Humes, X. Lin, and T. Mohsenin, "BitMedViT: Ternary-
+        quantized vision transformer for medical AI assistants on the edge," in Proc. IEEE/ACM
+        Int. Conf. Computer-Aided Design (ICCAD), 2025.
+
+[24] H. Kim et al., "Small language models learn enhanced reasoning skills from medical
+        textbooks," npj Digital Medicine, vol. 8, 2025, doi: 10.1038/s41746-025-01653-8.
+
+[25] World Health Organization, Integrated Management of Childhood Illness: Chart Booklet.
+        Geneva, Switzerland: WHO, 2014.
+
+[26] F. Beynon et al., "The Tools for Integrated Management of Childhood Illness (TIMCI)
+        study protocol: A multi-country mixed-method evaluation of pulse oximetry and clinical
+        decision support algorithms," Global Health Action, vol. 17, no. 1, Art. no. 2326253,
+        2024.
+
+                                    18
+Ternary-Diagnostic: FYP-1 Proposal  NUST SEECS
+
+[27] Y. Bengio, N. L�onard, and A. Courville, "Estimating or propagating gradients through
+        stochastic neurons for conditional computation," arXiv preprint arXiv:1308.3432, 2013.
+
+[28] W. Zhang, L. Hou, Y. Yin, L. Shang, X. Chen, X. Jiang, and Q. Liu, "TernaryBERT:
+        Distillation-aware ultra-low bit BERT," in Proc. Conf. Empirical Methods in Natural
+        Language Processing (EMNLP), 2020, pp. 509�521.
+
+[29] J. Wang et al., "1-bit AI infra: Part 1.1, fast and lossless BitNet b1.58 inference on CPUs,"
+        arXiv preprint arXiv:2410.16144, 2024.
+
+[30] S. Tang, L. Ma, H. Li, M. Sun, and Z. Shen, "Bi-Mamba: Towards accurate 1-bit state
+        space models," Transactions on Machine Learning Research, 2025.
+
+[31] J. N. Acosta, G. J. Falcone, P. Rajpurkar, and E. J. Topol, "Multimodal biomedical AI,"
+        Nature Medicine, vol. 28, no. 9, pp. 1773�1784, 2022.
+
+[32] N. Neverova, C. Wolf, G. Taylor, and F. Nebout, "ModDrop: Adaptive multi-modal
+        gesture recognition," IEEE Trans. Pattern Analysis and Machine Intelligence, vol. 38, no.
+        8, pp. 1692�1706, 2016.
+
+[33] M. Zaheer, S. Kottur, S. Ravanbakhsh, B. P�czos, R. Salakhutdinov, and A. Smola, "Deep
+        sets," in Advances in Neural Information Processing Systems (NeurIPS), 2017.
+
+[34] Z. Wu, A. Dadu, N. Tustison, B. Avants, M. Nalls, J. Sun, and F. Faghri, "Multimodal
+        patient representation learning with missing modalities and labels," in Proc. Int. Conf.
+        Learning Representations (ICLR), 2024.
+
+[35] D. Kim and T. Kim, "Missing modality prediction for unpaired multimodal learning via
+        joint embedding of unimodal models," in Proc. European Conf. Computer Vision
+        (ECCV), 2024, pp. 171�187.
+
+[36] Y. Zhang, T. Xia, A. Saeed, and C. Mascolo, "RespLLM: Unifying audio and text with
+        multimodal LLMs for generalized respiratory health prediction," in Proc. 4th Machine
+        Learning for Health Symposium, PMLR, vol. 259, 2025, pp. 1053�1066.
+
+[37] D. Jayakody, P. Thenahandi, and C. Dommanige, "MultiSense-Pneumo: A multimodal
+        learning framework for pneumonia screening in resource-constrained settings," arXiv
+        preprint arXiv:2605.02207, 2026.
+
+[38] K. He, X. Zhang, S. Ren, and J. Sun, "Deep residual learning for image recognition," in
+        Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR), 2016, pp. 770�778.
+
+[39] T. Chen and C. Guestrin, "XGBoost: A scalable tree boosting system," in Proc. 22nd
+        ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining, 2016, pp. 785�794.
+
+[40] M. Fraiwan, L. Fraiwan, B. Khassawneh, and A. Ibnian, "A dataset of lung sounds
+        recorded from the chest wall using an electronic stethoscope," Data in Brief, vol. 35, Art.
+        no. 106913, 2021.
+
+[41] A. Johnson, L. Bulgarelli, T. Pollard, L. A. Celi, R. Mark, and S. Horng, "MIMIC-IV-ED
+        (version 2.2)," PhysioNet, 2023, doi: 10.13026/5ntk-km72.
+
+[42] K. Zuiderveld, "Contrast limited adaptive histogram equalization," in Graphics Gems IV,
+        P. S. Heckbert, Ed. San Diego, CA, USA: Academic Press, 1994, pp. 474�485.
+
+[43] G. Hinton, O. Vinyals, and J. Dean, "Distilling the knowledge in a neural network," arXiv
+        preprint arXiv:1503.02531, 2015.
+
+                                    19
+Ternary-Diagnostic: FYP-1 Proposal  NUST SEECS
+
+[44] X. Jiao et al., "TinyBERT: Distilling BERT for natural language understanding," in
+        Findings of the Association for Computational Linguistics: EMNLP 2020, 2020, pp.
+        4163�4174.
+
+[45] J. Snell, K. Swersky, and R. Zemel, "Prototypical networks for few-shot learning," in
+        Advances in Neural Information Processing Systems (NeurIPS), 2017.
+
+[46] C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, "On calibration of modern neural
+        networks," in Proc. Int. Conf. Machine Learning (ICML), 2017, pp. 1321�1330.
+
+[47] A. Paszke et al., "PyTorch: An imperative style, high-performance deep learning library,"
+        in Advances in Neural Information Processing Systems (NeurIPS), 2019, pp. 8024�8035.
+
+[48] World Health Organization, Ethics and Governance of Artificial Intelligence for Health:
+        WHO Guidance. Geneva, Switzerland: WHO, 2021.
+
+                                    20
+

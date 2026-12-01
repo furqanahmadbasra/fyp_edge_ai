@@ -1,0 +1,135 @@
+[
+  {
+    "n": 1,
+    "title": "Title and introduction",
+    "presenter": "Ahmed Ibrahim",
+    "minutes": 0.5,
+    "notes": "Assalam-o-Alaikum. Respected members of the evaluation committee, our advisor Muhammad Khuram Shahzad and co-advisor Syed Imran Ali. We are Malik Muhammad Hassaan, Furqan Ahmad Basra and Ahmed Ibrahim, and we are presenting our FYP-1 proposal, Ternary-Diagnostic: 1.58-bit multimodal edge intelligence for rural healthcare. In short, we propose an offline system that helps frontline health workers triage respiratory patients using a stethoscope recording, a chest X-ray and a short clinical checklist, even when some of these inputs are missing, on an ordinary laptop."
+  },
+  {
+    "n": 2,
+    "title": "Rural respiratory care rests on a short examination",
+    "presenter": "Ahmed Ibrahim",
+    "minutes": 1,
+    "notes": "Pneumonia killed 740,180 children under five in 2019, which is 14 percent of all deaths in that age group, according to the World Health Organization. In Pakistan about 61 percent of people, close to 148 million, live in rural areas, and their first point of care is usually one of more than 5,400 Basic Health Units or a Rural Health Centre. These facilities rarely have radiography, specialists or reliable internet, so the decision to treat or refer depends on a short examination. Even auscultation is hard: in a study of 185 physicians and medical students, only pulmonologists recognised recorded lung sounds markedly better than the other groups."
+  },
+  {
+    "n": 3,
+    "title": "Today’s medical AI is built for hospitals, not BHUs",
+    "presenter": "Ahmed Ibrahim",
+    "minutes": 1,
+    "notes": "Accurate AI models already exist for lung sounds, X-rays and clinical text, but they were built for hospitals. Bio_ClinicalBERT alone has about 110 million parameters, roughly 440 MB, and the Audio Spectrogram Transformer and ViT-Base each exceed 80 million. They often run in the cloud and expect every input to be present. A rural clinic has the opposite conditions: an ordinary laptop, unreliable internet, patient data that should stay on the device, and very often no X-ray at all. This gap is what our project addresses."
+  },
+  {
+    "n": 4,
+    "title": "Problem statement and research questions",
+    "presenter": "Malik Muhammad Hassaan",
+    "minutes": 1,
+    "notes": "Our problem statement is: there is no offline, low-cost diagnostic aid that tolerates missing inputs and helps frontline workers distinguish pneumonia, COPD and other respiratory abnormalities from normal findings. From this we ask two research questions. First, can ternary-weight encoders preserve diagnostic accuracy on clinical audio, radiographs and structured clinical data? Second, how should such encoders be fused when they are trained on separate datasets and inputs are missing at test time? Our scope is four classes, three inputs, offline laptops and structured outputs only. We do not target microcontrollers, we do not generate free text, we do not collect new patient data, and the system does not replace the clinician."
+  },
+  {
+    "n": 5,
+    "title": "What exists, and what is still missing",
+    "presenter": "Malik Muhammad Hassaan",
+    "minutes": 1,
+    "notes": "This table summarises the related work. Lung sound models such as Patch-Mix with the Audio Spectrogram Transformer, radiograph models such as CheXNet, and clinical language models such as Bio_ClinicalBERT and Meerkat work on clinical data, but they are full precision and single-modality. ViT-1.58b and BitNet b1.58 show that ternary weights work, but on general benchmarks. BitMedViT brings ternary weights to medical images on an edge device, but only for images. Missing-modality methods handle absent inputs but assume full-precision models. To our knowledge, no prior work combines all five properties, which is the gap Ternary-Diagnostic fills."
+  },
+  {
+    "n": 6,
+    "title": "One offline system that uses whatever is available",
+    "presenter": "Furqan Ahmad Basra",
+    "minutes": 1,
+    "notes": "Our solution is one offline application. The health worker gives it whatever is available: a stethoscope recording, a chest X-ray if one exists, and a short checklist of vital signs and symptoms. The model, estimated at about 3.5 MB, runs on a CPU-only laptop and returns probabilities for normal, pneumonia, COPD and other respiratory abnormality, a confidence score, the prediction of each input on its own, and a warning if the inputs disagree. Its value comes from four properties: it is offline and private, more than ten times smaller than its full-precision version, it works with missing inputs, and it shows the evidence behind each result."
+  },
+  {
+    "n": 7,
+    "title": "Three ternary encoders, one availability-aware fusion",
+    "presenter": "Furqan Ahmad Basra",
+    "minutes": 1.5,
+    "notes": "Here is the architecture. Each input has its own encoder, and every encoder uses ternary weights with 8-bit activations. The audio encoder works on the raw waveform with SincNet, a ternary 1D CNN and bidirectional Mamba-3 blocks. The image encoder is a ternary vision transformer. The text encoder is a six-layer ternary transformer. Each one produces a 256-dimensional embedding. The integration layer projects these embeddings into one shared space, checks which inputs are present, scores how reliable each one is, and fuses them with reliability weights. The prediction head then gives the four-class result, confidence, per-input evidence and a conflict warning."
+  },
+  {
+    "n": 8,
+    "title": "How ternary weights remove multiplications",
+    "presenter": "Furqan Ahmad Basra",
+    "minutes": 1,
+    "notes": "The key idea is the 1.58-bit scheme from BitNet b1.58. Each weight matrix is divided by its mean absolute value and rounded to minus one, zero or plus one, as shown on the left with a small example. Activations are stored as 8-bit integers. Multiplying by plus one or minus one is just adding or subtracting, and zero means skipping, so matrix products need no floating-point multiplications. We train with the straight-through estimator and keep a full-precision copy of the weights during training only. After training each weight takes 2 bits. The BitNet authors estimate a 71.4-fold reduction in matrix-multiplication energy, and bitnet.cpp reports 1.37 to 6.17 times faster CPU inference."
+  },
+  {
+    "n": 9,
+    "title": "Audio encoder: straight from the raw waveform",
+    "presenter": "Furqan Ahmad Basra",
+    "minutes": 1,
+    "notes": "The audio branch is my module. We do not convert audio to a spectrogram, because fixed spectrogram windows can blur very short events such as crackles. Recordings are resampled to 16 kHz and cut into 5-second windows. A SincNet layer learns 80 band-pass filters directly from the waveform, three ternary residual convolution blocks detect short events, four bidirectional Mamba-3 blocks model the breathing cycle, and attentive statistical pooling gives the 256-dimensional audio embedding. We train on ICBHI 2017, with 920 recordings from 126 subjects, and the KAUH dataset from 112 adults."
+  },
+  {
+    "n": 10,
+    "title": "Image encoder: a compact ternary vision transformer",
+    "presenter": "Malik Muhammad Hassaan",
+    "minutes": 1,
+    "notes": "The chest X-ray branch is my module. Radiographs are standardised with CLAHE and resized to 224 by 224 pixels, then split into 196 patches of 16 by 16 pixels. A vision transformer with 8 blocks, 192 dimensions and 3 attention heads processes them, with ternary weights in the attention and MLP layers as in ViT-1.58b. The class token is projected to the 256-dimensional image embedding. The student is trained by distillation from a full-precision teacher pre-trained on ChestX-ray14, following BitMedViT. We use NIH ChestX-ray14 with 112,120 images and the paediatric dataset of Kermany et al. with 5,856 images, and we compare against ResNet-18 and DenseNet-121."
+  },
+  {
+    "n": 11,
+    "title": "Text encoder: a checklist, not a long note",
+    "presenter": "Ahmed Ibrahim",
+    "minutes": 1,
+    "notes": "The clinical text branch is my module. A health worker at a BHU records vital signs and a few symptoms, not a long note, so our input is a structured checklist. The tokenizer turns each record into at most 16 tokens from a 32-token vocabulary covering age group, sex, banded vital signs and key complaints. The variables follow WHO IMCI and TIMCI, with adult thresholds because our training data, MIMIC-IV-ED, contains adult emergency visits. A six-layer ternary transformer with 256 dimensions and mean pooling produces the text embedding. It is distilled from Bio_ClinicalBERT, which has about 110 million parameters, into a student with 3.16 million parameters, about 789 KB."
+  },
+  {
+    "n": 12,
+    "title": "Works with any of the seven input combinations",
+    "presenter": "Furqan Ahmad Basra",
+    "minutes": 1,
+    "notes": "In a rural clinic, inputs are often missing, so the system must work with any of the seven combinations shown here. An availability mask records which inputs are present, and missing inputs are simply left out, never replaced by zeros. A small reliability head scores each input from its embedding, its uncertainty and simple quality checks, and the fused embedding is the reliability-weighted average. As a safety net, the calibrated prediction of each branch is also used, and a warning is raised when branches disagree. Because our datasets come from different patients, fusion is trained on class-consistent pseudo-sets, and we will state this limitation with every fused result."
+  },
+  {
+    "n": 13,
+    "title": "Public datasets and one shared label set",
+    "presenter": "Malik Muhammad Hassaan",
+    "minutes": 0.75,
+    "notes": "All our data comes from public, de-identified datasets, so no new patient data is collected. For audio we use ICBHI 2017 and KAUH, for radiographs ChestX-ray14 and the paediatric dataset, and for clinical data MIMIC-IV-ED, which requires PhysioNet credentialing; we will use its open demo subset until access is granted. Since each dataset labels patients differently, we map every label to four shared classes: normal, pneumonia, COPD and other respiratory abnormality. All splits are made at patient level."
+  },
+  {
+    "n": 14,
+    "title": "What we compare against",
+    "presenter": "Malik Muhammad Hassaan",
+    "minutes": 0.75,
+    "notes": "We compare against strong baselines on the same patient-level splits. For precision, the same architecture in full precision and with standard 8-bit post-training quantization. For audio, a log-Mel spectrogram with ResNet-18 and the published AST and Patch-Mix results. For radiographs, ResNet-18 and DenseNet-121. For clinical data, fine-tuned Bio_ClinicalBERT and XGBoost. For fusion, concatenation with zero imputation and simple averaging of the available predictions."
+  },
+  {
+    "n": 15,
+    "title": "Success is defined by thresholds, set in advance",
+    "presenter": "Ahmed Ibrahim",
+    "minutes": 1,
+    "notes": "These are our measurable targets. The deployable model must be under 4 MB and at least ten times smaller than its full-precision version; from the layer sizes we estimate 3.51 MB against 40.06 MB. Macro-F1 of each branch may drop by at most 5 percentage points compared with its full-precision version, and pneumonia sensitivity by at most 3 points. The audio branch must stay within 5 points of its full-precision version on the ICBHI score. With missing inputs, the fused model must beat concatenation in all six incomplete combinations and never do worse than the best available branch. Finally, inference must take under 500 milliseconds per patient on a CPU-only laptop."
+  },
+  {
+    "n": 16,
+    "title": "Feasible with our resources, with risks planned for",
+    "presenter": "Furqan Ahmad Basra",
+    "minutes": 1,
+    "notes": "The project is feasible with what we have: team laptops with GPUs for training, open-source tools such as PyTorch and Hugging Face Transformers, and free public datasets, with an estimated development cost of about PKR 20,000. Our main risks are small audio datasets, unstable ternary training, difficulty quantizing Mamba-3 and the lack of paired patient data; for each we have a mitigation, such as distillation from full-precision teachers and falling back to the original Mamba block. On ethics and AI compliance, we use only de-identified public data under its data use agreements, all processing stays on the device, the system is decision support only, and we report results per class and per dataset."
+  },
+  {
+    "n": 17,
+    "title": "A plan aligned with the FYDP stage gates",
+    "presenter": "Malik Muhammad Hassaan",
+    "minutes": 0.75,
+    "notes": "Our schedule follows the four stage gates of the FYDP SOP. In Semester 7 we complete the proposal and data access, train the full-precision teachers and baselines, build the ternary encoders, and deliver the minimum viable solution with the SRS, SDS and test plan for G2. In Semester 8 we build the shared space and fusion module, run the evaluation and CPU benchmarks, demonstrate the system at the industrial evaluation in Week 12, and complete the final defense in Week 16. Progress is reported on TMS every 30 days."
+  },
+  {
+    "n": 18,
+    "title": "One branch each, shared integration",
+    "presenter": "Ahmed Ibrahim",
+    "minutes": 0.75,
+    "notes": "Each of us owns one branch end to end: Hassaan the chest X-ray branch, Furqan the audio branch and I the clinical text branch. The label ontology, the shared space and fusion module, the offline application and the documentation are shared, and each of us reviews the other branches so the whole team understands the full code base. The project supports SDG 3 on good health, especially ending preventable child deaths, SDG 9 on innovation, and SDG 10 on reducing inequality in access to care."
+  },
+  {
+    "n": 19,
+    "title": "Conclusion and questions",
+    "presenter": "Ahmed Ibrahim",
+    "minutes": 0.5,
+    "notes": "To conclude, Ternary-Diagnostic brings ternary-weight multimodal triage to the kind of laptop a rural clinic can afford, works with whatever inputs are available, and keeps patient data on the device. Thank you for your time. We welcome your questions."
+  }
+]

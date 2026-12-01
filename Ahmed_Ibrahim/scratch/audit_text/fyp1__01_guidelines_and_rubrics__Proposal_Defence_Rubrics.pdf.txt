@@ -1,0 +1,109 @@
+                                                                  FYDP-I Proposal Defence Evaluation Rubrics
+
+S. No.           Criteria           Mapping        Not Addressed (0)          Marginal (1)            Adequate (2)               Good (3)          Very Good (4)         Excellent (5)
+   1    Understanding of                           No understanding       Very little             Understanding            Clear understanding     In between     Clear understanding of all
+        problem domain (2             PLO 1                               understanding           regarding some           of many aspects of      In between     the aspects of the
+        Marks)                     Engineering                            regrading problem       aspects of the           the problem domain;     In between     problem domain.
+                                   Knowledge                              domain                  problem domain           not clear about some    In between
+                                                                                                  requiring clarification  aspects                 In between     Evidence is with higher
+2 Preliminary Review                               Not discussed          The presented           The evidence is          Good coverage with                     degree of relevance and
+        (Literature/Related                                               evidence is of low      relevant, accurate       relevant and            In between     originality.
+        applications) (1 Mark)      PLO 2                                 relevance with          and covers several       accurate support.       In between
+                                   Problem                                questionable            aspects of the                                                  The description of the
+                                   Analysis                               accuracy                project.                 The description of                     project problem
+                                                                          The description of      The description of       the project problem                    statement is clearly
+3 Problem Statement (2                 PLO 6       Problem statement      the project problem     the project problem      statement is                           addressed
+        Marks)                     The Engineer    not included           statement is            statement is             generally addressed.                   Solution solves problem in
+                                   and Society                            unclearly addressed.    somewhat addressed       Solution solves                        most effective manner
+                                                                          Solution is             Solution solves          problem 60%-70%                        using proper techniques
+4 Validity/effectiveness                 PLO 3     solution has no        ambiguous               problem 50-60%           aspect of problem
+        of proposed solution (2        Design /    correlation to the                             aspects of problem       statement effectively                  scale of the project (no of
+        Marks)                     Development of  problem statement.     scale is too small for  statement effectively    good project scale                     modules, difficulty level,
+                                       Solutions                          a FYP given the team    adequate project         with enough                            implementation level etc.)
+5 Scale of the project (no                         student is absent      size                    scale with bare          modules and working                    is ideal given the team
+        of modules, difficulty                                                                    minimum no. of           required; a few                        size and proposed
+        level, skill set required        PLO 3                            Presented solution is   modules and/or           necessary modules                      solution
+        etc.) given the team's         Design /                           a replica of the        difficulty level;        need to be added.
+        size. (2 Marks)            Development of                         existing solution with  requires addition of                                            Presented solution is a
+                                       Solutions                          at least 20% new        project relevant         Presented solution is                  novel idea
+                                                                          features                modules.                 a replica of the
+6 Innovative Idea (1                   PLO 6       student is absent or   only existing APIs      Presented solution is    existing solution with                 significant coding effort
+        Mark)                      The Engineer    no new feature or      may be integrated to    a replica of the         at least 70% new                       and skills required to
+                                   and Society     differences            develop a solution      existing solution with   features                               develop the application.
+                                                   mentioned.             with almost no          at least 50% new         requires good coding
+                                                                          coding contribution     features                 effort
+7 Coding effort required                 PLO 3     student is absent, or  involved.               Requires some
+        (1 Mark)                       Design /    the project requires                           coding effort; mostly
+                                   Development of  no coding effort.                              existing APIs
+                                       Solutions                                                  integrated to develop
+                                                                                                  the project.
+8 Motivation behind                       No understanding Very little             Some understanding reasonably good            In between  Clear understanding and
+                                                                                                                                             usage of latest tools and
+tools and technologies                                        understanding of the of the suitable tools understanding of the                technologies applicable to
+                                                                                                                                             the problem domain
+(1 Mark)                      PLO 5                           suitable tools and   and technologies      suitable tools and
+                          Modern tool                         technologies         applicable to the     technologies                        Excellent correlation with
+                                                              applicable to the    problem domain        applicable to the                   one or more SDGs
+                              usage                           problem domain                             problem domain;
+                                                                                                                                             Student's attire is
+                                                                                                         some details still not              excellent
+                                                                                                                                             Handles difficult
+                                                                                                         clear.                              questions with ease and
+                                                                                                                                             confidence.
+9 Relevance with UN       PLO 7           No correlation with Marginal correlation Adequate correlation Good correlation in In between
+                                                                                                                                             Excellent organization and
+SDGs (1 Mark)             Environment UN's SDGs               in attaining SDGs    in attaining SDGs     attaining SDGs                      preparation. Confident
+                                                                                                                                             and relaxed in the whole
+                          and                                                                                                                presentation
+
+                          Sustainability                                                                                                     A complete, concise, and
+                                                                                                                                             well-formatted report;
+10 Student attire &       PLO 10          student is absent   Student's attire is  Student's attire is   Student's attire is     In between  separate captions and
+                                                                                                                                             numbering provided for
+presentability (1 Mark) Communication                         barely acceptable    appropriate           good                                all tables, figures etc;
+                                                                                                                                             separate table-of-
+11 Effective                              student is absent or Answer at least one Answer some           Answer many             In between  contents provided for
+                                                                                                                                             figures, tables etc and for
+Communication (2          PLO 10          did not present is  question correctly. questions correctly. questions correctly;                  the entire document
+                                                                                                                                             The Scope document and
+Marks)                    Communication he/she is there.      Need clarification. Need clarification     need clarification                  presentation have a
+                                                                                                                                             similarity score of less
+                                                                                   repeatedly.           sometimes.                          than 10%
+
+12 Preparation and                        not prepared at all Bare organization    Basic organization Good organization In between
+
+organization (2 Marks)         PLO 9                          and preparation.     and preparation.      and preparation.
+                          Individual and                      Lack of confidence   Confident in only     Confident in most
+                                                              and familiarity in   some parts of the     parts of the
+                            Teamwork                          some parts of the    presentation          presentation.
+
+                                                              presentation.
+
+13 Is the scope document                  not submitted       The document is      The document is       The document is         In between
+
+well formatted and                                            poorly formatted, is partially formatted reasonably well
+
+grammatically correct?                                        full of grammatical with a few             formatted with few
+
+(1 Mark)                       PLO 10                         and content related  grammatical           grammatical
+                          Communication                       mistakes.            mistakes; no caption  mistakes; same
+                                                                                   label and numbering   caption label used for
+
+                                                                                   provided for tables, tables, figures etc.;
+
+                                                                                   figures etc.          requires some
+
+                                                                                                         improvements.
+
+14 Is the scope                           document or         The Scope document The Scope document The Scope document In between
+
+documentation &                           presentation        and presentation     and presentation      and presentation
+
+presentation free of      PLO 8           contains higher than contain similarity  contain plagiarism contain plagiarism
+
+Plagiarism? (1 Mark)      Ethics          30% similarity, or not between 25-30%    between 20-25%        between 15%-20%
+
+                                          submitted, or the
+
+                                          student is absent.
+
