@@ -1,0 +1,43 @@
+# Chest-radiograph branch on a Colab T4, as planned in the proposal: the teacher is pre-trained on NIH ChestX-ray14's 14
+# findings (phase `pretrain`), fine-tuned on the 4 classes with Kermany (phase `teachers`), then distilled into the ternary
+# student (phase `students`). Every image found is used (no caps).
+# Paths and the output folder are given on the command line (see colab/image_branch.ipynb).
+#
+# Changes against configs/default.yaml, each with its reason:
+#   image.pretrained        ImageNet DeiT-Tiny start (the encoder has DeiT-Tiny's shape). The CNN baselines also start
+#                           from ImageNet, so the comparison is fair.
+#   image.bias              Biases in the attention and MLP layers (about 30 KB at FP16 on top of the 3.4 MB model);
+#                           DeiT's biases are needed for the pretrained start to work (see models/image/pretrained.py).
+#   image.pretrain_epochs   ChestX-ray14 pre-training of the teacher ("teacher pre-trained on ChestX-ray14").
+#   *_max_images 0          No caps. The class-balanced sampler (train.balanced_sampling) handles the imbalance in
+#                           training; the test split keeps its natural prevalence.
+#   train.lr 1e-4           Fine-tuning rate for pretrained weights (3e-4 is for training from scratch).
+#   weight_decay 0.05       Usual for ViT fine-tuning.
+#   epochs                  An epoch is now about 100k images, so far fewer epochs than for a small set.
+
+paths:
+  output_dir: /content/runs/image
+
+quant:
+  fp_warmup_steps: 1000      # optimiser steps in FP32 before the weights are switched to ternary (about half an epoch)
+
+image:
+  pretrained: deit_tiny
+  bias: true
+  pretrain_epochs: 6         # 0 skips the ChestX-ray14 pre-training
+  kermany_max_images: 0      # 0 = all 5,856 images
+  cxr14_max_images: 0        # 0 = every image found (up to 112,120); set e.g. 20000 for a quick trial
+
+train:
+  device: auto
+  amp: true
+  batch_size: 64
+  num_workers: 2
+  lr: 1.0e-4
+  weight_decay: 0.05
+  warmup_steps: 500
+  epochs_teacher: 5
+  epochs_student: 6
+  patience: 3
+  log_every: 100
+  balanced_sampling: true
