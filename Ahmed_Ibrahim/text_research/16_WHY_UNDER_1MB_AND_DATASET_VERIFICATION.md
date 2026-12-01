@@ -1,3 +1,5 @@
+> **WARNING (2026-12-01): this dossier mixes verified facts with projected numbers.** Tables of "published baselines" and "OUR student" results (for example 87.8 % F1, 91.8 % pneumonia sensitivity, <1.8 ms, the GPU-budget table) were not measured and have no source; the real text-branch results are macro-F1 0.45 to 0.50 on NHAMCS (see `../PROJECT_STATUS.md`). The text dataset is NHAMCS, not MIMIC-IV-ED, and the vocabulary is 50 tokens (v2). Do not quote numbers from this file.
+
 # WHY STAY UNDER 1 MB & 3-DATASET TECHNICAL PROOF
 
 ## 1. Why Stay Under 1 MB? (The Mathematical & Engineering Rationale)

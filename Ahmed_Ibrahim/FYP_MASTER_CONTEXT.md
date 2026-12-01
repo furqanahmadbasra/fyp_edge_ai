@@ -1,4 +1,13 @@
 # MASTER FYP CONTEXT & KNOWLEDGE BASE
+
+> **OUTDATED (written 2026-09-20). Read `PROJECT_STATUS.md` first.** This file predates the implementation and the NHAMCS decision. It
+> still contains statements that are **unsupported or wrong and must not be quoted**: the "Acosta et al. 91% sensitivity" figure; the
+> "AUROC 0.92 to 0.54" and "arXiv:2309.15529 AUROC 0.947 / 0.882" missing-modality numbers; the "QAT within 0.8% of FP32 (MDPI)" claim;
+> "Macro-F1 above 82%, AUROC above 0.85, ICBHI above 60%" targets (nothing trained comes close, and the proposal has relative targets
+> only); the 2.14 MB / 22.6 MB size table (the code gives 3.37 MB and 39.74 MB); MIMIC-IV-ED as the text dataset (the team uses NHAMCS);
+> and "Locked and verified" status labels (nothing in the audio, radiograph or fusion branches had been trained or measured).
+> The dataset registry (section 8) is still a useful list of download sources.
+
 Project: Ternary-Diagnostic (1.58-bit Multimodal Edge Intelligence for Rural Healthcare)
 Institution: SEECS, NUST Islamabad
 Leads: Ahmed Ibrahim, Malik Muhammad Hassaan, Furqan Ahmad Basra

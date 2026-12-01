@@ -9,6 +9,11 @@
 
 ---
 
+## Where to start
+
+`Ahmed_Ibrahim/PROJECT_STATUS.md` is the current status of every branch, the dataset sizes, the open issues and which
+documents to trust. Research behind the audio and pipeline decisions: `Ahmed_Ibrahim/research/`.
+
 ## Repository Structure
 
 ```text
