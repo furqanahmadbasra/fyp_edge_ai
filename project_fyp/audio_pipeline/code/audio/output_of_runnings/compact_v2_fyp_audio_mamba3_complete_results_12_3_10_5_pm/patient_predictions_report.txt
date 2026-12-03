@@ -1,0 +1,173 @@
+===============================================================================================
+PATIENT-BY-PATIENT OOF DIAGNOSTIC REPORT (117 UNSEEN PATIENTS)
+===============================================================================================
+
+1. ALL UNSEEN PNEUMONIA PATIENTS (3/11 Correct Argmax)
+-----------------------------------------------------------------------------------------------
+  fold  patient_id hospital pred_argmax_name pred_calib_name  prob_healthy  prob_copd  prob_pneumonia  num_chunks
+fold_1         122    ICBHI             COPD            COPD        0.0449     0.9276          0.0275          36
+fold_1         140    ICBHI          Healthy         Healthy        0.4277     0.3616          0.2107          16
+fold_1 BRACETS_070  BRACETS          Healthy         Healthy        0.6813     0.1632          0.1555         141
+fold_1    KAUH_037     KAUH        Pneumonia       Pneumonia        0.0204     0.3718          0.6078           3
+fold_2         135    ICBHI             COPD            COPD        0.0572     0.8254          0.1174          52
+fold_2 BRACETS_060  BRACETS             COPD            COPD        0.3729     0.5434          0.0836         120
+fold_2 BRACETS_071  BRACETS             COPD            COPD        0.3844     0.4268          0.1888         140
+fold_2    KAUH_069     KAUH          Healthy         Healthy        0.8251     0.1154          0.0596           5
+fold_3         226    ICBHI        Pneumonia       Pneumonia        0.2345     0.1247          0.6408          12
+fold_3 BRACETS_061  BRACETS             COPD            COPD        0.1019     0.5482          0.3499         116
+fold_3    KAUH_036     KAUH        Pneumonia       Pneumonia        0.1480     0.1437          0.7083           6
+
+2. ALL MISCLASSIFIED PATIENTS UNDER ARGMAX (30/117 Missed)
+-----------------------------------------------------------------------------------------------
+  fold  patient_id hospital true_name pred_argmax_name  prob_healthy  prob_copd  prob_pneumonia  num_chunks
+fold_1         106    ICBHI      COPD          Healthy        0.6939     0.1468          0.1592           8
+fold_1         113    ICBHI      COPD          Healthy        0.4791     0.3419          0.1790          24
+fold_1         122    ICBHI Pneumonia             COPD        0.0449     0.9276          0.0275          36
+fold_1         140    ICBHI Pneumonia          Healthy        0.4277     0.3616          0.2107          16
+fold_1         152    ICBHI   Healthy             COPD        0.1151     0.8799          0.0050           4
+fold_1         182    ICBHI   Healthy             COPD        0.1117     0.7637          0.1246           4
+fold_1 BRACETS_064  BRACETS      COPD        Pneumonia        0.2849     0.2203          0.4947         120
+fold_1 BRACETS_070  BRACETS Pneumonia          Healthy        0.6813     0.1632          0.1555         141
+fold_1    KAUH_048     KAUH   Healthy             COPD        0.2792     0.5276          0.1932           3
+fold_1    KAUH_063     KAUH      COPD          Healthy        0.8586     0.0760          0.0653           4
+fold_1    KAUH_084     KAUH   Healthy        Pneumonia        0.0312     0.0783          0.8905           5
+fold_1    KAUH_100     KAUH   Healthy        Pneumonia        0.2874     0.1960          0.5166           3
+fold_2         102    ICBHI   Healthy             COPD        0.3308     0.5600          0.1092           4
+fold_2         134    ICBHI      COPD        Pneumonia        0.0354     0.2008          0.7638          20
+fold_2         135    ICBHI Pneumonia             COPD        0.0572     0.8254          0.1174          52
+fold_2 BRACETS_060  BRACETS Pneumonia             COPD        0.3729     0.5434          0.0836         120
+fold_2 BRACETS_071  BRACETS Pneumonia             COPD        0.3844     0.4268          0.1888         140
+fold_2    KAUH_007     KAUH      COPD        Pneumonia        0.0217     0.0362          0.9421           5
+fold_2    KAUH_069     KAUH Pneumonia          Healthy        0.8251     0.1154          0.0596           5
+fold_2    KAUH_076     KAUH   Healthy             COPD        0.0210     0.9131          0.0658           3
+fold_2    KAUH_086     KAUH   Healthy             COPD        0.0053     0.9852          0.0094           3
+fold_2    KAUH_094     KAUH   Healthy             COPD        0.0958     0.8458          0.0584           3
+fold_2    KAUH_111     KAUH      COPD        Pneumonia        0.0625     0.1016          0.8359           4
+fold_3         132    ICBHI      COPD        Pneumonia        0.2670     0.3132          0.4198           8
+fold_3         217    ICBHI   Healthy             COPD        0.4526     0.5365          0.0109           4
+fold_3 BRACETS_061  BRACETS Pneumonia             COPD        0.1019     0.5482          0.3499         116
+fold_3    KAUH_061     KAUH      COPD        Pneumonia        0.1757     0.0199          0.8044           3
+fold_3    KAUH_062     KAUH      COPD        Pneumonia        0.0672     0.0418          0.8910           6
+fold_3    KAUH_070     KAUH   Healthy             COPD        0.3213     0.5310          0.1477           3
+fold_3    KAUH_108     KAUH      COPD          Healthy        0.9646     0.0160          0.0194           5
+
+3. FULL UNSEEN PATIENT LEDGER
+-----------------------------------------------------------------------------------------------
+  fold  patient_id hospital true_name pred_argmax_name  correct_argmax  prob_healthy  prob_copd  prob_pneumonia  num_chunks
+fold_1         106    ICBHI      COPD          Healthy           False        0.6939     0.1468          0.1592           8
+fold_1         113    ICBHI      COPD          Healthy           False        0.4791     0.3419          0.1790          24
+fold_1         117    ICBHI      COPD             COPD            True        0.0174     0.9750          0.0076           8
+fold_1         122    ICBHI Pneumonia             COPD           False        0.0449     0.9276          0.0275          36
+fold_1         123    ICBHI   Healthy          Healthy            True        0.9998     0.0000          0.0002           4
+fold_1         140    ICBHI Pneumonia          Healthy           False        0.4277     0.3616          0.2107          16
+fold_1         142    ICBHI      COPD             COPD            True        0.2311     0.7485          0.0203           4
+fold_1         143    ICBHI   Healthy          Healthy            True        0.9980     0.0002          0.0019           4
+fold_1         146    ICBHI      COPD             COPD            True        0.0393     0.9533          0.0074          44
+fold_1         152    ICBHI   Healthy             COPD           False        0.1151     0.8799          0.0050           4
+fold_1         153    ICBHI   Healthy          Healthy            True        0.9640     0.0110          0.0250           4
+fold_1         163    ICBHI      COPD             COPD            True        0.0082     0.9811          0.0107          52
+fold_1         174    ICBHI      COPD             COPD            True        0.0188     0.9743          0.0070          92
+fold_1         179    ICBHI   Healthy          Healthy            True        0.4459     0.3333          0.2207           7
+fold_1         180    ICBHI      COPD             COPD            True        0.0067     0.9862          0.0071          20
+fold_1         182    ICBHI   Healthy             COPD           False        0.1117     0.7637          0.1246           4
+fold_1         186    ICBHI      COPD             COPD            True        0.0077     0.9893          0.0030          96
+fold_1         192    ICBHI      COPD             COPD            True        0.0977     0.7264          0.1760          24
+fold_1         195    ICBHI      COPD             COPD            True        0.0635     0.6768          0.2597          33
+fold_1         223    ICBHI      COPD             COPD            True        0.0426     0.9448          0.0126          42
+fold_1 BRACETS_004  BRACETS      COPD             COPD            True        0.2267     0.5667          0.2066          40
+fold_1 BRACETS_005  BRACETS      COPD             COPD            True        0.2649     0.5843          0.1509          40
+fold_1 BRACETS_012  BRACETS      COPD             COPD            True        0.0376     0.7993          0.1632          40
+fold_1 BRACETS_023  BRACETS      COPD             COPD            True        0.1462     0.7219          0.1319          40
+fold_1 BRACETS_029  BRACETS      COPD             COPD            True        0.1305     0.7648          0.1047          40
+fold_1 BRACETS_052  BRACETS   Healthy          Healthy            True        0.4588     0.3287          0.2125          98
+fold_1 BRACETS_053  BRACETS   Healthy          Healthy            True        0.5564     0.1863          0.2573         116
+fold_1 BRACETS_064  BRACETS      COPD        Pneumonia           False        0.2849     0.2203          0.4947         120
+fold_1 BRACETS_070  BRACETS Pneumonia          Healthy           False        0.6813     0.1632          0.1555         141
+fold_1    KAUH_037     KAUH Pneumonia        Pneumonia            True        0.0204     0.3718          0.6078           3
+fold_1    KAUH_048     KAUH   Healthy             COPD           False        0.2792     0.5276          0.1932           3
+fold_1    KAUH_051     KAUH   Healthy          Healthy            True        0.8357     0.1274          0.0369           4
+fold_1    KAUH_063     KAUH      COPD          Healthy           False        0.8586     0.0760          0.0653           4
+fold_1    KAUH_084     KAUH   Healthy        Pneumonia           False        0.0312     0.0783          0.8905           5
+fold_1    KAUH_087     KAUH   Healthy          Healthy            True        0.5582     0.0852          0.3566           4
+fold_1    KAUH_098     KAUH   Healthy          Healthy            True        0.7426     0.0443          0.2132           4
+fold_1    KAUH_100     KAUH   Healthy        Pneumonia           False        0.2874     0.1960          0.5166           3
+fold_1    KAUH_103     KAUH   Healthy          Healthy            True        0.7888     0.1523          0.0590           3
+fold_1    KAUH_110     KAUH      COPD             COPD            True        0.0393     0.4835          0.4773           3
+fold_2         102    ICBHI   Healthy             COPD           False        0.3308     0.5600          0.1092           4
+fold_2         107    ICBHI      COPD             COPD            True        0.0179     0.9713          0.0107         112
+fold_2         110    ICBHI      COPD             COPD            True        0.0057     0.9911          0.0032          50
+fold_2         118    ICBHI      COPD             COPD            True        0.1006     0.8224          0.0771          21
+fold_2         127    ICBHI   Healthy          Healthy            True        0.8077     0.1795          0.0128           4
+fold_2         134    ICBHI      COPD        Pneumonia           False        0.0354     0.2008          0.7638          20
+fold_2         135    ICBHI Pneumonia             COPD           False        0.0572     0.8254          0.1174          52
+fold_2         157    ICBHI      COPD             COPD            True        0.0063     0.9918          0.0019          62
+fold_2         172    ICBHI      COPD             COPD            True        0.0243     0.9595          0.0163         108
+fold_2         177    ICBHI      COPD             COPD            True        0.0563     0.8965          0.0472          68
+fold_2         181    ICBHI      COPD             COPD            True        0.0191     0.9781          0.0029          16
+fold_2         189    ICBHI      COPD             COPD            True        0.0197     0.9636          0.0166           4
+fold_2         203    ICBHI      COPD             COPD            True        0.0253     0.9506          0.0241          84
+fold_2         204    ICBHI      COPD             COPD            True        0.0075     0.9845          0.0081          36
+fold_2         209    ICBHI   Healthy          Healthy            True        0.9758     0.0145          0.0097           4
+fold_2         213    ICBHI      COPD             COPD            True        0.0326     0.9533          0.0142          75
+fold_2         214    ICBHI   Healthy          Healthy            True        0.8805     0.1021          0.0174           4
+fold_2         221    ICBHI      COPD             COPD            True        0.0063     0.8998          0.0939          48
+fold_2         225    ICBHI   Healthy          Healthy            True        0.7784     0.1610          0.0605           4
+fold_2 BRACETS_022  BRACETS      COPD             COPD            True        0.1517     0.8380          0.0103          40
+fold_2 BRACETS_036  BRACETS      COPD             COPD            True        0.0261     0.9534          0.0205          40
+fold_2 BRACETS_037  BRACETS      COPD             COPD            True        0.0904     0.8795          0.0301          40
+fold_2 BRACETS_038  BRACETS      COPD             COPD            True        0.0894     0.8664          0.0442          40
+fold_2 BRACETS_050  BRACETS      COPD             COPD            True        0.0452     0.9324          0.0223          40
+fold_2 BRACETS_054  BRACETS   Healthy          Healthy            True        0.6368     0.2661          0.0971         135
+fold_2 BRACETS_060  BRACETS Pneumonia             COPD           False        0.3729     0.5434          0.0836         120
+fold_2 BRACETS_062  BRACETS      COPD             COPD            True        0.1625     0.5006          0.3369         120
+fold_2 BRACETS_068  BRACETS      COPD             COPD            True        0.3681     0.5297          0.1022         140
+fold_2 BRACETS_071  BRACETS Pneumonia             COPD           False        0.3844     0.4268          0.1888         140
+fold_2    KAUH_007     KAUH      COPD        Pneumonia           False        0.0217     0.0362          0.9421           5
+fold_2    KAUH_049     KAUH   Healthy          Healthy            True        0.9944     0.0054          0.0002           3
+fold_2    KAUH_069     KAUH Pneumonia          Healthy           False        0.8251     0.1154          0.0596           5
+fold_2    KAUH_072     KAUH   Healthy          Healthy            True        0.7249     0.1437          0.1313           5
+fold_2    KAUH_076     KAUH   Healthy             COPD           False        0.0210     0.9131          0.0658           3
+fold_2    KAUH_083     KAUH   Healthy          Healthy            True        0.7229     0.0208          0.2563           5
+fold_2    KAUH_086     KAUH   Healthy             COPD           False        0.0053     0.9852          0.0094           3
+fold_2    KAUH_094     KAUH   Healthy             COPD           False        0.0958     0.8458          0.0584           3
+fold_2    KAUH_096     KAUH   Healthy          Healthy            True        0.9759     0.0007          0.0234           3
+fold_2    KAUH_111     KAUH      COPD        Pneumonia           False        0.0625     0.1016          0.8359           4
+fold_3         104    ICBHI      COPD             COPD            True        0.0523     0.9009          0.0469          28
+fold_3         109    ICBHI      COPD             COPD            True        0.0699     0.9004          0.0297          27
+fold_3         112    ICBHI      COPD             COPD            True        0.0236     0.6471          0.3293          39
+fold_3         124    ICBHI      COPD             COPD            True        0.1711     0.8239          0.0050          18
+fold_3         126    ICBHI   Healthy          Healthy            True        0.9990     0.0000          0.0010           4
+fold_3         128    ICBHI      COPD             COPD            True        0.2525     0.6466          0.1008           4
+fold_3         130    ICBHI      COPD             COPD            True        0.0172     0.9642          0.0186         264
+fold_3         132    ICBHI      COPD        Pneumonia           False        0.2670     0.3132          0.4198           8
+fold_3         136    ICBHI   Healthy          Healthy            True        0.7538     0.2268          0.0194           4
+fold_3         151    ICBHI      COPD             COPD            True        0.0365     0.9020          0.0615         112
+fold_3         154    ICBHI      COPD             COPD            True        0.0132     0.9795          0.0073          92
+fold_3         159    ICBHI   Healthy          Healthy            True        0.9303     0.0441          0.0256          16
+fold_3         171    ICBHI   Healthy          Healthy            True        0.5613     0.4191          0.0196           4
+fold_3         175    ICBHI      COPD             COPD            True        0.1655     0.5381          0.2964          25
+fold_3         193    ICBHI      COPD             COPD            True        0.0073     0.9887          0.0040          56
+fold_3         205    ICBHI      COPD             COPD            True        0.0690     0.8120          0.1190          80
+fold_3         211    ICBHI      COPD             COPD            True        0.1029     0.8579          0.0392          32
+fold_3         217    ICBHI   Healthy             COPD           False        0.4526     0.5365          0.0109           4
+fold_3         226    ICBHI Pneumonia        Pneumonia            True        0.2345     0.1247          0.6408          12
+fold_3 BRACETS_001  BRACETS      COPD             COPD            True        0.1153     0.8617          0.0230          28
+fold_3 BRACETS_007  BRACETS      COPD             COPD            True        0.0999     0.8796          0.0205          19
+fold_3 BRACETS_011  BRACETS      COPD             COPD            True        0.0705     0.8428          0.0867          40
+fold_3 BRACETS_028  BRACETS      COPD             COPD            True        0.0496     0.8580          0.0925          40
+fold_3 BRACETS_033  BRACETS      COPD             COPD            True        0.1082     0.8638          0.0281          40
+fold_3 BRACETS_034  BRACETS      COPD             COPD            True        0.1047     0.8495          0.0458          40
+fold_3 BRACETS_051  BRACETS   Healthy          Healthy            True        0.6776     0.1136          0.2088         113
+fold_3 BRACETS_061  BRACETS Pneumonia             COPD           False        0.1019     0.5482          0.3499         116
+fold_3 BRACETS_076  BRACETS      COPD             COPD            True        0.2199     0.6391          0.1410         135
+fold_3    KAUH_032     KAUH   Healthy          Healthy            True        0.9298     0.0262          0.0440           4
+fold_3    KAUH_036     KAUH Pneumonia        Pneumonia            True        0.1480     0.1437          0.7083           6
+fold_3    KAUH_050     KAUH   Healthy          Healthy            True        0.9355     0.0195          0.0450           4
+fold_3    KAUH_061     KAUH      COPD        Pneumonia           False        0.1757     0.0199          0.8044           3
+fold_3    KAUH_062     KAUH      COPD        Pneumonia           False        0.0672     0.0418          0.8910           6
+fold_3    KAUH_070     KAUH   Healthy             COPD           False        0.3213     0.5310          0.1477           3
+fold_3    KAUH_074     KAUH   Healthy          Healthy            True        0.6289     0.1896          0.1815           6
+fold_3    KAUH_082     KAUH   Healthy          Healthy            True        0.6616     0.2260          0.1124           4
+fold_3    KAUH_088     KAUH   Healthy          Healthy            True        0.8063     0.1098          0.0839           5
+fold_3    KAUH_095     KAUH   Healthy          Healthy            True        0.8901     0.0141          0.0958           3
+fold_3    KAUH_108     KAUH      COPD          Healthy           False        0.9646     0.0160          0.0194           5
