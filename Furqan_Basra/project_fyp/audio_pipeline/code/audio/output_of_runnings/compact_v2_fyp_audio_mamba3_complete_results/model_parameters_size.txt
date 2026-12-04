@@ -1,0 +1,12 @@
+Model Architecture Summary (Compact v2) | Updated: 2026-11-30 21:35:32 PKT
+=================================================================
+Mamba-3 Backend              : Official Mamba3 + GPU Parallel Associative Scan (Active)
+SincNet + ChunkNorm Params   :        320
+DualScale CNN + Proj Params  :    246,400
+Mamba-3 (2 blocks, d=128) Params :    210,512
+Classifier + Concept Heads   :        645
+-----------------------------------------------------------------
+Total Trainable Parameters   :    457,877 (1.75 MB FP32)
+Initial SincNet Band Range   : 80.2 Hz - 2199.0 Hz
+Selected Best Fold Model     : fold_1 (Epoch 11, Val Score=0.7735)
+Post-Training SincNet Band   : 80.2 Hz - 2199.0 Hz

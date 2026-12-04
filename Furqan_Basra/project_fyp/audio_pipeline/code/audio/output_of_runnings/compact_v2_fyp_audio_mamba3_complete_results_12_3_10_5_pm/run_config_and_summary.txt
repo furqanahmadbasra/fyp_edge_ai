@@ -1,0 +1,31 @@
+===========================================================================
+RUN CONFIGURATION & EXECUTION SUMMARY
+===========================================================================
+notebook_updated_at     : 2026-12-03 17:31:12 PKT
+completed_at            : 2026-12-03 13:24:03
+eval_mode               : cv
+folds_run               : [1, 2, 3]
+epochs                  : 25
+batch_size              : 16
+learning_rate           : 0.0001
+weight_decay            : 0.1
+label_smoothing         : 0.05
+aux_concept_weight      : 0.2
+warmup_epochs           : 8
+selection_rule          : 0.5*Val_AUROC + 0.5*Val_Macro_F1
+split_method            : patient_level_stratified_kfold
+embedding_dim           : 192
+num_mamba_blocks        : 3
+classifier_dropout      : 0.2
+mamba_dropout           : 0.1
+seed                    : 42
+device                  : cuda
+gpu_name                : Tesla T4
+model_arch              : {'total_params': 958281, 'size_mb_fp32': 3.6555519104003906, 'sinc_params': 320, 'cnn_proj_params': 258752, 'mamba_params': 698244, 'heads_params': 965, 'init_sinc_low_hz': 80.20999908447266, 'init_sinc_high_hz': 2199.0, 'embedding_dim': 192, 'num_mamba_blocks': 3, 'mamba_backend': 'Official Mamba3 + GPU Parallel Associative Scan (Active)'}
+best_fold_saved         : fold_3
+best_fold_epoch         : 23
+best_fold_val_score     : 0.8188137747645272
+total_unseen_patients   : 117
+pooled_argmax           : {'accuracy': 0.7435897435897436, 'macro_f1': 0.6140434698787102, 'auroc': 0.8160396628212908}
+pooled_calib            : {'accuracy': 0.7264957264957265, 'macro_f1': 0.5987590187590187, 'auroc': 0.8160396628212908}
+recommended_rule        : Argmax

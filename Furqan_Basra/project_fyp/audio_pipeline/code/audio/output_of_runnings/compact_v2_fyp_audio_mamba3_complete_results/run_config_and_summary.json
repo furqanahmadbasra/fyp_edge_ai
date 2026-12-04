@@ -1,0 +1,54 @@
+{
+  "notebook_updated_at": "2026-11-30 21:35:32 PKT",
+  "completed_at": "2026-12-02 05:42:47",
+  "eval_mode": "cv",
+  "folds_run": [
+    1,
+    2,
+    3
+  ],
+  "epochs": 25,
+  "batch_size": 16,
+  "learning_rate": 0.0001,
+  "weight_decay": 0.1,
+  "label_smoothing": 0.05,
+  "aux_concept_weight": 0.2,
+  "warmup_epochs": 5,
+  "selection_rule": "0.5*Val_AUROC + 0.5*Val_Macro_F1",
+  "split_method": "patient_level_stratified_kfold",
+  "embedding_dim": 128,
+  "num_mamba_blocks": 2,
+  "classifier_dropout": 0.25,
+  "mamba_dropout": 0.15,
+  "seed": 42,
+  "device": "cuda",
+  "gpu_name": "Tesla T4",
+  "model_arch": {
+    "total_params": 457877,
+    "size_mb_fp32": 1.7466621398925781,
+    "sinc_params": 320,
+    "cnn_proj_params": 246400,
+    "mamba_params": 210512,
+    "heads_params": 645,
+    "init_sinc_low_hz": 80.20999908447266,
+    "init_sinc_high_hz": 2199.0,
+    "embedding_dim": 128,
+    "num_mamba_blocks": 2,
+    "mamba_backend": "Official Mamba3 + GPU Parallel Associative Scan (Active)"
+  },
+  "best_fold_saved": "fold_1",
+  "best_fold_epoch": 11,
+  "best_fold_val_score": 0.7735018375289868,
+  "total_unseen_patients": 117,
+  "pooled_argmax": {
+    "accuracy": 0.7350427350427351,
+    "macro_f1": 0.5648790815435656,
+    "auroc": 0.8059958038561845
+  },
+  "pooled_calib": {
+    "accuracy": 0.7094017094017094,
+    "macro_f1": 0.6068038449674031,
+    "auroc": 0.8059958038561845
+  },
+  "recommended_rule": "Val-Calibrated (tau*)"
+}
