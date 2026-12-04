@@ -173,3 +173,66 @@ A forensic line-by-line review confirmed **zero Python syntax errors, zero tenso
 * **CUDA Kernel & Speed Bottleneck Not Yet Tested:** The CUDA smoke test was skipped unless explicitly enabled (`RUN_CUDA_SMOKE=1`), so the slow sequential Mamba-3 scan bottleneck (~27 min/epoch before our later `fast_ssm_scan_mimo` vectorization fix) had not yet been discovered.
 * **Small-Cohort Overfitting Risk Remained:** Training a 1.96M-parameter network on only **88 ICBHI patients** (with only 1 Pneumonia patient in Validation and 1 in Test) remained a major generalization bottleneck — directly motivating our later decision to merge **ICBHI + KAUH + TR** datasets.
 * **Next Historical Milestone:** With all structural code defects cured here, the project moved into **Runs 2–9** — adding the 100 Hz high-pass filter, patient-balanced samplers, combining **ICBHI + KAUH + TR**, fixing the 27-min/epoch Mamba-3 scan bottleneck (`fast_ssm_scan_mimo`), and upgrading to Run 9's **Dual-Scale CNN + Temporal Attention** architecture (tracked in `20_audio_pipeline_optimization_roadmap_and_next_steps.md` and `runs/`).
+
+---
+
+## Phase 8: Notebook Runs 11–15 Progression & Post-Run-15 Ablations (Nov–Dec 2026)
+
+After `runs/1_run.md` through `runs/8_run.md`, we dropped the noisy `Respiratory@TR` chest-vest dataset, integrated **BRACETS (`3M Littmann 3200`)** alongside **ICBHI + KAUH** (`1+2+4` cohort = `193` active 3-class patients, `7,448` chunks), and executed five major patient-disjoint Mamba-3 runs (**Notebook Runs 11–15**), followed by two controlled architecture/scaling ablations (**Compact v2** and **Transformer v1**).
+
+### 8.1 Side-by-Side Comparison of Notebook Runs 11–15 (Plus Compact v2 & Transformer v1)
+
+| Notebook Run | Doc / Folder | Key Change Tested | Folds (`Unseen Pts`) | Params | T4 Runtime | Argmax Acc | Argmax F1 | Pooled AUROC | Calib F1 (`Pneu Sens`) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Run 11** *(9_runs.md)* | [`11_26_11_19`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_26_11_19/) | `1+2+4` (no TR), DualScale + ChunkNorm + TopK | `1–2` (`77`) | `1,913,349` | — | `77.92%` (`60/77`) | `0.6394` | `0.8107` *(mean `0.8324`)* | `0.6300` (`28.6%`, `2/7`) |
+| **Run 12** | [`11_28_11_40`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_28_11_40/) | Doubled batch size (`batch_size=32`, `warmup=5`) | `1–2` (`77`) | `1,913,349` | `47.7 min` | `75.32%` (`58/77`) | `0.5890` | `0.8580` *(mean `0.8561`)* | `0.5698` (`14.3%`, `1/7`) |
+| **Run 13** | [`11_29_11_10`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_29_11_10/) | Restored `batch_size=16`, raised `warmup_epochs=8` | `1–2` (`77`) | `1,913,349` | `46.0 min` | `74.03%` (`57/77`) | `0.6124` | `0.8489` *(mean `0.8782`)* | `0.6215` (`42.9%`, `3/7`) |
+| **Run 14** | [`11_29_10_15_pm`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_29_10_15_pm/) | First full 5-fold CV; `dampen=1.0`, `max_ratio=16`, `spectral_tilt` | **`1–5` (`193`)** | `1,913,349` | `118.8 min` | `74.61%` (`144/193`) | `0.5698` | `0.8344` *(mean `0.8486`)* | `0.6082` (`35.3%`, `6/17`) |
+| **Run 15 *(Best Mamba-3)*** | [`10_runs.md`](file:///D:/0_fyp/project_fyp/audio_pipeline/document/runs/10_runs.md) / [`11_30_10_27_am`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/) | Kept `bs=16`, `warmup=8`; reverted Run 14's `16x` ratio & tilt | `1–3` (`113`) | `1,913,349` | `70.0 min` | **`78.76%`** (`89/113`) | **`0.6526`** | **`0.8896`** *(mean **`0.8957`**)* | **`0.6648`** (**`60.0%`**, `6/10`) |
+| *Compact v2 (`d=128`, Ablation)* | [`compact_v2`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/compact_v2_fyp_audio_mamba3_complete_results/) | Scaling test (`d=128`, `2` Mamba-3 blocks, `2026-12-02`) | `1–3` (`117`) | `457,877` | `36.1 min` | `73.50%` (`86/117`) | `0.5649` | `0.8060` *(mean `0.8098`)* | `0.6068` (`36.4%`, `4/11`) |
+| *Transformer v1 (Ablation)* | [`transformer_v1`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/) | Swapped Mamba-3 for `3x` Pre-LN Transformer (`h=4, ff=560`, `2026-12-02`) | `1–3` (`113`) | `1,928,405` | `99.4 min` | **`80.53%`** (`91/113`) | **`0.6710`** | `0.8586` *(mean `0.8639`)* | `0.6206` (`20.0%`, `2/10`) |
+| *Compact v2 (`d=192`, Ablation)* | [`compact_v2_12_3`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/compact_v2_fyp_audio_mamba3_complete_results_12_3_10_5_pm/) | Mid-scale test (`d=192`, `3` blocks, `warmup=8`, `2026-12-03`) | `1–3` (`117`) | `958,281` | `48.2 min` | `74.36%` (`87/117`) | `0.6140` | `0.8160` *(mean `0.8275`)* | `0.5988` (`27.3%`, `3/11`) |
+
+### 8.2 Detailed Breakdown of Missing Runs 11–15
+
+1. **Run 11 (`fyp_audio_mamba3_complete_results_11_26_11_19`) — Baseline `1+2+4` Multi-Center Launch *(Full archive in [`9_runs.md`](file:///D:/0_fyp/project_fyp/audio_pipeline/document/runs/9_runs.md))*:**
+   * Replaced `TR` with `BRACETS` (`3M Littmann 3200`) on `1.91M` Mamba-3 (`bs=16`, `warmup=5`, Folds 1–2 = `77` pts).
+   * Scored **`77.92%` Argmax Acc**, **`0.6394` Macro-F1**, **`0.8107` AUROC**, and `2/7` (`28.57%`) unseen Pneumonia recall — the first run to detect unseen Pneumonia and eliminate COPD-into-Healthy confusion (`0/41`).
+   * *Cross-hospital (`77` pts):* `BRACETS = 17/18 (94.44%)`, `ICBHI = 28/34 (82.35%)`, `KAUH = 15/25 (60.00%)`.
+
+2. **Run 12 (`fyp_audio_mamba3_complete_results_11_28_11_40`) — `batch_size = 32` Experiment:**
+   * Tested doubling batch size (`16 → 32`) across Folds 1–2 (`77` pts; `24.0 + 23.7 = 47.7 min`).
+   * *Result:* AUROC improved to **`0.8580`** (`fold_1 = 0.8392`, `fold_2 = 0.8731`), and KAUH COPD rose to `3/6 (50%)`, **but fewer gradient steps per epoch hurt rare-class recall**: Argmax Accuracy fell to **`75.32%` (`58/77`)**, Macro-F1 dropped to **`0.5890`**, and Pneumonia sensitivity dropped back to **`14.29%` (`1/7`)**. Calibration failed to help (`Acc = 72.73%`, `F1 = 0.5698`).
+
+3. **Run 13 (`fyp_audio_mamba3_complete_results_11_29_11_10`) — `batch_size = 16` + `warmup_epochs = 8`:**
+   * Reverted `batch_size` back to `16` and increased `warmup_epochs` from `5` to `8` (`fold_1: 23.1 min, Ep 10`, `fold_2: 22.9 min, Ep 09`).
+   * *Result:* Mean Fold AUROC jumped to **`0.8782 ± 0.0201`** (Pooled `0.8489`), and **Val-Calibrated ($\tau^*$) Pneumonia sensitivity reached `42.86%` (`3/7`, `Calib F1 = 0.6215`)**, confirming `bs=16 + warmup=8` produces better-calibrated probability rankings (`Argmax Acc = 74.03%`, `BRACETS = 72.22%`, `ICBHI = 88.24%`, `KAUH = 56.00%`).
+
+4. **Run 14 (`fyp_audio_mamba3_complete_results_11_29_10_15_pm`) — First Full 5-Fold CV (`193` Patients) & Aggressive Sampling:**
+   * Executed **all 5 folds (`193` unseen patients, `118.8 min`)** while testing `sampler_dampen_power = 1.0`, `sampler_max_patient_ratio = 16.0`, and `spectral_tilt` (`p=0.5, ±2.5 dB`).
+   * *Per-fold Argmax:* `fold_1 = 70.27% (F1 0.5734)`, `fold_2 = 75.00% (F1 0.5259)`, `fold_3 = 75.00% (F1 0.5059)`, `fold_4 = 75.61% (F1 0.6309)`, `fold_5 = 76.92% (F1 0.5486)`.
+   * *Pooled 193-patient Result:* **`74.61%` Argmax Acc (`144/193`)**, `0.5698` Argmax F1, `0.8344` AUROC (`Mean 0.8486 ± 0.0197`), `0.6082` Calibrated F1 (`6/17 = 35.29%` Pneumonia recall). *Cross-hospital:* `BRACETS = 34/46 (73.91%, P=0/6)`, `ICBHI = 77/96 (80.21%)`, `KAUH = 33/51 (64.71%)`.
+   * *Key Lesson:* On the matched `Folds 1+2` subset (`77` pts), Run 14 (`72.73%` Acc / `0.5674` F1) performed noticeably worse than Run 11 (`77.92%`), proving that aggressive `1/n_chunks` (`dampen=1.0`, `16x` cap) + spectral tilt over-amplified tiny noisy recordings and blurred spectral differences.
+
+5. **Run 15 (`fyp_audio_mamba3_complete_results_11_30_10_27_am`) — Best Mamba-3 Benchmark *(Full archive in [`10_runs.md`](file:///D:/0_fyp/project_fyp/audio_pipeline/document/runs/10_runs.md))*:**
+   * Kept `batch_size = 16` and `warmup_epochs = 8`, removed Run 14's aggressive `16x` sampling + spectral tilt, and ran 3 folds (`113` unseen patients, `70.0 min`).
+   * *Result:* Delivered our **best Mamba-3 benchmark**: **`78.76%` Argmax Acc (`89/113`)**, **`0.6526` Argmax F1**, **`0.8896` Pooled AUROC (`0.8957` Mean Fold)**, and **`0.6648` Calibrated Macro-F1 (`60.00%` / `6/10` Pneumonia recall)**. On `Folds 1+2` (`77` pts), it reached **`83.12%` Acc / `0.7155` F1 / `0.9075` AUROC**.
+
+### 8.3 Key Outcome of Post-Run-15 Ablations (`Compact v2 d=128`, `Transformer v1` & `Compact v2 d=192`)
+* **Downscaling to `458k` Failed (`Compact v2 d=128`, `457,877` params, completed `2026-12-02 05:42:47`, `36.1 min`):** Cutting Mamba-3 to `d=128, 2 blocks` cut runtime (`12.4 + 11.7 + 12.0 min`) but lost capacity, dropping Argmax accuracy to `73.50%`, AUROC to `0.8060`, Argmax Pneumonia recall to `9.09% (1/11)`, and KAUH COPD to `0/7 (0.00%)`.
+* **Mamba-3 vs. Transformer (`Transformer v1`, `1,928,405` params, completed `2026-12-02 12:10:05`, `99.4 min`):** At matched ~1.9M parameters on the exact same `113` patients (`Folds 1–3`, `33.5 + 32.8 + 33.1 min`), **Transformer v1** achieved higher Argmax Accuracy (**`80.53%`** vs. `78.76%`), Argmax Macro-F1 (**`0.6710`** vs. `0.6526`), and KAUH accuracy (`64.71%` vs. `58.82%`), whereas **Mamba-3 (Run 15)** kept clear advantages in probability separation (**AUROC `0.8896` vs. `0.8586`**), **3× higher calibrated Pneumonia recall (`60.0%` vs. `20.0%`)**, and **30% faster GPU training (`70.0 min` vs. `99.4 min`)**.
+* **Mid-Scale Compact (`Compact v2 d=192`, `958,281` params / `3.66 MB` FP32, completed `2026-12-03 13:24:03`, `48.2 min`):** Scaled Mamba-3 up to `3 blocks @ d=192` (`698,244` Mamba params) with `warmup_epochs=8`, `cls_dropout=0.2`, `mamba_dropout=0.1` (`16.4 + 15.6 + 16.2 min` on Tesla T4).
+  * *Per-fold:* `fold_1` peaked at **Ep 09** (`69.23%` Acc, `0.5722` F1, `0.7592` AUROC), `fold_2` peaked at **Ep 19** (`71.79%` Acc, `0.5248` F1, `0.7965` AUROC), and `fold_3` peaked at **Ep 23** (`82.05%` Acc, `0.7415` F1, `0.9267` AUROC — best fold of the run).
+  * *Pooled (`117` unseen pts):* **`74.36%` Argmax Acc (`87/117`)**, **`0.6140` Argmax Macro-F1**, **`0.8160` Pooled AUROC** (`0.8275 ± 0.0718` Mean Fold), `27.27%` (`3/11`) Pneumonia recall (`Calib F1 = 0.5988`, `Acc = 72.65%`). *Cross-hospital:* `BRACETS = 23/28 (82.14%)`, `ICBHI = 47/58 (81.03%)`, `KAUH = 17/31 (54.84%)`.
+  * *Takeaway:* Improved clearly over `458k` (`+0.0491` Argmax F1, `3/11` vs. `1/11` Pneumonia), **but still fell short of Run 15 (`78.76%` Acc / `0.8896` AUROC)** — proving the `~1.91M` capacity is genuinely required for multi-hospital audio.
+
+### 8.4 Overall Standing Across All Clean `1+2+4` Runs (Ranked)
+
+1. **🥇 1st (Tie — Argmax Acc & F1): `Transformer v1`** (`1.93M`, `99.4 min`) — **`80.53%` Acc**, **`0.6710` F1**, `0.8586` AUROC
+2. **🥇 1st (Tie — AUROC & Calibrated Pneumonia Recall): `Run 15`** (`1.91M`, `70.0 min`) — `78.76%` Acc, `0.6526` Argmax F1 / **`0.6648` Calib F1**, **`0.8896` AUROC**, **`60.0%` Pneu**
+3. **🥉 3rd: `Run 11`** (`1.91M`, 2 folds / `77` pts) — `77.92%` Acc, `0.6394` F1, `0.8107` AUROC
+4. **4th: `Run 13`** (`1.91M`, `46.0 min`, 2 folds / `77` pts) — `74.03%` Acc, `0.6124` Argmax F1 (`0.6215` Calib F1), `0.8489` AUROC
+5. **5th: `Compact v2 (d=192)`** (`958k`, `48.2 min`, 3 folds / `117` pts) — `74.36%` Acc, `0.6140` Argmax F1, `0.8160` AUROC
+6. **6th: `Run 12`** (`1.91M`, `bs=32`, `47.7 min`) — `75.32%` Acc, `0.5890` F1, `0.8580` AUROC
+7. **7th: `Run 14`** (`1.91M`, 5 folds / `193` pts, `118.8 min`) — `74.61%` Acc, `0.5698` Argmax F1 (`0.6082` Calib F1), `0.8344` AUROC
+8. **8th: `Compact v2 (d=128)`** (`458k`, `36.1 min`, 3 folds / `117` pts) — `73.50%` Acc, `0.5649` F1, `0.8060` AUROC
