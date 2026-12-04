@@ -9,7 +9,8 @@
 #                           and gate/projection outliers are the documented weak point of low-bit state-space models.
 #   adversarial 0.3         Dataset-adversarial head (gradient reversal): a mitigation, evaluated with the dataset probe and
 #                           leave-one-dataset-out; set 0 to ablate it.
-#   max_windows 4           At inference at most 4 windows per recording, so latency does not grow with recording length.
+#   max_windows 2           At inference at most 2 windows (10 s) per recording: measured 462 ms per patient with all
+#                           three inputs on a 6-thread CPU, against 1,176 ms with 4 windows (target: under 500 ms).
 #   cross-validation        tools/audio_cv.py: patient-level folds instead of one 24-patient test set.
 
 paths:
@@ -24,7 +25,7 @@ audio:
   dt_bc_precision: int8
   adversarial_source_weight: 0.3
   num_sources: 4
-  max_windows: 4
+  max_windows: 2
 
 loss:
   label_smoothing: 0.05

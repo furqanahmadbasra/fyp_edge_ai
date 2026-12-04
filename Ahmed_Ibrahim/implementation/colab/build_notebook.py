@@ -36,7 +36,7 @@ def code(text):
 DOWNLOAD = '''
 import hashlib, os, shutil, subprocess
 CXR14_ROOT = '/content/data/cxr14'
-N_ARCHIVES = 12                      # 12 = the whole dataset (112,120 images)
+N_ARCHIVES = 1 if TRIAL else 12      # 12 = the whole dataset (112,120 images)
 ARCHIVES = %s
 os.makedirs(CXR14_ROOT, exist_ok=True)
 
@@ -77,7 +77,7 @@ print(len(rec), 'images found (full dataset: 112,120), patients', len({x.patient
 print('official split present:', Counter(x.official_split for x in rec))
 mapped = [x for x in rec if x.label >= 0]
 print('with a 4-class label (0 normal, 1 pneumonia, 2 copd, 3 other):', len(mapped), Counter(x.label for x in mapped))
-assert len(rec) > 5000
+assert len(rec) > 4000, "too few ChestX-ray14 images: check the download cell"
 ''' % LABELS_URL
 
 cells = [
@@ -96,6 +96,31 @@ import torch, shutil
 print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NO GPU: Runtime > Change runtime type')
 print('free disk: %.0f GB' % (shutil.disk_usage('/content').free / 1e9))
 !pip -q install timm opencv-python-headless scikit-learn pyyaml kaggle pytest
+"""),
+    md("""
+## Run mode. Do the TRIAL first.
+`TRIAL = True` uses 1 archive and 1 epoch per phase: it only proves that downloads, training and reports work (its scores mean nothing).
+When it finishes, set `TRIAL = False` and run the notebook again from this cell. Checkpoints and reports are copied to Google Drive after
+every phase; the image cache stays on the Colab disk and is rebuilt in a new session.
+"""),
+    code("""
+TRIAL = True
+from google.colab import drive
+drive.mount('/content/drive')
+import os, shutil
+OUT = '/content/runs/image_trial' if TRIAL else '/content/runs/image'
+SAVE = '/content/drive/MyDrive/fyp_runs/' + os.path.basename(OUT)
+
+def save_to_drive():
+    os.makedirs(SAVE, exist_ok=True)
+    for name in ('checkpoints', 'reports', 'splits'):
+        if os.path.isdir(f'{OUT}/{name}'):
+            shutil.copytree(f'{OUT}/{name}', f'{SAVE}/{name}', dirs_exist_ok=True)
+    print('saved to', SAVE)
+
+if os.path.isdir(SAVE) and not os.path.isdir(OUT + '/checkpoints'):
+    shutil.copytree(SAVE, OUT, dirs_exist_ok=True)
+    print('restored an earlier run from Drive; skip the phases whose checkpoints already exist')
 """),
     md("## 2. Code (build `colab_image_code.zip` on the laptop with `python tools/make_colab_zip.py`)"),
     code("""
@@ -120,7 +145,7 @@ print(len(r), 'images (expected 5,856)', Counter(x.label for x in r), 'patients'
     md("""
 ## 4. NIH ChestX-ray14: 12 archives, each downloaded, checked against its MD5, extracted and deleted
 Links and checksums are the ones used by the PyHealth loader (`pyhealth.datasets.chestxray14`). `N_ARCHIVES = 12` is the
-whole dataset; each archive holds about 9,000 to 10,000 images, so 6 gives about half if time is short.
+whole dataset; the first archive holds 4,999 images and most others 10,000, so 6 gives about half if time is short.
 """),
     code(DOWNLOAD),
     md("""
@@ -139,14 +164,31 @@ later epochs read the cache. Total time has not been measured: plan on a few hou
 below so each can be re-run. Copy `/content/runs` to Drive after each phase.
 """),
     code("""
-OUT = '/content/runs/image'
 SETS = f"--set paths.kermany_root={KERMANY_ROOT} --set paths.cxr14_root={CXR14_ROOT} --set paths.output_dir={OUT}"
-!python -m ternary_diagnostic train --config configs/image_colab.yaml --phase pretrain --modality image {SETS}
+if TRIAL:
+    SETS += " --set image.pretrain_epochs=1 --set train.epochs_teacher=1 --set train.epochs_student=1 --set quant.fp_warmup_steps=20"
+print(SETS)
 """),
-    code("!python -m ternary_diagnostic train --config configs/image_colab.yaml --phase teachers --modality image {SETS}"),
-    code("!python -m ternary_diagnostic train --config configs/image_colab.yaml --phase students --modality image {SETS}"),
+    code("""
+%%time
+!python -m ternary_diagnostic train --config configs/image_colab.yaml --phase pretrain --modality image {SETS}
+save_to_drive()
+"""),
+    code("""
+%%time
+!python -m ternary_diagnostic train --config configs/image_colab.yaml --phase teachers --modality image {SETS}
+save_to_drive()
+"""),
+    code("""
+%%time
+!python -m ternary_diagnostic train --config configs/image_colab.yaml --phase students --modality image {SETS}
+save_to_drive()
+"""),
     md("## 7. Report: metrics with intervals, Table 3 targets, integer-model check, dataset-shortcut check, size, latency"),
-    code("!python tools/image_report.py --config configs/image_colab.yaml {SETS}"),
+    code("""
+!python tools/image_report.py --config configs/image_colab.yaml {SETS}
+save_to_drive()
+"""),
     md("## 8. Baselines (INT8 post-training quantization, ResNet-18, DenseNet-121 from ImageNet). Slow: two extra networks."),
     code("""
 !python -m ternary_diagnostic train --config configs/image_colab.yaml --phase baselines --modality image {SETS}
@@ -155,13 +197,16 @@ b = json.load(open(OUT + '/reports/baselines.json'))
 print('INT8 post-training quantization of the FP32 ViT teacher: macro-F1 %.3f' % b['ptq_int8']['image']['all']['macro_f1'])
 for arch, r in b['cnn'].items():
     print('%-12s macro-F1 %.3f' % (arch, r['test']['all']['macro_f1']))
+save_to_drive()
 pre = json.load(open(OUT + '/reports/pretrain_image.json'))
 print('ChestX-ray14 pre-training, mean AUROC over 14 findings: val %.3f, test %.3f' % (pre['val']['mean_auroc'], pre['test']['mean_auroc']))
 """),
+    md("For the MVS demonstration download `checkpoints/students/image.pt` from the Drive folder (see `SAVE`)."),
     md("## 9. Download everything"),
     code("""
-!cd /content/runs && zip -qr image_run.zip image -x '*/cache/*'
-files.download('/content/runs/image_run.zip')
+import os
+!cd {OUT} && zip -qr /content/image_reports.zip reports splits config.yaml train.log
+files.download('/content/image_reports.zip')
 """),
 ]
 
