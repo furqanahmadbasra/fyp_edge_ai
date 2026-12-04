@@ -4,40 +4,85 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 # ==============================================================================
-# FAST VECTORIZED MAMBA-3 SCAN ACCELERATOR
-# Replaces slow sequential PyTorch autograd unrolling (which creates 4,000 autograd
-# graph nodes per batch taking 8-16s/batch) with fully-vectorized batched contractions
-# and a fast linear recurrence in torch.autograd.Function (0.4s/batch -> 20x Speedup!)
+# GPU-PARALLEL ASSOCIATIVE MAMBA-3 SCAN ACCELERATOR
+# Replaces both slow PyTorch autograd unrolling and the 997-step sequential
+# Python loop with a 2-level chunked parallel prefix scan in O(log2 L) GPU
+# parallel steps (~10 steps instead of 997) across both forward and backward.
 # ==============================================================================
+def _parallel_scan_hs(decay: torch.Tensor, u: torch.Tensor) -> torch.Tensor:
+    """Hillis-Steele parallel associative prefix scan in O(log2 L) GPU steps."""
+    L = u.shape[1]
+    if L <= 1:
+        return u.clone()
+    a, b = decay, u
+    step = 1
+    while step < L:
+        a_hi = a[:, step:]
+        a_next = torch.cat([a[:, :step], a_hi * a[:, :-step]], dim=1)
+        b_next = torch.cat([b[:, :step], a_hi * b[:, :-step] + b[:, step:]], dim=1)
+        a, b = a_next, b_next
+        step <<= 1
+    return b
+
+
+def _parallel_linear_scan(decay: torch.Tensor, u: torch.Tensor, chunk_size: int = 32) -> torch.Tensor:
+    """2-level GPU-parallel associative scan for h_t = decay_t * h_{t-1} + u_t."""
+    B, L, H, Ds = u.shape
+    D_dec = decay.shape[-1]
+    if L <= chunk_size:
+        return _parallel_scan_hs(decay, u)
+    rem = L % chunk_size
+    pad = (chunk_size - rem) if rem != 0 else 0
+    if pad > 0:
+        a_pad = torch.ones((B, pad, H, D_dec), device=u.device, dtype=u.dtype)
+        u_pad = torch.zeros((B, pad, H, Ds), device=u.device, dtype=u.dtype)
+        a_full = torch.cat([decay, a_pad], dim=1)
+        u_full = torch.cat([u, u_pad], dim=1)
+    else:
+        a_full, u_full = decay, u
+
+    N = (L + pad) // chunk_size
+    ac = a_full.reshape(B * N, chunk_size, H, D_dec)
+    uc = u_full.reshape(B * N, chunk_size, H, Ds)
+
+    step = 1
+    while step < chunk_size:
+        ac_hi = ac[:, step:]
+        ac_next = torch.cat([ac[:, :step], ac_hi * ac[:, :-step]], dim=1)
+        uc_next = torch.cat([uc[:, :step], ac_hi * uc[:, :-step] + uc[:, step:]], dim=1)
+        ac, uc = ac_next, uc_next
+        step <<= 1
+
+    ac = ac.reshape(B, N, chunk_size, H, D_dec)
+    uc = uc.reshape(B, N, chunk_size, H, Ds)
+    u_last = _parallel_scan_hs(ac[:, :, -1], uc[:, :, -1])
+    prev_state = torch.cat([torch.zeros_like(u_last[:, :1]), u_last[:, :-1]], dim=1)
+    h_full = uc + ac * prev_state.unsqueeze(2)
+    return h_full.reshape(B, N * chunk_size, H, Ds)[:, :L]
+
+
 class FastLinearRecurrence(torch.autograd.Function):
     @staticmethod
     def forward(ctx, decay, u):
-        B, L, H, Ds = u.shape
-        h_all = torch.empty_like(u)
-        h = torch.zeros(B, H, Ds, device=u.device, dtype=u.dtype)
-        for t in range(L):
-            h = decay[:, t] * h + u[:, t]
-            h_all[:, t] = h
+        h_all = _parallel_linear_scan(decay, u)
         ctx.save_for_backward(decay, h_all)
         return h_all
 
     @staticmethod
     def backward(ctx, grad_h):
         decay, h_all = ctx.saved_tensors
-        B, L, H, Ds = grad_h.shape
-        grad_u = torch.empty_like(grad_h)
-        grad_decay = torch.empty_like(decay)
-        gh = torch.zeros(B, H, Ds, device=grad_h.device, dtype=grad_h.dtype)
-        for t in range(L - 1, -1, -1):
-            if t + 1 < L:
-                gh = grad_h[:, t] + gh * decay[:, t + 1]
-            else:
-                gh = grad_h[:, t]
-            grad_u[:, t] = gh
-            if t > 0:
-                grad_decay[:, t] = gh * h_all[:, t - 1]
-            else:
-                grad_decay[:, t] = torch.zeros((B, H, Ds), device=grad_h.device, dtype=grad_h.dtype)
+        L = grad_h.shape[1]
+        if L == 0:
+            return torch.zeros_like(decay), torch.zeros_like(grad_h)
+        decay_shift = torch.cat([decay[:, 1:], torch.zeros_like(decay[:, :1])], dim=1)
+        a_rev = torch.flip(decay_shift, dims=[1])
+        r_rev = torch.flip(grad_h, dims=[1])
+        gh_rev = _parallel_linear_scan(a_rev, r_rev)
+        grad_u = torch.flip(gh_rev, dims=[1])
+        grad_decay = torch.zeros_like(decay)
+        if L > 1:
+            gd = grad_u[:, 1:] * h_all[:, :-1]
+            grad_decay[:, 1:] = gd if decay.shape[-1] == grad_h.shape[-1] else gd.sum(dim=-1, keepdim=True)
         return grad_decay, grad_u
 
 def fast_ssm_scan_mimo(x, B_proj, C_proj, ADT, DT, trap, D, mimo_x, mimo_o):
@@ -54,10 +99,9 @@ def fast_ssm_scan_mimo(x, B_proj, C_proj, ADT, DT, trap, D, mimo_x, mimo_o):
     tr_exp = tr.unsqueeze(-1)
     blend_all = (1.0 - tr_exp) * Bx_all + tr_exp * 0.5 * (Bx_all + Bx_prev_all)
     u_all = dt.unsqueeze(-1) * blend_all
-    decay_exp = decay.unsqueeze(-1).expand_as(u_all).contiguous()
 
-    # 3. Fast recurrence (avoids 4,000 dynamic autograd graph allocations)
-    h_all = FastLinearRecurrence.apply(decay_exp, u_all)
+    # 3. GPU-parallel associative recurrence (broadcast scalar decay over Ds)
+    h_all = FastLinearRecurrence.apply(decay.unsqueeze(-1), u_all)
 
     # 4. Batched C projection and skip connection
     y_r = torch.einsum('blrhd,blhd->blrh', C_proj.float(), h_all)
