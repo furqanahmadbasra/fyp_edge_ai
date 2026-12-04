@@ -1,366 +1,109 @@
-# Comprehensive Investigation of External Pneumonia Respiratory Auscultation Datasets for FYP Deep Learning Pipeline
+# Investigation of External Pneumonia & Healthy Auscultation Datasets for FYP Pipeline
 
-**Document Status:** Grounded Technical & Clinical Investigation  
-**Target Research Group:** Final Year Project (FYP) Respiratory Sound Classification  
-**Current Pipeline Context:** 1D SincNet + 1D-CNN + Mamba-3 Backbone (4 kHz Raw Waveform Processing)  
-**Problem Addressed:** Extreme Pneumonia Data Scarcity in Current ICBHI 2017 & KAUH Cohorts (Run 9 Test Recall: 0.00%)  
-**Date:** November 2026  
-
----
-
-## Table of Contents
-1. [Executive Summary & Problem Formulation](#1-executive-summary--problem-formulation)
-2. [Dataset Inclusion & Exclusion Criteria](#2-dataset-inclusion--exclusion-criteria)
-3. [Verified Candidate Datasets Profile](#3-verified-candidate-datasets-profile)
-   - [Candidate 1: Peking University (PKU) Open Auscultation Dataset (2024)](#candidate-1-peking-university-pku-open-auscultation-dataset-2024)
-   - [Candidate 2: BRACETS Bimodal Respiratory Sound Repository (2023)](#candidate-2-bracets-bimodal-respiratory-sound-repository-2023)
-   - [Candidate 3: PERCH Childhood Pneumonia Auscultation Study (Johns Hopkins)](#candidate-3-perch-childhood-pneumonia-auscultation-study-johns-hopkins)
-   - [Candidate 4: SPRSound SJTU Pediatric Respiratory Sound Database (2022–2024)](#candidate-4-sprsound-sjtu-pediatric-respiratory-sound-database-20222024)
-   - [Candidate 5: Johns Hopkins / Projahnmo Digital Auscultation Study (Sylhet, Bangladesh)](#candidate-5-johns-hopkins--projahnmo-digital-auscultation-study-sylhet-bangladesh)
-   - [Candidate 6: HF_Lung_V1 / HF_Lung_V2 (Heroic Faith / NTU Taiwan)](#candidate-6-hf_lung_v1--hf_lung_v2-heroic-faith--ntu-taiwan)
-   - [Candidate 7: Fortis Hospital / ALSD-Net Pulmonary Sound Dataset (Mendeley Data)](#candidate-7-fortis-hospital--alsd-net-pulmonary-sound-dataset-mendeley-data)
-4. [Comparative Feasibility Matrix](#4-comparative-feasibility-matrix)
-5. [Step-by-Step Strategic Action Plan for Our FYP](#5-step-by-step-strategic-action-plan-for-our-fyp)
-6. [Formal Academic Data Request Email Templates](#6-formal-academic-data-request-email-templates)
+**Last Updated:** 2026-11-27  
+**Document Status:** Audited & Grounded Clinical / Technical Reference  
+**Current Model Architecture:** 1D `SincNet (100–2,000 Hz) + 1D-CNN + Mamba-3` (`16 kHz` standardized raw waveforms)  
+**Outreach Templates & Emails:** See [datarequest.md](file:///c:/0_fyp/project_fyp/audio_papers/asking_for_request_for_dataset/datarequest.md)
 
 ---
 
-## 1. Executive Summary & Problem Formulation
+## 1. Current Active Dataset Baseline (`1 + 2 + 4` Combined)
 
-### 1.1 The Clinical & Mathematical Bottleneck
-In our latest unseen test evaluation (**Run 9**), our 1D SincNet + Mamba-3 architecture demonstrated strong capabilities on COPD classification (**91.67% Sensitivity**), but suffered a catastrophic collapse on Pneumonia detection:
-- **Pneumonia Sensitivity:** **0.00%** (0 out of 2 test patients detected; both misclassified as COPD).
-- **Root Cause Analysis:**
-  - **ICBHI 2017** contains only **6 pneumonia patients** out of 126 total subjects (~4.7%).
-  - **KAUH** contains only **17 pneumonia patients** out of 112 subjects.
-  - Across both benchmark datasets combined, we have only **~23 pneumonia patients** compared to over 80 COPD patients.
-  - In a patient-level split (which is mandatory to prevent data leakage), the unseen test set contains only 2 pneumonia patients. Because the cross-entropy loss gradients are dominated by COPD chunks (over 2,500 chunks vs. less than 200 pneumonia chunks), the model sets its classification decision boundary to default to COPD.
+Our local preprocessed corpus (`data_processed_combined`, `9,744` chunks across 3 open patient-labeled stethoscope cohorts) already integrates:
+1. **ICBHI 2017:** `3,957` chunks (`26` Healthy pts / `139` chunks, `64` COPD pts / `3,450` chunks, `6` Pneumonia pts / `148` chunks, `220` Others) — Devices: `Meditron`, `AKGC417L`, `Litt3200`, `LittC2SE`.
+2. **KAUH (Fraiwan et al. 2021, Mendeley `10.17632/jwyy9np4gv.3`):** `415` chunks (`35` Healthy pts / `133` chunks, `11` COPD pts / `45` chunks, `5` Pneumonia pts / `21` chunks, `216` Others) — Device: `3M Littmann 3200` (`4 kHz`).
+3. **BRACETS (Pessoa et al. 2023, Mendeley `10.17632/f43c7snks5.1` — already downloaded & integrated):** `5,372` chunks (`8` Healthy pts / `986` chunks, `32` COPD pts / `1,769` chunks, `6` Pneumonia pts / `757` chunks, `1,860` Others) — Device: `3M Littmann 3200` (`4 kHz`).
 
-```
-+-------------------------------------------------------------------------------+
-|                       CURRENT PIPELINE IMBALANCE                              |
-|                                                                               |
-|   COPD Patients:       ~82 patients   (>2,500 audio chunks)  --> 91.7% Recall |
-|   Healthy Patients:    ~50 patients   (~800 audio chunks)   --> 50.0% Recall |
-|   Pneumonia Patients:  ~23 patients   (~250 audio chunks)   -->  0.0% Recall |
-+-------------------------------------------------------------------------------+
-```
+> **Note:** `Respiratory@TR` was deliberately excluded (`12-channel chest vest`, non-stethoscope hardware, `0` Pneumonia).
 
-### 1.2 Objective of this Investigation
-To resolve this structural defect, we conducted a rigorous, comprehensive search across global biomedical repositories, clinical trial portals, and peer-reviewed journals (2021–2026) to identify **external lung sound datasets rich in confirmed Pneumonia cases**. 
-
-This document details:
-1. What kind of dataset is strictly required by our signal processing pipeline.
-2. Verified public repositories that can be downloaded immediately.
-3. High-impact controlled datasets and the exact Principal Investigators (PIs) and institutional email addresses to contact for data access.
-4. Exact compatibility ratings for our SincNet + Mamba-3 architecture.
+**Current 3-Class Active Patient Totals (`193` patients):**
+* **Healthy:** `69` patients (`1,258` chunks)
+* **COPD:** `107` patients (`5,264` chunks)
+* **Pneumonia:** `17` patients (`926` chunks)  ← **Primary Generalization Bottleneck**
 
 ---
 
-## 2. Dataset Inclusion & Exclusion Criteria
+## 2. Strict Inclusion Criteria for External Request Targets
 
-To prevent wasting development time on incompatible or unscientific data, every candidate dataset was audited against four strict technical criteria:
-
-| Criterion | Requirement for Our Pipeline | Reason for Strict Rule |
-| :--- | :--- | :--- |
-| **1. Audio Modality** | **Chest Auscultation (Stethoscope Audio)** ONLY. Must capture continuous breath cycles. | **EXCLUDE phone cough/speech datasets** (e.g. COUGHVID, Coswara, Virufy). Cough audio consists of ballistic acoustic shockwaves (glottal bursts), whereas our SincNet filters are designed to capture parenchymal breath cycle dynamics and fine late-inspiratory crackles typical of alveolar pneumonia. Mixing phone coughs with stethoscopes degrades acoustic feature representation. |
-| **2. Diagnostic Ground Truth** | Confirmed **Pneumonia Disease Diagnosis** at the patient level. | Datasets that only provide sound event tags (e.g., "wheeze" vs "crackle") without patient diagnoses cannot be used directly for disease classification without expert clinical re-annotation. |
-| **3. Patient Independence** | Explicit **Subject/Patient IDs** provided in metadata. | Mandatory to prevent **data leakage**. All audio chunks from a single patient must remain strictly inside either the training set or the test set. |
-| **4. Acoustic Compatibility** | Raw 1D Audio (WAV/FLAC) with frequency content $\ge 2\,\text{kHz}$. | Our SincNet bandpass filter bank operates at $4\,\text{kHz}$ (or $16\,\text{kHz}$). Audio must be resampleable without severe distortion. |
+Only external targets passing **all five criteria** were retained for outreach:
+1. **Modality:** Real human **chest-wall electronic/digital stethoscope auscultation** of continuous breathing (excludes mobile phone/airborne mics, cough datasets, and manikin simulators like `HLS-CMDS`).
+2. **Disease Ground Truth:** Confirmed **patient-level clinical Pneumonia diagnoses** (plus Healthy/COPD where available) — excludes pure acoustic crackle/wheeze datasets or review-only papers.
+3. **Patient IDs:** Subject/patient identifiers available so `StratifiedGroupKFold` enforces zero patient leakage.
+4. **Hardware / Shortcut Safety:** Must either match our **3M Littmann 3200 (`4 kHz`)** signature OR include both Healthy and diseased cases on that device so `SincNet` cannot learn a single-class microphone shortcut.
+5. **Actionable Contact / Access Path:** Verified PI email or formal repository access form (`available upon reasonable request` / restricted Zenodo / institutional DUA).
 
 ---
 
-## 3. Verified Candidate Datasets Profile
+## 3. Verified External Targets Eligible for Data Requests (`6` Groups)
 
----
+### Target 1 (Tier 1 — Exact Hardware Match): Peking University (PKU) Open Auscultation Dataset
+* **Paper:** *"An open auscultation dataset for machine learning-based respiratory diagnosis studies"* (*JASA Express Letters*, Vol. 4, Issue 5, 052001, **May 2024**; PMID: `38717466`)
+* **Link:** [https://doi.org/10.1121/10.0025851](https://doi.org/10.1121/10.0025851)
+* **Authors & Emails:** Xun Huang (`huangxun@pku.edu.cn`), Xiaoguang Li (`lixiaoguangpuh3@bjmu.edu.cn`), Chengjian Liu (`pku_lcj@pku.edu.cn`), Guanyu Zhou, Sicong Liang, Ruichen Wang
+* **Forms / Access:** Email corresponding authors; PKU / PKU Third Hospital **DTA** if required.
+* **Dataset Specs & Integration Rule:**
+  * `20` hospitalized patients (including **Pneumonia** and **COPD**) recorded using **3M Littmann 3200 at `4 kHz`** — **exact hardware match** to our `KAUH + BRACETS + Littmann ICBHI` data.
+  * **Critical Caveat:** Do **not** merge their separate `20` healthy controls (recorded on an *Exagiga ETZ-1A* stethoscope at `44 kHz`) to avoid a device shortcut.
 
-### Candidate 1: Peking University (PKU) Open Auscultation Dataset (2024)
-> **Direct Solution to the ICBHI Imbalance Problem**
+### Target 2 (Tier 1 — Exact Hardware Match): EPFL / LiGHT Lab (`DeepBreath`)
+* **Paper:** *"DeepBreath—automated detection of respiratory pathology from lung auscultation in 572 pediatric outpatients across 5 countries"* (*npj Digital Medicine*, Vol. 6, Issue 1, Article 104, **June 2, 2023**)
+* **Links:** [https://doi.org/10.1038/s41746-023-00838-3](https://doi.org/10.1038/s41746-023-00838-3) | [GitHub: EPFLiGHT/DeepBreath-NatMed23](https://github.com/EPFLiGHT/DeepBreath-NatMed23)
+* **Lead Contact & Email:** Dr. Mary-Anne Hartley (`mary-anne.hartley@epfl.ch`) & the Pneumoscope Study Group
+* **Forms / Access:** Email request aligned with pediatric respiratory diagnosis + EPFL **DTA** / consent compliance.
+* **Dataset Specs & Integration Rule:**
+  * **572 pediatric outpatients** across 5 countries: **29% Healthy controls**, **71% pathological** (**Pneumonia**, wheezing disorders/bronchitis/asthma, bronchiolitis), recorded at 8 chest sites with explicit patient IDs.
+  * **Hardware:** **3M Littmann 3200 at `4,000 Hz`, 16-bit (`Bell` filter mode)** — same stethoscope and sample rate as our active pipeline. *(Account for pediatric domain + Bell low-frequency emphasis during cross-validation.)*
 
-- **Overview:** Published in May 2024 by researchers from Peking University and Peking University Third Hospital specifically to solve the severe class imbalance and COPD-bias present in ICBHI.
-- **Reference Publication:**
-  - Guanyu Zhou, Chengjian Liu, Xiaoguang Li, Sicong Liang, Ruichen Wang, and Xun Huang, *"An open auscultation dataset for machine learning-based respiratory diagnosis studies"*, **JASA Express Letters** (Acoustical Society of America), Vol. 4, Issue 5, 052001, May 2024.
-  - **DOI:** [10.1121/10.0025851](https://doi.org/10.1121/10.0025851)
-  - **PubMed ID (PMID):** `38717466`
-- **Cohort & Equipment:**
-  - **Total Subjects:** 40 East Asian participants.
-  - **Healthy Cohort:** 20 healthy volunteers recorded with an *Exagiga Electric ETZ-1A* digital stethoscope ($44.1\,\text{kHz}$).
-  - **Hospitalized Patient Cohort:** 20 hospitalized patients diagnosed with acute pulmonary diseases—explicitly including **Pneumonia** and COPD—recorded using a **3M Littmann Electronic Stethoscope Model 3200 at $4\,\text{kHz}$**.
-- **Why this is a Perfect Match for Our FYP:**
-  - The hospitalized patient audio was recorded using the **exact same stethoscope (3M Littmann 3200)** and the **exact same sampling rate ($4\,\text{kHz}$)** used in KAUH and the Littmann subset of ICBHI.
-  - In their paper, adding this dataset directly boosted model specificity and sensitivity by **$>20\%$ and $>10\%$**, respectively, overcoming the ICBHI COPD bias.
-- **Public Availability Status:** **Controlled Access / Available on Request**.
-  - The paper notes: *"The data that support the findings of this study are available from the corresponding author upon reasonable request."*
-- **Contact Persons & Institutional Emails:**
-  - **Prof. Xun Huang** (Corresponding Author, Peking University, Dept. of Aeronautics & Astronautics / Acoustic Engineering):  
-    📧 `huangxun@pku.edu.cn`
-  - **Dr. Xiaoguang Li** (Co-Author & Clinical Lead, Peking University Third Hospital, Dept. of Respiratory & Critical Care Medicine):  
-    📧 `lixiaoguangpuh3@bjmu.edu.cn`
-  - **Chengjian Liu** (First Author / Data Manager, Peking University College of Engineering):  
-    📧 `pku_lcj@pku.edu.cn`
+### Target 3 (Tier 2): Shanghai Jiao Tong University (`SPRSound`)
+* **Paper:** *"SPRSound: Open-Source SJTU Paediatric Respiratory Sound Database"* (*IEEE TBioCAS*, Vol. 16, No. 5, pp. 867–881, **Oct. 2022**)
+* **Links:** [https://doi.org/10.1109/TBCAS.2022.3204910](https://doi.org/10.1109/TBCAS.2022.3204910) | [GitHub: SJTU-YONGFU-RESEARCH-GRP/SPRSound](https://github.com/SJTU-YONGFU-RESEARCH-GRP/SPRSound)
+* **Contacts & Emails:** Prof. Yong Lian (`yong.lian@sjtu.edu.cn`), Dr. Qing Zhang (`zhangqing_1996@sjtu.edu.cn`)
+* **Forms / Access:** `.wav` files are already public on GitHub; email to request **patient diagnosis mapping CSV/Excel** + SJTU **DTA** if required.
+* **Dataset Specs & Integration Rule:**
+  * **292 pediatric participants** (ages 1 month–18 years), **2,683 `.wav` files**, `Yunting Model II` stethoscope (`8 kHz`), explicit patient IDs in filenames (`[PatientID]_[Age]_[Gender]_[Loc]_[Rec].wav`).
+  * Public JSONs have only acoustic events (`Normal`, `CAS`, `DAS`, etc.) — requires their clinical diagnosis table before using for disease classification.
 
----
+### Target 4 (Tier 2): Jimma University Medical Center (JUMC — Tessema et al.)
+* **Paper:** *"Acquisition and Classification of Lung Sounds for Improving the Efficacy of Auscultation Diagnosis of Pulmonary Diseases"* (*Medical Devices: Evidence and Research*, Vol. 15, pp. 89–102, **April 2022**)
+* **Link:** [https://doi.org/10.2147/MDER.S362407](https://doi.org/10.2147/MDER.S362407)
+* **Authors & Emails:** Hundessa Daba Nemomssa (`hundedb@gmail.com`), Gizeaddis Lamesgin Simegn (`gizeaddis.lamesgin@ju.edu.et`), Biruk Abera Tessema (`biruk.abera@haramaya.edu.et`)
+* **Forms / Access:** Email corresponding author ("available from the corresponding author on reasonable request").
+* **Dataset Specs & Integration Rule:**
+  * **47 hospital participants** recorded on a custom electronic stethoscope covering **all 3 target classes**: **Pneumonia (`4` pts, 23 signals)**, **COPD (`6` pts, 15 signals)**, **Healthy (`6` pts, 30 signals)**, plus Asthma (`9`), Bronchiectasis (`6`), LRTI (`7`), Bronchiolitis (`6`), URTI (`3`).
 
-### Candidate 2: BRACETS Bimodal Respiratory Sound Repository (2023)
-> **Immediately Downloadable Public Benchmark with Confirmed Pulmonary Infection / Pneumonia**
+### Target 5 (Tier 2): MSCAD — Medsensio-Sanolla Cardiopulmonary Auscultation Dataset
+* **Record:** Medsensio-Sanolla Cardiopulmonary Auscultation Dataset / PyXy Consortium Anonymised Lung & Heart Sound Database (**May 19, 2023; updated Jan 18, 2024**)
+* **Link:** [https://doi.org/10.5281/zenodo.7857970](https://doi.org/10.5281/zenodo.7857970)
+* **Contacts & Emails:** PyXy Consortium (Medsensio AS, Sanolla Ltd., Rudolf Riester GmbH, Helgeland Hospital Trust) — `support@medsens.io`, `sales@medsens.io`
+* **Forms / Access:** Submit Zenodo **"Request Access"** form at DOI URL + GDPR non-commercial academic follow-up email.
+* **Dataset Specs & Integration Rule:**
+  * Digital/infrasound stethoscopes (`Sanolla VoqX/PyXy`, `Riester ri-sonic`); covers COPD, Pneumonia, COVID-19, and Healthy baselines. Verify exact Pneumonia sample size once approved.
 
-- **Overview:** An open-access multi-center database collected across clinical hospital centers in Portugal and Greece, combining digital auscultation with electrical impedance tomography.
-- **Reference Publication:**
-  - Pessoa et al., *"BRACETS: A Bimodal Repository of Auscultation Coupled with Electrical Impedance Thoracic Signals"*, **Computer Methods and Programs in Biomedicine**, Vol. 240, 107777, 2023.
-  - **DOI:** [10.1016/j.cmpb.2023.107777](https://doi.org/10.1016/j.cmpb.2023.107777)
-- **Cohort & Audio Specifications:**
-  - **Total Subjects:** 78 adult subjects.
-  - **Audio Files:** 1,097 single-channel and multi-channel respiratory sound recordings.
-  - **Auscultation Hardware:** Recorded using **3M Littmann 3200** electronic stethoscopes placed on standard anterior and posterior chest positions.
-  - **Disease Labels:** Contains explicit pulmonologist diagnoses: **Healthy Controls, COPD, Asthma, Pulmonary Infection / Pneumonia, and Interstitial Lung Disease (ILD)**.
-- **Public Availability Status:** **100% Publicly Available (Instant Download)**.
-  - Hosted directly on **Mendeley Data** under Creative Commons Attribution 4.0 (CC BY 4.0).
-  - **Mendeley Direct DOI:** `10.17632/f43c7snks5.1`
-  - **Download URL:** [https://data.mendeley.com/datasets/f43c7snks5/1](https://data.mendeley.com/datasets/f43c7snks5/1)
-- **Why this is valuable for our FYP:**
-  - Zero waiting time: We can download the `.zip` archive today without sending an access request email.
-  - Evaluated in state-of-the-art 2025/2026 respiratory papers (such as Evi-CARD in *Frontiers in Medicine*).
-  - Matches our 3M Littmann 3200 acoustic signature.
-
----
-
-### Candidate 3: PERCH Childhood Pneumonia Auscultation Study (Johns Hopkins)
-> **The World's Largest Dedicated Pediatric Pneumonia Auscultation Cohort**
-
-- **Overview:** The Pneumonia Etiology Research for Child Health (PERCH) project is a landmark multi-country case-control study conducted across six low- and middle-income countries (Bangladesh, The Gambia, Kenya, Mali, South Africa, Thailand, and Zambia).
-- **Reference Publications:**
-  - The PERCH Study Group, *"Causes of severe pneumonia requiring hospital admission in children without HIV infection from Africa and Asia"*, **The Lancet**, 2019.
-  - McCollum et al., *"Digital auscultation in children with severe pneumonia in low- and middle-income countries"*, **BMJ Open Respiratory Research**, 2020.
-- **Cohort & Clinical Scale:**
-  - Over **4,000 pediatric participants** aged 1–59 months presenting with WHO-defined severe and very severe pneumonia, alongside community healthy controls.
-  - Chest recordings captured using digital stethoscopes across multiple anatomical chest quadrants.
-  - Verified against clinical outcomes and **radiographic chest X-ray (CXR) consolidation gold standards**.
-  - Audio reviewed by an international listening panel for crackles, wheezes, and bronchial breathing.
-- **Public Availability Status:** **Restricted / Formal Academic Data Request Required**.
-  - Managed by the International Vaccine Access Center (IVAC) at the Johns Hopkins Bloomberg School of Public Health.
-- **Contact Persons & Institutional Emails:**
-  - **Dr. Eric D. McCollum, MD, MPH** (Director of Global Pediatric Respiratory Sciences, Lead Auscultation Investigator, Johns Hopkins School of Medicine):  
-    📧 `emccoll3@jhmi.edu`
-  - **Dr. Maria Deloria Knoll, PhD** (Co-Principal Investigator & Director of Epidemiology, IVAC, Johns Hopkins Bloomberg School of Public Health):  
-    📧 `mknoll@jhsph.edu`
-- **Application Process:** Requires submitting an academic data-sharing proposal outlining non-commercial research use for automated pneumonia detection.
-
----
-
-### Candidate 4: SPRSound SJTU Pediatric Respiratory Sound Database (2022–2024)
-> **Large-Scale Open-Access Pediatric Auscultation Database (IEEE BioCAS Grand Challenge)**
-
-- **Overview:** Released by Shanghai Jiao Tong University (SJTU) and the Shanghai Children's Medical Center, SPRSound is the premier benchmark database for pediatric respiratory sounds.
-- **Reference Publication:**
-  - Q. Zhang, et al., *"SPRSound: Open-Source SJTU Paediatric Respiratory Sound Database"*, **IEEE Transactions on Biomedical Circuits and Systems (TBioCAS)**, Vol. 16, No. 5, pp. 867–881, Oct. 2022.
-  - **DOI:** [10.1109/TBCAS.2022.3204910](https://doi.org/10.1109/TBCAS.2022.3204910)
-- **Cohort & Specifications:**
-  - **292 pediatric participants** (ages 1 month to 18 years).
-  - **2,683 audio records** and **9,089 annotated respiratory events**.
-  - Recorded with the *Yunting II* electronic stethoscope across anterior, posterior, and lateral chest walls.
-  - Audio format: Single-channel `.wav` files.
-- **Public Availability Status:** **Semi-Public / Two-Tier Structure**.
-  - **Audio Files & Event Labels:** 100% open source on GitHub:  
-    👉 [https://github.com/SJTU-YONGFU-RESEARCH-GRP/SPRSound](https://github.com/SJTU-YONGFU-RESEARCH-GRP/SPRSound)
-  - **Event Annotations:** Fine Crackles, Coarse Crackles, Wheezes, Stridors, Rhonchi, Normal.
-  - **Disease Diagnosis Metadata:** In the public GitHub repository, clinical disease labels (e.g., Pneumonia vs Bronchitis vs Asthma) were intentionally withheld to run blinded IEEE BioCAS challenge competitions. However, the author team maintains the clinical diagnosis table.
-- **Contact Persons & Institutional Emails (To Request Patient Disease Diagnosis Labels):**
-  - **Prof. Yong Lian** (IEEE Fellow, Chair Professor, School of Electronic Information & Electrical Engineering, SJTU):  
-    📧 `yong.lian@sjtu.edu.cn`
-  - **Dr. Qing Zhang** (Lead Author, Yongfu Research Group, SJTU):  
-    📧 `zhangqing_1996@sjtu.edu.cn`
-
----
-
-### Candidate 5: Johns Hopkins / Projahnmo Digital Auscultation Study (Sylhet, Bangladesh)
-> **Smart Stethoscope Field Dataset with Radiographic CXR Ground Truth**
-
-- **Overview:** A specialized field study conducted in rural Bangladesh (Zakiganj subdistrict, Sylhet) evaluating the *Feelix* smart digital stethoscope (developed by Sonavi Labs / Johns Hopkins University) to detect pediatric pneumonia in resource-limited clinics.
-- **Reference Publications:**
-  - McCollum, Elhilali, West, et al., *"Computer-Aided Lung Auscultation Screening and Radiographic Evaluation of Pediatric Pneumonia"*, Johns Hopkins University & Projahnmo Research Foundation.
-- **Cohort & Technology:**
-  - Hundreds of under-5 pediatric patients evaluated for acute lower respiratory infection.
-  - Multi-position chest recordings (front and back) paired with ground-truth chest X-rays.
-  - Embedded acoustic noise cancellation to handle real-world rural clinic ambient noise.
-- **Public Availability Status:** **Controlled / Academic Collaboration Required**.
-- **Contact Persons & Institutional Emails:**
-  - **Prof. Mounya Elhilali** (Laboratory for Computational Audio Perception, Dept. of Electrical & Computer Engineering, Johns Hopkins University):  
-    📧 `mounya@jhu.edu`
-  - **Dr. Eric D. McCollum** (Johns Hopkins Medicine):  
-    📧 `emccoll3@jhmi.edu`
-
----
-
-### Candidate 6: HF_Lung_V1 / HF_Lung_V2 (Heroic Faith / NTU Taiwan)
-> **Massive 9,765 Recording Database — Acoustic Events Verified, Demographic Diseases Anonymized**
-
-- **Overview:** Developed by Heroic Faith Medical Science and National Taiwan University Hospital, comprising one of the largest volumes of digital lung sounds in the world.
-- **Reference Publication:**
-  - *"Benchmarking of eight recurrent neural network variants for breath phase and adventitious sound detection on a self-developed open-access lung sound database—HF_Lung_V1"*, **PLOS ONE**, July 2021.
-  - **DOI:** [10.1371/journal.pone.0254462](https://doi.org/10.1371/journal.pone.0254462)
-- **Data Volume:** 9,765 audio files ($15\,\text{seconds}$ each) from 261 participants, captured via the *HF-Type-1* multichannel recording device.
-- **Public Download:** Available on GitLab: [https://gitlab.com/techsupportHF/HF_Lung_V1](https://gitlab.com/techsupportHF/HF_Lung_V1).
-- **Critical Limitation for Disease Classification:**
-  - In Table 1 of the PLOS ONE paper, the authors explicitly state that demographic and clinical disease diagnoses for the 261 participants from the TSECC cohort were **anonymized/withheld (marked N/A)**.
-  - The dataset labels are strictly **breath phases (inhalation/exhalation)** and **adventitious sounds (CAS/DAS)**.
-  - **Recommendation:** Do not use this as a direct source for Pneumonia disease labels unless contacting Heroic Faith Medical Science for unblinded clinical metadata.
-
----
-
-### Candidate 7: Fortis Hospital / ALSD-Net Pulmonary Sound Dataset (Mendeley Data)
-> **Adventitious Sound Focus (Fine/Coarse Crackle, Wheeze) without Patient Disease Labels**
-
-- **Overview:** Hosted on Mendeley Data by Malay Kishore Dutta (Amity University) and clinicians at Fortis Hospital, Vasant Kunj, New Delhi, India.
-- **Reference Publication:**
-  - Baghel, Nangia, & Dutta, *"ALSD-Net: Automatic lung sounds diagnosis network from pulmonary signals"*, **Neural Computing and Applications**, 33, 17103–17118 (2021).
-  - **DOI:** [10.1007/s00521-021-06302-1](https://doi.org/10.1007/s00521-021-06302-1)
-- **Public Link:** Mendeley Data, DOI: `10.17632/fr7zvy8j5s.1` / `10.17632/zz63g8jrz2`.
-- **Audio:** 10-second clips at $44.1\,\text{kHz}$ mono.
-- **Critical Limitation:** The 7 fine-grained classes are acoustic events: *Normal, Coarse Crackle, Fine Crackle, Monophonic Wheeze, Polyphonic Wheeze, Squawk, and Stridor*. There is no patient-level disease diagnosis (Pneumonia vs COPD vs Asthma). It cannot be used directly for disease classification without re-labeling.
+### Target 6 (Tier 2 — Slow Formal DUA): Johns Hopkins / IVAC (`PERCH` Study)
+* **Papers:**
+  * *"Digitally recorded and remotely classified lung auscultation compared with conventional stethoscope classifications among children aged 1–59 months enrolled in the Pneumonia Etiology Research for Child Health (PERCH) case–control study"* (*BMJ Open Respiratory Research*, Vol. 9, Issue 1, e001144, **May 16, 2022**; DOI: [10.1136/bmjresp-2021-001144](https://doi.org/10.1136/bmjresp-2021-001144))
+  * *"Listening panel agreement and characteristics of lung sounds digitally recorded from children aged 1–59 months enrolled in the Pneumonia Etiology Research for Child Health (PERCH) case-control study"* (*BMJ Open Respiratory Research*, 2017; DOI: [10.1136/bmjresp-2017-000193](https://doi.org/10.1136/bmjresp-2017-000193))
+* **Contacts & Emails:** Dr. Eric D. McCollum (`emccoll3@jhmi.edu`), Dr. Maria Deloria Knoll (`mknoll@jhsph.edu`), *(Projahnmo Bangladesh option: Prof. Mounya Elhilali, `mounya@jhu.edu`)*
+* **Forms / Access:** Formal Johns Hopkins / IVAC **Research Proposal + Institutional DUA** (slow review timeline).
+* **Dataset Specs:** **4,000+ pediatric subjects** (1–59 months) across 7 LMIC sites with WHO severe pneumonia, CXR confirmation, and healthy controls.
 
 ---
 
 ## 4. Comparative Feasibility Matrix
 
-| Dataset Name | Primary Institution | Confirmed Pneumonia? | Total Patients / Files | Public Access? | Download / Request Link | Direct Contact Email | Fit for SincNet + Mamba-3 (1-5★) |
-| :--- | :--- | :---: | :---: | :---: | :--- | :--- | :---: |
-| **PKU Auscultation Dataset (2024)** | Peking Univ. Third Hospital (China) | **YES** | 40 subjects (20 hospitalized w/ Pneumonia & COPD) | **On Request** | [JASA Express Lett](https://doi.org/10.1121/10.0025851) | `huangxun@pku.edu.cn`<br>`lixiaoguangpuh3@bjmu.edu.cn` | ⭐⭐⭐⭐⭐ (5/5)<br>*Exact 4 kHz 3M Littmann match* |
-| **BRACETS (2023)** | Univ. of Coimbra (Portugal) / AUTH (Greece) | **YES** | 78 subjects, 1,097 audio files | **100% PUBLIC** | [Mendeley Data](https://data.mendeley.com/datasets/f43c7snks5/1) | N/A (Direct Download) | ⭐⭐⭐⭐⭐ (5/5)<br>*Instant download, 3M Littmann* |
-| **PERCH Study** | Johns Hopkins Bloomberg SPH / IVAC | **YES** (Massive) | 4,000+ pediatric pneumonia cases | **Controlled DTA** | [PERCH Study Info](https://jhsph.edu/ivac) | `emccoll3@jhmi.edu`<br>`mknoll@jhsph.edu` | ⭐⭐⭐⭐ (4/5)<br>*Gold standard, requires DTA* |
-| **SPRSound (2022–2024)** | Shanghai Jiao Tong Univ. (SJTU) | **YES** (In clinical records) | 292 pediatric, 2,683 recordings | **Audio Public, Diagnoses On Request** | [GitHub Repo](https://github.com/SJTU-YONGFU-RESEARCH-GRP/SPRSound) | `yong.lian@sjtu.edu.cn`<br>`zhangqing_1996@sjtu.edu.cn` | ⭐⭐⭐⭐ (4/5)<br>*Audio on GitHub, request labels* |
-| **Johns Hopkins / Projahnmo** | Johns Hopkins Univ. / Bangladesh | **YES** | Hundreds of pediatric pneumonia cases | **On Request** | [JHU Audio Lab](https://cap.ece.jhu.edu) | `mounya@jhu.edu`<br>`emccoll3@jhmi.edu` | ⭐⭐⭐ (3/5)<br>*Field research collaboration* |
-| **HF_Lung_V1 / V2** | Heroic Faith / NTU (Taiwan) | **NO** (Anonymized) | 261 subjects, 9,765 files | **Audio Public** | [GitLab Repo](https://gitlab.com/techsupportHF/HF_Lung_V1) | GitLab TechSupport | ⭐⭐ (2/5)<br>*No disease labels in public files* |
-| **Fortis Hospital (ALSD-Net)** | Amity Univ. / Fortis Hospital (India) | **NO** (Adventitious only) | ~1,000 clips | **100% PUBLIC** | [Mendeley Data](https://data.mendeley.com/datasets/fr7zvy8j5s/1) | Malay Kishore Dutta | ⭐⭐ (2/5)<br>*Only crackle/wheeze, no disease tags* |
+| Dataset | Institutions | Pneumonia + Healthy? | Stethoscope Hardware | Access / Form Required | Fit for `1+2+4` (`SincNet + Mamba-3`) |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| **PKU (2024)** | Peking Univ. / PKU 3rd Hosp. | **Yes** (`20` inpts: Pneumonia/COPD) | **3M Littmann 3200 (`4 kHz`)** | Email + DTA | ⭐⭐⭐⭐⭐ (**5/5** — Exact hardware match) |
+| **DeepBreath (2023)** | EPFL / LiGHT Lab | **Yes** (`572` pts: ~29% Healthy, Pneumonia, etc.) | **3M Littmann 3200 (`4 kHz`, Bell)** | Email + EPFL DTA | ⭐⭐⭐⭐⭐ (**5/5** — Exact hardware match, pediatric) |
+| **SPRSound (2022)** | SJTU / SCMC | **On CSV Request** (`292` pediatric pts) | `Yunting II` (`8 kHz`) | GitHub audio + Email for CSV | ⭐⭐⭐⭐ (**4/5** — Pediatric, different stetho) |
+| **JUMC (2022)** | Jimma Univ. (Ethiopia) | **Yes** (`4` Pneum, `6` COPD, `6` Healthy) | Custom e-stethoscope | Email request | ⭐⭐⭐⭐ (**4/5** — All 3 classes on 1 device, small) |
+| **MSCAD (2023–24)** | Medsensio / PyXy | **Yes** (COPD, Pneumonia, Healthy) | `Sanolla VoqX` / `Riester` | Zenodo Access Form + Email | ⭐⭐⭐ (**3/5** — GDPR gated, new hardware) |
+| **PERCH (2017/22)** | Johns Hopkins / IVAC | **Yes** (`4,000+` pediatric) | Digital stethoscope | Proposal + JHU DUA | ⭐⭐⭐ (**3/5** — Slow approval, pediatric) |
 
 ---
 
-## 5. Step-by-Step Strategic Action Plan for Our FYP
+## 5. Strategic Outreach Execution Plan
 
-To solve our 0.00% Pneumonia sensitivity in a rigorous and time-efficient manner, we recommend a two-phase parallel approach:
-
-```
-+---------------------------------------------------------------------------------------+
-|                                    TWO-PHASE STRATEGY                                 |
-|                                                                                       |
-|   PHASE 1 (IMMEDIATE - TODAY):                                                        |
-|   Download BRACETS (DOI: 10.17632/f43c7snks5.1) directly from Mendeley Data.          |
-|   Extract the 3M Littmann 3200 respiratory audio and clinical diagnosis metadata.     |
-|   Integrate the Pulmonary Infection / Pneumonia patients into our pipeline.           |
-|                                                                                       |
-|   PHASE 2 (OUTREACH - THIS WEEK):                                                     |
-|   Send the polite academic email request below to:                                    |
-|   1. Prof. Xun Huang & Dr. Xiaoguang Li (Peking University - PKU Auscultation Dataset)|
-|   2. Prof. Yong Lian & Dr. Qing Zhang (SJTU - SPRSound Clinical Diagnosis Mapping)    |
-|   3. Dr. Eric D. McCollum (Johns Hopkins - PERCH Study)                               |
-+---------------------------------------------------------------------------------------+
-```
-
-### Why this strategy is logically sound:
-1. **Zero Blocker Risk:** While waiting for email replies from university professors (which can take 3 to 14 days), we do not pause our project. We immediately download **BRACETS**, which is already public and CC BY 4.0 licensed.
-2. **Hardware Uniformity:** Both **BRACETS** and the **PKU dataset** were recorded with the **3M Littmann 3200 electronic stethoscope**, ensuring that their acoustic frequency response matches the KAUH dataset and the Littmann recordings in ICBHI 2017.
-3. **Preserving Leakage-Free Protocols:** All candidate datasets include explicit patient identifiers, allowing us to enforce our strict patient-level train/validation/test splits.
-
----
-
-## 6. Formal Academic Data Request Email Templates
-
-Below are polished, professional email templates customized for the user and their project supervisor to send to the respective authors.
-
-### Template A: For Peking University Third Hospital (PKU Auscultation Dataset)
-**To:** `huangxun@pku.edu.cn`, `lixiaoguangpuh3@bjmu.edu.cn`  
-**CC:** `pku_lcj@pku.edu.cn`, `[Insert Supervisor Email Here]`  
-**Subject:** Academic Data Access Request: PKU Open Auscultation Dataset (JASA Express Lett. 2024, DOI: 10.1121/10.0025851)  
-
-> Dear Prof. Xun Huang and Dr. Xiaoguang Li,  
->  
-> I hope this email finds you well.  
->  
-> I am a senior undergraduate student in the Department of [Your Department, e.g., Computer Engineering / Biomedical Engineering] at [Your University Name], working under the supervision of Prof. [Supervisor Name]. For our Final Year Project (FYP), we are developing a deep learning framework for computerized respiratory disease diagnosis using raw 1D auscultation signals (SincNet and state-space architectures).  
->  
-> We read with great admiration your recent paper, *"An open auscultation dataset for machine learning-based respiratory diagnosis studies,"* published in *JASA Express Letters* (Vol. 4, Issue 5, May 2024; DOI: 10.1121/10.0025851). Your paper clearly identified the critical limitation of class imbalance in existing benchmarks like ICBHI 2017—specifically the severe underrepresentation of pneumonia and healthy cases relative to COPD. In our own benchmarks, we observed the exact same issue: models trained on ICBHI exhibit heavy bias toward COPD and struggle to achieve adequate sensitivity on pneumonia.  
->  
-> As noted in your Data Availability statement, the dataset of 40 participants (including the 3M Littmann 3200 recordings of hospitalized patients with respiratory illnesses) is available upon reasonable request. We would be immensely grateful if you would grant us academic access to this dataset for non-commercial research purposes.  
->  
-> We formally assure you that:  
-> 1. The data will be used strictly for academic, non-commercial educational research within our Final Year Project.  
-> 2. The data will be stored securely on password-protected institutional workstations and will not be redistributed.  
-> 3. Your landmark publication will be prominently cited and acknowledged in our thesis, technical reports, and any subsequent academic publications.  
->  
-> If there is a standard Data Transfer Agreement (DTA) or consent form required by Peking University or Peking University Third Hospital, please let us know and my supervisor and I will be delighted to sign and return it promptly.  
->  
-> Thank you very much for your time, consideration, and leadership in advancing open respiratory sound acoustics.  
->  
-> Sincerely,  
->  
-> **[Your Full Name]**  
-> Final Year Project Researcher  
-> Department of [Your Department]  
-> [Your University Name]  
-> Email: [Your Student Email Address]  
->  
-> **Prof. [Supervisor Full Name]**  
-> Project Supervisor, [Supervisor Academic Title]  
-> Department of [Department Name], [University Name]  
-> Email: [Supervisor Institutional Email]  
-
----
-
-### Template B: For Shanghai Jiao Tong University (SPRSound Diagnosis Metadata Request)
-**To:** `yong.lian@sjtu.edu.cn`, `zhangqing_1996@sjtu.edu.cn`  
-**CC:** `[Insert Supervisor Email Here]`  
-**Subject:** Academic Inquiry: Patient-Level Disease Diagnosis Mapping for SPRSound Database (IEEE TBioCAS 2022)  
-
-> Dear Prof. Yong Lian and Dr. Qing Zhang,  
->  
-> I hope you are having a productive week.  
->  
-> I am writing to you from the Department of [Your Department] at [Your University Name], where our final year research group is working under the supervision of Prof. [Supervisor Name] on automated acoustic classification of lower respiratory tract infections (specifically Pneumonia and Bronchitis).  
->  
-> We have thoroughly studied your seminal work, *"SPRSound: Open-Source SJTU Paediatric Respiratory Sound Database,"* in *IEEE Transactions on Biomedical Circuits and Systems (TBioCAS)*, and we have downloaded the open-source audio recordings and event-level annotations from your GitHub repository. The quality and clinical rigor of your database are outstanding.  
->  
-> In our current research, we are investigating patient-level multi-disease screening (differentiating pneumonia and bronchitis from healthy breathing). We understand that the public challenge repository focuses primarily on adventitious sound event detection (wheezes, fine/coarse crackles, CAS/DAS). We would be deeply grateful if you could share the corresponding patient-level clinical diagnosis mapping table (linking participant IDs to confirmed clinical diagnoses, such as Pneumonia, Bronchitis, Asthma, or Healthy) for academic research use.  
->  
-> We strictly commit to:  
-> 1. Using the diagnostic metadata purely for non-commercial university research.  
-> 2. Not redistributing the files.  
-> 3. Fully citing your IEEE TBioCAS paper in our project report and any subsequent manuscripts.  
->  
-> Please let us know if any formal university documentation or institutional agreement is required. Thank you very much for your kind support of young biomedical researchers.  
->  
-> Warm regards,  
->  
-> **[Your Full Name]** & **Prof. [Supervisor Name]**  
-> [Your University Name]  
-
----
-
-### Template C: For Johns Hopkins Medicine / IVAC (PERCH Study Auscultation Request)
-**To:** `emccoll3@jhmi.edu`, `mknoll@jhsph.edu`  
-**CC:** `[Insert Supervisor Email Here]`  
-**Subject:** Non-Commercial Academic Data Access Request: PERCH Digital Auscultation Sub-Study Recordings  
-
-> Dear Dr. McCollum and Dr. Deloria Knoll,  
->  
-> I hope this email finds you well.  
->  
-> I am writing on behalf of our academic research team at [Your University Name], where I am conducting my senior engineering thesis under the supervision of Prof. [Supervisor Name]. Our research centers on developing lightweight deep learning models to screen for childhood pneumonia from chest auscultations.  
->  
-> As you know, existing open benchmark datasets (such as ICBHI 2017) are dominated by adult COPD, containing very few pediatric pneumonia patients. The PERCH study's digital auscultation substudy represents the global gold standard for pediatric pneumonia respiratory acoustic data with rigorous radiographic CXR correlation.  
->  
-> We would like to formally inquire about the procedure for requesting access to a research subset of digitally recorded lung sounds from the PERCH study for non-commercial academic research. We are eager to comply with all IVAC / Johns Hopkins data governance requirements, including submitting a formal research proposal and executing an institutional Data Use Agreement (DUA).  
->  
-> Could you kindly advise us on the current submission portal or application guidelines for PERCH auscultation data access?  
->  
-> Thank you very much for your time and pioneering dedication to pediatric respiratory health worldwide.  
->  
-> Sincerely,  
->  
-> **[Your Full Name]**  
-> Undergraduate Researcher  
-> [Your University Name]  
->  
-> **Prof. [Supervisor Full Name]**  
-> [Supervisor Title], [University Name]  
-
----
-*End of Investigation Document. Generated for FYP Project Documentation.*
+1. **Immediate Wave (Send Today):** Email **PKU** (`Target 1`), **DeepBreath / EPFL** (`Target 2`), and **SPRSound / SJTU** (`Target 3`) using the vetted templates in [datarequest.md](file:///c:/0_fyp/project_fyp/audio_papers/asking_for_request_for_dataset/datarequest.md).
+2. **Secondary Wave (This Week):** Email **Jimma Univ.** (`Target 4`) and submit the **Zenodo Request Access form** for **MSCAD** (`Target 5`).
+3. **Optional Long-Lead Wave:** Submit **PERCH** (`Target 6`) inquiry only if project schedule accommodates a multi-week DUA process.
