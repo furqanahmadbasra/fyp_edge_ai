@@ -1,0 +1,296 @@
+"""Test Plan (structure after ISO/IEC/IEEE 29119-3), with executed results and traceability."""
+
+from __future__ import annotations
+
+from docgen import Doc
+from spec import (AUDIO_FP32, DEFECTS, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
+                  suite_summary, tests_for)
+
+tests = load_tests()
+summary = suite_summary()
+N, T = int(summary["tests"]), float(summary["time"])
+FAILED = int(summary["failures"]) + int(summary["errors"])
+
+# Short procedure and expected result for the test case of each functional requirement.
+PROC = {
+    "FR-01": ("Run the system and the engine with each of the seven input combinations and with no input.",
+              "A result for every non-empty combination; an error message for an empty request."),
+    "FR-02": ("Feed signals at 4 kHz and 16 kHz, stereo and mono, longer and shorter than 5 s; check spectrum and windows.",
+              "Mono 16 kHz, peak 0.95, more than 90 % of energy in 100-2000 Hz, correct window starts and counts."),
+    "FR-03": ("Ask for 4 windows out of 10.", "Windows 0, 3, 6, 9 are selected; no cap keeps all."),
+    "FR-04": ("Load 8-bit and 16-bit images of odd sizes; apply preprocessing and augmentation.",
+              "224 x 224 output, aspect ratio kept, values normalised, quality features in [0, 1]."),
+    "FR-05": ("Tokenise records with values on every band edge, Fahrenheit temperatures, implausible and missing values.",
+              "Each value lands in the band of Table 8 of the proposal; implausible or missing values give no token."),
+    "FR-06": ("Tokenise and serialise complaints that name diagnoses.", "Diagnosis words are absent from tokens and from "
+              "the teacher's text."),
+    "FR-07": ("Compute quality features on clipped and clean signals.", "Six values in [0, 1]; clipping feature higher for "
+              "the clipped signal."),
+    "FR-08": ("Run each encoder; compare the chunked scan with the step-by-step recurrence; load DeiT weights.",
+              "256-D embeddings; 1,000 audio tokens per window; scan error below tolerance; causal; weights load exactly."),
+    "FR-09": ("Fuse with random masks, permuted modality order and changed values of missing inputs.",
+              "Weights are a softmax over available modalities only; order-invariant; missing inputs have no effect."),
+    "FR-10": ("Fit a temperature to over-confident logits; train reliability losses with missing modalities.",
+              "Temperature above 1 recovered; losses ignore unavailable modalities."),
+    "FR-11": ("Present one, two and three confident branches that agree or disagree.",
+              "Warning only when two or more confident branches disagree."),
+    "FR-12": ("Diagnose with the engine and the command line.", "All report fields present; probabilities and weights sum to 1."),
+    "FR-14": ("Run the diagnose command with files and with no input.", "JSON report printed; error for an empty request."),
+    "FR-15": ("Pack, unpack, export and reload; compare integer and fake-quantized outputs.",
+              "Exact round trip; probability difference below 0.05; training-only head absent."),
+    "FR-16": ("Run every phase end to end on synthetic data; check trainer, warm-up, early stopping, schedule and losses.",
+              "Every phase writes its checkpoint and report; losses decrease; switches happen once."),
+    "FR-17": ("Split synthetic patients; scan subsets; build folds; reuse split files.",
+              "No patient in two splits; same assignment from any subset; every patient tested once per repeat."),
+    "FR-18": ("Map every source label of every dataset.", "Each maps to the class of Table 4 of the SDS; COPD and pneumonia "
+              "never swapped by the chunk adapter."),
+    "FR-19": ("Read miniature copies of every dataset format.", "Records, labels, patients and cycles parsed correctly; "
+              "duplicates skipped; cohort policy applied."),
+    "FR-20": ("Compare metrics with hand-computed values and scikit-learn; run intervals and a full cross-validation.",
+              "Identical metrics; intervals contain the truth in controlled cases; pooled report complete."),
+    "FR-21": ("Run selective prediction on synthetic validation and test data.", "Accuracy rises as coverage falls; "
+              "thresholds come from validation only."),
+    "FR-22": ("Run all baselines in the end-to-end test; check product-of-experts on known inputs.",
+              "Every baseline reports; product-of-experts equals the single expert when one input is present."),
+    "FR-23": ("Check gradient reversal, the adversarial head, patient weights and the cross-validation probe.",
+              "Gradient sign flipped; head absent after export; equal class and patient weights; probe reported."),
+    "FR-24": ("Mix waveforms, drop fields and modalities, build pseudo-sets.", "Label mass kept; complaint kept; at least "
+              "one modality kept; sets class-consistent and reproducible."),
+}
+LEVEL = {"FR-01": "System", "FR-12": "System", "FR-14": "System", "FR-15": "Integration", "FR-16": "Integration",
+         "FR-20": "Integration", "FR-22": "Integration", "FR-23": "Integration"}
+
+doc = Doc("TP", "Test Plan")
+doc.contents()
+doc.revision_history([
+    ["Team Ternary-Diagnostic", "2026-12-04", f"First test plan for the Mid Defense, with the results of the automated "
+     f"suite ({N} tests) and of the performance measurements.", "1.0"],
+])
+doc.start_body()
+
+# ================================================================ 1
+doc.h1("1. Introduction")
+doc.h2("1.1 Purpose")
+doc.p("This plan defines how Ternary-Diagnostic is tested: the test levels, the test cases and their link to the "
+      "requirements of the SRS version 1.0, the pass and fail criteria, the environment, and the results recorded so far. "
+      "Its structure follows ISO/IEC/IEEE 29119-3 [58].")
+doc.h2("1.2 Scope")
+doc.p("In scope: every functional requirement (FR-01 to FR-24) and every non-functional requirement (NFR-01 to NFR-13). "
+      "Out of scope: clinical validation on patients, usability studies with health workers in the field, and hardware "
+      "certification; these need ethical approval and are outside an undergraduate project.")
+doc.h2("1.3 Test Items")
+doc.table(["Item", "Version", "Location"], [
+    ["ternary_diagnostic package and tools", "Branch Ahmed-ibrahim, December 2026", "Ahmed_Ibrahim/implementation"],
+    ["Automated test suite", f"{N} tests", "Ahmed_Ibrahim/implementation/tests"],
+    ["Colab notebooks (text, radiograph, audio)", "December 2026", "Ahmed_Ibrahim/implementation/colab"],
+    ["Model package", "Format version 1", "Produced by the export phase"],
+], widths=[5.6, 4.6, 5.8], caption="Test items")
+
+# ================================================================ 2
+doc.h1("2. Test Strategy")
+doc.h2("2.1 Test Levels")
+doc.figure("fig_test_levels.png", "Test levels", 12.0)
+doc.table(["Level", "What is tested", "How", "When"], [
+    ["Unit", "Quantizers, encoders, tokenizer, label ontology, splits, metrics, losses", "pytest, synthetic inputs with "
+     "known answers, comparison with reference implementations", "Every change"],
+    ["Integration", "Training phases, fusion, export and reload, cross-validation", "pytest end-to-end runs on miniature "
+     "datasets", "Every change"],
+    ["System", "Engine, command line, offline and privacy behaviour, interface", "pytest system tests; manual "
+     "demonstration of the interface", "Before each defense"],
+    ["Performance", "Size, latency, memory", "Measurement scripts on the target-class laptop", "Before each defense"],
+    ["Evaluation (acceptance)", "Accuracy, sensitivity, calibration, missing-input behaviour against targets and baselines",
+     "Colab runs on real data with patient-level splits and intervals", "After each training round"],
+], widths=[2.6, 5.0, 5.8, 2.6], caption="Test levels", size=9)
+doc.h2("2.2 Test Design Techniques")
+doc.bullets([
+    "**Known-answer tests:** metrics are compared with hand-computed values and with scikit-learn; the chunked "
+    "state-space scan is compared with a step-by-step recurrence.",
+    "**Boundary values:** every vital-sign band edge of the tokenizer is tested on both sides.",
+    "**Equivalence classes:** all seven input combinations; every source label of every dataset.",
+    "**Metamorphic properties:** fusion must not change when modalities are reordered or when the values of a missing "
+    "input change; the integer path must equal the fake-quantized path.",
+    "**Leakage checks:** no patient may appear in two splits; adding training data must not change validation or test.",
+    "**Statistical acceptance:** evaluation targets are judged with patient-level bootstrap intervals and exact binomial "
+    "intervals [55]; a paired bootstrap gives met, not met or inconclusive for drops against the teacher.",
+])
+doc.h2("2.3 Tools")
+doc.table(["Tool", "Use"], [
+    ["pytest 8, JUnit XML report", "Automated unit, integration and system tests"],
+    ["Python measurement scripts (time.perf_counter, psutil)", "Latency and memory"],
+    ["Google Colab (T4) and the three notebooks", "Evaluation runs on real data"],
+    ["tools/audio_cv.py, tools/image_report.py, tools/selective_report.py", "Evaluation reports with intervals"],
+    ["Git and GitHub", "Version control; every test run refers to a commit"],
+], widths=[7.0, 9.0], caption="Test tools")
+
+# ================================================================ 3
+doc.h1("3. Pass and Fail Criteria")
+doc.bullets([
+    "**Automated tests:** a test passes when all its assertions hold. The suite passes when no test fails, errors or is "
+    "skipped.",
+    "**Performance tests:** pass when the measured median meets the target of the requirement (NFR-01, NFR-02, NFR-10).",
+    "**Evaluation tests:** a target is met when the point estimate meets it and, where a paired bootstrap is available, the "
+    "upper end of the 95 % interval of the drop is within the allowed drop. If the interval contains the threshold the "
+    "result is reported as inconclusive, not as met.",
+    "**Entry criteria:** code at a tagged commit; datasets available; configuration file saved with the run.",
+    "**Exit criteria:** all automated tests pass; every High requirement has an executed test case; open defects are "
+    "recorded with a response.",
+    "**Suspension:** testing stops if a data-leakage check fails; results produced before the fix are discarded.",
+])
+
+# ================================================================ 4
+doc.h1("4. Test Environment")
+doc.table(["Item", "Configuration"], [
+    ["Development and target-class laptop", ENV],
+    ["Training and evaluation", "Google Colab, NVIDIA T4 GPU, Linux, Python 3, PyTorch with CUDA; Google Drive for results"],
+    ["Data", "Public datasets of SRS Section 6.1; miniature synthetic datasets for automated tests"],
+], widths=[4.6, 11.4], caption="Test environment", size=9)
+
+# ================================================================ 5
+doc.h1("5. Test Cases")
+doc.h2("5.1 Functional Test Cases (automated)")
+doc.p("Each test case verifies one functional requirement through the automated tests named in Appendix A. The result is "
+      f"taken from the run of {summary['timestamp'][:10]}.")
+rows = []
+for r in FR:
+    if not r[7]:
+        continue
+    mapped = tests_for(r[7], tests)
+    result = "Pass" if mapped and all(t["result"] == "Pass" for t in mapped) else "Fail"
+    proc, expected = PROC[r[0]]
+    rows.append([f"TC-F{r[0][3:]}", r[0], LEVEL.get(r[0], "Unit"), proc, expected, str(len(mapped)), result])
+doc.table(["TC", "Req.", "Level", "Procedure", "Expected result", "Tests", "Result"], rows,
+          widths=[1.4, 1.4, 1.7, 5.2, 4.7, 1.0, 1.2], caption="Functional test cases", size=8)
+doc.h2("5.2 System and Non-Functional Test Cases")
+nfr_tc = [
+    ["TC-S01", "FR-13, NFR-09", "Start the interface with a package; diagnose all seven input combinations and an empty "
+     "request in the browser.", "Results, evidence table and disclaimer shown; plain-language message for an empty "
+     "request; server on 127.0.0.1 only.", "Planned (before demonstration)"],
+    ["TC-S02", "NFR-07", "Block all socket connections and run a full diagnosis (automated); repeat with Wi-Fi off "
+     "(manual).", "No connection attempt; diagnosis completes.", "Pass (automated); manual planned"],
+    ["TC-S03", "NFR-08", "Watch file writes during a diagnosis.", "No file opened for writing; folder unchanged.", "Pass"],
+    ["TC-S04", "NFR-09", "Check the interface disclaimer text.", "States decision support, review by a health worker and "
+     "no treatment advice.", "Pass"],
+    ["TC-S05", "NFR-11", "Run the full suite on Linux (Colab).", "All tests pass.", "Planned"],
+    ["TC-P01", "NFR-01", "Size report and package export in the deployment configuration.", "< 4 MB and >= 10x smaller "
+     "than FP32.", "Pass (3.44 MB, 11.6x)"],
+    ["TC-P02", "NFR-02, FR-03", "Median time of a diagnosis with a 20 s recording, a 1024 x 1024 radiograph and a record, "
+     "6 threads, after 2 warm-up runs.", "Median < 500 ms with at most 2 windows.", "Pass (462 ms); 4 windows fail (D-01)"],
+    ["TC-P03", "NFR-10", "Peak process memory during a full diagnosis.", "< 2 GB.", "Pass (425 MB)"],
+    ["TC-P04", "NFR-13", "Run time of the automated suite.", "< 5 minutes.", f"Pass ({T:.0f} s)"],
+]
+doc.table(["TC", "Req.", "Procedure", "Expected result", "Result"], nfr_tc, widths=[1.5, 2.2, 5.4, 4.3, 3.2],
+          caption="System, performance and other non-functional test cases", size=8)
+doc.h2("5.3 Evaluation Test Cases (real data)")
+doc.table(["TC", "Req.", "Data and protocol", "Pass criterion", "Status"], [
+    ["TC-E01", "NFR-03, NFR-04, NFR-06", "Text: NHAMCS clean cohort, splits by emergency department and year; FP32 "
+     "Bio_ClinicalBERT teacher vs ternary student on the held-out test split", "Macro-F1 drop <= 5 points; pneumonia "
+     "sensitivity drop <= 3 points; ECE <= 0.10", "Run (Oct 2026): F1 drop 1.1 met; pneumonia drop 7.0 not met (D-07); "
+     "re-run with intervals planned"],
+    ["TC-E02", "NFR-03, NFR-04, FR-20, FR-23", "Audio: ICBHI + KAUH (+ BRACETS through the audio pipeline), 5-fold "
+     "patient-level cross-validation, teacher and ternary student; leave-one-dataset-out; dataset probe",
+     "Macro-F1 drop <= 5 points (paired bootstrap); pneumonia recall reported with exact interval; probe and LOSO "
+     "reported", "Planned (Colab notebook ready)"],
+    ["TC-E03", "NFR-03, NFR-04", "Radiograph: ChestX-ray14 pre-training, then ChestX-ray14 + Kermany 4-class teacher and "
+     "student; official ChestX-ray14 test patients", "Same as TC-E01, verdict from the paired bootstrap", "Planned"],
+    ["TC-E04", "NFR-05", "Fusion: test pseudo-sets for the seven input combinations; learned fusion vs concatenation, "
+     "probability averaging and product-of-experts", "Above concatenation and not below the best single branch in all six "
+     "incomplete combinations", "Planned (needs TC-E01 to E03)"],
+    ["TC-E05", "FR-22", "Baselines on the same splits (INT8 post-training quantization, log-Mel ResNet-18, ResNet-18, "
+     "DenseNet-121, gradient-boosted trees)", "Every baseline reported beside the proposed model", "Partly run (text)"],
+    ["TC-E06", "FR-15", "Export and reload the trained system", "Probability difference < 0.05", "Planned"],
+    ["TC-E07", "FR-21", "Selective prediction with validation thresholds", "Accuracy rises as coverage falls; full-"
+     "coverage row reported", "Run for text: 64 % accuracy at 60 % coverage"],
+], widths=[1.4, 2.6, 5.8, 3.6, 3.2], caption="Evaluation test cases", size=8)
+
+# ================================================================ 6
+doc.h1("6. Test Execution Results")
+doc.h2("6.1 Automated Suite")
+doc.p(f"The suite was run on {summary['timestamp'][:10]} at {summary['timestamp'][11:16]} in the environment of Table 4: "
+      f"{N} tests, {FAILED} failures or errors, {summary['skipped']} skipped, {T:.1f} seconds.")
+files = by_file(tests)
+doc.table(["Test file", "Tests", "Passed", "Time (s)"],
+          [[name, len(items), sum(t["result"] == "Pass" for t in items), f"{sum(t['time'] for t in items):.1f}"]
+           for name, items in files.items()] + [["Total", N, sum(t["result"] == "Pass" for t in tests), f"{T:.1f}"]],
+          widths=[7.0, 2.5, 2.5, 2.5], caption="Results of the automated suite by file", size=9)
+doc.h2("6.2 Performance Measurements")
+doc.table(["Component", "Parameters", "Ternary share", "FP32 (MB)", "Deployed (MB)"], SIZE_ROWS,
+          widths=[5.0, 2.8, 2.6, 2.6, 3.0], caption="Model size (TC-P01)", size=9)
+doc.table(["Scenario (6 threads)", "Median (ms)", "95th percentile (ms)"], LATENCY_ROWS, widths=[10.0, 3.0, 3.0],
+          caption="Latency (TC-P02)", size=9)
+doc.h2("6.3 Evaluation Results to Date")
+doc.table(["Cohort", "Model", "Macro-F1", "Accuracy", "AUROC", "Pneumonia recall"], TEXT_RESULTS,
+          widths=[4.6, 4.4, 1.7, 1.8, 1.6, 1.9], caption="Text branch on the NHAMCS held-out test split (1,916 visits in the "
+          "earlier cohort)", size=8.5)
+doc.p("The clean-cohort figures come from the Colab run of 14 October 2026; their report files will be regenerated by the "
+      "text notebook before the demonstration. Gradient-boosted trees on the same fields reached a macro-F1 of about 0.48 to "
+      "0.51 in the analysis runs, which shows that the limit is the information in the record rather than quantization.")
+doc.table(["Run (FP32, 3 classes)", "Macro-F1", "Accuracy", "AUROC", "Macro-F1, validated threshold"], AUDIO_FP32,
+          widths=[6.4, 2.2, 2.2, 2.2, 3.0], caption="Audio FP32 baseline from the audio pipeline (patient-level, pooled "
+          "out-of-fold)", size=9)
+
+# ================================================================ 7
+doc.h1("7. Requirement-to-Test Coverage Matrix")
+tc_of = {r[0]: [f"TC-F{r[0][3:]}"] for r in FR if r[7]}
+extra = {"FR-01": ["TC-S01"], "FR-03": ["TC-P02"], "FR-13": ["TC-S01"], "FR-15": ["TC-E06"], "FR-20": ["TC-E02"],
+         "FR-21": ["TC-E07"], "FR-22": ["TC-E05"], "FR-23": ["TC-E02"],
+         "NFR-01": ["TC-P01"], "NFR-02": ["TC-P02"], "NFR-03": ["TC-E01", "TC-E02", "TC-E03"],
+         "NFR-04": ["TC-E01", "TC-E02", "TC-E03"], "NFR-05": ["TC-E04"], "NFR-06": ["TC-E01"], "NFR-07": ["TC-S02"],
+         "NFR-08": ["TC-S03"], "NFR-09": ["TC-S01", "TC-S04"], "NFR-10": ["TC-P03"], "NFR-11": ["TC-S05"],
+         "NFR-12": ["TC-F17"], "NFR-13": ["TC-P04"]}
+state = {r[0]: ("Pass" if r[7] else "Planned") for r in FR}
+state.update({"FR-13": "Planned"})
+state.update({r[0]: r[7] for r in NFR})
+matrix = []
+for rid in [r[0] for r in FR] + [r[0] for r in NFR]:
+    tcs = tc_of.get(rid, []) + extra.get(rid, [])
+    autos = next((x[7] for x in FR if x[0] == rid), None) or next((x[8] for x in NFR if x[0] == rid), [])
+    matrix.append([rid, ", ".join(tcs), str(len(tests_for(autos, tests))) if autos else "-", state[rid]])
+doc.table(["Requirement", "Test cases", "Automated tests", "Current state"], matrix, widths=[2.4, 5.6, 2.6, 5.4],
+          caption="Coverage of every requirement by test cases", size=8.5)
+covered = sum(1 for row in matrix if row[1])
+doc.p(f"All {len(matrix)} requirements have at least one test case ({covered} of {len(matrix)}). The functional "
+      "requirements are executed by automated tests, except FR-13 (the interface), whose demonstration is scheduled before "
+      "the Mid Defense. The open non-functional items depend on the real-data training runs of TC-E01 to TC-E04.")
+
+# ================================================================ 8
+doc.h1("8. Defect Log")
+doc.table(["ID", "Found", "Defect", "Severity", "Action", "State"], DEFECTS, widths=[1.2, 2.0, 5.4, 1.6, 4.6, 1.6],
+          caption="Defects found and their state", size=8)
+
+# ================================================================ 9
+doc.h1("9. Schedule, Responsibilities and Risks")
+doc.table(["Activity", "Owner", "When"], [
+    ["Automated suite on every change; system tests", "All members (author of the change)", "Continuous"],
+    ["TC-E01 text evaluation and baselines", "Ahmed Ibrahim", "Before the Mid Defense demonstration"],
+    ["TC-E02 audio cross-validation and LOSO", "Furqan Ahmad Basra", "Before the Mid Defense demonstration"],
+    ["TC-E03 radiograph evaluation", "Malik Muhammad Hassaan", "Before the Mid Defense demonstration"],
+    ["TC-S01 interface demonstration, TC-P02 with trained weights", "All members", "Mid Defense, Weeks 14-15"],
+    ["TC-E04 fusion, TC-E06 export, TC-S05 Linux run", "All members", "Semester 8, Weeks 1-8"],
+], widths=[7.4, 4.6, 4.0], caption="Test schedule and responsibilities", size=9)
+doc.table(["Risk", "Contingency"], [
+    ["Colab session limits interrupt long runs", "Results and checkpoints saved to Drive after every phase; folds resume"],
+    ["Too few pneumonia patients for audio", "Report exact intervals; treat audio pneumonia as exploratory; pending data "
+     "requests"],
+    ["Evaluation shows a dataset shortcut", "Use leave-one-dataset-out as the headline; enable the adversarial head"],
+    ["A target is inconclusive", "Report the interval; add repeats (three seeds) before drawing a conclusion"],
+], widths=[6.4, 9.6], caption="Testing risks", size=9)
+
+# ================================================================ Appendices
+doc.h1("Appendix A: Automated Test Inventory")
+doc.p(f"Every automated test with its requirement and result from the run of {summary['timestamp'][:10]}.")
+req_of = {}
+for r in FR:
+    for t in tests_for(r[7], tests):
+        req_of.setdefault(t["name"], []).append(r[0])
+for r in NFR:
+    for t in tests_for(r[8], tests):
+        req_of.setdefault(t["name"], []).append(r[0])
+for name, items in files.items():
+    doc.h3(name.replace("test_", "", 1).replace("_", " ").capitalize() + f" ({name}.py)")
+    doc.table(["Test", "Requirements", "Result"],
+              [[t["name"], ", ".join(dict.fromkeys(req_of.get(t["name"], ["-"]))), t["result"]] for t in items],
+              widths=[10.4, 3.8, 1.8], size=7.5)
+doc.ai_disclosure("Appendix B:")
+doc.h1("References")
+doc.references(REFS)
+print(doc.save("Ternary_Diagnostic_Test_Plan_v1.0.docx"))

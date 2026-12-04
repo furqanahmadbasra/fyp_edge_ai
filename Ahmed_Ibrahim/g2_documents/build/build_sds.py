@@ -1,0 +1,357 @@
+"""System Design Specification (structure after IEEE Std 1016)."""
+
+from __future__ import annotations
+
+from docgen import Doc
+from spec import FR, N_TESTS, NFR, REFS, SIZE_ROWS
+
+doc = Doc("SDS", "System Design Specification")
+doc.contents()
+doc.revision_history([
+    ["Team Ternary-Diagnostic", "2026-10-01", "High-level architecture in the FYP-1 proposal (Figure 1).", "0.9"],
+    ["Team Ternary-Diagnostic", "2026-12-04", "Complete design for the Mid Defense: components, detailed design, "
+     "interfaces, decisions and alternatives, traceability to the SRS.", "1.0"],
+])
+doc.start_body()
+
+# ================================================================ 1
+doc.h1("1. Introduction")
+doc.h2("1.1 Purpose")
+doc.p("This document describes how Ternary-Diagnostic is built to meet the requirements in the Software Requirements "
+      "Specification (SRS) version 1.0. It gives the architecture, the detailed design of each component, the interfaces "
+      "between them and the reasons for the main design decisions. Requirement identifiers (FR-nn, NFR-nn) are those of the "
+      "SRS; the Test Plan uses the same identifiers.")
+doc.h2("1.2 Scope")
+doc.p("The design covers the inference system that runs in the clinic (input preparation, the three ternary encoders, "
+      "the integration layer, the runtime engine and the local interface) and the training and evaluation system that "
+      "produces the model package. The structure of this document follows IEEE Std 1016 [57].")
+doc.h2("1.3 Definitions")
+doc.p("Terms are defined in Appendix A of the SRS. In addition: an embedding z_m is the 256-dimensional output of the "
+      "encoder of modality m; the availability mask a_m is 1 when modality m is present and 0 otherwise; a phase is one step "
+      "of the training workflow run by one command.")
+doc.h2("1.4 Design Overview")
+doc.p("The system is a set of independent modality branches that meet in one integration layer. Each branch turns one raw "
+      "input into an embedding and its own class probabilities, so the system can answer with any subset of inputs. All "
+      "heavy layers use ternary weights and 8-bit activations, which keeps the model at about 3.4 MB and lets it run on a "
+      "CPU. The same Python package holds the training workflow, so the code that is evaluated is the code that is deployed.")
+
+# ================================================================ 2
+doc.h1("2. Design Goals and Constraints")
+doc.table(["Goal", "Driving requirements", "How the design meets it"], [
+    ["Small model", "NFR-01", "Ternary weights packed at 2 bits; only 1-D parameters and the small integration layer at "
+     "higher precision (Section 5.2)"],
+    ["Fast CPU inference", "NFR-02, NFR-10", "Compact encoders; at most 2 audio windows; encoders run only for inputs that "
+     "are present (Section 5.6)"],
+    ["Any input combination", "FR-01, FR-09, NFR-05", "Independent branches, availability mask, set fusion without "
+     "imputation (Section 5.5)"],
+    ["Accuracy close to full precision", "NFR-03, NFR-04", "Quantization-aware training with distillation from FP32 "
+     "teachers; teachers pre-trained where data allows (Section 5.4)"],
+    ["Trustworthy evidence", "FR-17, FR-20, FR-23", "Patient-level splits written once; patient-level cross-validation and "
+     "dataset-shortcut checks (Section 5.7)"],
+    ["Offline and private", "NFR-07, NFR-08", "Local server on 127.0.0.1; no storage of inputs (Section 7)"],
+    ["Portable", "NFR-11", "Plain PyTorch implementation of the state-space scan; no custom CUDA kernels"],
+], widths=[3.2, 3.2, 9.6], caption="Design goals", size=9)
+
+# ================================================================ 3
+doc.h1("3. Architectural Design")
+doc.h2("3.1 Architectural Style")
+doc.p("The inference system follows a pipe-and-filter style inside each branch (load, prepare, encode) and a layered "
+      "style overall: input preparation, encoders, integration, presentation. Branches are plug-in components behind one "
+      "interface (Section 6.1), so a branch can be retrained or replaced without touching the others. The training system "
+      "is a sequence of phases that communicate only through files (checkpoints, split files and reports), which makes "
+      "every phase restartable and auditable.")
+doc.figure("fig_architecture.png", "Architecture of the inference path")
+doc.h2("3.2 Components")
+doc.table(["ID", "Component", "Responsibility", "Code (ternary_diagnostic/)"], [
+    ["C1", "Input preparation", "Read and convert audio, radiographs and triage records; quality features", "preprocessing/, models/text/tokenizer.py"],
+    ["C2", "Audio encoder", "SincNet, ternary 1D CNN, state-space blocks, pooling", "models/audio/"],
+    ["C3", "Radiograph encoder", "Ternary vision transformer; ImageNet / ChestX-ray14 initialisation", "models/image/"],
+    ["C4", "Text encoder", "Ternary transformer over triage tokens; Bio_ClinicalBERT teacher", "models/text/"],
+    ["C5", "Quantization", "Ternary and INT8 layers, integer path, 2-bit packing, size accounting", "quantization/"],
+    ["C6", "Integration and fusion", "Projectors, shared adapter, prototypes, temperatures, reliability heads, set fusion, "
+     "conflict detection", "models/fusion/, models/system.py"],
+    ["C7", "Runtime and interface", "DiagnosisEngine, Gradio interface, command line", "export/runtime.py, app/, cli.py"],
+    ["C8", "Model package", "Export and reload of the deployable model", "export/package.py"],
+    ["C9", "Data and splits", "Dataset readers, label ontology, patient-level splits, cross-validation folds, pseudo-sets",
+     "data/"],
+    ["C10", "Training workflow", "Phases, losses, trainer, configuration", "pipelines/, losses/, training/, config.py"],
+    ["C11", "Evaluation and baselines", "Metrics, intervals, reports, baselines, dataset probe", "evaluation/, baselines/, tools/"],
+], widths=[1.0, 3.2, 7.0, 4.8], caption="Components", size=8.5)
+doc.h2("3.3 Deployment View")
+doc.p("Two nodes are involved (Figure 2). Training runs on Google Colab with a T4 GPU; checkpoints, split files and reports "
+      "are kept on Google Drive. The clinic laptop receives one file, the model package, and runs the engine and the "
+      "interface locally. The two nodes are never connected during clinical use.")
+doc.figure("fig_deployment.png", "Deployment view")
+doc.h2("3.4 Training Workflow")
+doc.p("Figure 3 shows the phases. Each phase is started with python -m ternary_diagnostic train --phase <name>, reads the "
+      "previous phase's checkpoint and writes its own checkpoint and a JSON report. Baselines and the audio "
+      "cross-validation use the same split files as the main workflow.")
+doc.figure("fig_training_workflow.png", "Training and evaluation workflow")
+
+# ================================================================ 4
+doc.h1("4. Detailed Design: Structure and Data")
+doc.h2("4.1 Class Design")
+doc.p("Figure 4 shows the main classes. UnimodalModel joins an encoder with its classifier head (and, for audio, the "
+      "breathing-cycle head used for the ICBHI score and a training-only dataset head). TernaryDiagnostic owns the three "
+      "branches and the integration layer. DiagnosisEngine wraps a loaded TernaryDiagnostic for one-patient use. Every "
+      "ternary layer is a BitLinear or BitConv1d.")
+doc.figure("fig_class_diagram.png", "Class diagram of the main components")
+doc.h2("4.2 Data Model")
+doc.p("Figure 5 shows the records the system works with. Every record carries a patient (or group) identifier, which is "
+      "the unit of every split, and a label in the system-wide class order.")
+doc.figure("fig_data_model.png", "Data model")
+doc.h2("4.3 Data Dictionary")
+doc.table(["Item", "Type / shape", "Meaning"], [
+    ["waveform", "float32 [W, 80000]", "W windows of 5 s at 16 kHz, peak-normalised, band 100-2000 Hz"],
+    ["image", "float32 [1, 224, 224]", "CLAHE-enhanced grey-scale radiograph, normalised as (x - 0.5) / 0.25"],
+    ["ids, mask", "int64 [L], bool [L]", "Triage tokens (L <= 16) from a 50-token vocabulary and their mask"],
+    ["quality", "float32 [3, 6]", "Six quality features per modality, zeros for a missing modality"],
+    ["available", "bool [3]", "Availability mask in the order audio, image, text"],
+    ["z_m", "float32 [256]", "Embedding of modality m"],
+    ["probabilities", "float32 [4]", "Order: normal, pneumonia, COPD, other respiratory"],
+    ["fusion_weights", "float [M]", "Weight of each available modality; sums to 1"],
+    ["conflict_warning", "bool", "True when two confident branches disagree (FR-11)"],
+    ["splits/<modality>.json", "{train, val, test: [patient ids]}", "Written once per run and reused (FR-17)"],
+    ["reports/<name>.json", "JSON", "Metrics, intervals and configuration of each phase"],
+    ["package (.pt)", "dict", "format_version, configuration, class names, packed tensors, buffers (Section 6.3)"],
+], widths=[3.4, 4.4, 8.2], caption="Data dictionary", size=8.5)
+doc.h2("4.4 Label Ontology")
+doc.table(["Source", "normal (0)", "pneumonia (1)", "COPD (2)", "other respiratory (3)", "excluded"], [
+    ["ICBHI", "Healthy", "Pneumonia, LRTI", "COPD", "URTI, bronchiectasis, bronchiolitis, asthma", "-"],
+    ["KAUH", "N (normal)", "Pneumonia", "COPD", "Asthma, bronchitis/BRON, pleural effusion, lung fibrosis", "Heart failure"],
+    ["ChestX-ray14", "No Finding", "Pneumonia, Consolidation", "Emphysema", "Effusion, Infiltration, Atelectasis, "
+     "Fibrosis", "Only other findings"],
+    ["Kermany", "NORMAL", "PNEUMONIA (bacterial, viral)", "-", "-", "-"],
+    ["NHAMCS (ICD-10)", "Respiratory complaint, no J code", "J12-J18, J22", "J43, J44", "Other J codes; COVID-19 "
+     "(U07) labelled normal", "No respiratory complaint"],
+], widths=[2.4, 2.6, 2.7, 1.8, 4.3, 2.2], caption="Mapping of source labels to the system's four classes", size=8)
+doc.p("Multi-label radiographs take the highest-priority class (pneumonia, then COPD, then other). Pipelines that number "
+      "the classes differently are converted by an adapter; the audio-chunk adapter maps healthy, COPD, pneumonia, other "
+      "(0-3) to 0, 2, 1, 3.")
+
+# ================================================================ 5
+doc.h1("5. Detailed Design: Behaviour and Algorithms")
+doc.h2("5.1 Diagnosis Sequence")
+doc.p("Figure 6 shows one diagnosis. The engine prepares each available input, runs only the encoders whose input is "
+      "present, and passes the embeddings, the availability mask and the quality features to the integration layer. A "
+      "missing input receives a zero embedding and availability 0, so its fusion weight is exactly zero.")
+doc.figure("fig_sequence_diagnosis.png", "Sequence of one diagnosis")
+doc.h2("5.2 Quantization Design")
+doc.p("Every ternary layer stores full-precision latent weights during training and uses their ternary version in the "
+      "forward pass; gradients pass through the rounding with the straight-through estimator [28]. For a weight matrix W "
+      "with n x m entries and an activation vector x (one token):")
+doc.equation("gamma = (1 / nm) * sum |W_ij| ;   W_q = RoundClip(W / (gamma + eps), -1, +1)", "1")
+doc.equation("x_q = Clip(Round(127 * x / max|x|), -128, 127)", "2")
+doc.equation("y = (W_q . x_q) * (max|x| / 127) * gamma", "3")
+doc.p("Equation (3) is the frozen integer path used after export: the product of a ternary matrix and an 8-bit vector "
+      "needs only additions and subtractions, followed by one rescaling. Table 5 lists the storage precision of each kind "
+      "of parameter; the size report and the exporter read the same rules, so the reported size equals the file content.")
+doc.table(["Parameter kind", "Precision", "Examples"], [
+    ["Weights of BitLinear / BitConv1d", "Ternary, 2 bits", "Attention and MLP projections, ternary CNN, SSM in/out projections"],
+    ["Other 2-D weights", "INT8 per output channel", "Patch embedding, token embeddings, projectors, classifier heads, "
+     "optional SSM step-size/B/C projection"],
+    ["1-D parameters and scales", "FP16", "Biases, normalisation weights, SincNet cut-offs, A, D, dt bias, rotation phase"],
+], widths=[4.6, 3.6, 7.8], caption="Precision map", size=9)
+doc.table(["Component", "Parameters", "Ternary share", "FP32 (MB)", "Deployed (MB)"], SIZE_ROWS,
+          widths=[5.0, 2.8, 2.6, 2.6, 3.0], caption="Model size in the deployment configuration (measured 4 Dec 2026)", size=9)
+doc.h2("5.3 Branch Designs")
+doc.h3("5.3.1 Audio branch")
+doc.p("A 5 s window (80,000 samples) enters 80 SincNet band-pass filters (kernel 251, stride 10) whose cut-offs are "
+      "learned [9]. Three ternary residual blocks (96, 128 and 192 channels, stride 2 each) reduce the window to 1,000 "
+      "steps; a ternary projection maps them to 256 dimensions. Four state-space layers follow, each run forwards and on "
+      "the reversed sequence with shared weights. The layer is a chunked Mamba-2-style scan (state size 16, head size 64, "
+      "expansion 2) with two changes taken from Mamba-3 [11]: the exponential-trapezoidal update and a rotary phase on the "
+      "state. MIMO and the removal of the short convolution are not implemented, so the block is not the full Mamba-3; a "
+      "test checks the chunked scan against a step-by-step recurrence. Attentive statistics pooling (mean and standard "
+      "deviation over time) gives the 256-dimensional embedding. The recurrence parameters stay at FP16, and an option keeps "
+      "the step-size, B and C projections at INT8 because the recurrence is the part of state-space models that low-bit "
+      "quantization disturbs most [30], [31]. A recording is cut into windows; at most two are analysed and their "
+      "embeddings averaged.")
+doc.h3("5.3.2 Radiograph branch")
+doc.p("The radiograph is enhanced with CLAHE [47] and letterboxed to 224 x 224. A 16 x 16 patch embedding (INT8) feeds "
+      "eight pre-norm transformer blocks with 192 dimensions, 3 heads and a 768-wide MLP; the query, key, value, output and "
+      "MLP weights are ternary. The class token passes through a final normalisation and a projection to 256 dimensions. "
+      "The shape is that of DeiT-Tiny [16], so the FP32 teacher starts from DeiT-Tiny's ImageNet weights; the loader splits "
+      "the fused query-key-value matrix, sums the three colour filters of the patch embedding and keeps the first eight "
+      "blocks (verified against the reference model: cosine similarity 1.00000 after blocks 1, 4 and 8). The teacher is then "
+      "pre-trained on the 14 findings of ChestX-ray14 and fine-tuned on the four classes; the ternary student is distilled "
+      "from it. The blocks carry biases because the pretrained weights depend on them (+15 K parameters, about 30 KB).")
+doc.h3("5.3.3 Text branch")
+doc.p("A triage record becomes at most 16 tokens: age band, sex, banded respiratory rate, SpO2, temperature, heart rate "
+      "and systolic pressure, then complaint tokens. The 50-token vocabulary keeps every cut-off of the original 32-token "
+      "design and adds finer bands. Diagnosis words are removed from free text before tokenisation (FR-06). The encoder has "
+      "an INT8 embedding table and six ternary transformer layers (256 dimensions, 4 heads, FFN 512) without positional "
+      "embeddings, because each token already names its field, followed by masked mean pooling. It is distilled from a "
+      "fine-tuned Bio_ClinicalBERT [19] that reads a text version of the same record with the raw values.")
+doc.h2("5.4 Training Design")
+doc.table(["Phase", "Trains", "Loss and data", "Output"], [
+    ["pretrain (image)", "FP32 radiograph encoder", "Binary cross-entropy over 14 ChestX-ray14 findings; ImageNet start",
+     "teachers/image_pretrain.pt"],
+    ["teachers", "FP32 branch models", "Cross-entropy (label smoothing 0.05); audio adds the cycle head and waveform mixing; "
+     "text fine-tunes Bio_ClinicalBERT", "teachers/<m>.pt"],
+    ["students", "Ternary branch models", "Start from the teacher, FP32 warm-up, then ternary; cross-entropy + "
+     "distillation (T = 2) + embedding or layer matching [32], [33]", "students/<m>.pt"],
+    ["alignment", "Projectors, adapter, prototypes, heads", "Shared-head and prototype losses plus variance and covariance "
+     "terms on alternating single-modality batches; encoders frozen [39]", "system/aligned.pt"],
+    ["calibration", "Temperatures, reliability heads", "Temperature by LBFGS on validation logits [40]; reliability heads "
+     "learn whether each branch is correct (validation data)", "system/calibrated.pt"],
+    ["fusion", "Shared classifier, beta", "Cross-entropy on pseudo-sets with modality dropout 0.4 and 15 % conflicting "
+     "sets [37]; beta chosen on validation", "system/fused.pt"],
+    ["finetune", "Whole system", "Short ternary fine-tune on pseudo-sets, then recalibration", "system/final.pt"],
+    ["evaluate, export", "-", "Metrics, intervals, size, latency; 2-bit package with reload check", "reports/, export/"],
+], widths=[2.5, 3.2, 7.2, 3.1], caption="Training phases", size=8.5)
+doc.h2("5.5 Fusion Algorithm")
+doc.p("For each modality the integration layer computes a shared-space embedding e_m (projector, then the shared "
+      "adapter), the calibrated branch logits l_m and a reliability score r_m from e_m, the quality features and the entropy "
+      "and top probability of l_m. With the availability mask a_m:")
+doc.equation("alpha_m = a_m * exp(r_m) / sum_k a_k * exp(r_k)", "4")
+doc.equation("e = sum_m alpha_m * e_m ;   logits = beta * C(e) + (1 - beta) * sum_m alpha_m * l_m", "5")
+doc.p("C is the shared classifier and beta is chosen on validation data. A conflict is raised when at least two available "
+      "branches have a top probability of at least 0.7 for different classes. Because a missing modality has a_m = 0, "
+      "its weight is exactly zero; no imputed value enters the result (FR-09).")
+doc.h2("5.6 Performance Design")
+doc.p("Profiling on the development laptop showed that the audio branch costs about 230 ms per 5 s window, the "
+      "radiograph branch 70 ms and the text branch 13 ms, including preparation. The engine therefore analyses at most two "
+      "evenly spaced windows of a recording (462 ms per patient with all three inputs, against 1,176 ms with four). Encoders "
+      "run only on the rows whose input is present. A remaining optimisation is to run the two directions of each "
+      "state-space layer as one batch.")
+doc.h2("5.7 Evaluation Design")
+doc.p("Split files are written once per run and reused by every phase and baseline. ICBHI and ChestX-ray14 keep their "
+      "official test patients; ChestX-ray14 assigns the remaining patients by a hash of the patient identifier, so the "
+      "pre-training and four-class stages agree on every patient. Kermany and KAUH are split by patient, NHAMCS by "
+      "emergency department and year. Because the audio datasets are small, audio is evaluated by patient-level "
+      "cross-validation (patients of each class dealt round-robin to five folds) and by leave-one-dataset-out, following "
+      "the leakage-free protocol of [51]; a linear probe on the embeddings measures how well the dataset can be recognised. "
+      "Reports give macro-F1 with patient-level bootstrap intervals and per-class recall with exact intervals [55].")
+
+# ================================================================ 6
+doc.h1("6. Interface Design")
+doc.h2("6.1 Branch Interface Contract")
+doc.p("Each team member develops one branch. Any branch implementation, including the members' own pipelines, plugs into "
+      "the integration layer if it meets this contract:")
+doc.table(["Item", "Contract"], [
+    ["Input", "One raw input of its modality, prepared as in Section 5.3"],
+    ["Embedding", "float32 vector of 256 values per input"],
+    ["Class probabilities", "Four values in the order normal, pneumonia, COPD, other respiratory; a branch trained on "
+     "another order or on three classes supplies an adapter that maps to this order"],
+    ["Quality", "Six features in [0, 1] (zeros if not computed)"],
+    ["Patient identifier", "Prefixed with the dataset name, so identifiers of different datasets cannot collide"],
+    ["Precision", "Main layers ternary with 8-bit activations, built from the shared quantization component (C5)"],
+], widths=[3.6, 12.4], caption="Branch interface contract", size=9)
+doc.h2("6.2 User and Command Interfaces")
+doc.table(["Command", "Purpose"], [
+    ["python -m ternary_diagnostic app --package <file>", "Starts the local interface on 127.0.0.1:7860"],
+    ["python -m ternary_diagnostic diagnose --package <file> --audio ... --image ... --age ... --complaint ...",
+     "Diagnoses one patient and prints the result as JSON"],
+    ["python -m ternary_diagnostic train --config <yaml> --phase <names> --modality <m> --set key=value",
+     "Runs training phases"],
+    ["python -m ternary_diagnostic size | benchmark", "Size report; CPU latency"],
+    ["python tools/audio_cv.py --mode kfold|loso", "Audio patient-level cross-validation"],
+    ["python tools/image_report.py", "Radiograph report: intervals, targets, integer-model check, dataset probe"],
+], widths=[8.6, 7.4], caption="Command interface", size=8.5)
+doc.h2("6.3 Model Package Format")
+doc.p("The package is a PyTorch-serialised dictionary: format version, package version, creation time, the full "
+      "configuration, class and modality names, and one entry per parameter. A ternary entry stores the 2-bit packed codes "
+      "(four values per byte), the shape and an FP16 scale; an INT8 entry stores values and per-channel FP16 scales; other "
+      "parameters are FP16. Training-only heads are removed. After export the package is reloaded into the integer path and "
+      "its probabilities are compared with the trained model (FR-15).")
+
+# ================================================================ 7
+doc.h1("7. Design for Non-Functional Requirements")
+doc.table(["Requirement", "Design measures"], [
+    ["NFR-01 Size", "Ternary 2-bit weights in all heavy layers; size report computed from the same precision rules as the "
+     "exporter"],
+    ["NFR-02 Latency, NFR-10 Memory", "Small encoders, window cap, inference only on present inputs, no GPU dependency; "
+     "425 MB peak memory measured"],
+    ["NFR-03, NFR-04 Accuracy", "Teachers pre-trained where data allows; QAT with FP32 warm-up and distillation; class-"
+     "balanced and patient-balanced sampling"],
+    ["NFR-05 Missing inputs", "Availability mask and reliability weights; modality dropout during fusion training; "
+     "concatenation and product-of-experts baselines in the evaluation"],
+    ["NFR-06 Calibration", "Per-branch temperature scaling on validation data"],
+    ["NFR-07 Offline, NFR-08 Privacy", "Interface bound to 127.0.0.1 with sharing disabled; no network call and no file "
+     "write in the inference path"],
+    ["NFR-09 Safety", "Structured outputs only; disclaimer; conflict warning; selective-prediction thresholds from validation"],
+    ["NFR-11 Portability", "Plain PyTorch (no custom kernels); optional libraries imported only where used"],
+    ["NFR-12 Reproducibility", "Configuration saved with every run; seeds; split files; JSON reports; notebooks"],
+    ["NFR-13 Maintainability", f"One module per concern; {N_TESTS} automated tests"],
+], widths=[4.4, 11.6], caption="How the design addresses the non-functional requirements", size=9)
+
+# ================================================================ 8
+doc.h1("8. Design Decisions and Alternatives")
+doc.table(["Decision", "Alternatives considered", "Reason for the choice", "Requirements"], [
+    ["Raw-waveform audio branch (SincNet, ternary CNN, state-space blocks)", "Log-Mel spectrogram with AST [7]; CNN only",
+     "AST has about 87 M parameters; learnable filters adapt to lung-sound bands; linear-time sequence model", "FR-08, NFR-01, NFR-02"],
+    ["State-space scan in plain PyTorch", "Official Mamba CUDA kernels", "Runs on Windows and CPU; slower training is "
+     "acceptable", "NFR-11"],
+    ["Ternary weights (BitNet b1.58) [25]", "FP32; INT8 or INT4 post-training quantization", "About 11.6x smaller than "
+     "FP32 against about 4x for INT8; INT8 post-training quantization kept as a baseline", "NFR-01, RQ1"],
+    ["Recurrence, normalisation and integration at higher precision", "Everything ternary", "Small share of parameters; "
+     "low-bit recurrence is fragile [30], [31]", "NFR-03"],
+    ["Checklist tokens and a small transformer for text", "Free-text language model", "Matches what a BHU records; small; "
+     "lets diagnosis words be removed", "FR-05, FR-06, NFR-01"],
+    ["Bio_ClinicalBERT teacher for text", "Gradient-boosted trees as the only text model", "Gives soft labels and layer "
+     "targets for distillation; trees reach similar accuracy and are kept as a baseline", "NFR-03, FR-22"],
+    ["DeiT-Tiny-shaped ViT, ImageNet + ChestX-ray14 pre-training", "ViT from scratch; CNN encoder", "Small ViTs need "
+     "pretraining; keeps the ternary ViT of the plan", "FR-08, NFR-03"],
+    ["Availability-aware set fusion with reliability heads", "Concatenation with zero imputation; product of experts; "
+     "Dempster-Shafer fusion [41]", "No imputation, learned reliability; the alternatives remain as baselines", "FR-09, NFR-05"],
+    ["Pseudo-sets for fusion training", "Paired patient data", "No public dataset pairs the three modalities", "FR-24"],
+    ["Patient-level cross-validation for audio", "One fixed split", "A single test fold holds about 24 patients and 2 "
+     "with pneumonia", "FR-20, FR-23"],
+    ["Local Gradio interface", "Desktop application; web service", "Offline, runs in the same Python process, quick to "
+     "build", "FR-13, NFR-07"],
+    ["Own 2-bit package format", "ONNX export", "ONNX has no 2-bit ternary storage; a reload check guards the format", "FR-15"],
+    ["At most 2 audio windows at inference", "All windows", "Measured 462 ms against 1,176 ms for four windows", "FR-03, NFR-02"],
+], widths=[3.9, 3.6, 6.2, 2.3], caption="Design decisions and the alternatives considered", size=8)
+
+# ================================================================ 9
+doc.h1("9. Requirements Traceability to Components")
+comps = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11"]
+trace = {
+    "FR-01": ["C6", "C7"], "FR-02": ["C1"], "FR-03": ["C7"], "FR-04": ["C1"], "FR-05": ["C1", "C4"], "FR-06": ["C1", "C4"],
+    "FR-07": ["C1"], "FR-08": ["C2", "C3", "C4", "C5"], "FR-09": ["C6"], "FR-10": ["C6", "C10"], "FR-11": ["C6"],
+    "FR-12": ["C7"], "FR-13": ["C7"], "FR-14": ["C7"], "FR-15": ["C5", "C8"], "FR-16": ["C10"], "FR-17": ["C9"],
+    "FR-18": ["C9"], "FR-19": ["C9"], "FR-20": ["C11"], "FR-21": ["C11"], "FR-22": ["C11"], "FR-23": ["C2", "C9", "C11"],
+    "FR-24": ["C9", "C10"], "NFR-01": ["C5", "C8"], "NFR-02": ["C2", "C7"], "NFR-03": ["C5", "C10"], "NFR-04": ["C10", "C11"],
+    "NFR-05": ["C6", "C11"], "NFR-06": ["C6"], "NFR-07": ["C7"], "NFR-08": ["C7"], "NFR-09": ["C6", "C7"],
+    "NFR-10": ["C7"], "NFR-11": ["C2", "C10"], "NFR-12": ["C9", "C10"], "NFR-13": ["C11"],
+}
+rows = [[rid] + ["x" if c in trace[rid] else "" for c in comps] for rid in [r[0] for r in FR] + [r[0] for r in NFR]]
+doc.table(["Req."] + comps, rows, widths=[1.6] + [1.3] * 11, caption="Requirements (rows) realised by components "
+          "(columns, see Table 2)", size=8)
+
+# ================================================================ 10
+doc.h1("10. Correspondence between Design and the Minimum Viable Solution")
+doc.p("Every component in this design is implemented in the repository and covered by automated tests. The minimum "
+      "viable solution demonstrated at the Mid Defense runs the core use case end to end: a health worker gives any "
+      "combination of the three inputs and receives the result report through the local interface. The table states which "
+      "parts run with trained weights on the date of this version.")
+doc.table(["Part", "Implemented", "Trained / measured", "Plan"], [
+    ["Text branch (C1, C4)", "Yes", "Yes: teacher and ternary student on NHAMCS", "Re-run on the clean cohort with "
+     "the release notebook"],
+    ["Audio branch (C2)", "Yes", "FP32 baseline by the audio pipeline (5-fold CV, 193 patients); ternary branch pending",
+     "Colab cross-validation before the demonstration"],
+    ["Radiograph branch (C3)", "Yes", "Weight loading verified; training pending", "Colab run (pre-train, teacher, student)"],
+    ["Integration, fusion, engine, interface (C6, C7)", "Yes", "Runs end to end with any input combination (random and "
+     "partly trained weights)", "Fusion training after the three branches"],
+    ["Package, size, latency (C5, C8)", "Yes", "3.44 MB; 462 ms; 425 MB memory", "Repeat with trained weights"],
+], widths=[3.8, 2.2, 5.6, 4.4], caption="Design and the minimum viable solution", size=8.5)
+
+# ================================================================ 11
+doc.h1("11. Design Risks")
+doc.table(["Risk", "Effect", "Response"], [
+    ["Dataset or device shortcuts in audio", "Accuracy that does not transfer", "Common band, dataset probe, "
+     "leave-one-dataset-out, adversarial head; report per dataset"],
+    ["Different populations per modality (children vs adults; United States vs Pakistan)", "Class prototypes mix "
+     "populations; field performance unknown", "Report per dataset; state the limitation; local validation needed before use"],
+    ["Fusion trained on pseudo-sets", "Fused gains look better than on real patients", "Product-of-experts baseline; "
+     "caveat on every fused number"],
+    ["Ternary recurrence loses accuracy", "Audio student below its teacher", "INT8 step-size/B/C option; fallback to the "
+     "original Mamba scan or FP16 recurrence"],
+    ["Latency on slower laptops", "Over 500 ms", "Window cap of 1; batched directions"],
+], widths=[4.6, 4.2, 7.2], caption="Design risks and responses", size=8.5)
+
+doc.ai_disclosure("Appendix A:")
+doc.h1("References")
+doc.references(REFS)
+print(doc.save("Ternary_Diagnostic_SDS_v1.0.docx"))
