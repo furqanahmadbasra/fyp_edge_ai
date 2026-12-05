@@ -1,0 +1,35 @@
+=====================================================================================
+DATASET SPLITS & CROSS-HOSPITAL PERFORMANCE BREAKDOWN
+=====================================================================================
+
+1. PER-FOLD TRAIN / VAL / TEST COUNTS (ZERO PATIENT LEAKAGE VERIFIED)
+-------------------------------------------------------------------------------------
+[fold_1] Runtime=36.8 min | Best Ep=16
+  train     : 116 pts (H=40, C=66, P=10) | 4,474 chunks
+  validation:  40 pts (H=15, C=21, P=4) | 1,578 chunks
+  test      :  37 pts (H=14, C=20, P=3) | 1,383 chunks
+
+[fold_2] Runtime=36.0 min | Best Ep=25
+  train     : 117 pts (H=44, C=63, P=10) | 4,427 chunks
+  validation:  36 pts (H=10, C=23, P=3) | 1,430 chunks
+  test      :  40 pts (H=15, C=21, P=4) | 1,578 chunks
+
+[fold_3] Runtime=36.4 min | Best Ep=15
+  train     : 116 pts (H=44, C=61, P=11) | 4,408 chunks
+  validation:  41 pts (H=15, C=23, P=3) | 1,597 chunks
+  test      :  36 pts (H=10, C=23, P=3) | 1,430 chunks
+
+2. CROSS-HOSPITAL UNSEEN ACCURACY (POOLED ARGMAX)
+-------------------------------------------------------------------------------------
+  BRACETS   : 21/26 (80.77%)
+    - Healthy   :  5/6  (83.33%)
+    - COPD      : 16/17 (94.12%)
+    - Pneumonia :  0/3  ( 0.00%)
+  ICBHI     : 47/53 (88.68%)
+    - Healthy   : 11/13 (84.62%)
+    - COPD      : 36/37 (97.30%)
+    - Pneumonia :  0/3  ( 0.00%)
+  KAUH      : 20/34 (58.82%)
+    - Healthy   : 15/20 (75.00%)
+    - COPD      :  4/10 (40.00%)
+    - Pneumonia :  1/4  (25.00%)

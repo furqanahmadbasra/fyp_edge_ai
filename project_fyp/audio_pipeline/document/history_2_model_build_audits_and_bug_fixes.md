@@ -192,6 +192,7 @@ After `runs/1_run.md` through `runs/8_run.md`, we dropped the noisy `Respiratory
 | *Compact v2 (`d=128`, Ablation)* | [`compact_v2`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/compact_v2_fyp_audio_mamba3_complete_results/) | Scaling test (`d=128`, `2` Mamba-3 blocks, `2026-12-02`) | `1–3` (`117`) | `457,877` | `36.1 min` | `73.50%` (`86/117`) | `0.5649` | `0.8060` *(mean `0.8098`)* | `0.6068` (`36.4%`, `4/11`) |
 | *Transformer v1 (Ablation)* | [`transformer_v1`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/) | Swapped Mamba-3 for `3x` Pre-LN Transformer (`h=4, ff=560`, `2026-12-02`) | `1–3` (`113`) | `1,928,405` | `99.4 min` | **`80.53%`** (`91/113`) | **`0.6710`** | `0.8586` *(mean `0.8639`)* | `0.6206` (`20.0%`, `2/10`) |
 | *Compact v2 (`d=192`, Ablation)* | [`compact_v2_12_3`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/compact_v2_fyp_audio_mamba3_complete_results_12_3_10_5_pm/) | Mid-scale test (`d=192`, `3` blocks, `warmup=8`, `2026-12-03`) | `1–3` (`117`) | `958,281` | `48.2 min` | `74.36%` (`87/117`) | `0.6140` | `0.8160` *(mean `0.8275`)* | `0.5988` (`27.3%`, `3/11`) |
+| *BiMamba-3 SISO (`12_4_7_20_pm`)* | [`12_4_7_20_pm`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_12_4_7_20_pm/) | True SISO (`is_mimo=False`), BiDir, Hosp×Class sampler, Crossfade kept, `SpecAug+MixStyle` (`2026-12-04`, A100) | `1–3` (`113`) | `1,909,509` | `109.2 min` *(A100)* | `77.88%` (`88/113`) | `0.5928` | `0.8532` *(mean `0.8487`)* | `0.6035` (`20.0%`, `2/10`) |
 
 ### 8.2 Detailed Breakdown of Missing Runs 11–15
 
@@ -225,6 +226,10 @@ After `runs/1_run.md` through `runs/8_run.md`, we dropped the noisy `Respiratory
   * *Per-fold:* `fold_1` peaked at **Ep 09** (`69.23%` Acc, `0.5722` F1, `0.7592` AUROC), `fold_2` peaked at **Ep 19** (`71.79%` Acc, `0.5248` F1, `0.7965` AUROC), and `fold_3` peaked at **Ep 23** (`82.05%` Acc, `0.7415` F1, `0.9267` AUROC — best fold of the run).
   * *Pooled (`117` unseen pts):* **`74.36%` Argmax Acc (`87/117`)**, **`0.6140` Argmax Macro-F1**, **`0.8160` Pooled AUROC** (`0.8275 ± 0.0718` Mean Fold), `27.27%` (`3/11`) Pneumonia recall (`Calib F1 = 0.5988`, `Acc = 72.65%`). *Cross-hospital:* `BRACETS = 23/28 (82.14%)`, `ICBHI = 47/58 (81.03%)`, `KAUH = 17/31 (54.84%)`.
   * *Takeaway:* Improved clearly over `458k` (`+0.0491` Argmax F1, `3/11` vs. `1/11` Pneumonia), **but still fell short of Run 15 (`78.76%` Acc / `0.8896` AUROC)** — proving the `~1.91M` capacity is genuinely required for multi-hospital audio.
+* **Step-1 Bug-Fixed BiMamba-3 SISO (`12_4_7_20_pm`, `1,909,509` params / `7.28 MB` FP32, completed `2026-12-04 14:00:03`, `109.2 min` on `NVIDIA A100-SXM4-40GB`):** Switched to True SISO (`is_mimo=False`, `fast_ssm_scan_siso`), alternating Bidirectional layers + `final_norm`, `Hospital × Class` balanced sampler (`33.3%` per class inside every hospital), kept smooth cosine-crossfade wrap (dropped `13` `<1.0s` fragments), and added `SpecAugment1d (p=0.5)` + `MixStyle1d (p=0.3, alpha=0.1)` (`36.8 + 36.0 + 36.4 min`).
+  * *Per-fold:* `fold_1` (`Ep 16`, `37 pts`: `78.38%` Acc, `0.6881` F1, `0.9250` AUROC; Calib `0.7413` F1), `fold_2` (`Ep 25`, `40 pts`: `77.50%` Acc, `0.5523` F1, `0.8388` AUROC), `fold_3` (`Ep 15`, `36 pts`: `77.78%` Acc, `0.5481` F1, `0.7823` AUROC).
+  * *Pooled (`113` unseen pts):* **`77.88%` Argmax Acc (`88/113`)**, `0.5928` Argmax Macro-F1, `0.8532` Pooled AUROC (`0.8487 ± 0.0587` Mean Fold); Val-Calibrated (`tau*`): `75.22%` Acc (`85/113`), `0.6035` Macro-F1, `20.00%` (`2/10`) Pneumonia. *Cross-hospital:* `BRACETS = 21/26 (80.77%, P=0/3)`, **`ICBHI = 47/53 (88.68%, COPD=36/37=97.3%)`**, `KAUH = 20/34 (58.82%, COPD=4/10=40.0%, P=1/4)`.
+  * *What Improved vs. What Dropped:* Completely cured Epoch-1 training explosion (`TrLoss = 1.13–1.16` vs. `6.3–11.6`), boosted **KAUH COPD 4× (`10% → 40%`)**, raised Fold 3 (`69.4% → 77.8%`), and hit our **all-time highest ICBHI (`88.68%`)** & COPD recall (`87.50%`). However, cutting `BRACETS` Pneumonia down to `8.0%` of batches (to match KAUH) + `SpecAugment`/`MixStyle` pushed `7/10` Pneumonia cases into COPD (`Pneumonia = 10% Argmax / 20% Calib`), lowering overall Macro-F1 (`0.6035`) and AUROC (`0.8532`).
 
 ### 8.4 Overall Standing Across All Clean `1+2+4` Runs (Ranked)
 
@@ -232,7 +237,8 @@ After `runs/1_run.md` through `runs/8_run.md`, we dropped the noisy `Respiratory
 2. **🥇 1st (Tie — AUROC & Calibrated Pneumonia Recall): `Run 15`** (`1.91M`, `70.0 min`) — `78.76%` Acc, `0.6526` Argmax F1 / **`0.6648` Calib F1**, **`0.8896` AUROC**, **`60.0%` Pneu**
 3. **🥉 3rd: `Run 11`** (`1.91M`, 2 folds / `77` pts) — `77.92%` Acc, `0.6394` F1, `0.8107` AUROC
 4. **4th: `Run 13`** (`1.91M`, `46.0 min`, 2 folds / `77` pts) — `74.03%` Acc, `0.6124` Argmax F1 (`0.6215` Calib F1), `0.8489` AUROC
-5. **5th: `Compact v2 (d=192)`** (`958k`, `48.2 min`, 3 folds / `117` pts) — `74.36%` Acc, `0.6140` Argmax F1, `0.8160` AUROC
-6. **6th: `Run 12`** (`1.91M`, `bs=32`, `47.7 min`) — `75.32%` Acc, `0.5890` F1, `0.8580` AUROC
-7. **7th: `Run 14`** (`1.91M`, 5 folds / `193` pts, `118.8 min`) — `74.61%` Acc, `0.5698` Argmax F1 (`0.6082` Calib F1), `0.8344` AUROC
-8. **8th: `Compact v2 (d=128)`** (`458k`, `36.1 min`, 3 folds / `117` pts) — `73.50%` Acc, `0.5649` F1, `0.8060` AUROC
+5. **5th: `BiMamba-3 SISO (12_4_7_20_pm)`** (`1.91M`, `109.2 min` A100, 3 folds / `113` pts) — `77.88%` Acc, `0.5928` Argmax F1 (`0.6035` Calib F1), `0.8532` AUROC *(best ICBHI `88.68%` & KAUH COPD `40%`, but Pneumonia `20%`)*
+6. **6th: `Compact v2 (d=192)`** (`958k`, `48.2 min`, 3 folds / `117` pts) — `74.36%` Acc, `0.6140` Argmax F1, `0.8160` AUROC
+7. **7th: `Run 12`** (`1.91M`, `bs=32`, `47.7 min`) — `75.32%` Acc, `0.5890` F1, `0.8580` AUROC
+8. **8th: `Run 14`** (`1.91M`, 5 folds / `193` pts, `118.8 min`) — `74.61%` Acc, `0.5698` Argmax F1 (`0.6082` Calib F1), `0.8344` AUROC
+9. **9th: `Compact v2 (d=128)`** (`458k`, `36.1 min`, 3 folds / `117` pts) — `73.50%` Acc, `0.5649` F1, `0.8060` AUROC

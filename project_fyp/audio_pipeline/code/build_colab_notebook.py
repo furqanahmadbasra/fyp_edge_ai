@@ -56,18 +56,17 @@ def create_notebook():
     # Top Markdown Cell (Date & Time of Update at top + Exact Pipeline Summary)
     add_markdown(f"""**Last Updated:** `{updated_at}`
 
-# Respiratory Sound Classification: SincNet (`80-2200 Hz`) + MaskedGlobalChunkNorm + Dual-Scale CNN (`BatchNorm1d`) + Mamba-3 + `Mean+TopK` Pooling
-### Exact Mirror of Local Audio Pipeline (`1 + 2 + 4` Combined Dataset, 3-Fold Patient-Disjoint CV)
+# Respiratory Sound Classification (Step-1 Bug-Fixed BiMamba-3): SincNet (`80-2200 Hz`) + MaskedGlobalChunkNorm + SpecAugment/MixStyle + Dual-Scale CNN + Bidirectional True-SISO Mamba-3 + `Mean+TopK` Pooling
+### Step-1 Audited Pipeline (`1 + 2 + 4` Combined Dataset, Hospital x Class Balanced Sampler, 3-Fold Patient-Disjoint CV)
 
-This self-contained Google Colab notebook mirrors the exact local Python codebase:
-1. **Data Contract (`data_processed_combined_1_2_4.zip`)**: `9,744` chunks across ICBHI (`3,957`), KAUH (`415`), and BRACETS (`5,372`, including COPD `1,769`), `100-2000 Hz` 5th-order Butterworth bandpass, cosine-crossfaded wrap, `clip_val=10.0`.
-2. **SincNet (`80-2200 Hz`)**: `80` learnable bandpass filters (`k=251, s=10`), zero filters wasted above `2.2 kHz`.
-3. **Envelope & Feature Norm**: `log1p(|x|) + MaskedGlobalChunkNorm` (preserves 100x+ crackle burst contrast and frequency tilt) + `nn.BatchNorm1d` inside `DualScaleFrontend` (`k=3` fast stream + `k=9` slow stream).
-4. **Mamba-3 Sequence Model + Pooling**: `4` Mamba-3 MIMO blocks (`d_model=256`, `mamba_dropout=0.1`) + `MaskedMeanTopKPooling(top_k=32, mean_weight=0.7, topk_weight=0.3)`.
-5. **Capped Within-Class Sampler & Augmentations**: `1 / sqrt(n_chunks)` dampened and `<= 8x` capped per patient within each class, normalized to exact `33.3% / 33.3% / 33.3%` class parity; Pneumonia time-stretch (`0.9–1.1×`) + Gaussian noise + gain + non-wrapping time-shift (`±4000` samples) + `clamp(-10, 10)` (exact fast Run 11/13 recipe).
-6. **Loss & Auxiliary Supervision**: `CrossEntropyLoss(label_smoothing=0.05)` + masked auxiliary ICBHI `[has_crackle, has_wheeze]` BCE loss (`weight=0.2`).
-7. **Checkpointing & Threshold Calibration**: Per-fold best & final checkpoints saved for **every** fold; overall `best_audio_mamba3_model.pth` selected strictly by best Validation `0.7 * Val_AUROC + 0.3 * Val_Macro_F1` (`epoch >= 8`).
-8. **3-Fold Patient-Disjoint Evaluation (`FOLDS_TO_RUN = [1, 2, 3]`)**: Uses `StratifiedGroupKFold(n_splits=5)` across all `193` active patients and runs Folds 1, 2 & 3 (`113` unseen out-of-fold test patients, `10` Pneumonia) by default, saving complete per-fold weights, text/CSV reports, curves, confusion matrices, and OOF JSONs into one zip.""")
+This self-contained Google Colab notebook implements all **Step-1 Audit Bug Fixes** (`Auditing_the_Project.md`):
+1. **Data Contract (`data_processed_combined_1_2_4.zip`)**: `9,744` chunks across ICBHI (`3,957`), KAUH (`415`), and BRACETS (`5,372`), `100-2000 Hz` 5th-order Butterworth bandpass, smooth cosine-crossfaded cyclic wrap preserved at load time (filtering `<1.0s` micro-fragments with zero patient loss), `clip_val=10.0`.
+2. **SincNet (`80-2200 Hz`) + Domain Regularization**: `80` learnable bandpass filters (`k=251, s=10`), `log1p(|x|) + MaskedGlobalChunkNorm`, followed in training by gentle **SpecAugment** (freq + time masking) and **MixStyle** (`p=0.3, alpha=0.1`) before `DualScaleFrontend` (`k=3` fast + `k=9` slow).
+3. **Bug-Fixed Bidirectional True-SISO Mamba-3 (`is_mimo=False`)**: Replaces broken `is_mimo=True, mimo_rank=1` (`64x` state collapse + `ones` Epoch-1 spike) with **True SISO (`(H=8, P=64, D=16) = 8,192` state floats/block)** accelerated by `fast_ssm_scan_siso`, alternating forward/backward **Bidirectional Mamba-3** layers (`0` extra params/FLOPs), strict sequence masking, and `MaskedMeanTopKPooling(top_k=32)`.
+4. **Hospital x Class Balanced Sampler (`I(Label; Hospital) = 0`)**: Allocates each hospital its exact patient-proportional share (`ICBHI ~50%, KAUH ~26%, BRACETS ~24%`) and enforces **exact `33.3% / 33.3% / 33.3%` class balance inside every hospital** (`max_patient_ratio=4.0`), eliminating the `KAUH -> Healthy (74% vs 7.4% COPD)` shortcut.
+5. **Loss & Auxiliary Supervision**: `CrossEntropyLoss(label_smoothing=0.05)` + masked auxiliary ICBHI `[has_crackle, has_wheeze]` BCE loss (`weight=0.2`).
+6. **Checkpointing & Threshold Calibration**: Per-fold best & final checkpoints saved for **every** fold; overall `best_audio_mamba3_model.pth` selected strictly by best Validation `0.7 * Val_AUROC + 0.3 * Val_Macro_F1` (`epoch >= 8`).
+7. **3-Fold Patient-Disjoint Evaluation (`FOLDS_TO_RUN = [1, 2, 3]`)**: Uses `StratifiedGroupKFold(n_splits=5)` across all `193` active patients (`113` unseen test patients across Folds 1–3, exact same patient splits as Run 15 & Transformer v1).""")
 
     # CELL 1: Environment & GPU Check (Date/Time at very top!)
     add_markdown("## Cell 1: Environment Setup & Hardware Diagnostics")
@@ -356,13 +355,14 @@ print("=" * 70)'''
     add_code(cell_3_code)
 
     # CELL 4: Model Architecture
-    add_markdown("## Cell 4: Model Architecture (`SincNet 80-2200 Hz` + `MaskedGlobalChunkNorm` + `BatchNorm1d` CNN + `Mamba-3` + `Mean+TopK` + Aux Concept Head)")
+    add_markdown("## Cell 4: Model Architecture (`SincNet 80-2200 Hz` + `MaskedGlobalChunkNorm` + `SpecAugment/MixStyle` + `DualScale CNN` + `Bidirectional True-SISO Mamba-3` + `Mean+TopK` + Aux Concept Head)")
     cell_4_code = '''# ==============================================================================
-# CELL 4: MODEL ARCHITECTURE (EXACT MATCH TO LOCAL audio/ MODULES)
+# CELL 4: MODEL ARCHITECTURE (STEP-1 BUG-FIXED BIDIRECTIONAL TRUE-SISO MAMBA-3)
 # ==============================================================================
 import os
 import time
 import math
+import random
 import warnings
 import torch
 import torch.nn as nn
@@ -442,6 +442,31 @@ class FastLinearRecurrence(torch.autograd.Function):
             grad_decay[:, 1:] = gd if decay.shape[-1] == grad_h.shape[-1] else gd.sum(dim=-1, keepdim=True)
         return grad_decay, grad_u
 
+def fast_ssm_scan_siso(x, B_proj, C_proj, ADT, DT, trap, D):
+    """
+    GPU-parallel associative scan for True SISO Mamba-3 (is_mimo=False).
+    Preserves the full (B, H=8, P=64, Ds=16) = 8,192-float recurrent state per block
+    (fixing the 64x state collapse and Epoch-1 loss explosion of mimo_rank=1).
+    Broadcasts decay as (B, L, H, 1) against flattened state (B, L, H, P*Ds) for minimal VRAM.
+    """
+    B, L, H, P = x.shape
+    Ds = B_proj.shape[-1]
+    decay = torch.exp(ADT.float())       # (B, L, H)
+    dt = DT.float()                      # (B, L, H)
+    tr = torch.sigmoid(trap.float())     # (B, L, H)
+
+    Bx_all = torch.einsum('blhp,blhd->blhpd', x.float(), B_proj.float())
+    Bx_prev = torch.cat([torch.zeros_like(Bx_all[:, :1]), Bx_all[:, :-1]], dim=1)
+    tr_e = tr[:, :, :, None, None]
+    u_all = (dt[:, :, :, None, None] * ((1.0 - tr_e) * Bx_all + tr_e * 0.5 * (Bx_all + Bx_prev))).reshape(B, L, H, P * Ds)
+    del Bx_all, Bx_prev
+
+    h_flat = FastLinearRecurrence.apply(decay.unsqueeze(-1), u_all)  # (B, L, H, P*Ds)
+    h_all = h_flat.reshape(B, L, H, P, Ds)
+    y = torch.einsum('blhd,blhpd->blhp', C_proj.float(), h_all)
+    y = y + D[None, None, :, None].float() * x.float()
+    return y.to(x.dtype)
+
 def fast_ssm_scan_mimo(x, B_proj, C_proj, ADT, DT, trap, D, mimo_x, mimo_o):
     decay = torch.exp(ADT.float())
     dt = DT.float()
@@ -467,15 +492,18 @@ try:
     import mamba3_ssm
     import mamba3_ssm.layer as m3_layer
     import mamba3_ssm.ops as m3_ops
+    mamba3_ssm.ssm_scan_siso = fast_ssm_scan_siso
+    m3_layer.ssm_scan_siso = fast_ssm_scan_siso
+    m3_ops.ssm_scan_siso = fast_ssm_scan_siso
     mamba3_ssm.ssm_scan_mimo = fast_ssm_scan_mimo
     m3_layer.ssm_scan_mimo = fast_ssm_scan_mimo
     m3_ops.ssm_scan_mimo = fast_ssm_scan_mimo
     from mamba3_ssm import Mamba3
-    MAMBA_ACCEL_STATUS = "Official Mamba3 + GPU Parallel Associative Scan (Active)"
+    MAMBA_ACCEL_STATUS = "Bidirectional True-SISO Mamba3 + GPU Parallel Associative Scan (Active)"
 except Exception as e:
     MAMBA_ACCEL_STATUS = f"Fallback Mamba3 ({e})"
     class Mamba3(nn.Module):
-        def __init__(self, d_model=256, d_state=16, expand=2, headdim=64, is_mimo=True, mimo_rank=1, rope_fraction=0.5, dtype=torch.float32):
+        def __init__(self, d_model=256, d_state=16, expand=2, headdim=64, is_mimo=False, mimo_rank=1, rope_fraction=0.5, dtype=torch.float32):
             super().__init__()
             self.d_inner = expand * d_model
             self.in_proj = nn.Linear(d_model, 2 * self.d_inner, bias=False)
@@ -558,6 +586,51 @@ class MaskedGlobalChunkNorm(nn.Module):
         normed = (x - mean) / torch.sqrt(var + self.eps)
         return (normed * self.weight + self.bias) * valid
 
+class SpecAugment1d(nn.Module):
+    """Gentle training-only time & frequency masking on [B, C, T] normalized envelope maps."""
+    def __init__(self, prob: float = 0.5, max_freq_width: int = 6, max_time_width: int = 400):
+        super().__init__()
+        self.prob = float(prob)
+        self.max_freq_width = int(max_freq_width)
+        self.max_time_width = int(max_time_width)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if (not self.training) or self.prob <= 0.0:
+            return x
+        B, C, T = x.shape
+        out = x.clone()
+        for b in range(B):
+            if random.random() < self.prob:
+                fw = random.randint(1, min(self.max_freq_width, C))
+                f0 = random.randint(0, C - fw)
+                out[b, f0:f0 + fw, :] = 0.0
+                if T > 16:
+                    tw = random.randint(1, min(self.max_time_width, T // 10))
+                    t0 = random.randint(0, T - tw)
+                    out[b, :, t0:t0 + tw] = 0.0
+        return out
+
+class MixStyle1d(nn.Module):
+    """Cross-instance feature-statistic mixing (Zhou et al., ICLR 2021) to break hospital stethoscope shortcuts."""
+    def __init__(self, p: float = 0.3, alpha: float = 0.1, eps: float = 1e-6):
+        super().__init__()
+        self.p = float(p)
+        self.alpha = float(alpha)
+        self.eps = float(eps)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if (not self.training) or self.p <= 0.0 or x.size(0) <= 1 or random.random() > self.p:
+            return x
+        mu = x.mean(dim=2, keepdim=True)
+        var = x.var(dim=2, unbiased=False, keepdim=True)
+        sig = (var + self.eps).sqrt()
+        x_normed = (x - mu.detach()) / sig.detach()
+        lmda = torch.distributions.Beta(self.alpha, self.alpha).sample((x.size(0), 1, 1)).to(device=x.device, dtype=x.dtype)
+        perm = torch.randperm(x.size(0), device=x.device)
+        mu_mix = lmda * mu.detach() + (1.0 - lmda) * mu[perm].detach()
+        sig_mix = lmda * sig.detach() + (1.0 - lmda) * sig[perm].detach()
+        return x_normed * sig_mix + mu_mix
+
 class ResidualConvBlock(nn.Module):
     def __init__(self, in_channels: int, out_channels: int, kernel_size: int = 5, stride: int = 2):
         super().__init__()
@@ -599,12 +672,13 @@ class DualScaleFrontend(nn.Module):
 
 class Mamba3ResidualBlock(nn.Module):
     def __init__(self, d_model: int = 256, d_state: int = 16, expand: int = 2,
-                 headdim: int = 64, mimo_rank: int = 1, rope_fraction: float = 0.5, dropout: float = 0.1):
+                 headdim: int = 64, is_mimo: bool = False, mimo_rank: int = 1,
+                 rope_fraction: float = 0.5, dropout: float = 0.1):
         super().__init__()
         self.norm = nn.RMSNorm(d_model)
         self.mixer = Mamba3(
             d_model=d_model, d_state=d_state, expand=expand, headdim=headdim,
-            is_mimo=True, mimo_rank=mimo_rank, rope_fraction=rope_fraction, dtype=torch.float32,
+            is_mimo=is_mimo, mimo_rank=mimo_rank, rope_fraction=rope_fraction, dtype=torch.float32,
         )
         self.dropout = nn.Dropout(dropout)
 
@@ -645,7 +719,7 @@ class AudioEncoder(nn.Module):
     def __init__(self, input_samples: int = 80000, sample_rate: int = 16000, sinc_filters: int = 80,
                  fast_channels=(48, 64, 96), slow_channels=(48, 64, 96), fused_channels: int = 192,
                  embedding_dim: int = 256, num_mamba_blocks: int = 4, mamba_dropout: float = 0.1,
-                 top_k: int = 32):
+                 top_k: int = 32, specaug_prob: float = 0.5, mixstyle_prob: float = 0.3):
         super().__init__()
         self.input_samples = input_samples
         self.sinc = SincConv1d(
@@ -653,6 +727,8 @@ class AudioEncoder(nn.Module):
             sample_rate=sample_rate, min_low_hz=80.0, min_band_hz=20.0, max_high_hz=2200.0
         )
         self.sinc_norm = MaskedGlobalChunkNorm(sinc_filters)
+        self.spec_aug = SpecAugment1d(prob=specaug_prob, max_freq_width=6, max_time_width=400)
+        self.mix_style = MixStyle1d(p=mixstyle_prob, alpha=0.1)
         self.frontend = DualScaleFrontend(
             in_channels=sinc_filters, fast_channels=fast_channels,
             slow_channels=slow_channels, fused_channels=fused_channels
@@ -660,9 +736,10 @@ class AudioEncoder(nn.Module):
         self.feature_proj = nn.Linear(fused_channels, embedding_dim)
         self.mamba_blocks = nn.ModuleList([
             Mamba3ResidualBlock(d_model=embedding_dim, d_state=16, expand=2, headdim=64,
-                                mimo_rank=1, rope_fraction=0.5, dropout=mamba_dropout)
+                                is_mimo=False, rope_fraction=0.5, dropout=mamba_dropout)
             for _ in range(num_mamba_blocks)
         ])
+        self.final_norm = nn.RMSNorm(embedding_dim)
         self.pool = MaskedMeanTopKPooling(top_k=top_k, mean_weight=0.7, topk_weight=0.3)
 
     def forward(self, waveform: torch.Tensor, valid_samples: torch.Tensor = None, return_attention: bool = False):
@@ -676,15 +753,23 @@ class AudioEncoder(nn.Module):
         mask = downsample_mask(mask, kernel_size=self.sinc.kernel_size, stride=self.sinc.stride)
         x = torch.log1p(torch.abs(x))
         x = self.sinc_norm(x, mask)
+        x = self.spec_aug(x)
+        x = self.mix_style(x) * (mask > 0.0).unsqueeze(1).to(x.dtype)
 
         fused, _, _ = self.frontend(x)
         mask = downsample_mask(mask, kernel_size=5, stride=2, padding=2)
         mask = downsample_mask(mask, kernel_size=5, stride=2, padding=2)
         mask = downsample_mask(mask, kernel_size=5, stride=2, padding=2)
 
-        x = self.feature_proj(fused.transpose(1, 2))
-        for block in self.mamba_blocks:
-            x = block(x)
+        valid_seq = (mask > 0.0).unsqueeze(-1).to(fused.dtype)
+        x = self.feature_proj(fused.transpose(1, 2)) * valid_seq
+        # Alternating forward (even) & backward (odd) Mamba-3 layers -> full Bidirectional context at 0 extra cost
+        for idx, block in enumerate(self.mamba_blocks):
+            if idx % 2 == 1:
+                x = torch.flip(block(torch.flip(x, dims=[1])), dims=[1]) * valid_seq
+            else:
+                x = block(x) * valid_seq
+        x = self.final_norm(x) * valid_seq
 
         embedding, saliency = self.pool(x, mask)
         if return_attention:
@@ -693,9 +778,12 @@ class AudioEncoder(nn.Module):
 
 class AudioClassifier(nn.Module):
     def __init__(self, num_classes: int = 3, embedding_dim: int = 256, dropout: float = 0.2,
-                 mamba_dropout: float = 0.1, top_k: int = 32):
+                 mamba_dropout: float = 0.1, top_k: int = 32, specaug_prob: float = 0.5, mixstyle_prob: float = 0.3):
         super().__init__()
-        self.encoder = AudioEncoder(embedding_dim=embedding_dim, mamba_dropout=mamba_dropout, top_k=top_k)
+        self.encoder = AudioEncoder(
+            embedding_dim=embedding_dim, mamba_dropout=mamba_dropout, top_k=top_k,
+            specaug_prob=specaug_prob, mixstyle_prob=mixstyle_prob
+        )
         self.dropout = nn.Dropout(dropout)
         self.classifier = nn.Linear(embedding_dim, num_classes)
         self.concept_head = nn.Linear(embedding_dim, 2)  # [has_crackle, has_wheeze]
@@ -730,7 +818,7 @@ with torch.no_grad():
 def _cp(m): return sum(p.numel() for p in m.parameters() if p.requires_grad)
 p_sinc = _cp(test_model.encoder.sinc) + _cp(test_model.encoder.sinc_norm)
 p_cnn = _cp(test_model.encoder.frontend) + _cp(test_model.encoder.feature_proj)
-p_mamba = _cp(test_model.encoder.mamba_blocks)
+p_mamba = _cp(test_model.encoder.mamba_blocks) + _cp(test_model.encoder.final_norm)
 p_heads = _cp(test_model.classifier) + _cp(test_model.concept_head)
 total_params = _cp(test_model)
 
@@ -744,16 +832,19 @@ MODEL_ARCH_INFO = {
     "init_sinc_low_hz": float(low_hz.min().item()),
     "init_sinc_high_hz": float(high_hz.max().item()),
     "mamba_backend": str(MAMBA_ACCEL_STATUS),
+    "mamba_mode": "Bidirectional True-SISO (is_mimo=False, state=8x64x16=8192 floats/block)",
+    "domain_reg": "SpecAugment(p=0.5, f=6, t=400) + MixStyle(p=0.3, alpha=0.1)",
 }
 
 print("=" * 70)
-print("CELL 4 COMPLETE: MODEL ARCHITECTURE VERIFIED".center(70))
+print("CELL 4 COMPLETE: BUG-FIXED BIMAMBA-3 ARCHITECTURE VERIFIED".center(70))
 print("=" * 70)
 print(f"  Mamba-3 Backend       : {MAMBA_ACCEL_STATUS}")
+print(f"  Recurrent State/Block : True SISO (8 x 64 x 16 = 8,192 floats | 64x larger than R=1)")
+print(f"  Directionality        : Alternating Bidirectional (Blocks 0,2 Fwd | Blocks 1,3 Bwd)")
+print(f"  Domain Regularizers   : SpecAugment (p=0.5) + MixStyle (p=0.3, alpha=0.1)")
 print(f"  SincNet Bands (80)    : {low_hz.min().item():.1f} Hz - {high_hz.max().item():.1f} Hz (0 dead filters)")
-print(f"  Envelope Norm         : log1p(|x|) + MaskedGlobalChunkNorm")
-print(f"  Frontend + Pooling    : DualScale CNN (BatchNorm1d) + MaskedMean+Top32")
-print(f"  Parameters Breakdown  : SincNet={p_sinc:,} | CNN+Proj={p_cnn:,} | Mamba-3={p_mamba:,} | Heads={p_heads:,}")
+print(f"  Parameters Breakdown  : SincNet={p_sinc:,} | CNN+Proj={p_cnn:,} | BiMamba-3={p_mamba:,} | Heads={p_heads:,}")
 print(f"  Total Trainable       : {total_params:,} params ({total_params*4/(1024**2):.2f} MB FP32)")
 print(f"  Output Shapes         : Logits={tuple(out_logits.shape)} | Aux Concepts={tuple(out_concepts.shape)}")
 
@@ -778,12 +869,13 @@ if torch.cuda.is_available():
     test_model.eval()
 
 with open("/content/model_parameters_size.txt", "w") as f:
-    f.write(f"Model Architecture Summary | Updated: {NOTEBOOK_UPDATED_AT}\\n")
+    f.write(f"Model Architecture Summary (Bug-Fixed BiMamba-3 SISO) | Updated: {NOTEBOOK_UPDATED_AT}\\n")
     f.write("=" * 65 + "\\n")
     f.write(f"Mamba-3 Backend              : {MAMBA_ACCEL_STATUS}\\n")
+    f.write(f"Mamba-3 State Mode           : Bidirectional True-SISO (is_mimo=False, 8,192 floats/block)\\n")
     f.write(f"SincNet + ChunkNorm Params   : {p_sinc:>10,}\\n")
     f.write(f"DualScale CNN + Proj Params  : {p_cnn:>10,}\\n")
-    f.write(f"Mamba-3 (4 blocks) Params    : {p_mamba:>10,}\\n")
+    f.write(f"BiMamba-3 (4 blocks) Params  : {p_mamba:>10,}\\n")
     f.write(f"Classifier + Concept Heads   : {p_heads:>10,}\\n")
     f.write("-" * 65 + "\\n")
     f.write(f"Total Trainable Parameters   : {total_params:>10,} ({total_params*4/(1024**2):.2f} MB FP32)\\n")
@@ -791,12 +883,13 @@ with open("/content/model_parameters_size.txt", "w") as f:
 print("=" * 70)'''
     add_code(cell_4_code)
 
-    # CELL 5: Dataset, ICBHI Cycle Concepts, Shift+Stretch Augs, Capped Sampler, 5-Fold CV
-    add_markdown("## Cell 5: Dataset, Augmentations, Capped Within-Class Sampler & Patient-Disjoint CV")
+    # CELL 5: Dataset, ICBHI Cycle Concepts, Smooth Cyclic Wrap, Hospital x Class Balanced Sampler, 5-Fold CV
+    add_markdown("## Cell 5: Dataset (Smooth Cosine Wrap Kept), Hospital × Class Balanced Sampler & Patient-Disjoint CV")
     cell_5_code = f'''# ==============================================================================
-# CELL 5: DATASET, ICBHI CYCLE CONCEPTS, AUGMENTATIONS, SAMPLER & 5-FOLD CV
+# CELL 5: DATASET (BUG-3 FIXED), HOSPITALxCLASS SAMPLER (BUG-2 FIXED) & 5-FOLD CV
 # ==============================================================================
 import os
+import math
 import json
 import zlib
 import base64
@@ -818,35 +911,55 @@ def decode_icbhi_concepts():
 
 ICBHI_CONCEPTS_MAP = decode_icbhi_concepts()
 
-def shift_audio_without_wrap(waveform: torch.Tensor, valid_samples: int, shift: int):
-    if abs(shift) >= valid_samples:
+def cosine_crossfade_pad_torch(wav: torch.Tensor, target_len: int = 80000, crossfade_samples: int = 400) -> torch.Tensor:
+    """Smoothly wraps short 1D/2D [1, L] segments to target_len with cosine crossfading (zero step clicks, zero silence)."""
+    L_in = wav.shape[-1]
+    if L_in >= target_len:
+        return wav[..., :target_len].contiguous()
+    out = torch.empty((wav.shape[0], target_len), dtype=wav.dtype, device=wav.device)
+    out[:, :L_in] = wav
+    fade = min(crossfade_samples, L_in // 4)
+    pos = L_in
+    while pos < target_len:
+        step = min(L_in, target_len - pos)
+        seg = wav[:, :step].clone()
+        if fade > 0 and step >= 2:
+            f = min(fade, step)
+            t = torch.linspace(0.0, math.pi / 2.0, f, dtype=wav.dtype, device=wav.device).unsqueeze(0)
+            tail_rev = torch.flip(out[:, pos - f:pos], dims=[-1]) if pos >= f else out[:, pos - 1:pos].expand(-1, f)
+            seg[:, :f] = tail_rev * torch.cos(t) + seg[:, :f] * torch.sin(t)
+        out[:, pos:pos + step] = seg
+        pos += step
+    return out
+
+def smooth_time_shift(waveform: torch.Tensor, max_shift: int = 4000) -> torch.Tensor:
+    """Random temporal shift on continuous 80,000-sample audio using smooth cosine-crossfaded wrap (no zero-padding)."""
+    L = waveform.shape[-1]
+    if max_shift <= 64 or L <= max_shift * 2:
         return waveform
-    valid_audio = waveform[..., :valid_samples]
-    if shift > 0:
-        valid_audio = torch.nn.functional.pad(valid_audio, (shift, 0))[..., :valid_samples]
-    elif shift < 0:
-        valid_audio = torch.nn.functional.pad(valid_audio, (0, -shift))[..., -shift:valid_samples - shift]
-    waveform[..., :valid_samples] = valid_audio
-    waveform[..., valid_samples:] = 0.0
+    drop = random.randint(64, max_shift)
+    start = random.randint(0, drop)
+    trimmed = waveform[..., start:start + (L - drop)]
+    return cosine_crossfade_pad_torch(trimmed, target_len=L, crossfade_samples=400)
+
+def fast_pneumonia_augmentation(waveform: torch.Tensor, stretch_prob: float = 0.4,
+                                stretch_range: tuple = (0.9, 1.1)) -> torch.Tensor:
+    """Linear time-stretch for Pneumonia that preserves full 80,000 continuous samples via smooth cosine wrap."""
+    if stretch_prob > 0.0 and random.random() < stretch_prob:
+        L = waveform.shape[-1]
+        rate = random.uniform(stretch_range[0], stretch_range[1])
+        new_len = max(16000, int(round(L / rate)))
+        interpolated = torch.nn.functional.interpolate(
+            waveform.unsqueeze(0), size=new_len, mode='linear', align_corners=False
+        ).squeeze(0)
+        if new_len >= L:
+            start = random.randint(0, new_len - L) if new_len > L else 0
+            return interpolated[..., start:start + L].contiguous()
+        return cosine_crossfade_pad_torch(interpolated, target_len=L, crossfade_samples=400)
     return waveform
 
-def fast_pneumonia_augmentation(waveform: torch.Tensor, valid_samples: int,
-                                stretch_prob: float = 0.4, stretch_range: tuple = (0.9, 1.1)) -> tuple:
-    # Matches Run 11 exact fast linear interpolation time-stretch (avoids torchaudio pitch_shift CPU bottleneck)
-    if stretch_prob > 0.0 and random.random() < stretch_prob:
-        rate = random.uniform(stretch_range[0], stretch_range[1])
-        valid_audio = waveform[..., :valid_samples]
-        new_len = max(1, min(int(valid_samples / rate), 80000))
-        interpolated = torch.nn.functional.interpolate(
-            valid_audio.unsqueeze(0), size=new_len, mode='linear', align_corners=False
-        ).squeeze(0)
-        new_waveform = torch.zeros_like(waveform)
-        new_waveform[..., :new_len] = interpolated[..., :new_len]
-        return new_waveform, new_len
-    return waveform, valid_samples
-
 class AudioChunkDataset(Dataset):
-    def __init__(self, metadata_df_or_path, data_dir, split="train", num_classes=3, split_column="split"):
+    def __init__(self, metadata_df_or_path, data_dir, split="train", num_classes=3, split_column="split", min_valid_samples=16000):
         super().__init__()
         self.data_dir = data_dir
         self.split = split
@@ -855,6 +968,9 @@ class AudioChunkDataset(Dataset):
         df = metadata_df_or_path.copy() if isinstance(metadata_df_or_path, pd.DataFrame) else pd.read_csv(metadata_df_or_path)
         self.metadata = df[df[split_column] == split].reset_index(drop=True)
         self.metadata = self.metadata[self.metadata["label"] < num_classes].reset_index(drop=True)
+        if min_valid_samples and "valid_samples" in self.metadata.columns:
+            # Drops only the 13 <1.0s glitch micro-fragments across ICBHI while losing 0 patients
+            self.metadata = self.metadata[self.metadata["valid_samples"].astype(int) >= int(min_valid_samples)].reset_index(drop=True)
         self.metadata["patient_id"] = self.metadata["patient_id"].astype(str)
 
         hc = np.zeros(len(self.metadata), dtype=np.float32)
@@ -887,29 +1003,26 @@ class AudioChunkDataset(Dataset):
         file_path = os.path.join(self.data_dir, disk_split, row["filename"])
         audio, _ = sf.read(file_path, dtype="float32")
 
+        # Bug-3 Fix: Preserve the smooth cosine-crossfaded cyclic wrap already stored on disk!
+        # Do NOT zero out [valid_samples:] (which injected step clicks & BatchNorm padding bias into 20.6% of KAUH chunks).
         waveform = torch.from_numpy(audio).unsqueeze(0)
-        valid_samples = int(row.get("valid_samples", 80000))
         label = int(row["label"])
-        waveform[..., valid_samples:] = 0.0
 
         if self.split == "train":
             if label == 2:
-                waveform, valid_samples = fast_pneumonia_augmentation(waveform, valid_samples)
-            valid_audio = waveform[..., :valid_samples]
+                waveform = fast_pneumonia_augmentation(waveform)
             if random.random() < 0.5:
-                valid_audio = valid_audio + torch.randn_like(valid_audio) * 0.005
+                waveform = waveform + torch.randn_like(waveform) * 0.005
             if random.random() < 0.5:
-                valid_audio = valid_audio * random.uniform(0.8, 1.2)
-            waveform[..., :valid_samples] = valid_audio
-            if random.random() < 0.3 and valid_samples > 4001:
-                shift = random.randint(-4000, 4000)
-                waveform = shift_audio_without_wrap(waveform, valid_samples, shift)
-            waveform[..., :valid_samples] = waveform[..., :valid_samples].clamp(-10.0, 10.0)
-            waveform[..., valid_samples:] = 0.0
+                waveform = waveform * random.uniform(0.8, 1.2)
+            if random.random() < 0.3:
+                waveform = smooth_time_shift(waveform, max_shift=4000)
+            waveform = waveform.clamp(-10.0, 10.0)
 
+        eff_valid_samples = int(waveform.shape[-1])
         return {{
             "waveform": waveform,
-            "valid_samples": valid_samples,
+            "valid_samples": eff_valid_samples,
             "label": label,
             "concept_target": torch.tensor([float(row["has_crackle"]), float(row["has_wheeze"])], dtype=torch.float32),
             "concept_mask": torch.tensor(float(row["concept_mask"]), dtype=torch.float32),
@@ -918,18 +1031,42 @@ class AudioChunkDataset(Dataset):
             "channel_id": row["channel_id"]
         }}
 
-def compute_balanced_sampler_weights(meta_df, num_classes=3, dampen_power=0.5, max_patient_ratio=8.0):
+def compute_hospital_class_balanced_weights(meta_df, num_classes=3, dampen_power=0.5, max_patient_ratio=4.0):
+    """
+    Bug-2 Fix: Eliminates Hospital-Disease shortcut learning (where KAUH was 74.0% Healthy vs 7.4% COPD).
+    1. Assigns each hospital h a total share matching its patient-count share P(H=h) = N_pts(h) / N_pts_total.
+    2. Enforces exact uniform P(Y=c | H=h) = 1/3 across all 3 classes inside EVERY hospital -> I(Label; Hospital) = 0.
+    3. Applies gentle 1/sqrt(n_chunks) dampening clipped to max_patient_ratio=4.0 within each (hospital, class) cell.
+    """
     chunks_per_patient = meta_df.groupby("patient_id")["patient_id"].transform("size").to_numpy(dtype=np.float64)
     labels_arr = meta_df["label"].to_numpy(dtype=np.int64)
+    has_hosp = "source_dataset" in meta_df.columns
+    hosps_arr = meta_df["source_dataset"].astype(str).to_numpy() if has_hosp else np.full(len(meta_df), "ALL", dtype=object)
+
+    if has_hosp:
+        pt_hosp = meta_df[["patient_id", "source_dataset"]].drop_duplicates()
+        hosp_pt_counts = pt_hosp["source_dataset"].astype(str).value_counts().to_dict()
+        total_pts = float(max(len(pt_hosp), 1))
+        hosp_shares = {{h: cnt / total_pts for h, cnt in hosp_pt_counts.items()}}
+    else:
+        hosp_shares = {{"ALL": 1.0}}
+
     weights = np.zeros(len(meta_df), dtype=np.float64)
-    for c in range(num_classes):
-        mask = labels_arr == c
-        raw = 1.0 / np.power(chunks_per_patient[mask], dampen_power)
-        if max_patient_ratio is not None and max_patient_ratio > 1.0:
-            med = float(np.median(raw))
-            half = float(np.sqrt(max_patient_ratio))
-            raw = np.clip(raw, med / half, med * half)
-        weights[mask] = (raw / raw.sum()) / float(num_classes)
+    for h, h_share in hosp_shares.items():
+        h_mask = (hosps_arr == h)
+        active_classes = [c for c in range(num_classes) if np.any(h_mask & (labels_arr == c))]
+        if not active_classes:
+            continue
+        cell_share = h_share / float(len(active_classes))
+        for c in active_classes:
+            m = h_mask & (labels_arr == c)
+            raw = 1.0 / np.power(chunks_per_patient[m], dampen_power)
+            if max_patient_ratio is not None and max_patient_ratio > 1.0 and len(raw) > 1:
+                med = float(np.median(raw))
+                half = float(np.sqrt(max_patient_ratio))
+                raw = np.clip(raw, med / half, med * half)
+            weights[m] = (raw / raw.sum()) * cell_share
+
     weights /= weights.mean()
     return torch.as_tensor(weights, dtype=torch.double)
 
@@ -968,17 +1105,26 @@ BATCH_SIZE = 16
 FULL_META_DF = pd.read_csv(metadata_csv_path)
 CV_FOLDS_LIST = build_patient_disjoint_folds(FULL_META_DF, n_splits=5, num_classes=3, seed=42)
 
-# Verify Fold 1 sampler parity preview
+# Verify Fold 1 Hospital x Class sampler parity preview
 f1_tr_df = CV_FOLDS_LIST[0]["df"][CV_FOLDS_LIST[0]["df"]["cv_split"] == "train"].copy()
-f1_w = compute_balanced_sampler_weights(f1_tr_df, num_classes=3, dampen_power=0.5, max_patient_ratio=8.0).numpy()
-f1_tr_df["w"] = f1_w
-f1_shares = (f1_tr_df.groupby("label")["w"].sum() / f1_w.sum()).to_dict()
+if "valid_samples" in f1_tr_df.columns:
+    f1_tr_df = f1_tr_df[f1_tr_df["valid_samples"].astype(int) >= 16000].reset_index(drop=True)
+f1_w = compute_hospital_class_balanced_weights(f1_tr_df, num_classes=3, dampen_power=0.5, max_patient_ratio=4.0).numpy()
+f1_tr_df["w"] = f1_w / f1_w.sum()
+f1_shares = f1_tr_df.groupby("label")["w"].sum().to_dict()
 
 print("=" * 70)
-print("CELL 5 COMPLETE: DATASETS, SAMPLER & 5-FOLD SPLITS READY".center(70))
+print("CELL 5 COMPLETE: DATASETS, FAIR HOSPITAL SAMPLER & 5-FOLD SPLITS READY".center(70))
 print("=" * 70)
 print(f"  ICBHI Cycle Tags      : Loaded {{len(ICBHI_CONCEPTS_MAP)}} recordings (crackle + wheeze)")
-print(f"  Fold 1 Train Sampler  : Shares=(H={{f1_shares[0]:.3f}}, C={{f1_shares[1]:.3f}}, P={{f1_shares[2]:.3f}}) | Weights min={{f1_w.min():.2f}}, max={{f1_w.max():.2f}}")
+print(f"  Global Class Parity   : H={{f1_shares[0]:.3f}}, C={{f1_shares[1]:.3f}}, P={{f1_shares[2]:.3f}} | Weights min={{f1_w.min():.2f}}, max={{f1_w.max():.2f}}")
+if "source_dataset" in f1_tr_df.columns:
+    ct_p = f1_tr_df.pivot_table(index="source_dataset", columns="label", values="w", aggfunc="sum")
+    cond_p = (ct_p.div(ct_p.sum(axis=1), axis=0) * 100.0).round(1)
+    print("  Conditional P(Class | Hospital) in Train Batches (% — Zero Shortcut Verified):")
+    for hosp_name, r_vals in cond_p.iterrows():
+        h_tot = ct_p.loc[hosp_name].sum() * 100.0
+        print(f"    {{hosp_name:<8}} (Batch Share={{h_tot:4.1f}}%) -> H={{r_vals.get(0,0):4.1f}}%, C={{r_vals.get(1,0):4.1f}}%, P={{r_vals.get(2,0):4.1f}}%")
 print("  5-Fold Patient Splits (Zero Leakage Verified):")
 for f_info in CV_FOLDS_LIST:
     te_pts = f_info["df"][f_info["df"]["cv_split"] == "test"][["patient_id", "label"]].drop_duplicates()
@@ -1163,7 +1309,7 @@ if 'device' not in locals():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 DRIVE_RESULTS_ROOT = "/content/drive/MyDrive/FYP_Audio_Results" if os.path.exists("/content/drive/MyDrive") else "/content"
-CV_DIR = os.path.join(DRIVE_RESULTS_ROOT, "cv_3fold_b16")
+CV_DIR = os.path.join(DRIVE_RESULTS_ROOT, "cv_3fold_bimamba3_siso_hospbal")
 LOCAL_CKPT_DIR = "/content/checkpoints"
 os.makedirs(CV_DIR, exist_ok=True)
 os.makedirs(LOCAL_CKPT_DIR, exist_ok=True)
@@ -1239,18 +1385,18 @@ def train_and_eval_split(split_tag, train_df_or_path, val_df_or_path, test_df_or
     va_ds = AudioChunkDataset(val_df_or_path, PROCESSED_DATA_DIR, split="validation", num_classes=NUM_CLASSES, split_column=split_col)
     te_ds = AudioChunkDataset(test_df_or_path, PROCESSED_DATA_DIR, split="test", num_classes=NUM_CLASSES, split_column=split_col)
 
-    tr_weights = compute_balanced_sampler_weights(tr_ds.metadata, num_classes=NUM_CLASSES, dampen_power=0.5, max_patient_ratio=8.0)
+    tr_weights = compute_hospital_class_balanced_weights(tr_ds.metadata, num_classes=NUM_CLASSES, dampen_power=0.5, max_patient_ratio=4.0)
     sampler = WeightedRandomSampler(tr_weights, num_samples=len(tr_weights), replacement=True)
     tr_loader = DataLoader(tr_ds, batch_size=BATCH_SIZE, sampler=sampler, num_workers=2, pin_memory=True, persistent_workers=True, prefetch_factor=4)
     va_loader = DataLoader(va_ds, batch_size=BATCH_SIZE, shuffle=False, num_workers=2, pin_memory=True, persistent_workers=True, prefetch_factor=4)
     te_loader = DataLoader(te_ds, batch_size=BATCH_SIZE, shuffle=False, num_workers=2, pin_memory=True, persistent_workers=True, prefetch_factor=4)
 
-    model = AudioClassifier(num_classes=NUM_CLASSES, embedding_dim=256, dropout=0.2, mamba_dropout=0.1, top_k=32).to(device)
+    model = AudioClassifier(num_classes=NUM_CLASSES, embedding_dim=256, dropout=0.2, mamba_dropout=0.1, top_k=32, specaug_prob=0.5, mixstyle_prob=0.3).to(device)
     decay_params, no_decay_params = [], []
     for name, param in model.named_parameters():
         if not param.requires_grad:
             continue
-        if param.ndim <= 1 or any(kw in name for kw in ['bias', 'norm', 'A_log', 'D_param', 'dt_bias', 'B_bias', 'C_bias', 'low_raw', 'band_raw']):
+        if param.ndim <= 1 or getattr(param, "_no_weight_decay", False) or any(kw in name for kw in ['bias', 'norm', 'A_log', 'D_param', 'dt_bias', 'B_bias', 'C_bias', 'low_raw', 'band_raw']):
             no_decay_params.append(param)
         else:
             decay_params.append(param)
@@ -1574,6 +1720,9 @@ run_summary = {
     "label_smoothing": LABEL_SMOOTHING,
     "aux_concept_weight": AUX_CONCEPT_WEIGHT,
     "warmup_epochs": WARMUP_EPOCHS,
+    "sampler_mode": "hospital_x_class_balanced (P(Y|H)=1/3, P(H)=patient_share, dampen=0.5, max_ratio=4.0)",
+    "padding_mode": "smooth_cosine_crossfade_wrap_preserved (min_valid_samples=16000)",
+    "domain_regularization": "SpecAugment1d(p=0.5,f=6,t=400) + MixStyle1d(p=0.3,alpha=0.1)",
     "seed": SEED,
     "device": str(device),
     "gpu_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU",
