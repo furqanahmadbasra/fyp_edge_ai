@@ -1,0 +1,26 @@
+1-FOLD TRAINING LOG | Notebook Updated: 2026-12-06 12:52:00 PKT
+=====================================================================================
+[fold_1] Ep 01/20 | TrLoss=1.0752 | VaLoss=1.0817 | F1=0.5226 | AUROC=0.8591 | Score=0.7582 | Recalls=[0.83,0.43,1.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_1 Ep 01, Score=0.7582) <<<
+[fold_1] Ep 02/20 | TrLoss=0.9723 | VaLoss=1.5202 | F1=0.4565 | AUROC=0.8685 | Score=0.7449 | Recalls=[0.67,0.33,1.00]
+[fold_1] Ep 03/20 | TrLoss=0.9565 | VaLoss=1.3484 | F1=0.5588 | AUROC=0.8828 | Score=0.7856 | Recalls=[0.94,0.43,1.00]
+[fold_1] Ep 04/20 | TrLoss=0.9203 | VaLoss=1.3023 | F1=0.5170 | AUROC=0.8903 | Score=0.7783 | Recalls=[0.83,0.43,1.00]
+[fold_1] Ep 05/20 | TrLoss=0.9037 | VaLoss=1.1905 | F1=0.5012 | AUROC=0.8996 | Score=0.7801 | Recalls=[0.78,0.43,1.00]
+[fold_1] Ep 06/20 | TrLoss=0.7840 | VaLoss=1.3692 | F1=0.5723 | AUROC=0.9474 | Score=0.8349 | Recalls=[0.94,0.48,1.00]
+[fold_1] Ep 07/20 | TrLoss=0.5979 | VaLoss=1.0277 | F1=0.5855 | AUROC=0.9481 | Score=0.8393 | Recalls=[1.00,0.71,0.00]
+[fold_1] Ep 08/20 | TrLoss=0.4880 | VaLoss=0.9338 | F1=0.6140 | AUROC=0.9295 | Score=0.8349 | Recalls=[1.00,0.81,0.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_1 Ep 08, Score=0.8349) <<<
+[fold_1] Ep 09/20 | TrLoss=0.4290 | VaLoss=0.8718 | F1=0.6333 | AUROC=0.9226 | Score=0.8358 | Recalls=[1.00,0.86,0.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_1 Ep 09, Score=0.8358) <<<
+[fold_1] Ep 10/20 | TrLoss=0.3712 | VaLoss=1.0355 | F1=0.6753 | AUROC=0.9218 | Score=0.8479 | Recalls=[0.83,0.81,1.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_1 Ep 10, Score=0.8479) <<<
+[fold_1] Ep 11/20 | TrLoss=0.3454 | VaLoss=0.8722 | F1=0.6030 | AUROC=0.9047 | Score=0.8142 | Recalls=[0.83,0.86,0.00]
+[fold_1] Ep 12/20 | TrLoss=0.3129 | VaLoss=0.8655 | F1=0.5941 | AUROC=0.9345 | Score=0.8324 | Recalls=[0.83,0.86,0.00]
+[fold_1] Ep 13/20 | TrLoss=0.3022 | VaLoss=0.8659 | F1=0.6030 | AUROC=0.9234 | Score=0.8273 | Recalls=[0.83,0.86,0.00]
+[fold_1] Ep 14/20 | TrLoss=0.2934 | VaLoss=0.8676 | F1=0.5843 | AUROC=0.9362 | Score=0.8306 | Recalls=[0.78,0.86,0.00]
+[fold_1] Ep 15/20 | TrLoss=0.2855 | VaLoss=0.8115 | F1=0.6048 | AUROC=0.9379 | Score=0.8379 | Recalls=[0.89,0.86,0.00]
+[fold_1] Ep 16/20 | TrLoss=0.2764 | VaLoss=0.8253 | F1=0.5843 | AUROC=0.9353 | Score=0.8300 | Recalls=[0.78,0.86,0.00]
+[fold_1] Ep 17/20 | TrLoss=0.2702 | VaLoss=0.8092 | F1=0.5843 | AUROC=0.9276 | Score=0.8246 | Recalls=[0.78,0.86,0.00]
+[fold_1] Ep 18/20 | TrLoss=0.2636 | VaLoss=0.8022 | F1=0.6030 | AUROC=0.9276 | Score=0.8302 | Recalls=[0.83,0.86,0.00]
+[fold_1] Ep 19/20 | TrLoss=0.2679 | VaLoss=0.8061 | F1=0.6048 | AUROC=0.9379 | Score=0.8379 | Recalls=[0.89,0.86,0.00]
+[fold_1] Ep 20/20 | TrLoss=0.2609 | VaLoss=0.8077 | F1=0.6030 | AUROC=0.9379 | Score=0.8374 | Recalls=[0.83,0.86,0.00]

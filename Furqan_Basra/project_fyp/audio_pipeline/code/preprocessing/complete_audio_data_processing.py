@@ -11,7 +11,7 @@ import soundfile as sf
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 # Import from our modular structure
-from config import RAW_DATA_DIR, PROCESSED_DATA_DIR, TARGET_SR
+from config import RAW_DATA_DIR, PROCESSED_DATA_DIR, TARGET_SR, CHUNK_SAMPLES
 from metadata_processor import load_and_map_labels, split_patients
 from audio_processor import (
     clean_and_resample, parse_annotations, chunk_audio, 
@@ -100,7 +100,7 @@ def generate_dataset():
                 normalized_chunk = rms_normalize(padded_chunk, valid_samples)
                 
                 # Subtask 9: Quality Control
-                assert normalized_chunk.shape == (80000,), f"Shape mismatch: {normalized_chunk.shape}"
+                assert normalized_chunk.shape == (CHUNK_SAMPLES,), f"Shape mismatch: {normalized_chunk.shape}"
                 assert np.isfinite(normalized_chunk).all(), "Non-finite values found!"
                 
                 # Subtask 9: File Saving

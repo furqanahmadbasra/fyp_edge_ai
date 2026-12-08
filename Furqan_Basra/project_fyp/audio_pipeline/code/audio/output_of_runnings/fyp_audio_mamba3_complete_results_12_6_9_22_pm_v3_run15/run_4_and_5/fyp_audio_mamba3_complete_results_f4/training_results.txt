@@ -1,0 +1,18 @@
+1-FOLD TRAINING LOG | Notebook Updated: 2026-12-06 17:36:00 PKT
+=====================================================================================
+[fold_4] Ep 01/12 | TrLoss=1.0679 | VaLoss=0.9312 | F1=0.5127 | AUROC=0.7856 | Score=0.6491 | Recalls=[0.62,0.47,0.67]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_4 Ep 01, Score=0.6491) <<<
+[fold_4] Ep 02/12 | TrLoss=0.9779 | VaLoss=0.8757 | F1=0.6041 | AUROC=0.8132 | Score=0.7086 | Recalls=[0.81,0.53,0.67]
+[fold_4] Ep 03/12 | TrLoss=0.9623 | VaLoss=0.9496 | F1=0.4819 | AUROC=0.8127 | Score=0.6473 | Recalls=[0.44,0.47,1.00]
+[fold_4] Ep 04/12 | TrLoss=0.9347 | VaLoss=1.0516 | F1=0.5088 | AUROC=0.8196 | Score=0.6642 | Recalls=[0.62,0.37,1.00]
+[fold_4] Ep 05/12 | TrLoss=0.8560 | VaLoss=0.8852 | F1=0.5912 | AUROC=0.8901 | Score=0.7406 | Recalls=[0.81,0.53,0.67]
+[fold_4] Ep 06/12 | TrLoss=0.7284 | VaLoss=0.7626 | F1=0.6793 | AUROC=0.9055 | Score=0.7924 | Recalls=[0.69,0.74,1.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_4 Ep 06, Score=0.7924) <<<
+[fold_4] Ep 07/12 | TrLoss=0.6472 | VaLoss=0.7593 | F1=0.7574 | AUROC=0.9203 | Score=0.8388 | Recalls=[0.88,0.74,1.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_4 Ep 07, Score=0.8388) <<<
+[fold_4] Ep 08/12 | TrLoss=0.5672 | VaLoss=0.6639 | F1=0.7119 | AUROC=0.9167 | Score=0.8143 | Recalls=[0.69,0.89,0.67]
+[fold_4] Ep 09/12 | TrLoss=0.5233 | VaLoss=0.6854 | F1=0.7700 | AUROC=0.9380 | Score=0.8540 | Recalls=[0.81,0.89,0.67]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_4 Ep 09, Score=0.8540) <<<
+[fold_4] Ep 10/12 | TrLoss=0.4964 | VaLoss=0.6639 | F1=0.7700 | AUROC=0.9360 | Score=0.8530 | Recalls=[0.81,0.89,0.67]
+[fold_4] Ep 11/12 | TrLoss=0.4829 | VaLoss=0.6651 | F1=0.7700 | AUROC=0.9301 | Score=0.8500 | Recalls=[0.81,0.89,0.67]
+[fold_4] Ep 12/12 | TrLoss=0.4607 | VaLoss=0.6627 | F1=0.7700 | AUROC=0.9310 | Score=0.8505 | Recalls=[0.81,0.89,0.67]

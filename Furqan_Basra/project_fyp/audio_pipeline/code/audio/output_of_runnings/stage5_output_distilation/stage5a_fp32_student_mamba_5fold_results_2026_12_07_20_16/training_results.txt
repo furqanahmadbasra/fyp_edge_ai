@@ -1,0 +1,47 @@
+STAGE 5A 5-FOLD FP32 STUDENT MAMBA DISTILLATION LOG | Updated: 2026-12-07 18:46:00 PKT
+=====================================================================================
+[fold_5] Ep 01/35 | TrLoss=1.6304 | VaLoss=0.7485 | F1=0.4747 | AUROC=0.7412 | Score=0.6079 | Recalls=[0.64,0.75,0.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_5 Ep 01, Score=0.6079) <<<
+[fold_5] Ep 02/35 | TrLoss=1.4087 | VaLoss=0.7155 | F1=0.5869 | AUROC=0.8147 | Score=0.7008 | Recalls=[0.79,0.55,0.67]
+[fold_5] Ep 03/35 | TrLoss=1.2461 | VaLoss=0.9486 | F1=0.4950 | AUROC=0.7955 | Score=0.6453 | Recalls=[0.71,0.40,0.67]
+[fold_5] Ep 04/35 | TrLoss=1.1301 | VaLoss=0.7389 | F1=0.6608 | AUROC=0.9073 | Score=0.7841 | Recalls=[0.93,0.60,0.67]
+[fold_5] Ep 05/35 | TrLoss=1.0643 | VaLoss=0.8816 | F1=0.6912 | AUROC=0.8649 | Score=0.7780 | Recalls=[1.00,0.60,0.67]
+[fold_5] Ep 06/35 | TrLoss=0.9732 | VaLoss=0.6525 | F1=0.7276 | AUROC=0.8893 | Score=0.8084 | Recalls=[0.93,0.70,0.67]
+[fold_5] Ep 07/35 | TrLoss=0.9283 | VaLoss=0.7877 | F1=0.5179 | AUROC=0.8912 | Score=0.7046 | Recalls=[0.43,0.55,1.00]
+[fold_5] Ep 08/35 | TrLoss=0.8401 | VaLoss=0.9393 | F1=0.5847 | AUROC=0.8549 | Score=0.7198 | Recalls=[0.79,0.55,0.67]
+[fold_5] Ep 09/35 | TrLoss=0.8074 | VaLoss=0.6414 | F1=0.6548 | AUROC=0.8887 | Score=0.7717 | Recalls=[0.79,0.60,1.00]
+[fold_5] Ep 10/35 | TrLoss=0.7567 | VaLoss=0.8595 | F1=0.5477 | AUROC=0.8992 | Score=0.7234 | Recalls=[0.43,0.65,1.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_5 Ep 10, Score=0.7234) <<<
+[fold_5] Ep 11/35 | TrLoss=0.7190 | VaLoss=0.6009 | F1=0.6719 | AUROC=0.9060 | Score=0.7890 | Recalls=[0.79,0.75,0.67]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_5 Ep 11, Score=0.7890) <<<
+[fold_5] Ep 12/35 | TrLoss=0.6538 | VaLoss=0.7256 | F1=0.6919 | AUROC=0.8975 | Score=0.7947 | Recalls=[0.93,0.65,0.67]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_5 Ep 12, Score=0.7947) <<<
+[fold_5] Ep 13/35 | TrLoss=0.6267 | VaLoss=0.6175 | F1=0.7616 | AUROC=0.9022 | Score=0.8319 | Recalls=[0.86,0.75,1.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_5 Ep 13, Score=0.8319) <<<
+[fold_5] Ep 14/35 | TrLoss=0.6220 | VaLoss=0.5845 | F1=0.6744 | AUROC=0.9067 | Score=0.7906 | Recalls=[0.93,0.75,0.33]
+[fold_5] Ep 15/35 | TrLoss=0.5746 | VaLoss=0.6751 | F1=0.7294 | AUROC=0.9008 | Score=0.8151 | Recalls=[0.79,0.75,1.00]
+[fold_5] Ep 16/35 | TrLoss=0.5452 | VaLoss=0.5255 | F1=0.7470 | AUROC=0.9168 | Score=0.8319 | Recalls=[0.93,0.75,0.67]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_5 Ep 16, Score=0.8319) <<<
+[fold_5] Ep 17/35 | TrLoss=0.5119 | VaLoss=0.5965 | F1=0.7616 | AUROC=0.9132 | Score=0.8374 | Recalls=[0.86,0.75,1.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_5 Ep 17, Score=0.8374) <<<
+[fold_5] Ep 18/35 | TrLoss=0.4851 | VaLoss=0.6308 | F1=0.7582 | AUROC=0.9058 | Score=0.8320 | Recalls=[0.79,0.80,1.00]
+[fold_5] Ep 19/35 | TrLoss=0.4718 | VaLoss=0.6500 | F1=0.6993 | AUROC=0.9004 | Score=0.7999 | Recalls=[0.71,0.75,1.00]
+[fold_5] Ep 20/35 | TrLoss=0.4500 | VaLoss=0.6475 | F1=0.6983 | AUROC=0.9085 | Score=0.8034 | Recalls=[0.79,0.80,0.67]
+[fold_5] Ep 21/35 | TrLoss=0.4288 | VaLoss=0.6581 | F1=0.7308 | AUROC=0.9097 | Score=0.8203 | Recalls=[0.86,0.80,0.67]
+[fold_5] Ep 22/35 | TrLoss=0.3955 | VaLoss=0.5502 | F1=0.7944 | AUROC=0.9181 | Score=0.8562 | Recalls=[0.86,0.80,1.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_5 Ep 22, Score=0.8562) <<<
+[fold_5] Ep 23/35 | TrLoss=0.4104 | VaLoss=0.5958 | F1=0.6518 | AUROC=0.8974 | Score=0.7746 | Recalls=[0.86,0.80,0.33]
+[fold_5] Ep 24/35 | TrLoss=0.3871 | VaLoss=0.6201 | F1=0.7308 | AUROC=0.9116 | Score=0.8212 | Recalls=[0.86,0.80,0.67]
+[fold_5] Ep 25/35 | TrLoss=0.3864 | VaLoss=0.5416 | F1=0.7944 | AUROC=0.9191 | Score=0.8567 | Recalls=[0.86,0.80,1.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_5 Ep 25, Score=0.8567) <<<
+[fold_5] Ep 26/35 | TrLoss=0.3831 | VaLoss=0.6009 | F1=0.6518 | AUROC=0.9134 | Score=0.7826 | Recalls=[0.86,0.80,0.33]
+[fold_5] Ep 27/35 | TrLoss=0.3481 | VaLoss=0.5703 | F1=0.7944 | AUROC=0.9228 | Score=0.8586 | Recalls=[0.86,0.80,1.00]
+  >>> [*] SAVED NEW BEST CHECKPOINT (fold_5 Ep 27, Score=0.8586) <<<
+[fold_5] Ep 28/35 | TrLoss=0.3555 | VaLoss=0.6182 | F1=0.7308 | AUROC=0.9147 | Score=0.8228 | Recalls=[0.86,0.80,0.67]
+[fold_5] Ep 29/35 | TrLoss=0.3431 | VaLoss=0.5979 | F1=0.7944 | AUROC=0.9180 | Score=0.8562 | Recalls=[0.86,0.80,1.00]
+[fold_5] Ep 30/35 | TrLoss=0.3374 | VaLoss=0.5847 | F1=0.7308 | AUROC=0.9159 | Score=0.8234 | Recalls=[0.86,0.80,0.67]
+[fold_5] Ep 31/35 | TrLoss=0.3497 | VaLoss=0.5729 | F1=0.6518 | AUROC=0.9219 | Score=0.7868 | Recalls=[0.86,0.80,0.33]
+[fold_5] Ep 32/35 | TrLoss=0.3259 | VaLoss=0.5800 | F1=0.7308 | AUROC=0.9199 | Score=0.8254 | Recalls=[0.86,0.80,0.67]
+[fold_5] Ep 33/35 | TrLoss=0.3228 | VaLoss=0.5850 | F1=0.7308 | AUROC=0.9209 | Score=0.8259 | Recalls=[0.86,0.80,0.67]
+[fold_5] Ep 34/35 | TrLoss=0.3280 | VaLoss=0.5910 | F1=0.6518 | AUROC=0.9209 | Score=0.7864 | Recalls=[0.86,0.80,0.33]
+[fold_5] Ep 35/35 | TrLoss=0.3236 | VaLoss=0.5920 | F1=0.7308 | AUROC=0.9209 | Score=0.8259 | Recalls=[0.86,0.80,0.67]

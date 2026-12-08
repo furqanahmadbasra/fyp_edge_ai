@@ -8,7 +8,7 @@ import soundfile as sf
 # Ensure script directory is in sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from config import PROCESSED_DATA_DIR, TARGET_SR
+from config import PROCESSED_DATA_DIR, TARGET_SR, CHUNK_SAMPLES
 from metadata_processor import load_and_map_kauh_metadata, split_kauh_patients
 from audio_processor import clean_and_resample, chunk_audio_continuous, pad_chunk_cyclic, rms_normalize
 
@@ -44,7 +44,7 @@ def generate_kauh_dataset():
     processed_files = 0
     total_files = len(split_lookup)
     
-    print(f"\nProcessing {total_files} primary 'EP' stethoscope audio files (100-2000Hz Bandpass + Cyclic Wrap)...")
+    print(f"\nProcessing {total_files} primary 'EP' stethoscope audio files (@ {TARGET_SR} Hz, Zero-Pad)...")
     for patient_id, row in split_lookup.iterrows():
         file_path = row["file_path"]
         raw_filename = row["raw_filename"]
@@ -67,7 +67,7 @@ def generate_kauh_dataset():
             normalized_chunk = rms_normalize(padded_chunk, valid_samples)
             
             # Quality asserts
-            assert normalized_chunk.shape == (80000,), f"Shape error: {normalized_chunk.shape}"
+            assert normalized_chunk.shape == (CHUNK_SAMPLES,), f"Shape error: {normalized_chunk.shape}"
             assert np.isfinite(normalized_chunk).all(), "Found non-finite values in normalized audio"
             
             # Output filename matching ICBHI convention

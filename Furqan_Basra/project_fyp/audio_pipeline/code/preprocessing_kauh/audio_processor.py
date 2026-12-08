@@ -13,15 +13,16 @@ from config import (
 def clean_and_resample(audio, orig_sr, low_hz=BANDPASS_LOW_HZ, high_hz=BANDPASS_HIGH_HZ):
     """
     1. Removes DC offset.
-    2. Resamples audio to TARGET_SR (16,000 Hz).
-    3. Applies 5th-order Butterworth Band-pass filter (100 Hz to 2,000 Hz).
+    2. Resamples audio to TARGET_SR (4,000 Hz).
+    3. Applies 5th-order Butterworth Band-pass filter (100 Hz to 1,950 Hz).
     """
     audio = audio - np.mean(audio)
     if orig_sr != TARGET_SR:
         audio = librosa.resample(audio, orig_sr=orig_sr, target_sr=TARGET_SR)
         
     if low_hz is not None and high_hz is not None:
-        sos = butter(5, [low_hz, high_hz], btype='bandpass', fs=TARGET_SR, output='sos')
+        safe_high = min(float(high_hz), 0.975 * 0.5 * TARGET_SR)
+        sos = butter(5, [float(low_hz), safe_high], btype='bandpass', fs=TARGET_SR, output='sos')
         padlen = 3 * (2 * 5 + 1)
         if len(audio) > padlen:
             audio = sosfiltfilt(sos, audio).astype(np.float32)
@@ -47,32 +48,21 @@ def chunk_audio_continuous(audio, chunk_samples=CHUNK_SAMPLES, min_samples=MIN_C
             })
     return chunks
 
-def pad_chunk_cyclic(audio_array, chunk_samples=CHUNK_SAMPLES, crossfade_samples=400):
+def pad_chunk_cyclic(audio_array, chunk_samples=CHUNK_SAMPLES, crossfade_samples=0):
     """
-    Standardizes short trailing chunks to exactly 80,000 samples using cosine-crossfaded cyclic wrap.
-    Leaves [0:valid_samples] untouched and smooths wrap seams.
+    Standardizes short trailing chunks to exactly chunk_samples (20,000 @ 4 kHz)
+    using clean zero-padding (crossfade wrap disabled to avoid hospital splice artifacts).
+    Leaves [0:valid_samples] untouched.
     """
     valid_samples = len(audio_array)
     if valid_samples < chunk_samples:
-        out = np.empty(chunk_samples, dtype=np.float32)
+        out = np.zeros(chunk_samples, dtype=np.float32)
         out[:valid_samples] = audio_array
-        fade = min(crossfade_samples, valid_samples // 4)
-        pos = valid_samples
-        while pos < chunk_samples:
-            step = min(valid_samples, chunk_samples - pos)
-            seg = audio_array[:step].copy()
-            if fade > 0 and step >= 2:
-                f = min(fade, step)
-                t = np.linspace(0.0, np.pi / 2.0, f, dtype=np.float32)
-                tail_rev = out[pos - 1:pos - 1 - f:-1] if pos - f >= 1 else out[pos - 1]
-                seg[:f] = tail_rev * np.cos(t) + seg[:f] * np.sin(t)
-            out[pos:pos + step] = seg
-            pos += step
         audio_array = out
     elif valid_samples > chunk_samples:
         audio_array = audio_array[:chunk_samples]
         valid_samples = chunk_samples
-    return audio_array, valid_samples
+    return audio_array.astype(np.float32), valid_samples
 
 def rms_normalize(audio_array, valid_samples, epsilon=1e-6, clip_val=10.0):
     """

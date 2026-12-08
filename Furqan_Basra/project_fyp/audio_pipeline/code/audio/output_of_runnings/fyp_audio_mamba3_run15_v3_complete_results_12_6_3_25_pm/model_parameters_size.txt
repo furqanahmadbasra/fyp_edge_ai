@@ -1,0 +1,11 @@
+Model Summary (Stage 2/3 Pretrained Audio DASS Mamba) | Updated: 2026-12-06 12:52:00 PKT
+=================================================================
+Backbone ID            : saurabhati/DASS_small_AudioSet_50.1
+Scan Backend           : Vectorized GPU Parallel Associative Scan (PyTorch Autograd)
+Mel Extraction Mode    : 16khz_audioset (512x128)
+Embedding Dimension    : 768
+Backbone Parameters    :   29,479,200
+Norm + Heads Params    :        5,381
+Total Parameters       :   29,484,581 (112.47 MB FP32)
+Selected Best Fold Model     : fold_1 (Epoch 10, Val Score=0.8479)
+Mel Extraction Mode          : 16khz_audioset (512x128)
