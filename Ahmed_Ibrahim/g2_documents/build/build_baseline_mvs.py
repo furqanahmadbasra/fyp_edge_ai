@@ -74,13 +74,19 @@ doc.table(["Cohort", "Model", "Macro-F1", "Accuracy", "AUROC", "Pneumonia recall
 doc.p("On the clean cohort the ternary student loses 1.1 macro-F1 points against its FP32 teacher, within the 5-point "
       "target of NFR-03. Its pneumonia recall is 7.0 points lower, outside the 3-point target of NFR-04; this is recorded as "
       "defect D-07 with two planned fixes (class weighting and a validation-chosen pneumonia threshold) and will be "
-      "re-measured with a bootstrap interval.")
+      "re-measured with a bootstrap interval. The clean-cohort figures come from the Colab run of 14 October 2026; the "
+      "cohort itself (14,127 visits) was re-derived locally on 8 December 2026, and the report files will be regenerated "
+      "by the text notebook before the demonstration.")
 doc.table(["Run (FP32, 3 classes)", "Macro-F1", "Accuracy", "AUROC", "Macro-F1, validated threshold"], AUDIO_FP32,
           widths=[6.4, 2.2, 2.2, 2.2, 3.0], caption="Audio FP32 baseline from the audio pipeline (pooled out-of-fold)",
           size=9)
+doc.p("The 5-fold run over all 193 patients is the reference for the ternary audio student. The 3-fold runs cover fewer "
+      "patients, so their higher scores are not directly comparable; the transformer variant is a different network.")
 
 # ================================================================ 3
 doc.h1("3. Initial Module Implementation")
+doc.p("The module IDs M0 to M5 below are those of proposal Table 5. They are separate from the milestone IDs M1 to M7 of "
+      "proposal Table 8, which Section 6.1 uses.")
 doc.table(["Module (proposal Table 5)", "Implemented", "Automated tests", "Trained on real data", "Owner"], [
     ["M0 Data and label ontology", "Readers for ICBHI, KAUH, ChestX-ray14, Kermany, NHAMCS, MIMIC-IV-ED and the audio "
      "chunks; ontology; patient-level splits; cross-validation folds", str(count("test_data", "test_ontology_and_splits",
@@ -173,13 +179,13 @@ doc.table(["Milestone (proposal Table 8)", "Planned", "State on 4 Dec 2026", "Ev
 ], widths=[4.6, 2.6, 5.2, 3.6], caption="Planned and completed milestones", size=8.5)
 doc.h2("6.2 Individual Contributions")
 doc.table(["Member", "Branch / folder", "Version-control evidence", "Main contributions"], [
-    ["Furqan Ahmad Basra", "main; Furqan_Basra/project_fyp", "34 commits, 4 Oct to 3 Dec 2026", "Audio preprocessing for "
-     "ICBHI, KAUH, BRACETS and TR; FP32 SincNet-CNN-Mamba model; nine documented training runs; patient-grouped "
+    ["Furqan Ahmad Basra", "main; Furqan_Basra/project_fyp", "36 commits, 4 Oct to 5 Dec 2026", "Audio preprocessing for "
+     "ICBHI, KAUH, BRACETS and TR; FP32 SincNet-CNN-Mamba model; eleven documented training runs; patient-grouped "
      "cross-validation; architecture ablations; audio dataset research and data-access requests"],
-    ["Malik Muhammad Hassaan", "image-pipeline; Malik_Hassaan/image_pipeline", "2 commits, 29 Nov 2026 (36 files, "
-     "1,224 lines)", "Six-step radiograph pipeline (input, quality check, CLAHE preprocessing, ternary ViT, decision rule, "
+    ["Malik Muhammad Hassaan", "image-pipeline; Malik_Hassaan/image_pipeline", "2 commits, 29 Nov 2026 (37 files, "
+     "1,348 lines)", "Six-step radiograph pipeline (input, quality check, CLAHE preprocessing, ternary ViT, decision rule, "
      "output); manifest builder with patient-level splits for ChestX-ray14, Kermany and TBX11K; training loop; tests"],
-    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "13 commits, 24 Nov to 2 Dec 2026 (earlier work, September to "
+    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "31 commits, 24 Nov to 8 Dec 2026 (earlier work, September to "
      "November, was kept outside version control until 24 November)", "Text branch end to end (NHAMCS cohort, tokenizer, "
      "teacher, ternary student, sweep); integration package (quantization, fusion, export, engine, evaluation); Colab "
      "notebooks; Mid Defense documents"],
@@ -197,7 +203,7 @@ doc.bullets([
     "on GitHub in one branch per member. Open defects (Test Plan Section 8) and TBD items (SRS Appendix B) are to be "
     "entered as GitHub issues so that every item has an owner and a date.",
     "**Contingencies:** Colab session limits (results saved to Drive after every phase), unavailable credentialed data "
-    "(open NHAMCS used), too few pneumonia recordings (exact intervals, data requests sent), slow fusion training "
+    "(open NHAMCS used), too few pneumonia recordings (exact intervals, data requests drafted), slow fusion training "
     "(averaging as the MVS fusion).",
 ])
 

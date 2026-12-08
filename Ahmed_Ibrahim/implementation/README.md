@@ -12,8 +12,9 @@ The encoders feed a shared space and availability-aware fusion that works with a
 ## Status
 
 - All modules of the design are implemented and tested on synthetic data.
-- **Trained so far: the text branch only** (NHAMCS, on Colab). The radiograph and audio branches and the fusion are implemented and
-  tested on synthetic data; their training runs on Colab (`colab/image_branch.ipynb`, `colab/audio_branch.ipynb`).
+- **Trained so far with this code: the text branch only** (NHAMCS, on Colab). Furqan's separate FP32 audio network has
+  patient-level cross-validation results (see `../PROJECT_STATUS.md`). The ternary radiograph and audio branches and the fusion
+  are implemented and tested on synthetic data; their training runs on Colab (`colab/image_branch.ipynb`, `colab/audio_branch.ipynb`).
 - Current status, datasets and open issues: `../PROJECT_STATUS.md`. Branch guides: `IMAGE_BRANCH.md`, `AUDIO_BRANCH.md`.
   Research behind the decisions: `../research/AUDIO_AND_PIPELINE_RESEARCH.md`.
 - The test suite runs every phase end to end on tiny synthetic datasets. A small stand-in replaces
@@ -34,7 +35,7 @@ Latency is from the integer (frozen) path in plain PyTorch with no bitnet.cpp ke
 
 ```bash
 pip install -r requirements.txt          # torch, numpy, scipy, pandas, pillow, pyyaml + optional extras
-python -m pytest                         # 221 tests, several minutes on a CPU
+python -m pytest                         # 227 tests, about 1 to 2 minutes on a CPU
 python -m ternary_diagnostic size        # parameter and storage table (no data needed)
 ```
 

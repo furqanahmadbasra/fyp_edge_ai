@@ -227,6 +227,8 @@ doc.p("The clean-cohort figures come from the Colab run of 14 October 2026; thei
 doc.table(["Run (FP32, 3 classes)", "Macro-F1", "Accuracy", "AUROC", "Macro-F1, validated threshold"], AUDIO_FP32,
           widths=[6.4, 2.2, 2.2, 2.2, 3.0], caption="Audio FP32 baseline from the audio pipeline (patient-level, pooled "
           "out-of-fold)", size=9)
+doc.p("The 5-fold run over all 193 patients is the reference for the ternary audio student. The 3-fold runs cover fewer "
+      "patients, so their higher scores are not directly comparable; the transformer variant is a different network.")
 
 # ================================================================ 7
 doc.h1("7. Requirement-to-Test Coverage Matrix")

@@ -1,6 +1,6 @@
 # Ternary-Diagnostic: current status (single source of truth)
 
-Updated: 2026-12-01. If another document disagrees with this one, this one is newer. Every number here has its source named;
+Updated: 2026-12-08. If another document disagrees with this one, this one is newer. Every number here has its source named;
 "unmeasured" means nothing has been run for it yet.
 
 ## 1. What exists and what has been measured
@@ -10,9 +10,9 @@ Updated: 2026-12-01. If another document disagrees with this one, this one is ne
 | Text branch (NHAMCS triage, ternary student distilled from Bio_ClinicalBERT) | done, tested | **Yes.** Old (leaky) cohort: student macro-F1 0.498, teacher 0.489 (`runs_sweep/`). Clean cohort: teacher 0.458, student 0.447, **reported only in `AUDIT_2026-10-14.md`; the files are not in this folder** | `implementation/`, `runs_sweep/`, `runs_from_colab/` |
 | Radiograph branch (Hassan's part) | done, tested on synthetic data | **No.** Needs Colab. Weight loading verified against real DeiT-Tiny (cosine 1.00000 for 8 blocks) | `implementation/IMAGE_BRANCH.md`, `colab/image_branch.ipynb` |
 | Audio branch, ternary pipeline | done, tested on synthetic data | **No.** Needs Colab and Furqan's chunks | `implementation/AUDIO_BRANCH.md`, `colab/audio_branch.ipynb` |
-| Audio branch, Furqan's FP32 model | his own code | Yes, FP32, 3 classes, 24-patient test set, different network from the ternary one | `Furqan_Basra/project_fyp/audio_pipeline/` |
+| Audio branch, Furqan's FP32 model | his own code | **Yes**, FP32, 3 classes, patient-level cross-validation: 5 folds, 193 patients, macro-F1 0.570, accuracy 74.6 %, AUROC 0.834 (29 Nov); 5 folds, 113 patients, macro-F1 0.653 (30 Nov). Later variants: compact v2 (3 Dec, 3 folds, 117 patients, 0.614) and transformer v1 (3 folds, 113 patients, 0.671). Different network from the ternary one | `Furqan_Basra/project_fyp/audio_pipeline/code/audio/output_of_runnings/` |
 | Fusion, reliability heads, calibration, app, export, latency | done, tested on synthetic data | **No** real-data result | `implementation/` |
-| Tests | 221 pass locally (torch works since 2026-12-01) | n/a | `implementation/tests/` |
+| Tests | 227 pass locally (61.8 s on 4 Dec, `g2_documents/build/junit_2026-12-04.xml`; re-run 8 Dec) | n/a | `implementation/tests/` |
 
 ## 2. Datasets (sizes)
 
@@ -50,18 +50,18 @@ Rebuild the code zip after any change: `python implementation/tools/make_colab_z
 
 ## 5. Open items, by importance
 
-1. Commit the code to git (everything under `Ahmed_Ibrahim/implementation/` is untracked).
+1. Done: the code is committed on the `Ahmed-ibrahim` branch.
 2. Run the audio cross-validation baseline, then leave-one-dataset-out; run the radiograph branch.
 3. Save the clean-cohort text results from Colab into this folder and make them the text headline.
-4. Re-sync the deck, script and G2 document with proposal v2 and with section 3 above.
-5. Pending data requests for pneumonia audio (PERCH, Bangladesh, Malawi) are the only way to change section 3, point 1.
+4. Done: the Mid Defense documents and deck (`g2_documents/`) are rebuilt from `g2_documents/build/spec.py`. Rebuild them after any new result.
+5. Data requests for pneumonia audio (PERCH, Bangladesh, Malawi) are drafted; sending them is the only way to change section 3, point 1.
 6. Open verification items are listed in `research/AUDIO_AND_PIPELINE_RESEARCH.md` (Quamba, Mamba-3 paper, OPERA tables, original ICBHI paper).
 
 ## 6. Which document to trust
 
 | Document | Status |
 |---|---|
-| `PROJECT_STATUS.md` (this file), `research/AUDIO_AND_PIPELINE_RESEARCH.md`, `implementation/IMAGE_BRANCH.md`, `implementation/AUDIO_BRANCH.md`, `implementation/README.md` | current |
+| `PROJECT_STATUS.md` (this file), `g2_documents/` (Mid Defense documents and deck), `research/AUDIO_AND_PIPELINE_RESEARCH.md`, `implementation/IMAGE_BRANCH.md`, `implementation/AUDIO_BRANCH.md`, `implementation/README.md` | current |
 | `fyp1/05_proposal_drafts/..._Final_v2.pdf` and `..._Ahmed_Furqan_Hassaan.docx` | the proposal; correct except for the wording items in section 3 |
 | `AUDIT_2026-10-14.md` | still valid; its text-branch results have not been superseded |
 | `FYP_MASTER_CONTEXT.md` | **outdated and contains unsupported claims**; see its banner |

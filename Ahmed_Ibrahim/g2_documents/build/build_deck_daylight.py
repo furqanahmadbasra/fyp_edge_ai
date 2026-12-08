@@ -14,6 +14,7 @@ Colour code used throughout: the three parts of the research gap each keep one c
 from __future__ import annotations
 
 import base64
+from datetime import date
 import html
 import math
 import random
@@ -493,7 +494,7 @@ add(f"""
   threshold chosen on validation data.</p></div>
   <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:130px;color:var(--cream)">35×</div>
   <div class="lab soft-t">fewer parameters · 3.17 M against ~110 M</div></div></div>
-{src("NHAMCS emergency-department visits 2016–2022 [17], clean cohort of 14,127 visits, held-out test split. Audio and X-ray students: Colab runs in progress.", w=1000)}
+{src("NHAMCS emergency-department visits 2016–2022 [17], clean cohort of 14,127 visits (re-derived locally 8 Dec), held-out test split; Colab run of 14 Oct 2026. Audio and X-ray students: Colab runs in progress.", w=1000)}
 {foot(10, [1])}
 """, "Presenter: Ahmed. First evidence for RQ1. On the clean NHAMCS cohort the ternary student is 1.1 macro-F1 points "
      "below its full-precision Bio_ClinicalBERT teacher, inside the 5-point target, with about 35 times fewer parameters. "
@@ -565,7 +566,7 @@ ch = "".join(f"""<div class="abs card reveal" style="left:0;top:{i * 146}px;widt
 <span class="dot {k}">{i + 1}</span><div><div class="lab">{a}</div><div style="font-size:26px;margin-top:6px;font-weight:700">{b}</div></div></div>"""
              for i, (a, b, k) in enumerate(chain))
 ch += "".join(f'<div class="vline" style="left:52px;top:{116 + i * 146}px"></div>' for i in range(3))
-squares = "".join(f'<i class="{"fx" if k < 8 else "op"}">{"✓" if k < 8 else "!"}</i>' for k in range(9))
+squares = "".join(f'<i class="{c}">{t}</i>' for c, t in [("fx", "✓")] * 7 + [("mi", "~"), ("op", "!")])
 add(f"""
 <div class="abs dark" style="left:120px;top:80px;width:440px;height:860px;padding:56px 50px">
   <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 4 Dec 2026</div>
@@ -576,14 +577,15 @@ add(f"""
 <div class="abs" style="left:640px;top:350px;width:740px;height:560px">{ch}</div>
 <div class="abs reveal" style="left:1440px;top:350px;width:360px">
   <div class="lab">9 defects logged</div><div class="sq">{squares}</div>
-  <p class="cx" style="font-size:23px;margin-top:18px"><b class="mint-t">8 fixed</b>, each guarded by a test.
+  <p class="cx" style="font-size:23px;margin-top:18px"><b class="mint-t">7 fixed</b>, each guarded by a test.
+  <b style="color:var(--sun-d)">1 mitigated:</b> D-01, audio capped at 2 windows.
   <b class="pers-t">1 open:</b> D-07, pneumonia recall.</p>
   <p class="cx" style="font-size:21px;margin-top:20px">All 37 requirements map to test cases. Levels: unit, integration, system, evaluation.</p></div>
 {foot(13, [0, 1, 2])}
 """, "Presenter: Ahmed. Traceability is automated: each test is mapped to a requirement ID, and the Test Plan tables are "
      "generated from the JUnit report, so they cannot drift from the code. The chain in the middle is one example: the "
      "offline requirement, its test case, the test that blocks every socket during a diagnosis, and the result. Nine "
-     "defects are logged; eight are fixed and each fix is guarded by a test.")
+     "defects are logged: seven are fixed and each fix is guarded by a test, D-01 (audio latency) is mitigated by capping the audio at two windows, and D-07 (pneumonia recall) is open.")
 
 # ================================================================ 14 MVS
 works = ["All 7 input combinations, from WAV, PNG, JPEG and typed vital signs to the report, on a CPU",
@@ -647,7 +649,9 @@ for i, (name, a, b, k) in enumerate(ms):
     y = 380 + i * 68
     g += f'<div class="abs gname reveal" style="left:150px;top:{y}px;width:580px">{name}</div>'
     g += f'<div class="abs gbar {k} reveal" style="left:{gx + a * wk:.0f}px;top:{y + 4}px;width:{(b - a) * wk:.0f}px"></div>'
-today = gx + 13 * wk
+WEEK1 = date(2026, 9, 7)  # Monday of semester week 1
+week_off = (date.today() - WEEK1).days / 7
+today = gx + week_off * wk
 add(f"""
 {head("Planned against done", "M1 is done, M2 and M3 are in progress, and the <em>Semester 8 code is already written</em>", size=74)}
 <div class="abs card" style="left:120px;top:300px;width:1680px;height:640px"></div>
@@ -656,7 +660,7 @@ add(f"""
 <div class="abs" style="left:{gx + 17 * wk:.0f}px;top:330px;width:2px;height:510px;background:var(--line)"></div>
 {g}
 <div class="abs today" style="left:{today:.0f}px;top:366px;height:490px"></div>
-<div class="abs lab pers-t" style="left:{today + 14:.0f}px;top:826px;width:300px">Today · week 13</div>
+<div class="abs lab pers-t" style="left:{today + 14:.0f}px;top:826px;width:300px">Today · week {int(week_off) + 1}</div>
 <div class="abs gleg" style="left:150px;top:880px"><span><i class="gbar done"></i>Done</span><span><i class="gbar prog"></i>In progress</span>
 <span><i class="gbar plan"></i>Planned (code for M4 and M5 already written and tested)</span></div>
 {foot(16, [0, 1, 2])}
@@ -667,13 +671,13 @@ add(f"""
      "run PyTorch, and results are saved to Drive after every phase.")
 
 # ================================================================ 17 contributions
-team = [("FB", "Furqan Ahmad Basra", "Audio branch", "34 commits · 4 Oct to 3 Dec", "P",
+team = [("FB", "Furqan Ahmad Basra", "Audio branch", "36 commits · 4 Oct to 5 Dec", "P",
          ["Preprocessing for ICBHI, KAUH, BRACETS and TR", "FP32 SincNet-CNN-Mamba model, eleven documented runs",
           "Patient-grouped cross-validation, ablations, data requests"]),
-        ("MH", "Malik Muhammad Hassaan", "Chest X-ray branch", "2 commits · 36 files, 1,224 lines", "S",
+        ("MH", "Malik Muhammad Hassaan", "Chest X-ray branch", "2 commits · 37 files, 1,348 lines", "S",
          ["Six-step pipeline: quality check, CLAHE, ternary ViT", "Manifests with patient-level splits: ChestX-ray14, Kermany, TBX11K",
           "Training loop and tests"]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "13 commits · 24 Nov to 2 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "31 commits · 24 Nov to 8 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student", "Quantization, fusion, export, engine, evaluation",
           "Colab notebooks and Mid Defense documents"])]
 tm = "".join(f"""<div class="abs card reveal" style="left:{120 + i * 570}px;top:300px;width:540px;height:610px;padding:40px 42px">
@@ -889,7 +893,7 @@ table.grid tr.top td:first-child{border-radius:14px 0 0 14px} table.grid tr.top 
 .sq{display:grid;grid-template-columns:repeat(3,100px);gap:14px;margin-top:18px}
 .sq i{display:flex;align-items:center;justify-content:center;width:100px;height:100px;border-radius:24px;font-style:normal;
  font-weight:800;font-size:34px;color:#fff}
-.sq i.fx{background:var(--mint)} .sq i.op{background:var(--pers)}
+.sq i.fx{background:var(--mint)} .sq i.mi{background:var(--sun-d)} .sq i.op{background:var(--pers)}
 
 /* === GANTT === */
 .gname{font-size:23px;font-weight:700;line-height:1.5}
