@@ -6,7 +6,8 @@
 | Ternary_Diagnostic_SDS_v1.0 | 20 | Architecture, class/data/sequence/deployment design, design decisions against alternatives, requirement-to-component matrix |
 | Ternary_Diagnostic_Test_Plan_v1.0 | 20 | Strategy, test cases linked to FR/NFR ids, executed results (227 tests), coverage matrix, defect log |
 | Ternary_Diagnostic_Baseline_MVS_Report_v1.0 | 11 | Baseline verification, initial modules, MVS and fallbacks, milestones, individual contributions |
-| Ternary_Diagnostic_Mid_Defense (.html, .pdf, .pptx) | 21 slides | Main presentation, built around the one research gap. The HTML is the one to present: it works offline because the fonts are embedded. The PDF is a backup. The PPTX has one picture per slide plus speaker notes naming each presenter |
+| Ternary_Diagnostic_Mid_Defense (.html, .pdf, .pptx) | 25 slides | Main presentation ("Daylight clinic" design), built around the one research gap, with three slides on the breadth and evolution of the literature review and how it set the milestones. The HTML is the one to present: it works offline because the fonts are embedded. The PDF is a backup. The PPTX has one picture per slide plus speaker notes naming each presenter |
+| Ternary_Diagnostic_Mid_Defense_Coral.html | 21 slides | Same content in the earlier "Coral poster" design |
 | Ternary_Diagnostic_Mid_Defense_Slides (.pptx, .pdf) | 20 slides | Earlier editable PowerPoint version (older design) |
 
 ## Rubric map (Mid Defense, CS/DS)
@@ -30,11 +31,12 @@ python figures.py
 python build_srs.py; python build_sds.py; python build_test_plan.py; python build_baseline_mvs.py
 ```
 
-The HTML deck (design based on the MIT-licensed frontend-slides skill, "Coral" template):
+The HTML deck (built with the MIT-licensed frontend-slides skill; "Daylight clinic" design):
 
 ```
-python build_deck_html.py   # writes ../Ternary_Diagnostic_Mid_Defense.html
-python export_deck.py       # PDF and PPTX, rendered with headless Edge or Chrome
+python build_deck_daylight.py   # writes ../Ternary_Diagnostic_Mid_Defense.html
+python export_deck.py           # PDF and PPTX from it, rendered with headless Edge or Chrome
+python build_deck_html.py       # optional: the earlier Coral version, ../Ternary_Diagnostic_Mid_Defense_Coral.html
 ```
 
 Presenting the HTML: use the arrow keys, Space, or a click to move between slides. N shows the speaker notes and F switches to full screen.
