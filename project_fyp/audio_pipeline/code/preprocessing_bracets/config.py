@@ -9,20 +9,20 @@ METADATA_FILE = RAW_DATA_DIR / "Metadata" / "Metadata.txt"
 FILEPAIRS_FILE = RAW_DATA_DIR / "Metadata" / "FilePairs.txt"
 SPLIT_TASK_FILE = RAW_DATA_DIR / "Metadata" / "Split_Task_A3_B3.txt"
 
-PROCESSED_DATA_DIR = PROJECT_DIR / "audio_pipeline" / "data_processed_bracets"
+PROCESSED_DATA_DIR = PROJECT_DIR / "audio_pipeline" / "data_processed_bracets_4khz"
 
-# Audio parameters (standardized across ICBHI, KAUH, BRACETS)
-TARGET_SR = 16000
+# Audio parameters (standardized across ICBHI, KAUH, BRACETS @ 4,000 Hz)
+TARGET_SR = 4000
 CHUNK_DURATION = 5.0  # seconds
-CHUNK_SAMPLES = int(TARGET_SR * CHUNK_DURATION)  # 80,000 samples
-MIN_CHUNK_SAMPLES = 16000  # Discard residual chunks shorter than 1.0 second
+CHUNK_SAMPLES = int(TARGET_SR * CHUNK_DURATION)  # 20,000 samples
+MIN_CHUNK_SAMPLES = 4000   # Discard residual chunks shorter than 1.0 second
 
-# Clinical Bandpass Filter (100 Hz to 2,000 Hz):
+# Clinical Bandpass Filter (100 Hz to 1,950 Hz; strictly below 2,000 Hz Nyquist):
 # - < 100 Hz: Removes chest-wall friction, transducer displacement, and low-frequency heart sounds
-# - 100 Hz - 2,000 Hz: Captures all clinical lung acoustics (vesicular breath, crackles 350-650 Hz, wheezes 400-1600 Hz)
-# - > 2,000 Hz: Removes high-frequency electronic sensor hiss and electromagnetic noise
+# - 100 Hz - 1,950 Hz: Captures all clinical lung acoustics (vesicular breath, crackles 350-650 Hz, wheezes 400-1600 Hz)
+# - > 1,950 Hz: Strictly below Nyquist @ 4,000 Hz
 BANDPASS_LOW_HZ = 100.0
-BANDPASS_HIGH_HZ = 2000.0
+BANDPASS_HIGH_HZ = 1950.0
 
 # Stethoscope Filter Mode:
 # Standardized on 'EXTD' (matching KAUH 'EP' standard: 1,097 unique physical auscultations)

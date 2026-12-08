@@ -203,3 +203,43 @@ When fine-tuning a pretrained Mamba backbone on `~150` training patients per fol
 * Historical Experiment Log (Runs 1–16): [history_2_model_build_audits_and_bug_fixes.md](file:///D:/0_fyp/project_fyp/audio_pipeline/document/history_2_model_build_audits_and_bug_fixes.md)
 * Best From-Scratch Mamba Baseline (Run 15): [fyp_audio_mamba3_complete_results_11_30_10_27_am](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am)
 * Best From-Scratch Transformer Baseline (Transformer v1): [transformer_v1_fyp_audio_complete_results](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results)
+
+
+---
+
+## 8. IMPORTANT: Final Architecture (Training vs. Actual Deployment Paths) & Chosen Student Mamba Pipeline
+
+### 8.1 Training Architecture (Colab — Stages 2–4: Teacher Training)
+```text
+Clean 4 kHz Audio (1, 20000)
+   ↓  [Patient-Capped Sampler (25/pt) + gentle noise / gain / shift]
+PyTorch kaldi.fbank Log-Mel Tensor (512 × 128)   <-- pure float32 numbers, NO image files
+   ↓
+Pretrained Audio DASS (Mamba / 2D-SSM Teacher Backbone, AudioSet weights, ~26-30M params)
+   ↓
+LayerNorm + Dropout(0.3)
+   ├──► Primary Head Linear(D → 3)  --> Logit Adjustment Loss (τ = 0.6) [Healthy, COPD, Pneumonia]
+   └──► Aux Head     Linear(D → 2)  --> 0.2 × Masked BCE Loss           [Crackle, Wheeze (ICBHI)]
+```
+
+### 8.2 Actual Use / Deployment Paths (Inference — Aux Head Dropped)
+
+* **Deployment Path 1 — Capable Edge / Server / Clinical PC (Direct Teacher):**
+  ```text
+  5s Stethoscope Audio (4 kHz) → Log-Mel Tensor (512 × 128) → Fine-Tuned Audio DASS → Softmax → [Healthy, COPD, Pneumonia]
+  ```
+  * *Use case:* Clinical workstation, cloud API, or GPU-equipped edge board (Jetson Orin Nano / RPi 5) when maximum teacher capacity is available.
+
+* **Deployment Path 2 — Ultra-Light Edge CPU Option (Distilled CNN Backup):**
+  ```text
+  5s Stethoscope Audio (4 kHz) → Log-Mel Tensor → Distilled BC-ResNet-8 (321k params, <25 ms CPU, ONNX INT8) → [Healthy, COPD, Pneumonia]
+  ```
+  * *Use case:* Optional benchmark if deploying on ultra-low-power bare CPUs without Mamba kernel acceleration.
+
+* **CHOSEN FINAL DEPLOYMENT PATH (Our Target Edge Pipeline — Distilled Student Mamba):**
+  ```text
+  5s Stethoscope Audio (4 kHz) → Log-Mel Tensor (pure float32 numbers) → Compact Student Mamba → [Healthy, COPD, Pneumonia]
+  ```
+  * **How it is built:** Inside each training fold (Train split only — zero leakage), the fine-tuned **`Audio DASS` Teacher** teaches our **Compact Student Mamba** via Knowledge Distillation (`0.5 * LogitAdj_CE + 0.5 * KL_Div(T=2.0)`).
+  * **At deployment time:** **`Audio DASS` and the Auxiliary Head are completely removed.** Only `4 kHz Audio → Log-Mel Tensor → Compact Student Mamba → Final Diagnosis` runs on the Edge device.
+  * **Multi-chunk patient recordings:** Chunk logits are averaged hierarchically (`Chunk → Recording → Patient`) before Softmax to produce the final patient-level diagnosis.

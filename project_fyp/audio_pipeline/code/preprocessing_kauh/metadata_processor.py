@@ -6,7 +6,7 @@ import numpy as np
 from pathlib import Path
 from sklearn.model_selection import train_test_split
 
-from config import AUDIO_DIR, FILTER_MODE_PREFIX, DIAGNOSIS_MAP, RANDOM_SEED
+from config import AUDIO_DIR, FILTER_MODE_PREFIX, DIAGNOSIS_MAP, RANDOM_SEED, EXCLUDED_PATIENTS
 
 def load_and_map_kauh_metadata():
     """
@@ -32,10 +32,15 @@ def load_and_map_kauh_metadata():
             
         raw_pid, raw_diag, rest = match.groups()
         patient_id = f"KAUH_{int(raw_pid):03d}"
-        
-        # Clean diagnosis string
+        if patient_id in EXCLUDED_PATIENTS:
+            continue
+
+        # Clean diagnosis string (handle comorbid Heart Failure before COPD)
         diag_clean = raw_diag.strip().lower()
-        if diag_clean == "n":
+        if "heart failure" in diag_clean or "hf" in diag_clean:
+            label = 3
+            condition = "Others"
+        elif diag_clean == "n":
             label = 0
             condition = "Healthy"
         elif "copd" in diag_clean:

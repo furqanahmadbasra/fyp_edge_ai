@@ -1,0 +1,42 @@
+{
+  "stage": "Stage 5A - FP32 Compact Student Mamba Knowledge Distillation",
+  "notebook_updated_at": "2026-12-07 18:46:00 PKT",
+  "completed_at": "2026-12-07 20:16:52",
+  "folds_run": [
+    5
+  ],
+  "epochs": 35,
+  "batch_size": 32,
+  "learning_rate": 0.001,
+  "kd_alpha": 0.5,
+  "kd_temp": 3.0,
+  "kd_feat_weight": 0.3,
+  "logit_adj_tau": 0.35,
+  "model_arch": {
+    "model_name": "CompactStudentMamba (4-Layer Bi-Alternating SSM, Pure PyTorch)",
+    "teacher_name": "Audio DASS-Small (29.5M params, 112.7 MB FP32, 5-Fold)",
+    "input_contract": "4 kHz (1, 20000) -> 64-bin Slaney Log-Mel (64x157) -> Stem (79x192)",
+    "multimodal_emb_dim": 256,
+    "deploy_params": 1206915,
+    "train_only_kd_aux_params": 197890,
+    "deploy_fp32_mb": 4.6,
+    "projected_ternary_1_58bit_mb": 0.6,
+    "compression_vs_teacher_fp32": 24.5,
+    "measured_colab_cpu_ms_per_5s": 35.6
+  },
+  "best_fold_saved": "fold_5",
+  "best_fold_epoch": 27,
+  "best_fold_val_score": 0.8585967403786434,
+  "total_unseen_patients": 38,
+  "pooled_argmax": {
+    "accuracy": 0.7368421052631579,
+    "macro_f1": 0.5383275261324042,
+    "auroc": 0.844833600148697
+  },
+  "pooled_calib": {
+    "accuracy": 0.631578947368421,
+    "macro_f1": 0.48,
+    "auroc": 0.844833600148697
+  },
+  "recommended_rule": "Argmax"
+}
