@@ -1,4 +1,4 @@
-# Mid Defense document set (version 1.0, 4 December 2026)
+# Mid Defense document set (version 1.0, 4 December 2026; checked and updated 8 December 2026)
 
 | Document | Pages | Covers |
 |---|---|---|
@@ -7,8 +7,8 @@
 | Ternary_Diagnostic_Test_Plan_v1.0 | 20 | Strategy, test cases linked to FR/NFR ids, executed results (227 tests), coverage matrix, defect log |
 | Ternary_Diagnostic_Baseline_MVS_Report_v1.0 | 11 | Baseline verification, initial modules, MVS and fallbacks, milestones, individual contributions |
 | Ternary_Diagnostic_Mid_Defense (.html, .pdf, .pptx) | 25 slides | Main presentation ("Daylight clinic" design), built around the one research gap, with three slides on the breadth and evolution of the literature review and how it set the milestones. The HTML is the one to present: it works offline because the fonts are embedded. The PDF is a backup. The PPTX has one picture per slide plus speaker notes naming each presenter |
-| Ternary_Diagnostic_Mid_Defense_Coral.html | 21 slides | Same content in the earlier "Coral poster" design |
-| Ternary_Diagnostic_Mid_Defense_Slides (.pptx, .pdf) | 20 slides | Earlier editable PowerPoint version (older design) |
+| Ternary_Diagnostic_Mid_Defense_Coral.html | 21 slides | Earlier "Coral poster" design. **Superseded:** not updated after 4 December (old commit counts and defect wording); do not present it |
+| Ternary_Diagnostic_Mid_Defense_Slides (.pptx, .pdf) | 20 slides | Earlier editable PowerPoint version (older design). **Superseded** for the same reason |
 
 ## Rubric map (Mid Defense, CS/DS)
 
@@ -44,5 +44,11 @@ Presenting the HTML: use the arrow keys, Space, or a click to move between slide
 The older PowerPoint deck: `NODE_PATH=<node_modules with pptxgenjs, react-icons, react, react-dom, sharp> node build_deck.js <path to apply_theme.js>`.
 
 Then open each .docx in Word, press Ctrl+A and F9 to update the contents and page fields, and save or export to PDF.
+
+Where the numbers come from: test counts from the JUnit file below; audio results from
+`Furqan_Basra/project_fyp/audio_pipeline/code/audio/output_of_runnings/`; earlier-cohort text results from
+`runs_sweep/`. The clean-cohort text results (0.458 / 0.447) come from the Colab run of 14 October 2026, whose
+report files are still only on Colab (see `../AUDIT_2026-10-14.md`); save them into the repository and update
+`build/spec.py` if they differ.
 The test results come from `build/junit_2026-12-04.xml`
 (`python -m pytest --junitxml=../g2_documents/build/junit_<date>.xml` from `implementation/`).
