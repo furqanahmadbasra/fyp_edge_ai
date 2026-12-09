@@ -1,0 +1,29 @@
+# Ternary-Diagnostic · Pipeline Explorer
+
+An offline, interactive view of the whole system for the Mid Defense. Open `index.html` in Edge or Chrome
+(double-click). Nothing is downloaded and nothing leaves the computer.
+
+| Page | What it shows |
+|---|---|
+| I · Pipeline | All 21 components of the three branches, fusion and report. Click a box for what it does, what is inside and the evidence (code, tests, status). Switch inputs off, change between plain and engineer view, animate the data flow. |
+| II · Run a patient | One patient from inputs to report. The **triage record runs through the real trained ternary text student** in the browser. Lung-sound and X-ray preprocessing is real (windows, quality measures, spectrogram, CLAHE, 224 px, ViT patches); their branch outputs are **simulated and labelled**, because those students are still training. Fusion, conflict check and report follow `models/fusion/set_fusion.py`. |
+| III · Inside 1.58-bit | Real weights of the trained student: latent to ternary, the share of −1/0/+1 in all 36 layers, 8-bit activations, 2-bit packing, the size of each branch and the count of additions in a forward pass. |
+| IV · Results | Text: teacher against student, confusion matrix, training curves, sweep. Audio: confusion matrix, ROC curves, folds and source datasets recomputed from Furqan's out-of-fold predictions. Latency and size against the limits. |
+| V · Engineering evidence | Tests by module (227), defects and how they were closed, changes since the Proposal Defense. |
+
+Deep links for the defense: `index.html#run`, `index.html?case=3&autorun=1#run` (conflicting evidence),
+`index.html?node=t_enc` (opens one component).
+
+## Rebuilding the data
+
+```
+python tools/build_data.py     # reads the result files, exports the trained text student
+node tools/verify_model.js     # browser model against PyTorch: tokens, teacher text, quality, probabilities
+```
+
+`build_data.py` reads `Ahmed_Ibrahim/runs_sweep/`, the audio pipeline's `output_of_runnings/`, the JUnit report and
+`g2_documents/build/spec.py`. The clean-cohort text figures (0.458 / 0.447) come from the Colab run of 14 October 2026,
+whose files are not in the repository; the site says so where they appear.
+
+The sounds and radiographs on the Run page are generated in the browser for illustration; you can also load your own
+WAV or image file. Fonts: Instrument Serif and Manrope (SIL Open Font License).
