@@ -12,6 +12,7 @@ doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-10-01", "Requirements as stated in the FYP-1 proposal (Proposal Defense).", "0.9"],
     ["Team Ternary-Diagnostic", "2026-12-04", "Full SRS for the Mid Defense: requirement IDs, priorities, verification "
      "methods, literature review, change log since the Proposal Defense.", "1.0"],
+    ["Team Ternary-Diagnostic", "2026-12-10", "Stakeholder-input table (Section 2.3); validation of the project constraints with test evidence (Section 6.2); list of tables corrected.", "1.1"],
 ])
 doc.start_body()
 
@@ -92,6 +93,23 @@ doc.table(["User class", "Characteristics", "Functions used", "Importance"], [
      "UC-6 to UC-9", "Secondary (not in the clinic)"],
     ["Evaluator / advisor", "Checks claims, reports and reproducibility", "Reports, tests, repository", "Secondary"],
 ], widths=[4.0, 6.0, 3.3, 2.7], caption="User classes")
+doc.p("Table 2 shows where each stakeholder's needs came from and which requirements they produced. Every requirement "
+         "in Sections 4 and 5 also names its source in its own row.")
+doc.table(["Stakeholder", "What they need", "How their input was obtained", "Requirements derived"], [
+    ["Frontline health worker", "A result from whatever evidence is at hand, fast, offline, on an ordinary laptop, in plain "
+     "words", "WHO IMCI chart booklet [21] and the TIMCI study of pulse oximetry and decision support in primary care [22] "
+     "(documented health-worker workflows); census data on rural access [3]", "FR-01, FR-05, FR-13, NFR-02, NFR-07, NFR-11"],
+    ["Patient", "Privacy; not being wrongly reassured; a referral when in doubt", "WHO guidance on ethics and governance of "
+     "AI for health [49]", "NFR-08, NFR-09, FR-11, FR-21"],
+    ["Referral clinician", "To see what each input said, how confident it was and whether the inputs disagree",
+     "Proposal Section 4.2 (result report); direct clinician review is item TBD-4", "FR-11, FR-12, NFR-06"],
+    ["Supervisor and evaluation panel", "Honest evaluation against baselines, on patient-disjoint data, with every change "
+     "recorded", "Proposal Defense and the monthly progress reviews", "FR-17, FR-20, FR-22, FR-23, Appendix C"],
+    ["Dataset providers", "Use within the published terms, with attribution and no re-identification", "Terms of each "
+     "dataset (Table 9)", "FR-19, Section 6.2"],
+    ["Developers and maintainers", "One command per training phase, repeatable runs, a regression suite", "Team "
+     "retrospectives after each training run", "FR-16, NFR-12, NFR-13"],
+], widths=[3.0, 4.4, 5.4, 3.2], caption="Stakeholders and the input behind the requirements", size=8.5)
 doc.h2("2.4 Operating Environment")
 doc.bullets([
     "**Inference:** a laptop with an Intel Core i5-class CPU and 8 GB RAM, Windows 10/11 or Linux, Python 3.10 or later, "
@@ -167,7 +185,7 @@ doc.p("At inference the only communication is HTTP between the browser and the l
 
 # ================================================================ 4
 doc.h1("4. System Features")
-doc.p("Requirements are grouped by feature. Table 3 lists every functional requirement with its priority, origin, status "
+doc.p("Requirements are grouped by feature. Table 4 lists every functional requirement with its priority, origin, status "
       "and verification; the number of automated tests that verify it, all of which passed on 4 December 2026, is given in "
       "the last column. The Test Plan maps each requirement to its test cases.")
 features = [
@@ -271,6 +289,36 @@ doc.bullets([
     "Every report states the populations and datasets behind a number, because children and adults, and United States and "
     "Pakistani patients, differ.",
 ])
+doc.p("The project-specific constraints are not only stated; each one is checked, mostly by an automated test that "
+         "runs with the suite (Test Plan, Section 6). Table 10 lists the check behind each constraint and its result.")
+_T = load_tests()
+def _res(names):
+    got = [t for t in _T if any(t["name"].startswith(n) for n in names)]
+    return "Pass" if got and all(t["result"] == "Pass" for t in got) else "Not run"
+_CROWS = [
+    ["Patient data never leaves the laptop", "Privacy, security", "Automated test: no socket is opened during a full "
+     "diagnosis; interface bound to 127.0.0.1 with sharing off", "test_inference_makes_no_network_connection (TC-S02)",
+     _res(["test_inference_makes_no_network_connection"])],
+    ["Inputs are not stored", "Privacy", "Automated test: no file is opened for writing during a diagnosis",
+     "test_inference_writes_no_files (TC-S03)", _res(["test_inference_writes_no_files"])],
+    ["Decision support only, with a visible disclaimer", "Safety, ethics", "Automated test of the interface text",
+     "test_interface_carries_the_decision_support_disclaimer", _res(["test_interface_carries_the_decision_support_disclaimer"])],
+    ["Disagreeing inputs are reported, not hidden", "Safety", "Automated test of the conflict rule",
+     "test_conflict_needs_two_confident_disagreeing_branches", _res(["test_conflict_needs_two_confident_disagreeing_branches"])],
+    ["The model cannot read the diagnosis from free text", "Ethics, validity", "Automated tests on the sanitiser and on "
+     "both text models", "test_diagnosis_words_are_removed_from_complaints, test_neither_model_can_read_the_diagnosis",
+     _res(["test_diagnosis_words_are_removed_from_complaints", "test_neither_model_can_read_the_diagnosis"])],
+    ["No patient appears in two splits", "Research integrity", "Automated test of the split builder",
+     "test_group_split_is_patient_disjoint_stratified_and_deterministic",
+     _res(["test_group_split_is_patient_disjoint_stratified_and_deterministic"])],
+    ["Dataset terms are respected", "Legal", "Manual review of each dataset's terms (Table 9); only de-identified public "
+     "data; NHAMCS used for statistics only, without linkage", "Table 9; data/nhamcs/README.md", "Reviewed"],
+    ["Runs on a CPU-only laptop within 4 MB", "Hardware", "Automated size test and CPU measurement",
+     "test_default_model_meets_the_size_targets; 3.44 MB, 462 ms (NFR-01, NFR-02)",
+     _res(["test_default_model_meets_the_size_targets"])],
+] 
+for _r in _CROWS: _r[3] = _r[3].replace("_", "_​")
+doc.table(["Constraint", "Type", "How it is checked", "Evidence", "Result"], _CROWS, widths=[3.2, 2.0, 4.6, 4.8, 1.4], caption="Validation of the project constraints", size=8.5)
 doc.h2("6.3 Requirements Traceability to Objectives")
 doc.table(["Objective (proposal 4.1)", "Requirements"], [
     ["1. Three ternary encoders", "FR-02 to FR-08, FR-15, NFR-01, NFR-03"],
@@ -396,7 +444,8 @@ doc.table(["Term", "Meaning"], [
 doc.h1("Appendix B: To Be Determined List")
 doc.numbered([
     "TBD-1: Referral threshold of FR-21 for the full system, to be chosen on validation data after fusion training.",
-    "TBD-2: Measured values of NFR-03 and NFR-04 for the audio and radiograph branches (Colab runs scheduled before the "
+    "TBD-2: Measured values of NFR-03 and NFR-04 for the radiograph branch; audio was measured on 9 December 2026 "
+    "(radiograph Colab run scheduled before the "
     "demonstration).",
     "TBD-3: NFR-05 results for the six incomplete input combinations (needs the three trained branches).",
     "TBD-4: Review of the requirements by a practising clinician (medical officer or pulmonologist), to confirm the input "
@@ -410,4 +459,4 @@ doc.table(["Date", "Change", "Reason", "Affected"], CHANGES, widths=[2.0, 6.6, 5
 doc.ai_disclosure("Appendix D:")
 doc.h1("References")
 doc.references(REFS)
-print(doc.save("Ternary_Diagnostic_SRS_and_Literature_Review_v1.0.docx"))
+print(doc.save("Ternary_Diagnostic_SRS_and_Literature_Review_v1.1.docx"))

@@ -164,12 +164,14 @@ NFR = [
      "(6 threads).", "Median < 500 ms", "High", "Measurement (TC-P2)", "462 ms median (2 windows); 275 ms (1 window); "
      "1,176 ms with 4 windows (defect D-01)", "Met for <= 2 windows", []),
     ("NFR-03", "Accuracy retention", "Macro-F1 drop of each ternary branch against its FP32 teacher on its test split.",
-     "<= 5 percentage points", "High", "Evaluation (TC-E1..E3)", "Text, clean cohort: 1.1 points. Audio and radiograph: "
-     "pending Colab runs", "Met (text); pending", []),
+     "<= 5 percentage points", "High", "Evaluation (TC-E1..E3)", "Text, clean cohort: 1.1 points. Audio (5-fold, 190 patients, "
+     "9 Dec): ternary 0.678 vs FP32 teacher 0.672 and FP32 student 0.657, no drop. Radiograph: pending Colab run",
+     "Met (text, audio); pending (radiograph)", []),
     ("NFR-04", "Clinical safety", "Drop in pneumonia sensitivity of each ternary branch against its FP32 teacher.",
      "<= 3 percentage points (text); reported with exact interval for audio", "High", "Evaluation (TC-E1, E2)",
-     "Text, clean cohort: 7.0 points on one run (D-07). Audio: about 19 pneumonia patients, exploratory only",
-     "Not met (text); open", []),
+     "Text, clean cohort: 7.0 points on one run (D-07). Audio: 52.9 % (9 of 17 pneumonia patients) vs 47.1 % "
+     "teacher and 52.9 % FP32 student, no drop; exploratory because of the small count",
+     "Not met (text); met (audio, exploratory); open (radiograph)", []),
     ("NFR-05", "Missing inputs", "Fused macro-F1 in each of the six incomplete input combinations.",
      "Above zero-imputation concatenation and not below the best available single branch; compared with product-of-experts",
      "High", "Evaluation (TC-E4)", "Pending trained branches; evaluation code tested", "Pending",
@@ -237,6 +239,13 @@ AUDIO_FP32 = [
     ["Transformer variant, 3 of 5 folds, 113 patients, 4 Dec", "0.671", "80.5 %", "0.859", "0.621"],
 ]
 
+AUDIO_COMPRESSION = [
+    ["FP32 teacher (Audio DASS-Small, 29.5 M parameters)", "112.71", "> 1,500", "77.4 %", "0.672", "0.868", "47.1 %"],
+    ["FP32 student (Mamba, 1.21 M parameters)", "4.66", "34.0", "75.3 %", "0.657", "0.849", "52.9 %"],
+    ["INT8 student (post-training quantization)", "1.75", "32.9", "70.0 %", "0.621", "0.841", "64.7 %"],
+    ["1.58-bit ternary student (QAT + distillation)", "0.438", "47.7", "77.4 %", "0.678", "0.863", "52.9 %"],
+]
+
 # ---------------------------------------------------------------------------------------------------------------
 # Change log since the Proposal Defense (dated, with reason and affected requirements)
 # ---------------------------------------------------------------------------------------------------------------
@@ -262,7 +271,7 @@ CHANGES = [
     ["2026-12-04", "Latency requirement stated for at most 2 audio windows; deployment window cap set to 2.",
      "Measured 1,176 ms with 4 windows (D-01).", "FR-03, NFR-02"],
     ["2026-12-04", "Pneumonia-sensitivity target kept for text and radiograph; reported as exploratory for audio.",
-     "About 19 pneumonia patients exist across the audio datasets.", "NFR-04"],
+     "Only 17 pneumonia patients are in the 190-patient audio cohort.", "NFR-04"],
 ]
 
 # ---------------------------------------------------------------------------------------------------------------

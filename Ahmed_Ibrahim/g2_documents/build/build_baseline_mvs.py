@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from docgen import Doc
-from spec import AUDIO_FP32, CHANGES, LATENCY_ROWS, N_TESTS, REFS, SIZE_ROWS, SUITE_SECONDS, TEXT_RESULTS, by_file, load_tests
+from spec import AUDIO_COMPRESSION, AUDIO_FP32, CHANGES, LATENCY_ROWS, N_TESTS, REFS, SIZE_ROWS, SUITE_SECONDS, TEXT_RESULTS, by_file, load_tests
 
 tests = load_tests()
 files = by_file(tests)
@@ -14,9 +14,10 @@ def count(*names: str) -> int:
 
 
 doc = Doc("BV", "Baseline Verification, MVS and Project Execution Report")
-doc.contents()
+doc.contents(figures=False)
 doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-04", "First version for the Mid Defense.", "1.0"],
+    ["Team Ternary-Diagnostic", "2026-12-10", "Aligned with SRS 1.1; list of tables corrected.", "1.1"],
 ])
 doc.start_body()
 
@@ -35,14 +36,14 @@ doc.p("The proposal names one baseline per aspect of the system [60]. All of the
       "on the same patients. Table 1 gives the state of each.")
 doc.table(["Aspect", "Baseline", "Implementation", "Verification of correctness", "Result on real data"], [
     ["Precision", "Same network in FP32 (teacher)", "teachers phase", "End-to-end test of all phases; teacher and student "
-     "share code", "Text: Bio_ClinicalBERT 0.458 macro-F1 (clean cohort). Audio and radiograph: pending"],
+     "share code", "Text: Bio_ClinicalBERT 0.458 macro-F1 (clean cohort). Audio: DASS-Small teacher 0.672 (190 patients). Radiograph: pending"],
     ["Precision", "INT8 post-training quantization of the teacher", "baselines/ptq.py", "INT8 round-trip test; runs in the "
-     "end-to-end test", "Pending (notebook cells ready)"],
+     "end-to-end test", "Audio (audio pipeline, INT8 student): 0.621 macro-F1 at 1.75 MB. Text and radiograph: pending"],
     ["Audio", "Log-Mel ResNet-18 [45]; published AST / Patch-Mix [7], [8]", "baselines/logmel.py", "Runs in the "
      "end-to-end test", "Pending; literature: ICBHI score 62.37 % (Patch-Mix, official split)"],
     ["Audio", "FP32 SincNet-CNN-Mamba model of the audio pipeline", "Furqan_Basra/project_fyp/audio_pipeline", "Patient-"
-     "grouped 5-fold cross-validation by the audio pipeline", "Macro-F1 0.570, accuracy 74.6 %, AUROC 0.834 "
-     "(193 patients, 3 classes)"],
+     "grouped 5-fold cross-validation by the audio pipeline", "Macro-F1 0.657, accuracy 75.3 %, AUROC 0.849 "
+     "(FP32 student, 190 patients, 3 classes)"],
     ["Radiograph", "ResNet-18 and DenseNet-121, ImageNet start [45], [14]", "baselines/cnn.py", "Runs in the image-only "
      "end-to-end test", "Pending (image notebook)"],
     ["Clinical data", "Fine-tuned Bio_ClinicalBERT [19]", "text teacher", "Selected by validation macro-F1 in a sweep",
@@ -78,10 +79,19 @@ doc.p("On the clean cohort the ternary student loses 1.1 macro-F1 points against
       "cohort itself (14,127 visits) was re-derived locally on 8 December 2026, and the report files will be regenerated "
       "by the text notebook before the demonstration.")
 doc.table(["Run (FP32, 3 classes)", "Macro-F1", "Accuracy", "AUROC", "Macro-F1, validated threshold"], AUDIO_FP32,
-          widths=[6.4, 2.2, 2.2, 2.2, 3.0], caption="Audio FP32 baseline from the audio pipeline (pooled out-of-fold)",
+          widths=[6.4, 2.2, 2.2, 2.2, 3.0], caption="Audio FP32 development runs of the audio pipeline (pooled out-of-fold)",
           size=9)
-doc.p("The 5-fold run over all 193 patients is the reference for the ternary audio student. The 3-fold runs cover fewer "
-      "patients, so their higher scores are not directly comparable; the transformer variant is a different network.")
+doc.p("These earlier development runs (29 November to 4 December; up to 193 patients, against 190 in the final runs below) "
+      "chose the architecture; the 3-fold runs cover fewer patients and the transformer variant is a different network.")
+doc.table(["Audio model (5-fold, 190 patients)", "Disk (MB)", "CPU ms per 5 s", "Accuracy", "Macro-F1", "AUROC",
+           "Pneumonia sens."], AUDIO_COMPRESSION, widths=[5.6, 1.6, 1.8, 1.7, 1.7, 1.5, 2.1],
+          caption="Audio branch: teacher, FP32, INT8 and 1.58-bit ternary students (pooled out-of-fold, argmax)", size=8)
+doc.p("These runs of the audio pipeline (7 and 9 December 2026) use the same five patient-grouped folds over 190 "
+      "patients, checked for zero patient overlap. The 1.58-bit student, packed at 2 bits per weight (0.438 MB, 93.7 % of "
+      "its 1.21 M parameters ternary), keeps the accuracy of its FP32 teacher and FP32 student, so NFR-03 and NFR-04 are "
+      "met for audio; with 17 pneumonia patients the pneumonia figure is exploratory. CPU time is per 5-second window on "
+      "a Colab CPU. This student reads a 64-bin log-Mel spectrogram, not the SincNet filters of the integration "
+      "package's audio encoder, and it is not yet loaded into the integrated engine; that is the next audio step.")
 
 # ================================================================ 3
 doc.h1("3. Initial Module Implementation")
@@ -93,7 +103,7 @@ doc.table(["Module (proposal Table 5)", "Implemented", "Automated tests", "Train
      "test_nhamcs")), "Used by every run", "All (each for their modality)"],
     ["M1 Audio encoder", "FP32 SincNet-CNN-Mamba pipeline with 5-fold CV (audio pipeline); ternary encoder, chunk adapter, "
      "cross-validation and shortcut controls (integration package)", str(count("test_ssm", "test_audio_branch")),
-     "FP32: yes. Ternary: pending", "Furqan Ahmad Basra"],
+     "FP32: yes. Ternary: yes (0.678 macro-F1, 0.438 MB)", "Furqan Ahmad Basra"],
     ["M2 Radiograph encoder", "Six-step image pipeline with ternary ViT, manifest builder and tests (image pipeline); "
      "ternary ViT with ImageNet start and ChestX-ray14 pre-training (integration package)", str(count("test_image_branch")),
      "Pending", "Malik Muhammad Hassaan"],
@@ -164,11 +174,11 @@ doc.p("Peak memory of the inference process during a full diagnosis was 425 MB. 
 # ================================================================ 6
 doc.h1("6. Project Execution")
 doc.h2("6.1 Planned and Completed Milestones")
-doc.table(["Milestone (proposal Table 8)", "Planned", "State on 4 Dec 2026", "Evidence"], [
+doc.table(["Milestone (proposal Table 8)", "Planned", "State on 10 Dec 2026", "Evidence"], [
     ["M1 Proposal, dataset access, label ontology", "Sem 7, Weeks 1-4", "Done", "Proposal defended; ontology module and "
      "tests"],
-    ["M2 FP32 teachers and baselines; ternary encoders", "Sem 7, Weeks 5-12", "Text done; audio FP32 done; radiograph and "
-     "ternary audio running on Colab; all encoders implemented", "Reports in runs_sweep/ and the audio pipeline; tests"],
+    ["M2 FP32 teachers and baselines; ternary encoders", "Sem 7, Weeks 5-12", "Text done; audio teacher, FP32, INT8 and ternary "
+     "done (9 Dec); radiograph running on Colab; all encoders implemented", "Reports in runs_sweep/ and the audio pipeline; tests"],
     ["M3 MVS; SRS, SDS, test plan; repository", "Sem 7, Weeks 13-17", "Documents done; repository on GitHub; MVS demo "
      "steps 1-5 of Table 5 in progress", "This document set; commits; MVS tool"],
     ["M4 Alignment, reliability heads, fusion", "Sem 8, Weeks 1-8", "Implemented and tested; training pending", "Tests"],
@@ -179,13 +189,13 @@ doc.table(["Milestone (proposal Table 8)", "Planned", "State on 4 Dec 2026", "Ev
 ], widths=[4.6, 2.6, 5.2, 3.6], caption="Planned and completed milestones", size=8.5)
 doc.h2("6.2 Individual Contributions")
 doc.table(["Member", "Branch / folder", "Version-control evidence", "Main contributions"], [
-    ["Furqan Ahmad Basra", "main; Furqan_Basra/project_fyp", "36 commits, 4 Oct to 5 Dec 2026", "Audio preprocessing for "
+    ["Furqan Ahmad Basra", "main; Furqan_Basra/project_fyp", "38 commits, 4 Oct to 9 Dec 2026", "Audio preprocessing for "
      "ICBHI, KAUH, BRACETS and TR; FP32 SincNet-CNN-Mamba model; eleven documented training runs; patient-grouped "
      "cross-validation; architecture ablations; audio dataset research and data-access requests"],
     ["Malik Muhammad Hassaan", "image-pipeline; Malik_Hassaan/image_pipeline", "2 commits, 29 Nov 2026 (37 files, "
      "1,348 lines)", "Six-step radiograph pipeline (input, quality check, CLAHE preprocessing, ternary ViT, decision rule, "
      "output); manifest builder with patient-level splits for ChestX-ray14, Kermany and TBX11K; training loop; tests"],
-    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "31 commits, 24 Nov to 8 Dec 2026 (earlier work, September to "
+    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "43 commits, 24 Nov to 10 Dec 2026 (earlier work, September to "
      "November, was kept outside version control until 24 November)", "Text branch end to end (NHAMCS cohort, tokenizer, "
      "teacher, ternary student, sweep); integration package (quantization, fusion, export, engine, evaluation); Colab "
      "notebooks; Mid Defense documents"],
@@ -194,7 +204,7 @@ doc.p("Every member can run the whole system from the repository and the noteboo
       "SDS Section 6.1 and the class-order adapter (FR-18) are the points where the members' pipelines meet; agreeing on "
       "them is item TBD-5 of the SRS.")
 doc.h2("6.3 Re-planning and Coordination")
-doc.p("The plan was revised several times since the Proposal Defense; every change is dated in SRS Appendix C. Table 11 "
+doc.p("The plan was revised several times since the Proposal Defense; every change is dated in SRS Appendix C. Table 12 "
       "lists the main ones and what they cost.")
 doc.table(["Date", "Change", "Reason"], [[c[0], c[1], c[2]] for c in CHANGES[:6]], widths=[2.0, 7.6, 6.4],
           caption="Main re-planning decisions", size=8)
@@ -240,4 +250,4 @@ def cite_only_used(document) -> list[str]:
 used = cite_only_used(doc.d)
 doc.h1("References")
 doc.references(used)
-print(doc.save("Ternary_Diagnostic_Baseline_MVS_Report_v1.0.docx"))
+print(doc.save("Ternary_Diagnostic_Baseline_MVS_Report_v1.1.docx"))

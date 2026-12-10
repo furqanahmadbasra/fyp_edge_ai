@@ -78,7 +78,7 @@ def _no_split(row) -> None:
 # ----- document -----
 
 class Doc:
-    def __init__(self, title: str, kind: str, version: str = "1.0") -> None:
+    def __init__(self, title: str, kind: str, version: str = "1.1") -> None:
         self.title, self.kind, self.version = title, kind, version
         self.d = Document()
         self._styles()

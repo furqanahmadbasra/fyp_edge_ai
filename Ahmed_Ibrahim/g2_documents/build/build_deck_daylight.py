@@ -356,8 +356,8 @@ def tag(text, kind):
 
 req_rows = [("NFR-01 Size", "< 4 MB, ≥ 10× smaller", "3.44 MB, 11.6×", tag("Met", "met")),
             ("NFR-02 Latency", "Median < 500 ms", "462 ms (2 windows)", tag("Met", "met")),
-            ("NFR-03 Accuracy kept", "Drop ≤ 5 points", "1.1 (text)", tag("Met · text", "met")),
-            ("NFR-04 Pneumonia", "Drop ≤ 3 points", "7.0 (text) · D-07", tag("Not met", "bad")),
+            ("NFR-03 Accuracy kept", "Drop ≤ 5 points", "1.1 (text) · none (audio)", tag("Met · text, audio", "met")),
+            ("NFR-04 Pneumonia", "Drop ≤ 3 points", "7.0 (text) · none (audio)", tag("Not met · text", "bad")),
             ("NFR-05 Missing inputs", "Beat concatenation", "Code tested", tag("Pending", "pend")),
             ("NFR-07 Offline", "0 network calls", "0 in automated test", tag("Met", "met")),
             ("NFR-10 Memory", "< 2 GB", "425 MB", tag("Met", "met"))]
@@ -373,13 +373,15 @@ add(f"""
 {head("Requirements", "The gap became 24 functional and 13 <em>measurable</em> non&#8209;functional requirements", w=1500)}
 <div class="abs" style="left:120px;top:330px;width:460px;height:580px">{big6}</div>
 <div class="abs tcard reveal" style="left:620px;top:330px;width:1180px">
-<table class="grid"><thead><tr><th>Requirement</th><th>Target</th><th>Measured, 4 Dec</th><th style="width:170px">Status</th></tr></thead>
+<table class="grid"><thead><tr><th>Requirement</th><th>Target</th><th>Measured, 4–9 Dec</th><th style="width:170px">Status</th></tr></thead>
 <tbody>{rtr}</tbody></table></div>
-{src("Every requirement has an ID, priority, source and verification method: SRS Sections 4 and 5.", x=620, w=1180)}
+{src("Every requirement has an ID, priority, stakeholder source (SRS Table 2) and verification method; privacy, safety, legal and ethical constraints are each checked by a test (SRS Table 10).", x=620, w=1180)}
 {foot(6, [0, 1, 2])}
 """, "Presenter: Ahmed. Every requirement has an ID, a priority, a source and a verification method. The table shows "
      "the measurable ones that map onto the gap. We report the failing one openly: the ternary text student loses 7 "
-     "points of pneumonia sensitivity against a target of 3. It is defect D-07 with two fixes planned.")
+     "points of pneumonia sensitivity against a target of 3. It is defect D-07 with two fixes planned. Where the requirements "
+     "came from: SRS Table 2 maps each stakeholder to the requirements it produced. The constraints (no network, nothing stored, "
+     "disclaimer, no diagnosis words, patient-disjoint splits) are each validated by an automated test: SRS Table 10.")
 
 # ================================================================ 7 change log
 events = [("6 Oct", "Text data: MIMIC-IV-ED → NHAMCS", "MIMIC needs credentialed access; NHAMCS is open (CDC) [17]", "P"),
@@ -494,7 +496,7 @@ add(f"""
   threshold chosen on validation data.</p></div>
   <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:130px;color:var(--cream)">35×</div>
   <div class="lab soft-t">fewer parameters · 3.17 M against ~110 M</div></div></div>
-{src("NHAMCS emergency-department visits 2016–2022 [17], clean cohort of 14,127 visits (re-derived locally 8 Dec), held-out test split; Colab run of 14 Oct 2026. Audio and X-ray students: Colab runs in progress.", w=1000)}
+{src("NHAMCS emergency-department visits 2016–2022 [17], clean cohort of 14,127 visits (re-derived locally 8 Dec), held-out test split; Colab run of 14 Oct 2026. Audio student: next slides. X-ray student: Colab run in progress.", w=1000)}
 {foot(10, [1])}
 """, "Presenter: Ahmed. First evidence for RQ1. On the clean NHAMCS cohort the ternary student is 1.1 macro-F1 points "
      "below its full-precision Bio_ClinicalBERT teacher, inside the 5-point target, with about 35 times fewer parameters. "
@@ -545,19 +547,21 @@ add(f"""
   <div class="lab mint-t" style="margin-top:30px">Our controls</div>
   <p class="cx" style="font-size:24px;margin-top:8px;color:var(--ink)">One 100–2000 Hz band for every dataset, leave-one-dataset-out, a dataset probe and an adversarial head.</p></div>
 <div class="abs dark reveal" style="left:1260px;top:300px;width:540px;height:620px;padding:42px 46px">
-  <div class="lab soft-t">Audio baseline, FP32</div>
-  <div class="big" style="font-size:150px;margin-top:18px;color:var(--cream)">0.570</div>
-  <p style="font-size:23px;line-height:1.45;color:var(--soft);margin-top:4px">macro-F1 · 3 classes · 193 patients · patient-grouped 5-fold cross-validation</p>
-  <div style="display:flex;gap:44px;margin-top:30px"><div><div class="big mint-l" style="font-size:80px">74.6%</div>
-  <div class="lab soft-t">accuracy</div></div><div><div class="big sun-l" style="font-size:80px">0.834</div>
-  <div class="lab soft-t">AUROC</div></div></div>
-  <p style="font-size:21px;line-height:1.45;margin-top:22px;color:var(--soft)">The bar the ternary audio student must stay close to.</p></div>
+  <div class="lab soft-t">Audio student, 1.58-bit ternary</div>
+  <div class="big" style="font-size:150px;margin-top:18px;color:var(--cream)">0.678</div>
+  <p style="font-size:23px;line-height:1.45;color:var(--soft);margin-top:4px">macro-F1 · 3 classes · 190 patients · patient-grouped 5-fold cross-validation</p>
+  <div style="display:flex;gap:44px;margin-top:30px"><div><div class="big mint-l" style="font-size:80px">0.44<span style="font-size:40px"> MB</span></div>
+  <div class="lab soft-t">on disk</div></div><div><div class="big sun-l" style="font-size:80px">0.672</div>
+  <div class="lab soft-t">FP32 teacher</div></div></div>
+  <p style="font-size:21px;line-height:1.45;margin-top:22px;color:var(--soft)">257× smaller than its 112.7 MB teacher, with no loss in macro-F1.</p></div>
 {foot(12, [0, 1])}
 """, "Presenter: Furqan. Why our audio numbers look lower than many papers. A 2026 benchmark showed the same model "
      "scoring 0.98 macro-F1 when breathing cycles of one patient are in both train and test, and 0.50 when the split is "
      "by patient. ICBHI also has a device shortcut: 122 of 126 patients were recorded on one device. So we evaluate by "
-     "patient and test leave-one-dataset-out. Our FP32 audio baseline reaches 0.570 macro-F1 and 0.834 AUROC over 193 "
-     "patients; this is the bar for the ternary audio student.")
+     "patient and test leave-one-dataset-out. On 190 patients the 1.58-bit ternary audio student "
+     "reaches 0.678 macro-F1 and 0.863 AUROC at 0.438 MB, against 0.672 for its 112.7 MB FP32 teacher and 0.657 for the "
+     "FP32 student; pneumonia sensitivity stays at 52.9 percent, on only 17 pneumonia patients, so we call it exploratory. "
+     "It is not yet loaded into the integrated engine.")
 
 # ================================================================ 13 testing
 chain = [("Requirement", "NFR-07 · 0 network calls during a diagnosis", "P"), ("Test case", "TC-S02 · system level", "S"),
@@ -589,12 +593,12 @@ add(f"""
 
 # ================================================================ 14 MVS
 works = ["All 7 input combinations, from WAV, PNG, JPEG and typed vital signs to the report, on a CPU",
-         "Riskiest idea proven on one branch: the ternary text student is within 1.1 points of its teacher",
+         "Riskiest idea proven on two branches: ternary text within 1.1 points of its teacher; ternary audio matches its teacher",
          "Three separately trained branches join into one package by a tested tool",
          "Size, latency, memory and offline targets met"]
 wk_html = "".join(f'<div class="reveal" style="display:flex;gap:22px;margin-bottom:30px;align-items:flex-start"><span class="dot M">✓</span>'
                   f'<p style="font-size:27px;line-height:1.4;color:var(--ink)">{w}</p></div>' for w in works)
-steps = [("Run the text, X-ray and audio Colab notebooks", "Running", "S"),
+steps = [("Audio done (9 Dec); re-run text, run the X-ray notebook", "Running", "S"),
          ("Download the three student checkpoints", "Next", "wt"),
          ("build_mvs_package.py: join, average, reload", "Ready", "M"),
          ("Launch the local interface on 127.0.0.1", "Ready", "M"),
@@ -664,20 +668,20 @@ add(f"""
 <div class="abs gleg" style="left:150px;top:880px"><span><i class="gbar done"></i>Done</span><span><i class="gbar prog"></i>In progress</span>
 <span><i class="gbar plan"></i>Planned (code for M4 and M5 already written and tested)</span></div>
 {foot(16, [0, 1, 2])}
-""", "Presenter: Hassaan. Planned against done, from proposal Table 8. M1 is complete. M2 is done for text and the FP32 "
-     "audio baseline; the X-ray and ternary audio runs are on Colab now, so M2 is late by about a week. M3 is this "
+""", "Presenter: Hassaan. Planned against done, from proposal Table 8. M1 is complete. M2 is done for text and for audio, "
+     "where the 1.58-bit student finished on 9 December; the X-ray run is on Colab now, so M2 is late by about a week. M3 is this "
      "defense: documents and repository are done and the demo steps are under way. The fusion and benchmark code for "
      "Semester 8 is already written and tested. Re-planning: training moved to Colab after the laptop could no longer "
      "run PyTorch, and results are saved to Drive after every phase.")
 
 # ================================================================ 17 contributions
-team = [("FB", "Furqan Ahmad Basra", "Audio branch", "36 commits · 4 Oct to 5 Dec", "P",
-         ["Preprocessing for ICBHI, KAUH, BRACETS and TR", "FP32 SincNet-CNN-Mamba model, eleven documented runs",
+team = [("FB", "Furqan Ahmad Basra", "Audio branch", "38 commits · 4 Oct to 9 Dec", "P",
+         ["Preprocessing for ICBHI, KAUH, BRACETS and TR", "DASS teacher, FP32 and INT8 students, 1.58-bit student at 0.44 MB",
           "Patient-grouped cross-validation, ablations, data requests"]),
         ("MH", "Malik Muhammad Hassaan", "Chest X-ray branch", "2 commits · 37 files, 1,348 lines", "S",
          ["Six-step pipeline: quality check, CLAHE, ternary ViT", "Manifests with patient-level splits: ChestX-ray14, Kermany, TBX11K",
           "Training loop and tests"]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "31 commits · 24 Nov to 8 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "43 commits · 24 Nov to 10 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student", "Quantization, fusion, export, engine, evaluation",
           "Colab notebooks and Mid Defense documents"])]
 tm = "".join(f"""<div class="abs card reveal" style="left:{120 + i * 570}px;top:300px;width:540px;height:610px;padding:40px 42px">
@@ -695,7 +699,7 @@ add(f"""
      "because members commit at different granularity; the files and features listed are the substance.")
 
 # ================================================================ 18 semester 8
-nxt = [("01", "Train", "Audio and X-ray ternary students on Colab; fix D-07 on text", [1]),
+nxt = [("01", "Train", "X-ray ternary student on Colab; audio encoder into the engine; fix D-07 on text", [1]),
        ("02", "Fuse", "Learn reliability-weighted fusion on pseudo-sets", [0, 2]),
        ("03", "Test", "All 7 input subsets against concatenation and a product of experts; leave-one-dataset-out", [2]),
        ("04", "Validate", "Clinician review of the report, live offline demo, final report", [0, 1, 2])]

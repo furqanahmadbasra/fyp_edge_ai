@@ -11,6 +11,7 @@ doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-10-01", "High-level architecture in the FYP-1 proposal (Figure 1).", "0.9"],
     ["Team Ternary-Diagnostic", "2026-12-04", "Complete design for the Mid Defense: components, detailed design, "
      "interfaces, decisions and alternatives, traceability to the SRS.", "1.0"],
+    ["Team Ternary-Diagnostic", "2026-12-10", "Aligned with SRS 1.1; list of tables corrected.", "1.1"],
 ])
 doc.start_body()
 
@@ -329,8 +330,8 @@ doc.p("Every component in this design is implemented in the repository and cover
 doc.table(["Part", "Implemented", "Trained / measured", "Plan"], [
     ["Text branch (C1, C4)", "Yes", "Yes: teacher and ternary student on NHAMCS", "Re-run on the clean cohort with "
      "the release notebook"],
-    ["Audio branch (C2)", "Yes", "FP32 baseline by the audio pipeline (5-fold CV, 193 patients); ternary branch pending",
-     "Colab cross-validation before the demonstration"],
+    ["Audio branch (C2)", "Yes", "Yes, in the audio pipeline: teacher, FP32 student and 1.58-bit ternary student (5-fold CV, 190 patients)",
+     "Load the ternary encoder into the engine"],
     ["Radiograph branch (C3)", "Yes", "Weight loading verified; training pending", "Colab run (pre-train, teacher, student)"],
     ["Integration, fusion, engine, interface (C6, C7)", "Yes", "Runs end to end with any input combination (random and "
      "partly trained weights)", "Fusion training after the three branches"],
@@ -354,4 +355,4 @@ doc.table(["Risk", "Effect", "Response"], [
 doc.ai_disclosure("Appendix A:")
 doc.h1("References")
 doc.references(REFS)
-print(doc.save("Ternary_Diagnostic_SDS_v1.0.docx"))
+print(doc.save("Ternary_Diagnostic_SDS_v1.1.docx"))

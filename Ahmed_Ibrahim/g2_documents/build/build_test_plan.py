@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from docgen import Doc
-from spec import (AUDIO_FP32, DEFECTS, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
+from spec import (AUDIO_COMPRESSION, AUDIO_FP32, DEFECTS, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
                   suite_summary, tests_for)
 
 tests = load_tests()
@@ -65,6 +65,7 @@ doc.contents()
 doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-04", f"First test plan for the Mid Defense, with the results of the automated "
      f"suite ({N} tests) and of the performance measurements.", "1.0"],
+    ["Team Ternary-Diagnostic", "2026-12-10", "Aligned with SRS 1.1 (constraint checks reference their test cases); list of tables corrected.", "1.1"],
 ])
 doc.start_body()
 
@@ -225,10 +226,19 @@ doc.p("The clean-cohort figures come from the Colab run of 14 October 2026; thei
       "text notebook before the demonstration. Gradient-boosted trees on the same fields reached a macro-F1 of about 0.48 to "
       "0.51 in the analysis runs, which shows that the limit is the information in the record rather than quantization.")
 doc.table(["Run (FP32, 3 classes)", "Macro-F1", "Accuracy", "AUROC", "Macro-F1, validated threshold"], AUDIO_FP32,
-          widths=[6.4, 2.2, 2.2, 2.2, 3.0], caption="Audio FP32 baseline from the audio pipeline (patient-level, pooled "
+          widths=[6.4, 2.2, 2.2, 2.2, 3.0], caption="Audio FP32 development runs of the audio pipeline (patient-level, pooled "
           "out-of-fold)", size=9)
-doc.p("The 5-fold run over all 193 patients is the reference for the ternary audio student. The 3-fold runs cover fewer "
-      "patients, so their higher scores are not directly comparable; the transformer variant is a different network.")
+doc.p("These earlier development runs (29 November to 4 December; up to 193 patients, against 190 in the final runs below) "
+      "chose the architecture; the 3-fold runs cover fewer patients and the transformer variant is a different network.")
+doc.table(["Audio model (5-fold, 190 patients)", "Disk (MB)", "CPU ms per 5 s", "Accuracy", "Macro-F1", "AUROC",
+           "Pneumonia sens."], AUDIO_COMPRESSION, widths=[5.6, 1.6, 1.8, 1.7, 1.7, 1.5, 2.1],
+          caption="Audio branch: teacher, FP32, INT8 and 1.58-bit ternary students (pooled out-of-fold, argmax)", size=8)
+doc.p("These runs of the audio pipeline (7 and 9 December 2026) use the same five patient-grouped folds over 190 "
+      "patients, checked for zero patient overlap. The 1.58-bit student, packed at 2 bits per weight (0.438 MB, 93.7 % of "
+      "its 1.21 M parameters ternary), keeps the accuracy of its FP32 teacher and FP32 student, so NFR-03 and NFR-04 are "
+      "met for audio; with 17 pneumonia patients the pneumonia figure is exploratory. CPU time is per 5-second window on "
+      "a Colab CPU. This student reads a 64-bin log-Mel spectrogram, not the SincNet filters of the integration "
+      "package's audio encoder, and it is not yet loaded into the integrated engine; that is the next audio step.")
 
 # ================================================================ 7
 doc.h1("7. Requirement-to-Test Coverage Matrix")
@@ -295,4 +305,4 @@ for name, items in files.items():
 doc.ai_disclosure("Appendix B:")
 doc.h1("References")
 doc.references(REFS)
-print(doc.save("Ternary_Diagnostic_Test_Plan_v1.0.docx"))
+print(doc.save("Ternary_Diagnostic_Test_Plan_v1.1.docx"))
