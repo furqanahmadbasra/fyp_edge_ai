@@ -1,11 +1,11 @@
-# Mid Defense document set (version 1.0, 4 December 2026; checked and updated 8 December 2026)
+# Mid Defense document set (version 1.1, 10 December 2026; version 1.0 of 4 December 2026 checked and updated 8 December 2026)
 
 | Document | Pages | Covers |
 |---|---|---|
-| Ternary_Diagnostic_SRS_and_Literature_Review_v1.0 | 25 | SRS (SEECS Annex-B layout), literature review, change log since the Proposal Defense, TBD list |
-| Ternary_Diagnostic_SDS_v1.0 | 20 | Architecture, class/data/sequence/deployment design, design decisions against alternatives, requirement-to-component matrix |
-| Ternary_Diagnostic_Test_Plan_v1.0 | 20 | Strategy, test cases linked to FR/NFR ids, executed results (227 tests), coverage matrix, defect log |
-| Ternary_Diagnostic_Baseline_MVS_Report_v1.0 | 11 | Baseline verification, initial modules, MVS and fallbacks, milestones, individual contributions |
+| Ternary_Diagnostic_SRS_and_Literature_Review_v1.1 | 26 | SRS (SEECS Annex-B layout), literature review, change log since the Proposal Defense, TBD list |
+| Ternary_Diagnostic_SDS_v1.1 | 20 | Architecture, class/data/sequence/deployment design, design decisions against alternatives, requirement-to-component matrix |
+| Ternary_Diagnostic_Test_Plan_v1.1 | 21 | Strategy, test cases linked to FR/NFR ids, executed results (227 tests; audio ternary results), coverage matrix, defect log |
+| Ternary_Diagnostic_Baseline_MVS_Report_v1.1 | 11 | Baseline verification, initial modules, MVS and fallbacks, milestones, individual contributions |
 | Ternary_Diagnostic_Mid_Defense (.html, .pdf, .pptx) | 25 slides | Main presentation ("Daylight clinic" design), built around the one research gap, with three slides on the breadth and evolution of the literature review and how it set the milestones. The HTML is the one to present: it works offline because the fonts are embedded. The PDF is a backup. The PPTX has one picture per slide plus speaker notes naming each presenter |
 | Ternary_Diagnostic_Mid_Defense_Coral.html | 21 slides | Earlier "Coral poster" design. **Superseded:** not updated after 4 December (old commit counts and defect wording); do not present it |
 | Ternary_Diagnostic_Mid_Defense_Slides (.pptx, .pdf) | 20 slides | Earlier editable PowerPoint version (older design). **Superseded** for the same reason |
@@ -14,7 +14,7 @@
 
 | Criterion | Where |
 |---|---|
-| Requirements | SRS 4 and 5 (priority, source, measurable target), SRS Appendix C (change log) |
+| Requirements | SRS 2.3 (stakeholder input, Table 2), SRS 4 and 5 (priority, source, measurable target), SRS 6.2 (constraint validation, Table 10), SRS Appendix C (change log) |
 | Architecture and design | SDS 2 to 7, decisions table, requirement-to-component matrix, design vs MVS |
 | Test strategy and traceability | Test Plan 3 to 8, coverage matrix, defect log, Appendix A inventory |
 | MVS and technical feasibility | Baseline/MVS report 4 and 5, Test Plan system and performance cases |
@@ -43,7 +43,7 @@ Presenting the HTML: use the arrow keys, Space, or a click to move between slide
 
 The older PowerPoint deck: `NODE_PATH=<node_modules with pptxgenjs, react-icons, react, react-dom, sharp> node build_deck.js <path to apply_theme.js>`.
 
-Then open each .docx in Word, press Ctrl+A and F9 to update the contents and page fields, and save or export to PDF.
+Then update the fields and export the PDFs with Word: `powershell -File export_docs.ps1` (or open each .docx, press Ctrl+A and F9 twice, and export to PDF).
 
 Where the numbers come from: test counts from the JUnit file below; audio results from
 `Furqan_Basra/project_fyp/audio_pipeline/code/audio/output_of_runnings/`; earlier-cohort text results from
