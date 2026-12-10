@@ -5,13 +5,14 @@ An offline, interactive view of the whole system for the Mid Defense. Open `inde
 
 | Page | What it shows |
 |---|---|
+| ▶ Watch it end to end | A guided film (about 3½ minutes) of one patient through all components. Each step zooms into one component, animates what happens inside it, and hands its output to the next. Play/pause (space), step (← →), jump from the list on the left, full screen (F), pause after each step, optional read-aloud captions. Six patient cases, including conflicting evidence and missing inputs. Every frame is labelled real or simulated. |
 | I · Pipeline | All 21 components of the three branches, fusion and report. Click a box for what it does, what is inside and the evidence (code, tests, status). Switch inputs off, change between plain and engineer view, animate the data flow. |
 | II · Run a patient | One patient from inputs to report. The **triage record runs through the real trained ternary text student** in the browser. Lung-sound and X-ray preprocessing is real (windows, quality measures, spectrogram, CLAHE, 224 px, ViT patches); their branch outputs are **simulated and labelled**, because those students are still training. Fusion, conflict check and report follow `models/fusion/set_fusion.py`. |
 | III · Inside 1.58-bit | Real weights of the trained student: latent to ternary, the share of −1/0/+1 in all 36 layers, 8-bit activations, 2-bit packing, the size of each branch and the count of additions in a forward pass. |
 | IV · Results | Text: teacher against student, confusion matrix, training curves, sweep. Audio: confusion matrix, ROC curves, folds and source datasets recomputed from Furqan's out-of-fold predictions. Latency and size against the limits. |
 | V · Engineering evidence | Tests by module (227), defects and how they were closed, changes since the Proposal Defense. |
 
-Deep links for the defense: `index.html#run`, `index.html?case=3&autorun=1#run` (conflicting evidence),
+Deep links for the defense: `index.html?case=0&play=1#tour` (starts the film), `index.html?case=3#tour` (film of the conflict case), `index.html#run`, `index.html?case=3&autorun=1#run` (conflicting evidence),
 `index.html?node=t_enc` (opens one component).
 
 ## Rebuilding the data

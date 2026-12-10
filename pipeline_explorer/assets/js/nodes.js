@@ -37,10 +37,10 @@ chosen = linspace(0, W−1, 2).round()     # export/runtime.py select_windows</d
       <p>Latency with 4 windows was 1,176 ms (defect D-01); the 2-window cap gives 462 ms.</p>`,
     evidence: `<p>${code("preprocessing/audio.py: window_starts, split_windows, audio_quality_features", "export/runtime.py: select_windows")}</p><p>${tests("test_audio_branch")}</p><p>Defect D-01 (mitigated) · change of 4 Dec 2026.</p>`,
     demo: "run" };
-  N.a_enc = { lane: "audio", col: 2, title: "SincNet → CNN → SSM", plain: "Learns lung-sound patterns", eng: "80 sinc · CNN 96/128/192 · 4 bi-SSD", status: "training",
+  N.a_enc = { lane: "audio", col: 2, title: "SincNet → CNN → SSM", plain: "Learns lung-sound patterns", eng: "80 sinc · CNN 96/128/192 · 4 bi-SSD", status: "tested",
     teacher: "FP32 SincNet-CNN-Mamba (Furqan) · trained", short: "FP32 SincNet-CNN-Mamba",
     what: `<p>Learnable band-pass filters read the raw sound. A small ternary convolutional network finds short events such as crackles, and four bidirectional state-space blocks read the whole window in linear time.</p>
-      <p>Furqan's full-precision model of this design is trained: <b>macro-F1 0.570, AUROC 0.834 over 193 patients</b> (5-fold, patient-level). It is the bar for the ternary student, which is training on Colab.</p>`,
+      <p>Furqan's full-precision model of this design is trained: <b>macro-F1 0.570, AUROC 0.834 over 193 patients</b> (5-fold, patient-level). Since then the audio pipeline has trained a 1.58-bit ternary Mamba student (log-Mel front end, 0.438 MB) that reaches <b>macro-F1 0.678 over 190 patients</b>, level with its 112.7 MB FP32 teacher (0.672). It is not yet loaded into this engine, so this SincNet encoder still runs with untrained weights here.</p>`,
     inside: `<dl class="kv"><dt>Front end</dt><dd>SincConv1d, 80 filters, kernel 251, stride 10</dd><dt>CNN</dt><dd>ternary 1-D residual CNN, 96 / 128 / 192 channels</dd>
       <dt>Sequence</dt><dd>4 bidirectional selective state-space blocks: Mamba-2 SSD with Mamba-3's exponential-trapezoidal rule and rotary state update (no MIMO), d_model 256, d_state 16</dd>
       <dt>Precision</dt><dd>projections ternary (W1.58A8); step size, B and C projections INT8, because low-bit recurrence is fragile (Bi-Mamba, Quamba)</dd>

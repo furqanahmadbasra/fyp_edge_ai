@@ -16,7 +16,8 @@
   function go(page) {
     $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.page === page));
     $$(".page").forEach((p) => p.classList.toggle("on", p.id === "page-" + page));
-    if (!built[page]) { built[page] = true; ({ bits: buildBits, res: buildResults, evi: buildEvidence }[page] || (() => {}))(); }
+    if (page !== "tour" && window.Tour) window.Tour.pause();
+    if (!built[page]) { built[page] = true; ({ bits: buildBits, res: buildResults, evi: buildEvidence, tour: () => window.Tour.build() }[page] || (() => {}))(); }
     closeDrawer(); window.scrollTo({ top: 0, behavior: "smooth" });
     history.replaceState(null, "", "#" + page);
   }
@@ -193,7 +194,7 @@
     ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
     const a = R.audio.pooled, t = R.text.student;
     const cards = [
-      ["audio", "Lung-sound branch", "Furqan Ahmad Basra", `FP32 model trained: <b>macro-F1 ${a.macro_f1.toFixed(3)}</b>, AUROC ${a.auroc.toFixed(3)} over ${R.audio.patients} patients (5-fold, by patient). Ternary student training on Colab.`, "a_enc"],
+      ["audio", "Lung-sound branch", "Furqan Ahmad Basra", `FP32 model trained: <b>macro-F1 ${a.macro_f1.toFixed(3)}</b>, AUROC ${a.auroc.toFixed(3)} over ${R.audio.patients} patients (5-fold, by patient). 1.58-bit student (9 Dec): <b>macro-F1 0.678</b> over 190 patients at 0.438 MB, level with its FP32 teacher; not yet in the engine.`, "a_enc"],
       ["image", "Chest X-ray branch", "Malik Muhammad Hassaan", "Pipeline and ternary ViT implemented and tested; pretrained DeiT weights load exactly (cosine 1.00000). Training on Colab.", "i_enc"],
       ["text", "Triage-record branch", "Ahmed Ibrahim", `Trained. Clean cohort: student <b>0.447</b> against teacher 0.458 macro-F1 (−1.1 points). The trained student (${t.run}) runs live in this site.`, "t_enc"],
     ];
@@ -235,7 +236,7 @@
   function simEditor(mod) {
     const lane = LANE[mod]; const p = run[mod].sim;
     return `<details class="branch-out" ${mod === "audio" || mod === "image" ? "open" : ""}><summary class="small" style="cursor:pointer;font-weight:800">Branch output <span class="tag st-sim" style="margin-left:6px"><i></i>simulated · editable</span></summary>
-      <div class="note">The ternary ${mod === "audio" ? "lung-sound" : "X-ray"} student is still training on Colab, so this output is simulated. Drag the sliders to test how fusion reacts. Values are normalised to sum to 1.</div>
+      <div class="note">${mod === "audio" ? "The 1.58-bit lung-sound student is trained in the audio pipeline (macro-F1 0.678) but not yet loaded into this engine" : "The ternary X-ray student is still training on Colab"}, so this output is simulated. Drag the sliders to test how fusion reacts. Values are normalised to sum to 1.</div>
       <div class="sim-edit" style="--c:${lane.hex}">${p.map((v, i) => `<div class="row"><span>${CLASSES[i]}</span><input type="range" min="0" max="100" value="${Math.round(v * 100)}" data-sim="${mod}" data-k="${i}"><b data-simv="${mod}${i}">${Math.round(v * 100)}</b></div>`).join("")}</div></details>`;
   }
   function seg(name, opts, cur) { return `<span class="seg" data-seg="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${v === cur ? "on" : ""}">${l}</button>`).join("")}</span>`; }
@@ -614,8 +615,12 @@ y  = (x_int8 · W̃) × step × γ</div>
         ${A.folds.map((f) => `<tr><td>${f.fold}</td><td class="n">${f.patients}</td><td class="n">${f.macro_f1.toFixed(3)}</td><td class="n">${f.auroc.toFixed(3)}</td><td class="n">${f.best_epoch}</td></tr>`).join("")}</table>
         <table class="t" style="margin-top:16px"><tr><th>Run</th><th class="n">Patients</th><th class="n">Macro-F1</th><th class="n">AUROC</th></tr>
         ${A.runs.map((r, i) => `<tr class="${i === 0 ? "hl" : ""}"><td class="small">${r.label}</td><td class="n">${r.patients}</td><td class="n">${r.macro_f1.toFixed(3)}</td><td class="n">${r.auroc.toFixed(3)}</td></tr>`).join("")}</table>
-        <p class="small mute" style="margin-top:8px">The 5-fold run over all 193 patients is the reference; 3-fold runs cover fewer patients and are not directly comparable.</p></div>
+        <p class="small mute" style="margin-top:8px">Development runs that chose the architecture; the 3-fold runs cover fewer patients and are not directly comparable.</p></div>
     </div>
+    ${R.project.audio_compression ? `<div class="card" style="margin-top:22px"><h4>Teacher, FP32, INT8 and 1.58-bit ternary students · 5 folds · 190 patients · 7 and 9 Dec 2026</h4>
+      <table class="t"><tr><th>Model</th><th class="n">Disk MB</th><th class="n">CPU ms / 5 s</th><th class="n">Accuracy</th><th class="n">Macro-F1</th><th class="n">AUROC</th><th class="n">Pneumonia sens.</th></tr>
+      ${R.project.audio_compression.map((r, i) => `<tr class="${i === 3 ? "hl" : ""}">${r.map((c, j) => `<td class="${j ? "n" : "small"}">${c}</td>`).join("")}</tr>`).join("")}</table>
+      <p class="small mute" style="margin-top:8px">Source: stage5b_part2_final_4way_thesis_report.txt and stage5b_part1_int8_vs_fp32_report.txt in the audio pipeline. The ternary student is packed at 2 bits per weight and keeps its teacher's macro-F1 (NFR-03, NFR-04 met for audio; pneumonia exploratory with 17 patients). It reads a 64-bin log-Mel spectrogram and is not yet loaded into the integrated engine.</p></div>` : ""}
 
     <hr class="rule">
     <h3>C · Deployment constraints — measured on the team laptop</h3>
@@ -670,10 +675,11 @@ y  = (x_int8 · W̃) × step × γ</div>
 
   // ====================================================================== start
   drawPipe(); buildPipeExtras(); buildRun();
+  window.APP = { PRESETS, SIM, MODEL, VOCAB, openNode: (id) => { go("pipe"); setTimeout(() => openDrawer(id), 30); } };
   const qs = new URLSearchParams(location.search);
   if (qs.get("node") && P.N[qs.get("node")]) setTimeout(() => openDrawer(qs.get("node")), 50);
   if (qs.get("case")) applyPreset(+qs.get("case"));
   if (qs.get("autorun")) setTimeout(() => runDiagnosis(), 50);
-  const start = (location.hash || "#pipe").slice(1);
-  if (["pipe", "run", "bits", "res", "evi"].includes(start) && start !== "pipe") go(start);
+  const start = (location.hash || (qs.get("node") || qs.get("autorun") ? "#pipe" : "#tour")).slice(1);
+  if (["tour", "pipe", "run", "bits", "res", "evi"].includes(start)) go(start);
 })();

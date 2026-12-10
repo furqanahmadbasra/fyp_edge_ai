@@ -164,7 +164,7 @@ def project_block() -> dict:
     suite_time = sum(float(tc.get("time", 0)) for tc in root.iter("testcase"))
     return {
         "size": spec.SIZE_ROWS, "latency": spec.LATENCY_ROWS, "text_results": spec.TEXT_RESULTS,
-        "audio_fp32": spec.AUDIO_FP32, "defects": spec.DEFECTS, "changes": spec.CHANGES,
+        "audio_fp32": spec.AUDIO_FP32, "audio_compression": spec.AUDIO_COMPRESSION, "defects": spec.DEFECTS, "changes": spec.CHANGES,
         "n_fr": len(spec.FR), "n_nfr": len(spec.NFR), "n_refs": len(spec.REFS),
         "tests": {"total": sum(by_file.values()), "seconds": round(suite_time, 1),
                   "by_file": dict(sorted(by_file.items(), key=lambda kv: -kv[1]))},
