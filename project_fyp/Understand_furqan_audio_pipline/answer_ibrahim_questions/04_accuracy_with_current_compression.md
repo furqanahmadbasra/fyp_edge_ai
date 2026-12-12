@@ -51,7 +51,7 @@ Source: [stage5b_part2_final_4way_thesis_report.txt](file:///D:/0_fyp/project_fy
 | **Mean ± SD** | **`190`** | **`0.438 MB`** | **`~34% / 31% / 35%`** | **`77.28%`** | **`0.6760 ± 0.117`** | **`0.8822 ± 0.057`** |
 
 ### C. Cross-Hospital Breakdown (`1.58-Bit Ternary`)
-- **ICBHI (`96` pts):** **`84.38%`** (`81/96`) — Healthy `76.9%`, COPD `90.6%`, Pneumonia `50.0%` | **Official ICBHI Disease Score = `87.03%`** (`Se = 97.1%`, `Sp = 76.9%`).
+- **ICBHI (`96` pts):** **`84.38%` 3-class exact accuracy** (`81/96`) — Healthy `76.9%`, COPD `90.6%`, Pneumonia `50.0%` | **Secondary Patient-Level ICBHI Screening Score (`Healthy` vs. `Diseased`) = `87.03%`** (`Se = 97.1%`, `Sp = 76.9%` — *note: patient-level disease screening, distinct from 4-class cycle-level sound-event scores in ICBHI literature*).
 - **KAUH (`48` pts):** **`70.83%`** (`34/48`) — Healthy `85.3%`, Pneumonia **`80.0%` (`4/5`)**, COPD `11.1%` (`1/9`, due to having only `9` total KAUH COPD patients across the whole dataset).
 - **BRACETS (`46` pts):** **`69.57%`** (`32/46`) — Healthy `75.0%`, COPD `75.0%`, Pneumonia `33.3%`.
 

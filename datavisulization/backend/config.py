@@ -6,7 +6,16 @@ from typing import Any
 APP_ROOT = Path(__file__).resolve().parent.parent
 WORKSPACE_ROOT = APP_ROOT.parent
 DATA_SET_ROOT = WORKSPACE_ROOT / "project_fyp" / "data_set"
+PROCESSED_COMBINED_DIR = WORKSPACE_ROOT / "project_fyp" / "audio_pipeline" / "data_processed_combined_4khz"
+PROCESSED_METADATA_CSV = PROCESSED_COMBINED_DIR / "metadata.csv"
 STATIC_DIR = APP_ROOT / "static"
+
+PROCESSED_LABEL_NAMES = {
+    0: "Healthy",
+    1: "COPD",
+    2: "Pneumonia",
+    3: "Other",
+}
 
 VALID_CLASS_FILTERS = {"all", "normal", "copd", "pneumonia", "other"}
 

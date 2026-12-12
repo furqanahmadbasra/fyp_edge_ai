@@ -91,10 +91,14 @@ A **Confusion Matrix** is just a `3 × 3` table showing **True Disease (rows)** 
 
 ### B. Respiratory Benchmark, Cross-Hospital & Cross-Validation Metrics
 
-#### 9. **Official ICBHI Disease Score (`(Se + Sp) / 2`)**
-- **Definition:** On the `96` ICBHI patients, measures **Abnormal Sensitivity** (`Se` = % of sick COPD+Pneumonia patients flagged as abnormal) and **Healthy Specificity** (`Sp` = % of Healthy patients cleared as Healthy), then averages them:
-  $$\text{ICBHI Score} = \frac{S_e + S_p}{2}$$
-- **Why we track it:** Explicitly required by **Proposal Table 3** to compare against published ICBHI 2017 respiratory literature.
+#### 9. **Patient-Level ICBHI Screening Score (`(Se + Sp) / 2` — Healthy vs. Diseased)**
+- **Important Task Distinction (Read Carefully!):**
+  - Our model's **Primary Clinical Task** is **3-Class Patient-Level Disease Diagnosis** (`Healthy` vs. `COPD` vs. `Pneumonia`) across all `190` unseen patients — measured by **3-Class Accuracy (`77.37%`)**, **3-Class Macro-F1 (`0.6784`)**, and **3-Class AUROC (`0.8625`)** (where predicting `COPD` for a `Pneumonia` patient counts as WRONG!).
+  - Our **ICBHI Screening Score** is a **secondary patient-level screening metric** computed from those 3-class predictions strictly on the `96` ICBHI patients:
+    - **Abnormal Sensitivity (`Se`):** % of diseased ICBHI patients (`COPD` or `Pneumonia`, `true_label != 0`) flagged as diseased (`pred != 0`).
+    - **Healthy Specificity (`Sp`):** % of healthy ICBHI patients (`true_label == 0`) cleared as healthy (`pred == 0`).
+    $$\text{ICBHI Screening Score} = \frac{S_e + S_p}{2}$$
+- **Defense Honesty Note:** Do **NOT** compare our patient-level screening score (`87.03%`) directly against published **4-class individual breath-cycle sound-event** scores (`62–65.5%` in `Patch-Mix AST`, `Toikkanen & Kim 2025`, or `ADD-RSC 2025`), because cycle-level `Normal / Crackle / Wheeze / Both` event detection is a different task! Our apples-to-apples comparisons are strictly on our exact same `190` unseen patients (`OPERA-CE`, `Audio DASS` Teacher, `Transformer v2/v3`, `SincNet`, and `Dual-Window STFT`).
 
 #### 10. **Cross-Hospital Breakdown (`ICBHI` vs. `BRACETS` vs. `KAUH`)**
 - **Definition:** Reports accuracy and class recall separately for each of the 3 hospitals.
@@ -155,11 +159,11 @@ A **Confusion Matrix** is just a `3 × 3` table showing **True Disease (rows)** 
 
 ---
 
-### Table 3: Cross-Hospital Performance & Official ICBHI Score (32-Bit FP32 Argmax)
+### Table 3: Cross-Hospital 3-Class Performance & Patient-Level ICBHI Screening Score (32-Bit FP32 Argmax)
 
 | Hospital | Unseen Patients | Hospital Accuracy | Hospital Macro-F1 | Hospital AUROC | Per-Class Caught (`H / C / P`) | Plain-English Meaning |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **ICBHI 2017** | `96` | **`80.21%`** (`77/96`) | `0.6398` | `0.8212` | `H: 18/26 (69.2%)` \| `C: 57/64 (89.1%)` \| `P: 2/6 (33.3%)` | Strong core benchmark; **Official ICBHI Disease Score = `83.19%`** (`97.1%` Abnormal Sensitivity, `69.2%` Healthy Specificity — catches `97.1%` of sick ICBHI patients!). |
+| **ICBHI 2017** | `96` | **`80.21%`** (`77/96`) | `0.6398` | `0.8212` | `H: 18/26 (69.2%)` \| `C: 57/64 (89.1%)` \| `P: 2/6 (33.3%)` | Strong core benchmark (`80.21%` 3-class exact accuracy); **Secondary Patient-Level ICBHI Screening Score (`Healthy vs. Diseased`) = `83.19%`** (`97.1%` Abnormal Sensitivity, `69.2%` Healthy Specificity — distinct from 4-class breath-cycle sound-event scores). |
 | **BRACETS** | `46` | **`71.74%`** (`33/46`) | `0.6085` | **`0.8361`** | `H: 5/8 (62.5%)` \| `C: 25/32 (78.1%)` \| `P: 3/6 (50.0%)` | Solid generalization on an external Portuguese hospital dataset (`0.836` AUROC, `50%` Pneumonia caught). |
 | **KAUH** | `48` | **`68.75%`** (`33/48`) | **`0.5380`** | `0.7494` | `H: 27/34 (79.4%)` \| `C: 2/9 (22.2%)` \| `P: 4/5 (80.0%)` | Huge win vs. Teacher (`+15.0%` Macro-F1 over Teacher's `0.3885`!) — catches **`80%` (`4/5`)** of KAUH Pneumonia (`100%` calibrated!). KAUH COPD (`2/9`) remains hard because KAUH only has `9` COPD patients total. |
 
@@ -180,4 +184,4 @@ A **Confusion Matrix** is just a `3 × 3` table showing **True Disease (rows)** 
 
 ## Part 3: 30-Second Cheat Sheet (How to Explain Your 32-Bit Metrics Out Loud!)
 
-> *"Because Pneumonia is rare (only 17 of our 190 patients), we never rely on Accuracy alone. We evaluate strictly at the patient level across all 5 patient-disjoint folds on our clean 4 kHz dataset using Macro-F1 (equal weight to all 3 classes), Macro AUROC (threshold-free ranking quality), per-class Sensitivity and Specificity (for clinical safety against missed Pneumonia), Official ICBHI Disease Score, disk size, and CPU latency. Our distilled 32-bit FP32 Student Mamba achieves 75.26% accuracy, 0.6570 Macro-F1 (only 1.46% below the 24× larger Audio DASS Teacher and +18.7% above Cambridge's OPERA-CE CNN), 0.8492 AUROC, 52.9% Pneumonia sensitivity (beating the Teacher's 47.1%), and an 83.19% ICBHI score — all in just 4.66 MB and 34 milliseconds on a laptop CPU. This gave us a rock-solid 32-bit baseline before quantizing to 8-bit and 1.58-bit ternary."*
+> *"Because Pneumonia is rare (only 17 of our 190 patients), we never rely on Accuracy alone. We evaluate strictly at the patient level across all 5 patient-disjoint folds on our clean 4 kHz dataset for 3-class disease diagnosis (`Healthy / COPD / Pneumonia`) using Macro-F1 (equal weight to all 3 classes), Macro AUROC (threshold-free ranking quality), per-class Sensitivity and Specificity (for clinical safety against missed Pneumonia), secondary patient-level ICBHI Healthy-vs-Diseased screening score, disk size, and CPU latency. Our distilled 32-bit FP32 Student Mamba achieves 75.26% 3-class accuracy, 0.6570 Macro-F1 (only 1.46% below the 24× larger Audio DASS Teacher and +18.7% above Cambridge's OPERA-CE CNN), 0.8492 AUROC, 52.9% Pneumonia sensitivity (beating the Teacher's 47.1%), and an 83.19% patient-level ICBHI screening score — all in just 4.66 MB and 34 milliseconds on a laptop CPU. This gave us a rock-solid 32-bit baseline before quantizing to 8-bit and 1.58-bit ternary."*

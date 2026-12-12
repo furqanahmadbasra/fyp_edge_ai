@@ -6,12 +6,21 @@ const topQueueTabs = document.getElementById('topQueueTabs');
 
 let onStateChange = () => {};
 
+const VIEW_BADGE_LABELS = {
+  waveform: 'Waveform',
+  dft: 'DFT',
+  bandpass: 'Bandpass',
+  stft: 'STFT',
+  logmel: 'Log-Mel',
+  raw_data: 'Raw Data',
+};
+
 export function initTabQueue({ onChange }) {
   onStateChange = onChange;
 }
 
 export async function fetchNextBatch(tab) {
-  if (tab.loading) return;
+  if (tab.loading || tab.kind === 'analytics') return;
   tab.loading = true;
   onStateChange();
 
@@ -54,6 +63,7 @@ export async function openDatasetTab(
   if (!tab) {
     tab = {
       id: datasetId,
+      kind: 'dataset',
       name: ds.name,
       viewMode: viewMode || 'waveform',
       classFilter: effectiveClass,
@@ -93,17 +103,36 @@ export async function openDatasetTab(
   }
 }
 
-export function removeTab(datasetId) {
-  const idx = state.tabs.findIndex((t) => t.id === datasetId);
+export function openAnalyticsTab(item) {
+  let tab = state.tabs.find((t) => t.id === item.id);
+  if (!tab) {
+    tab = {
+      id: item.id,
+      kind: 'analytics',
+      name: item.name,
+      subtitle: item.subtitle,
+      items: [],
+      hasMore: false,
+      loading: false,
+      _mountedNode: null,
+    };
+    state.tabs.push(tab);
+  }
+  state.activeTabId = tab.id;
+  onStateChange();
+}
+
+export function removeTab(tabId) {
+  const idx = state.tabs.findIndex((t) => t.id === tabId);
   if (idx === -1) return;
 
-  if (state.playingKey && state.playingKey.startsWith(`${datasetId}:`)) {
+  if (state.playingKey && state.playingKey.startsWith(`${tabId}:`)) {
     stopAudio();
   }
 
   state.tabs.splice(idx, 1);
 
-  if (state.activeTabId === datasetId) {
+  if (state.activeTabId === tabId) {
     if (state.tabs.length > 0) {
       const nextTab = state.tabs[Math.min(idx, state.tabs.length - 1)];
       state.activeTabId = nextTab.id;
@@ -118,7 +147,7 @@ export function removeTab(datasetId) {
 export function renderTopTabs() {
   topQueueTabs.innerHTML = '';
   if (state.tabs.length === 0) {
-    topQueueTabs.innerHTML = `<div class="text-xs text-muted">No datasets queued yet — pick a dataset from the left sidebar.</div>`;
+    topQueueTabs.innerHTML = `<div class="text-xs text-muted">No datasets queued yet — pick a dataset or audit view from the left sidebar.</div>`;
     return;
   }
 
@@ -133,18 +162,23 @@ export function renderTopTabs() {
     }`;
     tab._shown = true;
 
-    const countLabel = tab.targetTotal === tab.totalFiles ? `All (${tab.totalFiles})` : `${tab.targetTotal}`;
-    const clsLabel =
-      tab.classFilter && tab.classFilter !== 'all'
-        ? ` · ${(CLASS_OPTIONS.find((o) => o.id === tab.classFilter) || {}).label || tab.classFilter}`
-        : '';
-    const modeLabel =
-      tab.viewMode === 'raw_data' ? 'Raw Data' : tab.viewMode === 'dft' ? 'DFT' : 'Waveform';
+    let badgeText;
+    if (tab.kind === 'analytics') {
+      badgeText = 'Cohort Audit';
+    } else {
+      const countLabel = tab.targetTotal === tab.totalFiles ? `All (${tab.totalFiles})` : `${tab.targetTotal}`;
+      const clsLabel =
+        tab.classFilter && tab.classFilter !== 'all'
+          ? ` · ${(CLASS_OPTIONS.find((o) => o.id === tab.classFilter) || {}).label || tab.classFilter}`
+          : '';
+      const modeLabel = VIEW_BADGE_LABELS[tab.viewMode] || 'Waveform';
+      badgeText = `${modeLabel}${clsLabel} · ${countLabel}`;
+    }
 
     tabEl.innerHTML = `
       <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background: ${isActive ? 'var(--accent)' : 'var(--text-muted)'}"></span>
       <span class="font-semibold">${tab.name}</span>
-      <span class="text-[10px] font-mono px-1.5 py-0.5 rounded inset-well text-secondary">${modeLabel}${clsLabel} · ${countLabel}</span>
+      <span class="text-[10px] font-mono px-1.5 py-0.5 rounded inset-well text-secondary">${badgeText}</span>
       <button
         type="button"
         class="tab-close-btn w-5 h-5 rounded flex items-center justify-center text-muted hover:text-primary hover:bg-white/10"
@@ -176,5 +210,10 @@ export function renderTopTabs() {
     });
 
     topQueueTabs.appendChild(tabEl);
+    if (isActive) {
+      requestAnimationFrame(() =>
+        tabEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
+      );
+    }
   }
 }

@@ -3,6 +3,13 @@ import { buildDistributionBar } from '../utils/format.js';
 import { buildWaveformCard } from './waveformCard.js';
 import { buildRawDataCard } from './rawDataCard.js';
 import { buildDftCard } from './dftCard.js';
+import { buildBandpassCard } from './bandpassCard.js';
+import { buildStftCard } from './stftCard.js';
+import { buildLogMelCard } from './logmelCard.js';
+import { buildCohortView } from './cohortView.js';
+import { buildPsdClassView } from './psdClassView.js';
+import { buildLogMelCompareView } from './logmelCompareView.js';
+import { buildTsneView } from './tsneView.js';
 
 const activeToolbar = document.getElementById('activeToolbar');
 const activeTabTitle = document.getElementById('activeTabTitle');
@@ -13,7 +20,6 @@ const classDistBar = document.getElementById('classDistBar');
 const searchFilterInput = document.getElementById('searchFilterInput');
 const topProgress = document.getElementById('topProgress');
 
-// Custom Dark View Dropdown elements
 const viewDropdownRoot = document.getElementById('viewDropdownRoot');
 const viewDropdownBtn = document.getElementById('viewDropdownBtn');
 const viewDropdownMenu = document.getElementById('viewDropdownMenu');
@@ -37,6 +43,21 @@ const VIEW_META = {
     title: 'DFT Frequency Spectrum',
     icon: `<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m4 14V9m4 10V7m4 12v-6m4 6v-3" /></svg>`,
   },
+  bandpass: {
+    label: 'Bandpass Filter',
+    title: 'Before vs. After Bandpass (100–1,950 Hz)',
+    icon: `<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l5-10 4 7 4-5 5 8" /></svg>`,
+  },
+  stft: {
+    label: 'STFT Spectrogram',
+    title: 'STFT Linear Spectrogram',
+    icon: `<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v14H4zM4 10h16M4 14h16M10 5v14M15 5v14" /></svg>`,
+  },
+  logmel: {
+    label: 'Slaney Log-Mel',
+    title: '50–2,000 Hz Slaney Log-Mel (Model Input)',
+    icon: `<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18v12H3zM7 10h10M7 14h6" /></svg>`,
+  },
   raw_data: {
     label: 'Actual .wav Data',
     title: 'Actual .wav Data',
@@ -47,7 +68,17 @@ const VIEW_META = {
 const CARD_BUILDERS = {
   waveform: buildWaveformCard,
   dft: buildDftCard,
+  bandpass: buildBandpassCard,
+  stft: buildStftCard,
+  logmel: buildLogMelCard,
   raw_data: buildRawDataCard,
+};
+
+const ANALYTICS_BUILDERS = {
+  'analytics:cohort': buildCohortView,
+  'analytics:psd': buildPsdClassView,
+  'analytics:logmel_compare': buildLogMelCompareView,
+  'analytics:tsne': buildTsneView,
 };
 
 let callbacks = {
@@ -97,7 +128,7 @@ export function initWorkspace(cbs) {
 
   searchFilterInput.addEventListener('input', () => {
     const tab = getActiveTab();
-    if (!tab) return;
+    if (!tab || tab.kind === 'analytics') return;
     tab.filterText = searchFilterInput.value.trim().toLowerCase();
     renderActiveWorkspace();
   });
@@ -112,7 +143,7 @@ export function initWorkspace(cbs) {
       const tab = getActiveTab();
       const mode = btn.dataset.view;
       closeViewDropdown();
-      if (!tab || !Object.hasOwn(CARD_BUILDERS, mode)) return;
+      if (!tab || tab.kind === 'analytics' || !Object.hasOwn(CARD_BUILDERS, mode)) return;
       if (tab.viewMode === mode) return;
       tab.viewMode = mode;
       callbacks.onViewModeChange();
@@ -196,8 +227,30 @@ export function renderActiveWorkspace() {
   }
 
   emptyState.classList.add('hidden');
-  activeToolbar.classList.remove('hidden');
   waveformContainer.classList.remove('hidden');
+
+  // Dedicated Whole-Dataset Analytics / Cohort Audit Tab
+  if (tab.kind === 'analytics') {
+    closeViewDropdown();
+    activeToolbar.classList.add('hidden');
+    loadMoreWrap.classList.add('hidden');
+    waveformContainer.innerHTML = '';
+
+    if (!tab._mountedNode) {
+      const builder = ANALYTICS_BUILDERS[tab.id];
+      tab._mountedNode = builder ? builder() : document.createElement('div');
+    }
+    waveformContainer.appendChild(tab._mountedNode);
+    requestAnimationFrame(() => {
+      tab._mountedNode.querySelectorAll('canvas').forEach((c) => {
+        if (typeof c._customRedraw === 'function') c._customRedraw();
+      });
+    });
+    return;
+  }
+
+  // Raw Dataset Per-Clip Tab
+  activeToolbar.classList.remove('hidden');
 
   const clsObj = CLASS_OPTIONS.find((o) => o.id === (tab.classFilter || 'all'));
   const clsTag =

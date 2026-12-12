@@ -5,7 +5,7 @@ import { redrawVisibleCanvases } from './components/waveformCanvas.js';
 import { redrawVisibleDftCanvases } from './components/dftCard.js';
 import { initSidebar, renderSidebarFolders, setSidebarError, toggleSidebarCollapsed } from './components/sidebar.js';
 import { closePopover, initPopover, openFolderPopover } from './components/popover.js';
-import { fetchNextBatch, initTabQueue, openDatasetTab, renderTopTabs } from './components/tabQueue.js';
+import { fetchNextBatch, initTabQueue, openAnalyticsTab, openDatasetTab, renderTopTabs } from './components/tabQueue.js';
 import { closeViewDropdown, initWorkspace, renderActiveWorkspace } from './components/workspace.js';
 import { renderEmptyQuickStart } from './components/emptyState.js';
 
@@ -20,6 +20,11 @@ function renderAll() {
 function redrawAllCanvases() {
   redrawVisibleCanvases();
   redrawVisibleDftCanvases();
+  document.querySelectorAll('canvas').forEach((canvas) => {
+    if (typeof canvas._customRedraw === 'function') {
+      canvas._customRedraw();
+    }
+  });
 }
 
 function isTyping(target) {
@@ -62,6 +67,7 @@ async function bootstrap() {
   initSidebar({
     onSelectFolder: openFromSidebar,
     onOpenPopover: (ds, anchorEl) => openFolderPopover(ds, anchorEl),
+    onSelectAnalytics: (item) => openAnalyticsTab(item),
     onToggleCollapse: () => setTimeout(redrawAllCanvases, 270),
   });
 

@@ -255,7 +255,7 @@ So during Validation and Testing, we NEVER evaluate chunks individually — we u
 | **Pooled Macro-F1** | `0.6716` | **`0.6570`** | **`-1.46%`** *(beats `<= 5%` target!)* |
 | **Pooled AUROC** | `0.8680` | **`0.8492`** | `-1.88%` |
 | **Argmax Pneumonia Recall (`17` pts)** | `47.1%` (`8/17`) | **`52.9%` (`9/17`)** | **`+5.8%` HIGHER!** |
-| **Official ICBHI Disease Score** | `88.24%` | **`83.19%`** | Strong cross-hospital generalization |
+| **Patient-Level ICBHI Screening Score** *(Healthy vs. Diseased, `96` ICBHI pts)* | `88.24%` | **`83.19%`** | Secondary screening metric *(distinct from 4-class cycle-level scores)* |
 | **KAUH Hospital Macro-F1** | `0.3885` | **`0.5380`** | **`+14.95%` HIGHER!** |
 
 ---

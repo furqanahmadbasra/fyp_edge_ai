@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.config import STATIC_DIR
-from backend.routers import audio, datasets
+from backend.routers import analytics, audio, datasets
 
 app = FastAPI(
     title="PulmoScope · FYP Respiratory Raw Data Visualizer",
@@ -25,6 +25,7 @@ async def disable_static_cache(request: Request, call_next):
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.include_router(datasets.router)
 app.include_router(audio.router)
+app.include_router(analytics.router)
 
 
 @app.get("/", response_class=HTMLResponse)

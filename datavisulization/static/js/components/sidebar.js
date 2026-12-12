@@ -8,6 +8,8 @@ const rawWavToggleBtn = document.getElementById('rawWavToggleBtn');
 const rawWavChevron = document.getElementById('rawWavChevron');
 const datasetFolderList = document.getElementById('datasetFolderList');
 const sidebarRailList = document.getElementById('sidebarRailList');
+const analyticsNavList = document.getElementById('analyticsNavList');
+const sidebarAnalyticsRailList = document.getElementById('sidebarAnalyticsRailList');
 const totalDatasetsLabel = document.getElementById('totalDatasetsLabel');
 
 const COLLAPSE_KEY = 'pulmoscope.sidebarCollapsed';
@@ -18,9 +20,41 @@ const SHORT_CODES = {
   bracets: 'BR',
 };
 
+export const ANALYTICS_ITEMS = [
+  {
+    id: 'analytics:cohort',
+    short: 'CO',
+    name: 'Cohort & Audit',
+    subtitle: 'Imbalance · Heatmap · Padding',
+    icon: `<svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M6 16V9m4 7V5m4 11v-4m4 4V7" /></svg>`,
+  },
+  {
+    id: 'analytics:psd',
+    short: 'PS',
+    name: 'PSD by Class',
+    subtitle: 'Welch 0–2 kHz (190 pts)',
+    icon: `<svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16c3-7 6-9 9-4s6 3 9-6" /></svg>`,
+  },
+  {
+    id: 'analytics:logmel_compare',
+    short: 'LM',
+    name: 'Log-Mel Compare',
+    subtitle: 'Healthy vs COPD vs Pneum.',
+    icon: `<svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h4v14H4zM10 5h4v14h-4zM16 5h4v14h-4z" /></svg>`,
+  },
+  {
+    id: 'analytics:tsne',
+    short: 'TS',
+    name: 't-SNE Embeddings',
+    subtitle: 'Disease vs Hospital shift',
+    icon: `<svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><circle cx="7" cy="8" r="2"/><circle cx="16" cy="7" r="2"/><circle cx="11" cy="15" r="2"/><circle cx="17" cy="16" r="2"/></svg>`,
+  },
+];
+
 let callbacks = {
   onSelectFolder: () => {},
   onOpenPopover: () => {},
+  onSelectAnalytics: () => {},
   onToggleCollapse: () => {},
 };
 
@@ -61,12 +95,13 @@ export function renderSidebarFolders() {
   totalDatasetsLabel.textContent = `${state.datasets.length} Hospital Datasets`;
   datasetFolderList.innerHTML = '';
   sidebarRailList.innerHTML = '';
+  analyticsNavList.innerHTML = '';
+  sidebarAnalyticsRailList.innerHTML = '';
 
   state.datasets.forEach((ds) => {
     const isQueued = state.tabs.some((t) => t.id === ds.id);
     const isActive = state.activeTabId === ds.id;
 
-    // 1. Expanded sidebar row
     const row = document.createElement('div');
     row.setAttribute('role', 'button');
     row.tabIndex = 0;
@@ -127,7 +162,6 @@ export function renderSidebarFolders() {
 
     datasetFolderList.appendChild(row);
 
-    // 2. Collapsed compact rail button (stays visible when sidebar is collapsed)
     const railBtn = document.createElement('button');
     railBtn.type = 'button';
     railBtn.className = `rail-btn ${isActive ? 'is-active' : ''}`;
@@ -143,5 +177,39 @@ export function renderSidebarFolders() {
       callbacks.onOpenPopover(ds, railBtn);
     });
     sidebarRailList.appendChild(railBtn);
+  });
+
+  // Render Whole-Dataset Cohort & Model Audit navigation items
+  ANALYTICS_ITEMS.forEach((item) => {
+    const isQueued = state.tabs.some((t) => t.id === item.id);
+    const isActive = state.activeTabId === item.id;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `nav-row ${isActive ? 'is-active' : ''} w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border text-left ${
+      isActive
+        ? 'accent-active'
+        : isQueued
+        ? 'control-surface text-primary'
+        : 'border-transparent hover:bg-white/[0.04] text-secondary hover:text-primary'
+    }`;
+    btn.innerHTML = `
+      <span class="${isActive ? '' : 'text-muted'}">${item.icon}</span>
+      <span class="min-w-0 leading-tight">
+        <span class="block text-xs font-semibold truncate">${item.name}</span>
+        <span class="block text-[10px] text-muted truncate mt-0.5">${item.subtitle}</span>
+      </span>
+    `;
+    btn.addEventListener('click', () => callbacks.onSelectAnalytics(item));
+    analyticsNavList.appendChild(btn);
+
+    const railBtn = document.createElement('button');
+    railBtn.type = 'button';
+    railBtn.className = `rail-btn ${isActive ? 'is-active' : ''}`;
+    railBtn.title = `${item.name} — ${item.subtitle}`;
+    railBtn.setAttribute('aria-label', item.name);
+    railBtn.innerHTML = `<span class="text-[11px] font-mono font-semibold leading-none">${item.short}</span>`;
+    railBtn.addEventListener('click', () => callbacks.onSelectAnalytics(item));
+    sidebarAnalyticsRailList.appendChild(railBtn);
   });
 }

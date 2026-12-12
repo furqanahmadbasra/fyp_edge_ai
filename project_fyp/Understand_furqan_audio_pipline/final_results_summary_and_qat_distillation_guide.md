@@ -12,11 +12,11 @@
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Real Model Size on Disk** | `15.32 MB` | `112.71 MB` | `4.66 MB` *(24× smaller than Teacher)* | `1.75 MB` *(2.66× vs FP32)* | **`0.438 MB`** *(**10.63×** vs FP32, **257×** vs Teacher!)* |
 | **CPU Speed (5s Lung Clip)** | `~45 ms` | `> 1,500 ms` *(FAIL)* | **`34.0 ms`** *(PASS)* | **`32.9 ms`** *(PASS)* | **`47.7 ms`** *(PASS — `10×` faster than `< 500 ms`!)* |
-| **Overall Accuracy** | `53.16%` (`101/190`) | `77.37%` (`147/190`) | `75.26%` (`143/190`) | `70.00%` (`133/190`) | **`77.37%`** (`147/190`) *(Matches Teacher!)* |
-| **Pooled Macro-F1** *(Main Metric)* | `0.4700` | `0.6716` | `0.6570` | `0.6208` | **`0.6784`** *(**#1 Best Overall!**)* |
-| **Pooled AUROC** | `0.6886` | **`0.8680`** | `0.8492` *(Mean `0.8656`)* | `0.8411` | `0.8625` *(Mean **`0.8822`**!)* |
+| **Overall 3-Class Accuracy (`H/C/P`)** | `53.16%` (`101/190`) | `77.37%` (`147/190`) | `75.26%` (`143/190`) | `70.00%` (`133/190`) | **`77.37%`** (`147/190`) *(Matches Teacher!)* |
+| **Pooled 3-Class Macro-F1** *(Main Metric)* | `0.4700` | `0.6716` | `0.6570` | `0.6208` | **`0.6784`** *(**#1 Best Overall!**)* |
+| **Pooled 3-Class AUROC** | `0.6886` | **`0.8680`** | `0.8492` *(Mean `0.8656`)* | `0.8411` | `0.8625` *(Mean **`0.8822`**!)* |
 | **Pneumonia Recall (`17` pts)** | `41.2%` (`7/17`) | `47.1%` (`8/17`) | `52.9%` (`9/17`) | **`64.7%`** (`11/17`) | `52.9%` (`9/17` Arg / `58.8%` Cal; `0%` drop!) |
-| **Official ICBHI Disease Score** | — | **`88.24%`** | `83.19%` | `85.11%` | **`87.03%`** *(Se `97.1%`, Sp `76.9%`)* |
+| **ICBHI Screening Score** *(Patient-Level Healthy vs. Diseased, `96` ICBHI pts)* | — | **`88.24%`** | `83.19%` | `85.11%` | **`87.03%`** *(Se `97.1%`, Sp `76.9%`)* |
 
 ---
 
@@ -34,8 +34,8 @@
    - **How to read it:** Measures how cleanly the model separates sick vs. healthy patients across all thresholds (`0.50` = guessing, `1.00` = perfect). **`0.8625` pooled (`0.8822` fold average)** is nearly identical to the `112.7 MB` Teacher (`0.8680`).
 6. **Pneumonia Recall (`52.9%` Arg / `58.8%` Cal):**
    - **How to read it:** Out of `17` rare Pneumonia patients across 3 hospitals, both FP32 Student and 1.58-Bit Ternary catch **`9/17` (`52.9%` Argmax, `10/17` = `58.8%` Calib)** — **`0%` drop** after ternary quantization (passes our `<= 3%` drop rule!). *(Honest note: INT8 PTQ caught `11/17` = `64.7%`, but did so by triggering false alarms that dropped Healthy recall from `73.5% → 61.8%` and overall Accuracy to `70.00%`.)*
-7. **Official ICBHI Score (`83.19% → 87.03%`):**
-   - **How to read it:** Average of sick-patient detection (`97.1%`) and healthy clearance (`76.9%`) on the ICBHI 2017 benchmark — **`87.03%`** is right next to the huge Teacher (`88.24%`).
+7. **Patient-Level ICBHI Screening Score (`83.19% → 87.03%`, Secondary Metric):**
+   - **How to read it:** Derived from our 3-class predictions strictly on the `96` ICBHI patients as `(Abnormal Sensitivity 97.1% + Healthy Specificity 76.9%) / 2` — measuring **Healthy vs. Any Disease (`COPD` or `Pneumonia`)** screening right next to the Teacher (`88.24%`). *(Note: Our main task is still **3-class** `Healthy / COPD / Pneumonia` diagnosis (`77.37%` Acc, `0.6784` Macro-F1); do not mix this patient-level screening number with 4-class breath-cycle sound-event papers reporting `62–65.5%`!)*
 
 ---
 
