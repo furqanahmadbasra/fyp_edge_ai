@@ -44,7 +44,7 @@ def main() -> None:
         frames.append(chestxray14_manifest(args.chestxray14_csv, args.chestxray14_images,
                                            args.conflict_policy))
     if args.kermany_root:
-        frames.append(kermany_manifest(args.kermany_root))
+        frames.append(kermany_manifest(args.kermany_root).assign(_n=lambda d: d['path'].map(lambda q: q.split('/')[-1])).drop_duplicates('_n').drop(columns='_n'))
     if args.tbx11k_root:
         frames.append(tbx11k_manifest(args.tbx11k_root))
     if not frames:
