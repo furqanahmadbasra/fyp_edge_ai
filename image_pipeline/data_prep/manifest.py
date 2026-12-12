@@ -44,14 +44,14 @@ def kermany_manifest(root) -> pd.DataFrame:
     """
     rows = []
     for folder in Path(root).rglob("*"):
-        if not folder.is_dir() or folder.name not in KERMANY_FOLDER_MAP:
+        if not folder.is_dir() or folder.name not in KERMANY_FOLDER_MAP or "__MACOSX" in folder.parts:
             continue
         parts_lower = [p.lower() for p in folder.parts]
         if any("oct" in p for p in parts_lower) or not any("chest" in p for p in parts_lower):
             continue
         label = KERMANY_FOLDER_MAP[folder.name]
         for img in folder.iterdir():
-            if img.suffix.lower() not in IMAGE_EXTS:
+            if img.suffix.lower() not in IMAGE_EXTS or img.name.startswith("._"):
                 continue
             m = re.match(r"^(person\d+)", img.name)
             rows.append({

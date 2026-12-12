@@ -10,7 +10,7 @@ CONFLICT_POLICIES = ("drop", "copd", "pneumonia")
 
 # TBX11K folder name (lower-case) -> class. Confirm the folder names after download.
 TBX11K_FOLDER_MAP = {
-    "healthy": HEALTHY,
+    "health": HEALTHY,
     "sick": OTHERS,   # sick but non-TB
     "tb": OTHERS,     # tuberculosis: decision pending with supervisor
 }
