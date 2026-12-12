@@ -12,7 +12,7 @@
 ## 1. Big Picture First: Why Is There a "Teacher" and a "Student"?
 
 Before diving into the code, remember **why** we have two models in Stage 5A:
-1. **The Problem with Training a Small Model From Scratch:** We only have `190` patients total (`17` Pneumonia patients). When we trained small Mamba models from scratch (Run 14), they plateaued at `0.5698` Macro-F1 and `23.5%` Pneumonia recall because `17` Pneumonia patients is not enough to learn rich lung acoustics from random weights.
+1. **The Problem with Training a Small Model From Scratch:** We only have `190` patients total (`17` Pneumonia patients, `~10` in training per fold). Training small models from scratch on `10` Pneumonia patients struggles to generalize across 3 hospitals (for example, our clean `4 kHz` parameter-matched `Transformer v2` crashed to `60.0%` on Fold 2 and `72.32%` overall, and our `4 kHz` Option 4 Scratch scored `0.5709` F1 / `33.3%` Pneumonia recall).
 2. **The Problem with Deploying a Huge Pretrained Model:** Our pretrained **`Audio DASS-Small`** Mamba (`29.5M` params, `112.71 MB`) got great accuracy (`0.6716` Macro-F1, `0.8680` AUROC), **but** it is `112.7 MB` and takes `>1,500 ms` on a laptop CPU — way too big and slow for a rural clinic laptop (`< 500 ms`, `< 4 MB` total).
 3. **Our Solution — Knowledge Distillation (Teacher → Student):**
    - During **training only**, our already-trained `Audio DASS-Small` **Teacher** acts like a senior pulmonologist: for every training clip, it gives our tiny **`1.21M`-param Student Mamba** soft probability scores (e.g., *"70% COPD, 25% Pneumonia, 5% Healthy"*) AND its rich `768`-number summary of the lung sound.
@@ -209,7 +209,7 @@ $$\text{Total Loss} = \underbrace{0.50 \cdot \mathcal{L}_{\text{LogitAdj-CE}}}_{
 
 | Loss Term | Weight | What It Teaches in Plain English | What Goes Wrong Without It? |
 | :--- | :---: | :--- | :--- |
-| **1. Logit-Adjusted Cross-Entropy (`tau = 0.35`, `ls = 0.05`)** | `0.50` | Matches the true doctor label while adding a mathematical offset (`0.35 * log(class_prior)`) during training so rare **Pneumonia** (`9%` of patients) isn't crushed by common **COPD** (`55%`). | Model predicts COPD too often and misses Pneumonia (like Run 14's `23.5%` Pneumonia recall!). |
+| **1. Logit-Adjusted Cross-Entropy (`tau = 0.35`, `ls = 0.05`)** | `0.50` | Matches the true doctor label while adding a mathematical offset (`0.35 * log(class_prior)`) during training so rare **Pneumonia** (`9%` of patients) isn't crushed by common **COPD** (`55%`). | Model predicts majority COPD too often and misses rare Pneumonia cases! |
 | **2. Soft-Target KL Distillation (`T = 3.0`)** | `0.50` | Teaches Student to match the `Audio DASS` Teacher's **soft probabilities** (softened by temperature `T=3.0` so small secondary probabilities like *"20% Pneumonia"* remain visible). | Student has to learn only from hard `0/1` labels on `113` training patients and overfits! |
 | **3. Cosine Feature Alignment (`CosFeat`)** | `0.30` | Forces Student's projected `256→768` internal representation to point in the same direction as the Teacher's rich `768`-dim AudioSet-pretrained lung vector. | Student only mimics final 3 numbers instead of inheriting the Teacher's rich acoustic feature space. |
 | **4. Auxiliary Crackle/Wheeze BCE (`Aux`)** | `0.20` | On ICBHI clips (masked to `0` for KAUH/BRACETS), rewards predicting crackles & wheezes correctly. | Loses direct clinical grounding in adventitious lung sounds. |

@@ -1,0 +1,12 @@
+========================================================================
+STAGE 5B PART 2: 1.58-BIT TERNARY STUDENT MAMBA | Updated: 2026-12-08 11:30:00 PKT
+========================================================================
+  model_name                      : TernaryStudentMamba (1.58-Bit BitNet b1.58 + INT8 Activations)
+  ternary_params                  : 1130496
+  fp16_small_params               : 76419
+  ternary_coverage_pct            : 93.7
+  real_packed_2bit_disk_mb        : 0.438
+  compression_vs_fp32_student     : 10.63
+  compression_vs_teacher          : 257.3
+  measured_cpu_ms_per_5s          : 47.67
+  pack_reload_max_logit_diff      : 0.00229

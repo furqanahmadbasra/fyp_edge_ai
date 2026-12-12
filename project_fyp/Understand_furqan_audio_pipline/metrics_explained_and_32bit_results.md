@@ -165,19 +165,19 @@ A **Confusion Matrix** is just a `3 × 3` table showing **True Disease (rows)** 
 
 ---
 
-### Table 4: Edge Deployment & Retention Scorecard (32-Bit FP32 Student vs. Teacher & From-Scratch)
+### Table 4: Edge Deployment & Retention Scorecard (32-Bit FP32 Student vs. Teacher & Lung CNN, All `190` Clean `4 kHz` Patients)
 
-| Metric | From-Scratch 5-Fold Mamba-3 (`Run 14`) | `Audio DASS` Teacher (`29.5M`) | **32-Bit FP32 Student Mamba (`1.21M`)** | What This Proves |
+| Metric (`5 Folds`, `190` Unseen Clean `4 kHz` Patients) | Pretrained Lung CNN (`OPERA-CE`, `4.0M`) | `Audio DASS` Teacher (`29.5M`) | **32-Bit FP32 Student Mamba (`1.21M`)** | What This Proves |
 | :--- | :---: | :---: | :---: | :--- |
-| **Disk Size** | `7.30 MB` | `112.71 MB` | **`4.66 MB`** | **`24.2×` smaller** than the Teacher! |
-| **CPU Speed (5s)** | `1,151.1 ms` *(FAIL)* | `>1,500 ms` *(FAIL)* | **`34.0 ms`** *(PASS!)* | **`34×` faster** than Run 14/16 — `14×` faster than `< 500 ms` budget! |
-| **Pooled Accuracy** | `74.61%` | `77.37%` | **`75.26%`** | Within `-2.11%` of `24×` larger Teacher. |
-| **Pooled Macro-F1** | `0.5698` | `0.6716` | **`0.6570`** | **`+8.72%` HIGHER** than from-scratch; only **`-1.46%`** below Teacher (Proposal limit: `<= 5%`!). |
-| **Pooled AUROC** | `0.8344` | `0.8680` | **`0.8492`** | Strong `~0.85` clinical separation (`0.8656` mean fold AUROC). |
-| **Pneumonia Recall** | `23.5%` (`4/17`) | `47.1%` (`8/17`) | **`52.9%` (`9/17`)** | **`+5.8%` HIGHER** than Teacher and **`2.25×` HIGHER** than from-scratch! |
+| **Disk Size** | `15.32 MB` | `112.71 MB` | **`4.66 MB`** | **`24.2×` smaller** than the Teacher! |
+| **CPU Speed (5s)** | `~45 ms` | `> 1,500 ms` *(FAIL)* | **`34.0 ms`** *(PASS!)* | **`> 44×` faster** than Teacher — `14×` faster than `< 500 ms` budget! |
+| **Pooled Accuracy** | `53.16%` | `77.37%` | **`75.26%`** | Within `-2.11%` of `24×` larger Teacher (`+22.1%` above `OPERA-CE`!). |
+| **Pooled Macro-F1** | `0.4700` | `0.6716` | **`0.6570`** | **`+18.70%` HIGHER** than `OPERA-CE`; only **`-1.46%`** below Teacher (Proposal limit: `<= 5%`!). |
+| **Pooled AUROC** | `0.6886` | `0.8680` | **`0.8492`** | Strong `~0.85` clinical separation (`0.8656` mean fold AUROC). |
+| **Pneumonia Recall** | `41.2%` (`7/17`) | `47.1%` (`8/17`) | **`52.9%` (`9/17`)** | **`+5.8%` HIGHER** than Teacher and **`+11.7%` HIGHER** than `OPERA-CE`! |
 
 ---
 
 ## Part 3: 30-Second Cheat Sheet (How to Explain Your 32-Bit Metrics Out Loud!)
 
-> *"Because Pneumonia is rare (only 17 of our 190 patients), we never rely on Accuracy alone. We evaluate strictly at the patient level across all 5 patient-disjoint folds using Macro-F1 (equal weight to all 3 classes), Macro AUROC (threshold-free ranking quality), per-class Sensitivity and Specificity (for clinical safety against missed Pneumonia), Official ICBHI Disease Score, disk size, and CPU latency. Our distilled 32-bit FP32 Student Mamba achieves 75.26% accuracy, 0.6570 Macro-F1 (only 1.46% below the 24× larger Teacher and +8.72% above from-scratch Mamba-3), 0.8492 AUROC, 52.9% Pneumonia sensitivity (beating the Teacher's 47.1%), and an 83.19% ICBHI score — all in just 4.66 MB and 34 milliseconds on a laptop CPU. This gave us a rock-solid 32-bit baseline before quantizing to 8-bit and 1.58-bit ternary."*
+> *"Because Pneumonia is rare (only 17 of our 190 patients), we never rely on Accuracy alone. We evaluate strictly at the patient level across all 5 patient-disjoint folds on our clean 4 kHz dataset using Macro-F1 (equal weight to all 3 classes), Macro AUROC (threshold-free ranking quality), per-class Sensitivity and Specificity (for clinical safety against missed Pneumonia), Official ICBHI Disease Score, disk size, and CPU latency. Our distilled 32-bit FP32 Student Mamba achieves 75.26% accuracy, 0.6570 Macro-F1 (only 1.46% below the 24× larger Audio DASS Teacher and +18.7% above Cambridge's OPERA-CE CNN), 0.8492 AUROC, 52.9% Pneumonia sensitivity (beating the Teacher's 47.1%), and an 83.19% ICBHI score — all in just 4.66 MB and 34 milliseconds on a laptop CPU. This gave us a rock-solid 32-bit baseline before quantizing to 8-bit and 1.58-bit ternary."*

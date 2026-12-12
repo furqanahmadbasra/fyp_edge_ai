@@ -1,0 +1,98 @@
+/* ==========================================================================
+   PulmoScope Design Tokens · Strict 60-30-10 Dark Theme
+   --------------------------------------------------------------------------
+   60% Dominant  : Deep Graphite Canvas (#0B0D11) & Inset Wells (#080A0E)
+   30% Secondary : Stepped Slate Surfaces (#11141B -> #151922 -> #1D2330)
+                   + Neutral Text Hierarchy (#F1F5F9 / #9AA4B2 / #697386)
+   10% Accent    : Single Cohesive Ice-Blue (#38BDF8) for focus, active state,
+                   primary actions, and signal plots.
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-sans: 'Geist', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Spacing & Radii (8px grid) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --sidebar-expanded: 264px;
+  --sidebar-collapsed: 64px;
+  --header-height: 56px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 260ms;
+  --stagger-step: 36ms;
+  --enter-distance: 8px;
+
+  /* 60% Dominant: Canvas & Deep Wells */
+  --bg-canvas: #0b0d11;
+  --bg-inset: #080a0e;
+
+  /* 30% Secondary: Stepped Neutral Surfaces */
+  --bg-sidebar: #10131a;
+  --bg-header: rgba(16, 19, 26, 0.88);
+  --bg-toolbar: rgba(16, 19, 26, 0.72);
+  --bg-card: #141821;
+  --bg-card-hover: #181d28;
+  --bg-elevated: #1c222f;
+  --bg-popover: #1b212e;
+
+  /* Hairline Borders (30% structural separation) */
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.15);
+
+  /* Neutral Text Ladder */
+  --text-primary: #f1f5f9;
+  --text-secondary: #9aa4b2;
+  --text-muted: #6e788a;
+
+  /* 10% Accent: Single Cohesive Ice-Sky Blue */
+  --accent: #38bdf8;
+  --accent-strong: #0ea5e9;
+  --accent-soft: rgba(56, 189, 248, 0.12);
+  --accent-soft-hover: rgba(56, 189, 248, 0.18);
+  --accent-border: rgba(56, 189, 248, 0.38);
+  --accent-text: #7dd3fc;
+  --accent-glow: rgba(56, 189, 248, 0.25);
+
+  /* Restrained Clinical Dot Indicators (tiny dots only, never loud blocks) */
+  --dot-all: #38bdf8;
+  --dot-normal: #34d399;
+  --dot-copd: #eab308;
+  --dot-pneumonia: #f43f5e;
+  --dot-other: #6e788a;
+
+  /* Monochromatic Signal Plot Palette (10% Accent Family Only) */
+  --wave-idle-top: #7dd3fc;
+  --wave-idle-mid: #38bdf8;
+  --wave-idle-bot: #0284c7;
+  --wave-played-top: #bae6fd;
+  --wave-played-bot: #38bdf8;
+  --wave-grid: rgba(255, 255, 255, 0.06);
+  --wave-playhead: #f1f5f9;
+
+  /* Skeleton */
+  --skeleton-base: rgba(255, 255, 255, 0.04);
+  --skeleton-highlight: rgba(255, 255, 255, 0.085);
+
+  /* Subtle Depth */
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -18px rgba(0, 0, 0, 0.85);
+  --popover-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 56px -16px rgba(0, 0, 0, 0.82);
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0.01ms;
+    --dur-base: 0.01ms;
+    --dur-slow: 0.01ms;
+    --stagger-step: 0ms;
+    --enter-distance: 0px;
+  }
+}

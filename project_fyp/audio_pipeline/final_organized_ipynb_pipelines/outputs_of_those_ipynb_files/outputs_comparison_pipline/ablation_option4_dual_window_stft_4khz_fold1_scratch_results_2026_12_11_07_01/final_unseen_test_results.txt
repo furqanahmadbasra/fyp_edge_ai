@@ -1,0 +1,34 @@
+========================================================================================
+FOLD 1 ABLATION REPORT: OPTION 4 DUAL-WINDOW STFT (16ms + 128ms) — FP32 FROM SCRATCH
+========================================================================================
+Best Epoch (by Val Score) : Ep 29/35 (ValScore=0.7179)
+Leakage Audit             : PASS (37 unseen test pts, 0 overlap with train/val)
+CPU Latency (5s chunk)    : 52.1 ms
+
+SECTION A: FOLD 1 UNSEEN TEST RESULTS — ARGMAX (37 PATIENTS)
+-------------------------------------------------------------------------------------
+Overall Accuracy : 70.27% (26/37 patients) | Macro-F1: 0.5709 | AUROC: 0.9082
+-------------------------------------------------------------------------------------
+Class        |    Sens |    Spec |    Prec |      F1 | TP/FP/FN/TN     | CM Row
+-------------------------------------------------------------------------------------
+Healthy      |  50.00% |  91.30% |  77.78% |  0.6087 | 7/2/7/21        | [7, 4, 3]
+COPD         |  90.00% |  64.71% |  75.00% |  0.8182 | 18/6/2/11       | [2, 18, 0]
+Pneumonia    |  33.33% |  91.18% |  25.00% |  0.2857 | 1/3/2/31        | [0, 2, 1]
+
+SECTION B: FOLD 1 UNSEEN TEST RESULTS — VAL-CALIBRATED (tau*=0.41)
+-------------------------------------------------------------------------------------
+Overall Accuracy : 70.27% (26/37 patients) | Macro-F1: 0.5709 | AUROC: 0.9082
+-------------------------------------------------------------------------------------
+Class        |    Sens |    Spec |    Prec |      F1 | TP/FP/FN/TN     | CM Row
+-------------------------------------------------------------------------------------
+Healthy      |  50.00% |  91.30% |  77.78% |  0.6087 | 7/2/7/21        | [7, 4, 3]
+COPD         |  90.00% |  64.71% |  75.00% |  0.8182 | 18/6/2/11       | [2, 18, 0]
+Pneumonia    |  33.33% |  91.18% |  25.00% |  0.2857 | 1/3/2/31        | [0, 2, 1]
+
+SECTION C: DIRECT COMPARISON (FOLD 1, 37 UNSEEN PATIENTS)
+----------------------------------------------------------------------------------------
+  1) THIS RUN — Option 4 Dual-Window STFT (Scratch, Fold 1)      : Acc=70.27% | Macro-F1=0.5709 | AUROC=0.9082 | Pneu=33.3% | CPU=52.1ms
+  2) Fixed 4kHz SincNet + GroupNorm CNN + Mamba (Scratch, Fold 1): Acc=78.38% | Macro-F1=0.6518 | AUROC=0.8884 | Pneu=33.3%  | CPU=110.3ms
+  3) Single-Window 64ms Log-Mel + CNN + Mamba (Scratch, Fold 1)  : Acc=83.78% | Macro-F1=0.6956 | AUROC=0.9154 | Pneu=33.3%  | CPU=~35.0ms
+  4) Stage 5A Single-Window 64ms Log-Mel (Distilled, Fold 1)     : Acc=86.49% | Macro-F1=0.8322 | AUROC=0.9443 | Pneu=100.0% | CPU=34.0ms
+========================================================================================

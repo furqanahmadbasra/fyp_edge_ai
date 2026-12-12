@@ -1,91 +1,64 @@
 # 2. Comparison and Selection of Components (Why We Chose Each Piece & Rejected Alternatives)
 
-> **Purpose of this guide:** Explain **every major design choice** in our audio pipeline by comparing what we tested, **why we picked our final component**, and **exactly what went wrong when we tried the rejected alternatives** — backed by our real experimental results.
+> **Purpose of this guide:** Explain **every major design choice** in our audio pipeline in simple English — backed **ONLY by our clean `4 kHz`, zero-leakage experiments** (early flawed `16 kHz` prototypes are mentioned only for context and excluded from all comparison tables!).
 
 ---
 
-## 1. Frontend Choice: `4 kHz` Lung-Band Log-Mel vs. `SincNet` vs. Default Speech Mel vs. Wavelets
+## 1. Frontend Choice: `4 kHz` Slaney Log-Mel vs. Fixed `4 kHz` `SincNet` vs. Option 4 Dual-Window STFT
 
-### What We Considered
-1. **Learnable `SincNet` (`SincConv1d` + `DualScale 1D-CNN`) @ `16 kHz`** *(Tested in Runs 1–16)*
-2. **Fixed `SincNet` (`SincConv1d` + `GroupNorm DualScale CNN`) @ `4 kHz`** *(Tested in Dec 10 Ablation)*
-3. **Default Speech Log-Mel (`0–8 kHz` or `0–22 kHz`)**
-4. **Continuous Wavelet Transform (CWT Scalograms)**
-5. **Selected: `4 kHz` Slaney Log-Mel (`50–2,000 Hz`, `64` bins) + `2-Layer GroupNorm Conv1d Stem`**
+### Why We Excluded Early `16 kHz` Prototypes First
+Early prototypes ran at `16 kHz` (`80,000` samples), which artificially upsampled native `4 kHz` KAUH recordings by `4×`, violated the `63.75 Hz` Rayleigh limit in `SincNet`, had frozen cutoffs (`< 0.01 Hz`), included `3` duplicate KAUH patients, and ran in `> 1,150 ms` on CPU. We rebuilt everything cleanly at **`4 kHz`** (`190` clean patients, `0` duplicates, `0` leakage) and test all frontends fairly at `4 kHz` below!
 
-### Head-to-Head Evidence
+### Valid Clean `4 kHz` Head-to-Head (`Fold 1`, `37` Exact Same Unseen Patients)
 
-| Frontend Tested | Sequence Length Into Backbone | CPU Latency (5s Clip) | Fold 1 / 5-Fold Result | Verdict |
-| :--- | :---: | :---: | :--- | :--- |
-| **Old `16 kHz` SincNet + CNN** *(Run 14, 5-Fold)* | `997` steps | **`1,151.1 ms`** *(FAIL)* | `0.5698` F1 / `23.5%` Pneu | **REJECTED** |
-| **Fixed `4 kHz` SincNet + CNN** *(Scratch, Fold 1)* | `248` steps | `110.3 ms` | `78.38%` Acc / `0.6518` F1 / `33.3%` Pneu | **REJECTED** |
-| **Log-Mel + DualScale CNN** *(Scratch, Fold 1)* | `79` steps | `~35 ms` | **`83.78%` Acc / `0.6956` F1 / `0.9154` AUROC** | Better from scratch |
-| **Selected: `4 kHz` Slaney Log-Mel + GroupNorm Stem** *(Distilled + 1.58-Bit, 5-Fold)* | **`79` steps** | **`34.0–47.7 ms`** *(PASS!)* | **`77.37%` Acc / `0.6784` F1 / `52.9%` Pneu / `87.03%` ICBHI** | **SELECTED** |
+| Clean `4 kHz` Frontend Tested (`Fold 1`, `37` Pts) | Training Mode | CPU Speed (5s) | Accuracy | **Macro-F1** | AUROC | Pneumonia (`3` pts) | Verdict |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Fixed `4 kHz` Raw `SincNet` + CNN + Mamba** | Scratch | `110.3 ms` | `78.38%` | `0.6518` | `0.8884` | `33.3%` | **REJECTED** *(3× slower, breaks ONNX)* |
+| **Option 4 Dual-Window STFT (`16ms+128ms`) + Mamba** | Scratch | `52.1 ms` | `70.27%` | `0.5709` | `0.9082` | `33.3%` | **REJECTED** *(`16ms` clicks hurt Healthy)* |
+| **Option 4 Dual-Window STFT (`16ms+128ms`) + Mamba** | Distilled | `90.4 ms` | `83.78%` | `0.8142` | `0.9232` | `100.0%` | **REJECTED** *(2.66× slower, below 5A)* |
+| **Selected: `64 ms` Slaney Log-Mel + GroupNorm Stem** (`Stage 5A` FP32) | **Distilled FP32** | **`34.0 ms`** | **`86.49%`** | **`0.8322`** *(Cal `0.8598`)* | **`0.9443`** | **`100.0%`** | **SELECTED (FP32 Student)** |
+| **Selected: `64 ms` Slaney Log-Mel + GroupNorm Stem** (`Stage 5B-2` 1.58-Bit) | **1.58-Bit QAT+KD** | **`47.7 ms`** | **`86.49%`** | **`0.8322`** | `0.9369` | **`100.0%`** | **SELECTED (FINAL `0.438 MB`!)** |
 
-### WHY We Rejected the Alternatives (What Actually Went Wrong)
-1. **Why we rejected `16 kHz` SincNet:**
-   - **Physics violation (Rayleigh Limit):** Packing 80 narrow lung filters (`25–48 Hz` wide) into a `251`-tap filter at `16 kHz` physically broke the `63.75 Hz` FIR resolution limit — smearing filters and crushing passband loudness down to `0.215`!
-   - **Never learned:** Across Runs 11–16, SincNet's "learnable" cutoffs moved by **`< 0.01 Hz`** (essentially frozen while burning `160 MMACs`).
-   - **Too slow & broke ONNX export:** `1,151.1 ms` on CPU (failed our `< 500 ms` target by `2.3×`) and crashed `torch.onnx.export` (`aten::sinc` unsupported).
-2. **Why we STILL rejected Fixed `4 kHz` SincNet (even after fixing the DSP bug!):**
-   - We ran a dedicated Fold 1 ablation with a properly fixed `4 kHz` SincNet (filters *did* move `~24 Hz` and speed improved `10×` to `110.3 ms`).
-   - Yet **Log-Mel + CNN still beat it on every metric from scratch** (`83.78% vs 78.38%` Acc, `0.6956 vs 0.6518` F1, `0.9154 vs 0.8884` AUROC) AND is **~3× faster on CPU** (`34–48 ms` vs `110.3 ms`). On small medical data (`190` patients), deterministic lung-band Log-Mel beats learnable waveform filters.
-3. **Why we rejected Default Speech Log-Mel (`0–8 kHz`):** Wastes `44–50%` of frequency bins above `2,000 Hz` where lung sounds have `< 0.05%` energy, making low-frequency lung bands `2×` blurrier. Our **`50–2,000 Hz` Slaney Log-Mel** wastes **`0` bins** and is **100% strictly linear below `1,000 Hz`** (`25 Hz/bin`).
-4. **Why we rejected CWT Wavelets:** `10–30×` slower on CPU than FFT-based Log-Mel, hurting offline rural-clinic latency.
-5. **Why we kept a small `2-Layer Conv1d Stem` after Log-Mel (instead of pure Log-Mel → Mamba):** In our Run 15 v2 ablation, adding the lightweight Conv1d stem boosted AUROC (`0.8258 → 0.8575`), captured `~160–224 ms` crackle/wheeze primitives, and halved Mamba's sequence length (`157 → 79` = `2×` faster CPU).
+### Why We Selected `4 kHz` Slaney Log-Mel (`50–2,000 Hz`, `64` bins) + `2-Layer GroupNorm Conv1d Stem`
+1. **Zero Wasted Bins & Zero Low-Hz Warping:** `99.95%+` of lung energy sits below `2,000 Hz`. Locking `50–2,000 Hz` wastes **`0 / 64` bins** (unlike default `0–8 kHz` speech Mel), and **`mel_scale="slaney"`** is **100% strictly linear below `1,000 Hz`** (`38` bins at `25 Hz/bin`)!
+2. **Smart Denoising Over "Lossless" Noise:** Raw `SincNet` preserves stethoscope **phase** (which scrambles across hospitals/chest positions), and Option 4's `16 ms` MaxPool amplifies harmless skin-rub clicks in Healthy recordings. Our `64 ms` Hann window (`50%` overlap = `0` edge loss) denoises clicks while keeping real wheezes & crackles clear.
+3. **Why We Rejected CWT Wavelets:** `10–30×` slower on CPU than FFT-based Log-Mel, breaking our lightweight rural-clinic speed goal.
+4. **Why We Added the `2-Layer Conv1d` Stem (Instead of Pure Log-Mel → Mamba):** Extracts local crackle/wheeze building blocks across neighboring frames and cuts Mamba's sequence length in half (`157 → 79` steps = `2×` faster CPU).
 
 ---
 
 ## 2. Normalization Layer: `GroupNorm` vs. `BatchNorm`
 
-- **What went wrong with `BatchNorm`:** Our dataset combines **3 different hospitals and stethoscopes** (`ICBHI`, `KAUH`, `BRACETS`). `BatchNorm` computes running averages across mixed batches; when tested on an unseen hospital/stethoscope, those batch statistics drift badly. This directly caused pretrained `OPERA-CE` (an EfficientNet-B0 with BatchNorm) to collapse to **`0.4700` Macro-F1** on our 5-fold benchmark!
-- **Why we selected `GroupNorm` (in the CNN stem) + `LayerNorm` (in Mamba):** Both normalize **each single audio clip independently**, making the model 100% immune to batch size and cross-hospital stethoscope shifts.
+- **What went wrong with `BatchNorm`:** Our dataset combines **3 different hospitals and stethoscopes** (`ICBHI`, `KAUH`, `BRACETS`). `BatchNorm` averages statistics across mixed batches and drifts badly on unseen hospital stethoscopes — causing pretrained `OPERA-CE` (`EfficientNet-B0` with `BatchNorm2d`) to collapse to **`53.16%` Accuracy / `0.4700` Macro-F1** on our 5-fold benchmark (Fold 2 crashed to `35.0%`!).
+- **Why we selected `GroupNorm` (in the stem) + `LayerNorm` (in Mamba):** Both normalize **each single patient recording independently** — 100% immune to batch size and cross-hospital stethoscope shifts!
 
 ---
 
-## 3. Sequence Backbone: `Mamba (SSM)` vs. `Transformer` vs. `2D CNN` vs. `RNN/LSTM`
+## 3. Sequence Backbone: `Mamba (SSM)` vs. `Transformer` vs. `2D CNN`
 
-| Backbone Considered | Complexity | Edge Quantization Fit | Our Experimental Evidence | Verdict |
-| :--- | :---: | :---: | :--- | :--- |
-| **2D CNN (`OPERA-CE`, EfficientNet-B0)** | $O(T)$ | Medium (depthwise convs sensitive) | **Collapsed to `0.4700` Macro-F1 / `0.7091` AUROC** on 5-fold multi-hospital test (BatchNorm drift) | **REJECTED** |
-| **Transformer (`Transformer v1`, Pre-LN)** | $O(T^2)$ | Harder (attention softmax + QKV sensitivity) | From scratch (3-fold): `0.6710` F1 — hit the exact same `30%` Pneumonia data wall as scratch Mamba, with quadratic $O(T^2)$ cost | **REJECTED** |
-| **LSTM / Bi-GRU** | $O(T)$ | Poor parallelism during training | Slower sequential training and weaker long-range selective filtering than Mamba | **REJECTED** |
-| **Selected: Alternating Bidirectional `CompactStudentMamba`** | **$O(T)$ linear** | **Excellent (`93.7%` weights in `BitLinear`/`BitConv1d`)** | **`0.6784` Macro-F1, `0.8625` AUROC, `0.438 MB`, `47.7 ms` CPU** (after KD + 1.58-bit QAT) | **SELECTED** |
+| Clean `4 kHz` Backbone Tested | Eval Split | CPU Speed (5s) | Accuracy | **Macro-F1** | AUROC | Honest Verdict |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **2D CNN (`OPERA-CE`, EfficientNet-B0)** | 5-Fold (`190` pts) | `~45 ms` | `53.16%` | `0.4700` | `0.6886` | **REJECTED** *(BatchNorm collapse)* |
+| **`Transformer v2` (`1.21M` Matched, Scratch)** | 3-Fold (`112` pts) | **`18.1 ms`** | `72.32%` | `0.6467` | `0.8144` | **REJECTED** *(Fold 2 crashed to `60%`!)* |
+| **`Transformer v3` (`1.64M` Raw `SincNet`, Scratch)** | Fold 1 (`37` pts) | `29.1 ms` | `72.97%` | `0.6601` | `0.9061` | **REJECTED** *(COPD crashed to `55%`!)* |
+| **Selected: Alternating Bidirectional Mamba (`Stage 5B-2`, `0.438 MB`)** | **3-Fold (`112` pts) / 5-Fold (`190` pts)** | **`47.7 ms`** | **`80.36%` / `77.37%`** | **`0.7072` / `0.6784`** | **`0.8600` / `0.8625`** | **SELECTED (#1 Overall!)** |
 
-- **Why Alternating Directions (`Fwd → Bwd → Fwd → Bwd`):** Lung clips are fixed 5-second recordings (not live word-by-word text). Alternating forward and backward layers gives full-breath bidirectional context at **half the parameters and 2× the speed** of running dual branches in every layer.
-
----
-
-## 4. Training Strategy: `From Scratch` vs. `Large Pretrained` vs. `Teacher → Student Distillation`
-
-### Why From-Scratch Training Failed (Proven Backbone-Independent!)
-With only **`17` Pneumonia patients** total (`~10–11` training Pneumonia patients per fold):
-- **From-Scratch Mamba-3 (5-Fold, Run 14):** `0.5698` Macro-F1, **`23.5%` (`4/17`) Pneumonia recall**.
-- **From-Scratch Transformer v1 (3-Fold):** `0.6710` F1, **`30%` Pneumonia recall**.
-- **From-Scratch Compact Mamba (`Compact v2`, `458k` params):** Severely underfit — `0.5649` F1, **`10%` Pneumonia recall**!
-- **Aggressive Oversampling + MixStyle (`Run 16`):** Memorized tiny KAUH clips and **collapsed** to `0.5928` F1 and `10%` Argmax Pneumonia!
-
-**Conclusion:** Random weights cannot learn rich lung acoustics from 10 Pneumonia patients, no matter which backbone you pick.
-
-### Why Deploying a Huge Pretrained Model Directly Also Failed
-- **`Audio DASS-Small` (`29.5M` params, AudioSet-pretrained Mamba)** solved the accuracy problem: **`0.6716` Macro-F1, `0.8680` AUROC, `47.1%` Pneumonia recall** (beating `OPERA-CE` by **`+20.2%` Macro-F1**!).
-- **The catch:** `Audio DASS` is **`112.71 MB`** and takes **`> 1,500 ms` on CPU** — **28× too big** and **3× too slow** for a rural clinic laptop!
-
-### Why We Selected `Fold-Matched Clean-Teacher Knowledge Distillation`
-- We used `Audio DASS-Small` **strictly as a frozen Teacher inside each fold's training set** (`0` patient leakage!) to train our tiny `1.21M`-param Student with soft probabilities (`50% KL`) + `768`-d feature alignment (`30% CosFeat`).
-- **Result:** Jumped **+8.72% Macro-F1** over from-scratch (`0.5698 → 0.6570`), **more than doubled Pneumonia recall** (`23.5% → 52.9%`, even beating the Teacher's `47.1%`!), shrank disk size **`24.2×`** (`112.7 MB → 4.66 MB`), and sped up CPU **`>44×`** (`>1,500 ms → 34.0 ms`)!
+- **Honest Admission:** On short `79`-step sequences in FP32, `Transformer v2` (`18.1 ms`) and `Transformer v3` (`29.1 ms`) ran faster on CPU than Mamba (`34–47.7 ms`).
+- **Why Mamba Still Wins:** Mamba was **`+8.0%` more accurate** than `Transformer v2` on the exact same `112` patients (`80.36%` vs `72.32%`), had far stronger AUROC (`0.8600` vs `0.8144`), never collapsed COPD (`79.1%` vs `55.0%`), scales in **linear $O(T)$ time** (unlike quadratic $O(T^2)$ attention), and quantizes cleanly to **`0.438 MB`** in 1.58-bit ternary!
 
 ---
 
-## 5. Pooling & Imbalance Handling: Why Every Small Piece Matters
+## 4. Training & Compression Strategy: `Scratch` vs. `Heavy Teacher` vs. `Distillation + 1.58-Bit QAT`
 
-| Component | Rejected Option & What Went Wrong | Selected Option & Why It Won |
-| :--- | :--- | :--- |
-| **Temporal Pooling** | **Plain Mean Pooling:** Brief `0.3s` Pneumonia crackles got diluted by `4.7s` of normal breath; unmasked padding corrupted short clips. | **`MaskedMeanTopKPooling` (`70%` Mean + `30%` Top-8):** Captures both sustained COPD wheezes AND brief Pneumonia crackles while ignoring zero-padded tails. |
-| **Class Imbalance** | **Uncapped `Hospital×Class` Oversampling (Run 16):** Repeated tiny KAUH clips `10×` $\rightarrow$ memorized KAUH patients and collapsed Pneumonia recall to `10–20%`. | **Patient-Capped `WeightedRandomSampler` (`max_patient_ratio=8.0`) + Logit Adjustment (`tau=0.35`):** Balances disease exposure without letting any single patient dominate. |
-| **Compression Method** | **Blind 8-Bit Dynamic PTQ (Stage 5B-1):** Rounding weights without retraining dropped Accuracy `-5.26%` (`70.00%`) and Macro-F1 `-3.62%` (`0.6208`), and only compressed `2.66×` (`1.75 MB`). | **Gradual 1.58-Bit Ternary QAT + KD (Stage 5B-2):** Retraining with `{-1, 0, +1}` + Teacher guidance compressed **`10.63×`** (`0.438 MB`) AND **boosted** Macro-F1 to **`0.6784`** (`+2.14%` above FP32)! |
+| Stage (Clean `4 kHz`, All `190` Unseen Patients) | Real Disk Size | CPU Speed (5s) | Accuracy | **Macro-F1** | AUROC | Pneumonia (`17` pts) | Verdict |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`Audio DASS` Teacher (`29.5M` FP32)** | `112.71 MB` | `> 1,500 ms` | `77.37%` | `0.6716` | `0.8680` | `47.1%` | **Teacher Only** *(Too big/slow for edge!)* |
+| **`Stage 5A` Distilled Student (FP32)** | `4.66 MB` | `34.0 ms` | `75.26%` | `0.6570` | `0.8492` | `52.9%` | **Strong FP32 Student** |
+| **`Stage 5B-1` Dynamic INT8 (PTQ)** | `1.75 MB` | **`32.9 ms`** | `70.00%` | `0.6208` | `0.8411` | **`64.7%`** | **Rejected** *(Only `2.66×` smaller, `-5.3%` Acc)* |
+| **`Stage 5B-2` 1.58-Bit Ternary (QAT + KD)** | **`0.438 MB`** | **`47.7 ms`** | **`77.37%`** | **`0.6784`** | **`0.8625`** | `52.9%` *(Cal `58.8%`)* | **FINAL SELECTED MODEL!** |
 
----
-
-## 6. 30-Second Summary to Explain Out Loud
-> *"Every component in our pipeline was selected through real ablations rather than guesses. We rejected 16 kHz and 4 kHz SincNet because 4 kHz Slaney Log-Mel proved both more accurate and 3×–34× faster on CPU. We rejected BatchNorm because cross-hospital stethoscope shift caused OPERA-CE to collapse to 0.47 F1, choosing clip-independent GroupNorm/LayerNorm instead. We rejected from-scratch training because 17 Pneumonia patients hit a hard 0.57 F1 ceiling across every backbone, and rejected deploying the 112.7 MB Teacher directly because it took >1,500 ms on CPU. Combining Audio DASS Knowledge Distillation with our 4-layer Bidirectional Student Mamba and 1.58-bit Ternary QAT solved every bottleneck simultaneously: 0.438 MB, 47.7 ms CPU, and 0.6784 Macro-F1."*
+### Why Every Piece of Our Training Recipe Mattered
+- **Why Distillation:** With only `17` Pneumonia patients (`~10` per fold in train), every clean `4 kHz` scratch model struggled to stabilize across folds. Adding our frozen `Audio DASS` Teacher (strictly inside each fold's training set, `0` leakage!) gave soft probabilities (`KL`) + `768`-dim features (`CosFeat`), jumping Option 4 Fold-1 Macro-F1 by `+24.3%` and taking our Slaney Log-Mel Student to `0.6570` 5-fold F1 (`0.8322` Fold 1) at `34.0 ms`!
+- **Why `MaskedMeanTopKPooling` (`70%` Mean + `30%` Top-8):** Captures both long COPD wheezes (mean) AND brief Pneumonia crackles (Top-8) while strictly masking out zero-padded silence.
+- **Why `Patient-Capped WeightedRandomSampler (max_ratio=8.0)` + `Logit Adjustment (tau=0.35)`:** Balances the 3 classes without letting tiny KAUH recordings dominate and overfit.
+- **Why `1.58-Bit QAT + KD` Beat `8-Bit PTQ`:** Blind 8-bit PTQ dropped Macro-F1 `-3.62%` without retraining; gradual 1.58-bit QAT+KD let weights adapt to `{-1, 0, +1}`, creating `~31%` exact zeros that regularized our small dataset and **improved** Macro-F1 to **`0.6784`** (`+2.14%` above FP32) inside a real **`0.438 MB`** file (`10.63×` smaller than FP32, `257×` smaller than the Teacher)!

@@ -1,0 +1,22 @@
+===========================================================================
+STAGE 5A RUN CONFIGURATION & SUMMARY
+===========================================================================
+stage                     : Stage 5A - FP32 Compact Student Mamba Knowledge Distillation
+notebook_updated_at       : 2026-12-07 18:46:00 PKT
+completed_at              : 2026-12-11 07:47:12
+folds_run                 : [1]
+epochs                    : 35
+batch_size                : 32
+learning_rate             : 0.001
+kd_alpha                  : 0.5
+kd_temp                   : 3.0
+kd_feat_weight            : 0.3
+logit_adj_tau             : 0.35
+model_arch                : {'model_name': 'CompactStudentMamba (4-Layer Bi-Alternating SSM, Pure PyTorch)', 'teacher_name': 'Audio DASS-Small (29.5M params, 112.7 MB FP32, 5-Fold)', 'input_contract': '4 kHz (1, 20000) -> Option 4 Dual-Window STFT (16ms 32-bin + 128ms 64-bin = 96x157) -> Stem (79x192)', 'multimodal_emb_dim': 256, 'deploy_params': 1225347, 'train_only_kd_aux_params': 197890, 'deploy_fp32_mb': 4.67, 'projected_ternary_1_58bit_mb': 0.63, 'compression_vs_teacher_fp32': 24.1, 'measured_colab_cpu_ms_per_5s': 90.41}
+best_fold_saved           : fold_1
+best_fold_epoch           : 25
+best_fold_val_score       : 0.798039963239818
+total_unseen_patients     : 37
+pooled_argmax             : {'accuracy': 0.8378378378378378, 'macro_f1': 0.8141503572538055, 'auroc': 0.9232492997198879}
+pooled_calib              : {'accuracy': 0.7837837837837838, 'macro_f1': 0.7092731829573934, 'auroc': 0.9232492997198879}
+recommended_rule          : Argmax

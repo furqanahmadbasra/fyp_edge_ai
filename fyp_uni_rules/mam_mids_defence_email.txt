@@ -1,0 +1,24 @@
+Dear Final Year Students,
+
+Please be advised that the FYDP-I Mid Defense is scheduled to take place during the 14th – 15th week of the semester. All project groups are required to prepare and submit the necessary deliverables on time.
+
+This evaluation validates the technical foundation and early implementation maturity of your project. Teams must demonstrate a Minimum Viable Solution (MVS) and submit structured technical documentation.
+
+Required Deliverables & Documentation:
+- Software Requirements Specification (SRS) and Literature Review
+- System Design Specification (Architecture / SDS)
+- Test Plan definitions
+- Baseline implementation verification
+- Initial module implementation
+- Version-controlled source code repository (e.g., GitHub)
+
+Evaluation Criteria:
+- System architecture coherence
+- Baseline implementation correctness
+- MVS functionality
+- Documentation quality and completeness
+- Testing preparation and traceability
+
+This milestone ensures your project is technically viable and well-prepared for full-scale implementation during FYDP-II. Please ensure your documentation is finalized and your MVS is thoroughly tested prior to the defense window.
+
+Kindly contact your department's FYDP Coordinator for further queries.

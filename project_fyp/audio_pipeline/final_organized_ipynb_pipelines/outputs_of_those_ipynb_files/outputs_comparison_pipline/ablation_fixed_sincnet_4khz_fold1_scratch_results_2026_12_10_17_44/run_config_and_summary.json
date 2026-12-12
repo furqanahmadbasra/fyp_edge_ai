@@ -1,0 +1,23 @@
+{
+  "run_tag": "ablation_fixed_sincnet_4khz_fold1_scratch_2026_12_10_17_44",
+  "fold": 1,
+  "best_epoch": 18,
+  "best_val_score": 0.7955,
+  "cpu_ms": 110.34,
+  "sincnet_mean_low_shift_hz": 24.014,
+  "sincnet_max_low_shift_hz": 128.833,
+  "sincnet_mean_high_shift_hz": 23.639,
+  "sincnet_max_high_shift_hz": 126.056,
+  "test_argmax": {
+    "accuracy": 0.7838,
+    "macro_f1": 0.6518,
+    "auroc": 0.8884,
+    "pneumonia_sens": 0.3333
+  },
+  "test_calib": {
+    "tau_star": 0.38,
+    "accuracy": 0.7838,
+    "macro_f1": 0.6518,
+    "pneumonia_sens": 0.3333
+  }
+}
