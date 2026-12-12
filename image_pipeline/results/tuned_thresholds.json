@@ -1,0 +1,19 @@
+{
+  "class": [
+    0.35,
+    0.65,
+    0.85
+  ],
+  "targets": {
+    "max_referral": 0.3,
+    "min_healthy_sens": 0.8
+  },
+  "validation": {
+    "thr_healthy": 0.35,
+    "thr_copd": 0.65,
+    "thr_pneumonia": 0.85,
+    "referral": 0.21070839534977273,
+    "healthy_sens": 0.8037485357282311,
+    "macro_f1": 0.5161411656867635
+  }
+}

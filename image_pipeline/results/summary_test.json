@@ -1,0 +1,113 @@
+{
+  "n_images": 25043,
+  "overall": {
+    "per_class": {
+      "0": {
+        "sensitivity": 0.04963459196102314,
+        "specificity": 0.9860586209792559,
+        "support": 13136
+      },
+      "1": {
+        "sensitivity": 0.0400890868596882,
+        "specificity": 0.9831259656826868,
+        "support": 449
+      },
+      "2": {
+        "sensitivity": 0.7251356238698011,
+        "specificity": 0.990642102184902,
+        "support": 1106
+      },
+      "3": {
+        "sensitivity": 0.9532457496136012,
+        "specificity": 0.12204751208222721,
+        "support": 10352
+      }
+    },
+    "macro_f1_disease": 0.29553714970907047,
+    "referral_rate": 0.909076388611588,
+    "accuracy_on_kept": 0.6464646464646465
+  },
+  "per_dataset": {
+    "chestxray14": {
+      "per_class": {
+        "0": {
+          "sensitivity": 0.036966431827600496,
+          "specificity": 0.9861001577287066,
+          "support": 12065
+        },
+        "1": {
+          "sensitivity": 0.0400890868596882,
+          "specificity": 0.9810202205882353,
+          "support": 449
+        },
+        "2": {
+          "sensitivity": 0.0038314176245210726,
+          "specificity": 0.9981775104793147,
+          "support": 261
+        },
+        "3": {
+          "sensitivity": 0.953996184015264,
+          "specificity": 0.04892367906066536,
+          "support": 9434
+        }
+      },
+      "macro_f1_disease": 0.039344764929181604,
+      "referral_rate": 0.9523166283938944,
+      "accuracy_on_kept": 0.43909348441926344
+    },
+    "kermany": {
+      "per_class": {
+        "0": {
+          "sensitivity": 0.012861736334405145,
+          "specificity": 1.0,
+          "support": 311
+        },
+        "1": {
+          "sensitivity": NaN,
+          "specificity": 0.9991349480968859,
+          "support": 0
+        },
+        "2": {
+          "sensitivity": 0.9479289940828403,
+          "specificity": 0.4855305466237942,
+          "support": 845
+        },
+        "3": {
+          "sensitivity": NaN,
+          "specificity": 0.8356401384083045,
+          "support": 0
+        }
+      },
+      "macro_f1_disease": 0.3041466715885321,
+      "referral_rate": 0.1643598615916955,
+      "accuracy_on_kept": 0.8333333333333334
+    },
+    "tbx11k": {
+      "per_class": {
+        "0": {
+          "sensitivity": 0.2657894736842105,
+          "specificity": 0.9727668845315904,
+          "support": 760
+        },
+        "1": {
+          "sensitivity": NaN,
+          "specificity": 0.9994040524433849,
+          "support": 0
+        },
+        "2": {
+          "sensitivity": NaN,
+          "specificity": 0.9856972586412396,
+          "support": 0
+        },
+        "3": {
+          "sensitivity": 0.9455337690631809,
+          "specificity": 0.2657894736842105,
+          "support": 918
+        }
+      },
+      "macro_f1_disease": 0.1364403917595407,
+      "referral_rate": 0.8498212157330155,
+      "accuracy_on_kept": 0.8015873015873016
+    }
+  }
+}
