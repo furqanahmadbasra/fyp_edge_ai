@@ -240,7 +240,7 @@ The best model checkpoint from Epoch 15 was evaluated on the completely unseen h
 2. **Maintained Superior COPD Clinical Sensitivity ($91.67\%$):**  
    The model maintained excellent detection of Chronic Obstructive Pulmonary Disease ($11$ out of $12$ test patients correctly identified), proving that adding multi-center healthy audio did not degrade the network's ability to recognize bronchial airflow obstruction.
 3. **Flawless Multi-Dataset Pipeline Integration:**  
-   The modular pipelines ([`preprocessing_kauh/`](file:///c:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_kauh/), [`preprocessing_tr/`](file:///c:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_tr/), [`preprocessing_combined/`](file:///c:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_combined/)) successfully standardized 4,709 files across 3 recording hardware platforms into identical $16\text{ kHz}$ mono chunks with zero unpickling or codec errors.
+   The modular pipelines ([`preprocessing_kauh/`](../../code/preprocessing_kauh), [`preprocessing_tr/`](../../code/preprocessing_tr), [`preprocessing_combined/`](../../code/preprocessing_combined)) successfully standardized 4,709 files across 3 recording hardware platforms into identical $16\text{ kHz}$ mono chunks with zero unpickling or codec errors.
 
 ---
 
@@ -304,7 +304,7 @@ To elevate this project beyond heuristic threshold tweaks and build a genuine bi
 
 ## 6. Artifact Verification & Checkpoint Integrity
 
-All artifacts generated during Run 8 have been verified and archived at [`C:\0_fyp\project_fyp\audio_pipeline\code\audio\output_of_runnings\output_of_runnings_ipynb_files_v2\`](file:///C:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/output_of_runnings_ipynb_files_v2/):
+All artifacts generated during Run 8 have been verified and archived at [`C:\0_fyp\project_fyp\audio_pipeline\code\audio\output_of_runnings\output_of_runnings_ipynb_files_v2\`](../../code/audio/output_of_runnings/output_of_runnings_ipynb_files_v2):
 
 | Artifact File | Size | MD5 / Checkpoint State | Verification Notes |
 | :--- | :---: | :--- | :--- |

@@ -25,7 +25,7 @@ Both `OPERA-CE` (Cambridge's NeurIPS 2024 `EfficientNet-B0`, pretrained on `136,
 | **OUR Distilled FP32 Student Mamba (`Stage 5A`, `1.21M`)** | `4.66 MB` | **`34.0 ms`** | `75.26%` (`143/190`) | `0.6570` | `0.8492` | **`52.9%`** (`9/17`) |
 | **OUR FINAL 1.58-Bit Ternary Mamba (`Stage 5B-2`, `1.21M`)** | **`0.438 MB`** | **`47.7 ms`** | **`77.37%`** (`147/190`) | **`0.6784`** | `0.8625` | **`52.9%`** (`9/17`) |
 
-### Why Mamba Crushed Cambridge's Pretrained 2D Lung CNN (`+20.8%` Macro-F1!)
+### Why Pretrained Mamba Outperformed Cambridge's Pretrained 2D Lung CNN (`+20.8%` Macro-F1!)
 1. **Cross-Hospital `BatchNorm` Collapse:** `OPERA-CE` (`EfficientNet-B0`) uses `BatchNorm2d`, whose batch statistics broke across our 3 different hospital stethoscopes (Fold 2 crashed to **`35.0%`**, Fold 4 to `40.0%`!). Mamba uses clip-independent **`LayerNorm` + `GroupNorm`**, staying stable across all 3 hospitals!
 2. **Full-Breath Sequence Modeling:** 2D CNNs look at local `3×3` spectrogram patches; Mamba tracks the entire 5-second breath from inhale to exhale.
 3. **35× Smaller Than `OPERA-CE`:** Our final 1.58-Bit Ternary Mamba (`0.438 MB`) is **`35×` smaller** than `OPERA-CE` (`15.32 MB`) while scoring **`+24.21%` higher Accuracy** and **`+20.84%` higher Macro-F1**!

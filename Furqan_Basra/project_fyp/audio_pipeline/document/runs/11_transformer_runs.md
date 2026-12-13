@@ -4,13 +4,13 @@
 **Archive File:** `D:\0_fyp\project_fyp\audio_pipeline\document\runs\11_transformer_runs.md`  
 **Execution Timestamp:** `2026-12-02` (`notebook_updated_at: 2026-12-02 12:16:44 PKT`, `completed_at: 2026-12-02 12:10:05`)  
 **Hardware Environment:** Google Colab `Tesla T4` (`cuda`, PyTorch FP32, Pre-LN Bidirectional Transformer Encoder with Native Flash/SDP Attention)  
-**Artifact Storage Location:** [`transformer_v1_fyp_audio_complete_results\`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/)
+**Artifact Storage Location:** [`transformer_v1_fyp_audio_complete_results\`](../../code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results)
 
 ---
 
 ## 1. Executive Summary
 
-This experiment tested a **parameter-matched Bidirectional Transformer Encoder (`1,928,405` params)** against our best Mamba-3 configuration (**Run 15**, `1,913,349` params, [`10_runs.md`](file:///D:/0_fyp/project_fyp/audio_pipeline/document/runs/10_runs.md)) on the exact same **113 unseen patients (`Folds 1–3`)**, identical front-end, and identical training hyperparameters:
+This experiment tested a **parameter-matched Bidirectional Transformer Encoder (`1,928,405` params)** against our best Mamba-3 configuration (**Run 15**, `1,913,349` params, [`10_runs.md`](10_runs.md)) on the exact same **113 unseen patients (`Folds 1–3`)**, identical front-end, and identical training hyperparameters:
 
 1. **All-Time Highest Argmax Accuracy & Macro-F1:** Achieved **`80.53%` Pooled Argmax Accuracy (`91 / 113`)** and **`0.6710` Argmax Macro-F1** (`Mean Fold: 0.6612 ± 0.0961`), beating Run 15 (`78.76%` Acc, `0.6526` Argmax F1) by **`+1.77%`** accuracy and **`+0.0184`** F1.
 2. **Stronger KAUH Generalization & Fold 3 Stability:** Fixed Run 15's Fold 3 dip (`77.78%` vs. `69.44%`) and raised KAUH hospital accuracy from `58.82%` (`20/34`) to **`64.71%` (`22/34`)** — lifting KAUH COPD from `1/10` to `4/10` and KAUH Pneumonia from `1/4` to `3/4`.
@@ -24,7 +24,7 @@ This experiment tested a **parameter-matched Bidirectional Transformer Encoder (
 ## 2. System Architecture, Dataset Splits & Training Configuration
 
 ### 2.1 Complete Model Architecture (`1,928,405` Params | `7.36 MB` FP32)
-*Sources: [model_parameters_size.txt](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/model_parameters_size.txt), [run_config_and_summary.json](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/run_config_and_summary.json)*
+*Sources: [model_parameters_size.txt](../../code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/model_parameters_size.txt), [run_config_and_summary.json](../../code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/run_config_and_summary.json)*
 
 ```text
 Raw 1D Audio Waveform: 16 kHz, 5.0 s [B, 1, 80000]
@@ -45,10 +45,10 @@ Raw 1D Audio Waveform: 16 kHz, 5.0 s [B, 1, 80000]
 * **Total Trainable Parameters:** **`1,928,405`** (`7.36 MB` FP32) — matched to Run 15 Mamba-3 (`1,913,349`) within `+0.79%`.
 * **Sequence Backend:** `Pre-LN Bidirectional Transformer Encoder (PyTorch Native Flash/SDP Attention)` (`num_transformer_blocks=3`, `nhead=4`, `dim_feedforward=560`).
 * **SincNet Band Range (Initial & Post-Training):** `80.2 Hz - 2199.0 Hz`.
-* **Overall Saved Best Checkpoint:** [best_audio_transformer_model.pth](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/best_audio_transformer_model.pth) (`fold_3`, Epoch 24, `ValScore = 0.8685`).
+* **Overall Saved Best Checkpoint:** [best_audio_transformer_model.pth](../../code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/best_audio_transformer_model.pth) (`fold_3`, Epoch 24, `ValScore = 0.8685`).
 
 ### 2.2 Training Configuration & Patient-Disjoint 3-Fold Splits
-*Sources: [run_config_and_summary.txt](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/run_config_and_summary.txt), [dataset_and_hospital_breakdown.txt](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/dataset_and_hospital_breakdown.txt)*
+*Sources: [run_config_and_summary.txt](../../code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/run_config_and_summary.txt), [dataset_and_hospital_breakdown.txt](../../code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/dataset_and_hospital_breakdown.txt)*
 
 * **Hyperparameters:** `eval_mode = cv`, `folds_run = [1, 2, 3]`, `epochs = 25`, `batch_size = 16`, `learning_rate = 1e-4`, `weight_decay = 0.1`, `label_smoothing = 0.05`, `aux_concept_weight = 0.2`, `warmup_epochs = 8`, `seed = 42`.
 * **Zero Patient Leakage Verified (Exact Same Splits as Run 15):**
@@ -65,7 +65,7 @@ Raw 1D Audio Waveform: 16 kHz, 5.0 s [B, 1, 80000]
 ---
 
 ## 3. Final Unseen Test Evaluation (`113` Patients Across 3 Folds)
-*Sources: [final_unseen_test_results.txt](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/final_unseen_test_results.txt), [patient_predictions_report.txt](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/patient_predictions_report.txt)*
+*Sources: [final_unseen_test_results.txt](../../code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/final_unseen_test_results.txt), [patient_predictions_report.txt](../../code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results/patient_predictions_report.txt)*
 
 ### 3.1 Per-Fold Unseen Test Breakdown
 

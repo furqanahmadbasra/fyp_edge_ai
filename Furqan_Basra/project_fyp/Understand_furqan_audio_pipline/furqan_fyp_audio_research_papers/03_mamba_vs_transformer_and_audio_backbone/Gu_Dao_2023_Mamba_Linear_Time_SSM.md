@@ -5,7 +5,7 @@
 - **Authors:** Albert Gu, Tri Dao
 - **Venue / Year:** arXiv (2023) / COLM 2024
 - **Official Link:** https://arxiv.org/abs/2312.00752
-- **Local PDF Copy:** [Gu_Dao_2023_Mamba_Linear_Time_SSM.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/03_mamba_vs_transformer_and_audio_backbone/Gu_Dao_2023_Mamba_Linear_Time_SSM.pdf)
+- **Local PDF Copy:** [Gu_Dao_2023_Mamba_Linear_Time_SSM.pdf](Gu_Dao_2023_Mamba_Linear_Time_SSM.pdf)
 - **Role in Our FYP:** Core sequence backbone architecture of our `CompactStudentMamba` (used in Stage 5A FP32, Stage 5B-1 INT8, and our final Stage 5B-2 `1.58-bit` Ternary Edge model).
 
 ---
@@ -37,6 +37,6 @@ When we ran a **strict apples-to-apples clean `4 kHz` comparison** between our `
 |---|---:|---:|---:|---|
 | **Transformer v2 (Scratch, `1.21M`)** | `72.32%` | `0.6467` | `0.8144` | Unstable (Fold 2 crashed to `60.0%` Acc, `19` Pneumonia false positives) |
 | **Student Mamba FP32 (Stage 5A, `1.21M`)** | `79.46%` | `0.7184` | `0.8465` | Consistent across all folds (`+7.14%` Acc, `+0.0717` F1) |
-| **Final 1.58-Bit Ternary Mamba (Stage 5B-2, `0.438 MB`)** | **`80.36%`** | **`0.7072`** | **`0.8600`** | **Best overall (`77.37%` Acc / `0.6784` F1 across all `190` patients in `47.7 ms` CPU!)** |
+| **Final 1.58-Bit Ternary Mamba (Stage 5B-2, `0.438 MB`)** | **`80.36%`** | **`0.7072`** | **`0.8600`** | **Level with the 112.7 MB Teacher (`77.37%` Acc / `0.6784` F1 across all `190` patients in `47.7 ms` CPU!)** |
 
 **Defense Soundbite:** *"We chose Mamba over a Transformer because lung sounds are continuous temporal signals on a small `190`-patient clinical cohort. Mamba gives $O(T)$ linear scaling, strong built-in temporal inductive bias, better multi-hospital stability than a matched Transformer, and compresses cleanly down to `0.438 MB` in `1.58-bit` ternary precision."*

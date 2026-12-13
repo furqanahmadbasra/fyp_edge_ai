@@ -47,7 +47,7 @@ RAW HOSPITAL .WAV (4 kHz – 48 kHz, varying duration, loudness, noise & heartbe
   - **KAUH's native stethoscope rate is `4,000 Hz`**.
 - **What went wrong earlier at `16,000 Hz`:**
   1. Upsampling KAUH `4 kHz → 16 kHz` created **75% empty silence** from `2–8 kHz`, wasting **4× compute and memory**!
-  2. Worse, ICBHI/BRACETS had faint sensor hiss above `2 kHz` while KAUH had dead zeros — giving the AI a **"hospital shortcut"** to guess which hospital recorded the clip instead of learning lung disease! Unifying to `4,000 Hz` eliminated that shortcut completely.
+  2. Worse, ICBHI/BRACETS had faint sensor hiss above `2 kHz` while KAUH had dead zeros — giving the AI a **"hospital shortcut"** to guess which hospital recorded the clip instead of learning lung disease! Unifying to `4,000 Hz` removed that particular shortcut (other hospital differences can remain: KAUH COPD is still only 1/9 correct).
 
 ### Step 3: 5th-Order Zero-Phase Butterworth Bandpass Filter (`100 Hz – 1,950 Hz`)
 - **What happens:** Apply `scipy.signal.butter(5, [100, 1950], btype="bandpass", fs=4000, output="sos")` with `sosfiltfilt` (forward + backward pass = **zero time shift**).

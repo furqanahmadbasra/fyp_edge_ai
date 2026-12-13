@@ -5,7 +5,7 @@
 - **Authors:** Wentao He, Yuchen Yan, Jianfeng Ren, Ruibin Bai, Xudong Jiang
 - **Venue & Year:** *IEEE ICASSP 2024* / arXiv (`2311.09655`)
 - **Direct Link:** [arXiv:2311.09655](https://arxiv.org/abs/2311.09655)
-- **Local PDF:** [He_2024_MVST_MultiView_Spectrogram_Transformer.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/02_spectrogram_and_cnn_stem_choices/He_2024_MVST_MultiView_Spectrogram_Transformer.pdf)
+- **Local PDF:** [He_2024_MVST_MultiView_Spectrogram_Transformer.pdf](He_2024_MVST_MultiView_Spectrogram_Transformer.pdf)
 
 ---
 

@@ -4,7 +4,7 @@
 **Archive File:** `D:\0_fyp\project_fyp\audio_pipeline\document\runs\10_runs.md` *(Documents our best overall Mamba-3 notebook execution, logged as **Run 15**)*  
 **Execution Timestamp:** `2026-11-30` (`notebook_updated_at: 2026-11-30 09:09:19 PKT`, `completed_at: 2026-11-30 05:24:02`)  
 **Hardware Environment:** Google Colab `Tesla T4` (`cuda`, PyTorch FP32, Official Mamba-3 + GPU Parallel Associative Scan)  
-**Artifact Storage Location:** [`fyp_audio_mamba3_complete_results_11_30_10_27_am\`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/)
+**Artifact Storage Location:** [`fyp_audio_mamba3_complete_results_11_30_10_27_am\`](../../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am)
 
 ---
 
@@ -22,7 +22,7 @@ This experiment stands as our **strongest overall Mamba-3 run** across probabili
 ## 2. System Architecture, Dataset Splits & Training Configuration
 
 ### 2.1 Complete Model Architecture (`1,913,349` Params | `7.30 MB` FP32)
-*Sources: [model_parameters_size.txt](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/model_parameters_size.txt), [run_config_and_summary.txt](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/run_config_and_summary.txt)*
+*Sources: [model_parameters_size.txt](../../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/model_parameters_size.txt), [run_config_and_summary.txt](../../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/run_config_and_summary.txt)*
 
 ```text
 Raw 1D Audio Waveform: 16 kHz, 5.0 s [B, 1, 80000]
@@ -43,10 +43,10 @@ Raw 1D Audio Waveform: 16 kHz, 5.0 s [B, 1, 80000]
 * **Total Trainable Parameters:** **`1,913,349`** (`7.30 MB` FP32)
 * **Backend:** `Official Mamba3 + GPU Parallel Associative Scan (Active)`
 * **SincNet Band Range (Initial & Post-Training):** `80.2 Hz - 2199.0 Hz`
-* **Overall Saved Best Checkpoint:** [best_audio_mamba3_model.pth](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/best_audio_mamba3_model.pth) (`fold_3`, Epoch 23, `ValScore = 0.8396`)
+* **Overall Saved Best Checkpoint:** [best_audio_mamba3_model.pth](../../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/best_audio_mamba3_model.pth) (`fold_3`, Epoch 23, `ValScore = 0.8396`)
 
 ### 2.2 Training Configuration & Patient-Disjoint 3-Fold Splits
-*Sources: [run_config_and_summary.json](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/run_config_and_summary.json), [dataset_and_hospital_breakdown.txt](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/dataset_and_hospital_breakdown.txt)*
+*Sources: [run_config_and_summary.json](../../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/run_config_and_summary.json), [dataset_and_hospital_breakdown.txt](../../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/dataset_and_hospital_breakdown.txt)*
 
 * **Hyperparameters:** `eval_mode = cv`, `folds_run = [1, 2, 3]`, `epochs = 25`, `batch_size = 16`, `learning_rate = 1e-4`, `weight_decay = 0.1`, `label_smoothing = 0.05`, `aux_concept_weight = 0.2`, **`warmup_epochs = 8`**, `seed = 42`.
 * **Zero Patient Leakage Verified:**
@@ -61,7 +61,7 @@ Raw 1D Audio Waveform: 16 kHz, 5.0 s [B, 1, 80000]
 ---
 
 ## 3. Complete Training Progression Across Folds 1–3
-*Source: [training_results.txt](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/training_results.txt)*
+*Source: [training_results.txt](../../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/training_results.txt)*
 
 | Fold | Ep 01 `TrLoss → VaLoss` | Best Checkpoint Epoch | Best Val Macro-F1 | Best Val AUROC | Best Val Score | Best Val Recalls `[H, C, P]` | End Ep 25 `TrLoss / ValScore` |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -74,7 +74,7 @@ Raw 1D Audio Waveform: 16 kHz, 5.0 s [B, 1, 80000]
 ---
 
 ## 4. Final Unseen Test Evaluation (`113` Patients Across 3 Folds)
-*Sources: [final_unseen_test_results.txt](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/final_unseen_test_results.txt), [patient_predictions_report.txt](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/patient_predictions_report.txt)*
+*Sources: [final_unseen_test_results.txt](../../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/final_unseen_test_results.txt), [patient_predictions_report.txt](../../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/patient_predictions_report.txt)*
 
 ### 4.1 Per-Fold Unseen Test Breakdown
 

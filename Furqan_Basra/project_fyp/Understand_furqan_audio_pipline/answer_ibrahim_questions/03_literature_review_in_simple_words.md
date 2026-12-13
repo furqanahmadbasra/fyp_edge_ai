@@ -17,7 +17,7 @@
 | **7** | **OPERA** (Zhang et al., NeurIPS 2024) | `64`-bin `50–2,000 Hz` Log-Mel + respiratory foundation models (`OPERA-CE`) | **ADOPTED Mel / REJECTED CNN** |
 | **8** | **M2D+Resp** (Niizumi et al., Interspeech 2025) | Proved AudioSet pretraining beats respiratory-only pretraining on lung tasks | **ADOPTED INSIGHT** |
 | **9** | **Patch-Mix AST** (Bae et al., Interspeech 2023) & **ADD-RSC** (Dong et al., 2025) | Heavy `86M` Audio Spectrogram Transformers setting ICBHI SOTA | **LEARNED / REJECTED SIZE** |
-| **10** | **Lung-SRAD** (Shridhar et al., 2026) | 2026 SOTA respiratory classifier built directly on `Audio DASS` + Log-Mel | **VALIDATES OUR TEACHER** |
+| **10** | **Lung-SRAD** (Shridhar et al., 2026) | 2026 respiratory classifier (64.48% ICBHI score) built directly on `Audio DASS` + Log-Mel; ADD-RSC (65.53%) reports a higher score | **VALIDATES OUR TEACHER** |
 | **11** | **SincNet** (Ravanelli & Bengio, 2018) & **Tran-Anh et al. (2022)** | Learnable raw-waveform bandpass filters instead of Log-Mel | **TESTED & REJECTED** |
 | **12** | **Neili & Sundaraj (2022)** & **MVST (He et al., ICASSP 2024)** | Criticizes default speech Mel & `16×16` square patches on lung sounds | **ADOPTED FIXES** |
 | **13** | **EasyNet (2024)** & **Fraiwan et al. (2021/2022)** | Shallow 1D-CNN / BiLSTM claiming `99.6–99.7%` via chunk-level random splits | **REJECTED (Data Leakage!)** |
@@ -64,7 +64,7 @@
 ### 8. M2D+Resp (*Niizumi et al., INTERSPEECH 2025 — NTT Labs*) & 9. Lung-SRAD (*Shridhar et al., 2026*)
 - **What they propose:**
   - *M2D+Resp (2025):* Benchmarked **21 foundation models** on OPERA, proving that **AudioSet-pretrained Log-Mel models beat respiratory-only pretrained models** (`0.814` vs `0.733` AUROC).
-  - *Lung-SRAD (2026):* Built 2026 SOTA respiratory classification directly on **`Audio DASS` (Mamba) + Log-Mel**.
+  - *Lung-SRAD (2026):* Built a strong 2026 respiratory classifier (64.48%; not the top score — ADD-RSC reports 65.53%) directly on **`Audio DASS` (Mamba) + Log-Mel**.
 - **How they influenced us:** Both papers independently validated our exact empirical finding: our AudioSet-pretrained `Audio DASS` Teacher beat respiratory-pretrained `OPERA-CE` by **`+20.2%` Macro-F1** (`0.6716` vs `0.4700`)!
 
 ### 10. Patch-Mix AST (*Bae et al., INTERSPEECH 2023*) & ADD-RSC (*Dong et al., INTERSPEECH 2025*)
@@ -88,7 +88,7 @@
 
 ## Group D: Papers With Data Leakage (REJECTED PROTOCOL — HUGE LESSON!)
 
-### 13. EasyNet (*Hassan et al., 2024* — `99.7%`) & Fraiwan et al. (*2021/2022* — `99.62%`)
+### 13. EasyNet (*citation not verified — find the DOI before citing*) & Fraiwan et al. (*2021/2022* — `99.62%`)
 - **What they propose:** Tiny 1D-CNNs / 1D-CNN+BiLSTM on 4 kHz chunks from ICBHI + KAUH reporting **`99.6–99.7%` accuracy**.
 - **What went wrong (Data Leakage Audit):** They chopped recordings into 3s–5s chunks and split **chunks randomly** instead of splitting **by patient**. Chunks from the *same patient* landed in both Train and Test, so the model memorized patient background noise and stethoscope identity!
 - **Decision — ADOPTED `4 kHz` / `5s` CHUNKING, STRICTLY REJECTED RANDOM CHUNK SPLITTING:** We enforce **`0` shared patients** across Train/Val/Test with automated runtime assertions — our `77.37%` accuracy (`87.03%` ICBHI score) is 100% honest, leak-free clinical generalization!

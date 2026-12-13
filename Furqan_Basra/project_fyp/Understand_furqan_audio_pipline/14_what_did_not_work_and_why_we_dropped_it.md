@@ -38,3 +38,14 @@
 | **Uncapped `Hospital × Class` Oversampling + `MixStyle` (`Run 16`)** | Repeating tiny KAUH clips `10×` made the model memorize individual KAUH patients and collapse Pneumonia recall. | **Patient-Capped `WeightedRandomSampler` (`max_patient_ratio = 8.0`) + Logit Adjustment (`tau = 0.35`)**. |
 | **Deploying `Audio DASS-Small` Teacher Directly** | Great accuracy (`77.37%` / `0.6716` F1), **but** `112.71 MB` and `> 1,500 ms` on CPU — unusable on an offline rural clinic laptop. | **Knowledge Distillation → `1.21M` Student Mamba** (Teacher deleted at deployment!). |
 | **Blind 8-Bit Dynamic PTQ (`Stage 5B Part 1`)** | Zero retraining caused uncompensated rounding noise: Accuracy dropped `-5.26%` (`70.00%`), Macro-F1 dropped `-3.62%` (`0.6208`), and size stayed `1.75 MB` (`> 1 MB` audio limit!). | **Gradual 1.58-Bit Ternary QAT + KD (`Stage 5B Part 2`):** **`0.438 MB` (`10.63×` smaller), `47.7 ms`, `0.6784` Macro-F1 (#1 overall!)**. |
+
+---
+
+## 4. Also Tried, and Points an Examiner May Raise
+
+| Item | What the files show | How to say it |
+| :--- | :--- | :--- |
+| **4-class model with an "Others" class (14–17 Oct)** | `code/audio/output_of_runnings/final_unseen_test_results.txt`: early single-split runs (19 test patients, only **4** "Others"). Two runs predicted COPD for everyone; the best 4-class run reached macro-F1 0.558 with Others 1/4. The team then moved to 3 classes (Healthy, COPD, Pneumonia). The 2,296 "Others" chunks (asthma, URTI, bronchiectasis, bronchiolitis, ...) are still in the processed archive with label 3. | "Others was tried on an early, much weaker model with only 4 test patients, so that result says little. It has not been re-tested with the current pipeline; re-adding it as a fourth class is planned work." Do not say "Others cannot be learned". |
+| **CPU time of SincNet + Mamba** | The same fixed-SincNet architecture was timed at **51.3 ms** (16:59 run) and **110.3 ms** (17:44 run). | Quote CPU times as single measurements on a shared Colab CPU. "SincNet is 3× slower" rests on one of those two timings. |
+| **Transformer vs Mamba on CPU** | Transformer v2 (Slaney Log-Mel, 1.21M) runs in **18.1 ms**, our FP32 Mamba student in **34.0 ms** (79 time steps). | Mamba's advantage is linear scaling with sequence length and stable 5-fold results, not CPU speed at 79 steps. |
+| **Ternary speed** | The 1.58-bit model (47.7 ms) is slower than FP32 (34.0 ms) because plain PyTorch has no ternary kernels; FP32 and INT8 were timed in earlier sessions. | The gain today is size (0.438 MB). Speed needs a ternary kernel (e.g. bitnet.cpp) and is future work. |

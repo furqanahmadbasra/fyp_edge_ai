@@ -5,7 +5,7 @@
 - **Authors:** Geoffrey Hinton, Oriol Vinyals, Jeff Dean (Google)
 - **Venue / Year:** NeurIPS 2014 Deep Learning Workshop / arXiv (2015)
 - **Official Link:** https://arxiv.org/abs/1503.02531
-- **Local PDF Copy:** [Hinton_2015_Knowledge_Distillation.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/04_knowledge_distillation_and_1_58bit_quantization/Hinton_2015_Knowledge_Distillation.pdf)
+- **Local PDF Copy:** [Hinton_2015_Knowledge_Distillation.pdf](Hinton_2015_Knowledge_Distillation.pdf)
 - **Role in Our FYP:** Foundational **Knowledge Distillation (KD)** formula (Temperature-$T$ soft-target KL divergence) powering both **Stage 5A (FP32 Student Mamba)** and **Stage 5B-2 (1.58-Bit Ternary QAT Student Mamba)**.
 
 ---

@@ -5,7 +5,7 @@
 - **Authors:** Yuwei Zhang, Tong Xia, Jing Han, Yu Yvonne Wu, Georgios Rizos, Yang Liu, Mohammed Mosuily, Jagmohan Chauhan, Cecilia Mascolo (University of Cambridge & University of Southampton)
 - **Venue / Year:** NeurIPS 2024 (Datasets & Benchmarks Track)
 - **Official Link:** https://arxiv.org/abs/2406.16148
-- **Local PDF Copy:** [Zhang_2024_OPERA_Respiratory_Foundation_Models.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/03_mamba_vs_transformer_and_audio_backbone/Zhang_2024_OPERA_Respiratory_Foundation_Models.pdf)
+- **Local PDF Copy:** [Zhang_2024_OPERA_Respiratory_Foundation_Models.pdf](Zhang_2024_OPERA_Respiratory_Foundation_Models.pdf)
 - **Role in Our FYP:** Official **Respiratory Foundation Model Baseline (Stage 4)** — we directly tested Cambridge's pretrained `OPERA-CE` (`4.02M` params) on our exact same 5-fold `190`-patient cohort AND adopted its clinical `64`-bin `50–2,000 Hz` Slaney Log-Mel standard.
 
 ---

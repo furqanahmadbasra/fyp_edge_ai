@@ -1,7 +1,7 @@
 # Technical Execution Plan: Option A — Pretrained Mamba (`Audio DASS` / `AuM`) on Clean `4 kHz` Log-Mel Numbers
 
 **Document Date:** December 4, 2026  
-**Parent Audit Reference:** [Auditing_the_Project_v2.md](file:///D:/0_fyp/project_fyp/audio_pipeline/document/Auditing_the_Project_v2.md)  
+**Parent Audit Reference:** [Auditing_the_Project_v2.md](Auditing_the_Project_v2.md)  
 **Selected Strategy:** **Option A** — Keep **Mamba (State Space Model)** as our primary research architecture, eliminate from-scratch overfitting on `17` Pneumonia patients by **fine-tuning an AudioSet-pretrained Mamba (`Audio DASS` primary / `Audio Mamba (AuM)` backup)** on **pure `float32` Log-Mel number tensors** (no `.png`/`.jpg` images), with **Logit Adjustment** and **zero data leakage**.
 
 ---
@@ -21,17 +21,17 @@
 
 ## 2. Stage 1 — Laptop Data Preprocessing Updates (Mandatory First Step)
 
-Before touching any model or Colab notebook, we must fix the **4 confirmed data defects** discovered in [Auditing_the_Project_v2.md](file:///D:/0_fyp/project_fyp/audio_pipeline/document/Auditing_the_Project_v2.md). This takes **`~5 minutes` on your laptop CPU** and benefits *every* future experiment.
+Before touching any model or Colab notebook, we must fix the **4 confirmed data defects** discovered in [Auditing_the_Project_v2.md](Auditing_the_Project_v2.md). This takes **`~5 minutes` on your laptop CPU** and benefits *every* future experiment.
 
 ### 2.1 Exact Laptop Files to Update
 
 | File to Update | Current Setting (Problem) | New Setting (Fix) |
 |---|---|---|
-| [`preprocessing/config.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing/config.py) | `TARGET_SR = 16000`, `CHUNK_SAMPLES = 80000`, `HOP_SAMPLES = 40000` | `TARGET_SR = 4000`, `CHUNK_SAMPLES = 20000` (`5.0s`), `HOP_SAMPLES = 10000` (`2.5s`) |
-| [`preprocessing_kauh/config.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_kauh/config.py) | `TARGET_SR = 16000`, `USE_CROSSFADE_PADDING = True` (`25 ms` loop) | `TARGET_SR = 4000`, **`USE_CROSSFADE_PADDING = False`** (use uniform zero-padding + `valid_samples` mask, matching ICBHI & BRACETS) |
-| [`preprocessing_kauh/metadata_processor.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_kauh/metadata_processor.py) | Maps `"heart failure + copd"` → `label = 1 (COPD)`; keeps duplicate `KAUH_076` | 1. Exclude comorbid `"heart failure"` from pure `COPD` (drops **`KAUH_005`** and **`KAUH_007`**, which have wet crackles `I C E W`).<br/>2. Exclude corrupted duplicate **`KAUH_076`** (bitwise identical audio to `KAUH_077 Asthma`). |
-| [`preprocessing_bracets/config.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_bracets/config.py) | `TARGET_SR = 16000` | `TARGET_SR = 4000`, `CHUNK_SAMPLES = 20000`, `HOP_SAMPLES = 10000` *(keep `Infection → 2` documented clearly in thesis limitations)* |
-| [`preprocessing_combined/build_combined_dataset.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_combined/build_combined_dataset.py) | Outputs `data_processed_combined_1_2_4.zip` (`16 kHz`) | Output **`data_processed_combined_4khz_clean.zip`** (`~190` clean 3-class patients, `4,000 Hz`, zero-padded, RMS `0.1`, clip `±10.0`). |
+| [`preprocessing/config.py`](../code/preprocessing/config.py) | `TARGET_SR = 16000`, `CHUNK_SAMPLES = 80000`, `HOP_SAMPLES = 40000` | `TARGET_SR = 4000`, `CHUNK_SAMPLES = 20000` (`5.0s`), `HOP_SAMPLES = 10000` (`2.5s`) |
+| [`preprocessing_kauh/config.py`](../code/preprocessing_kauh/config.py) | `TARGET_SR = 16000`, `USE_CROSSFADE_PADDING = True` (`25 ms` loop) | `TARGET_SR = 4000`, **`USE_CROSSFADE_PADDING = False`** (use uniform zero-padding + `valid_samples` mask, matching ICBHI & BRACETS) |
+| [`preprocessing_kauh/metadata_processor.py`](../code/preprocessing_kauh/metadata_processor.py) | Maps `"heart failure + copd"` → `label = 1 (COPD)`; keeps duplicate `KAUH_076` | 1. Exclude comorbid `"heart failure"` from pure `COPD` (drops **`KAUH_005`** and **`KAUH_007`**, which have wet crackles `I C E W`).<br/>2. Exclude corrupted duplicate **`KAUH_076`** (bitwise identical audio to `KAUH_077 Asthma`). |
+| [`preprocessing_bracets/config.py`](../code/preprocessing_bracets/config.py) | `TARGET_SR = 16000` | `TARGET_SR = 4000`, `CHUNK_SAMPLES = 20000`, `HOP_SAMPLES = 10000` *(keep `Infection → 2` documented clearly in thesis limitations)* |
+| [`preprocessing_combined/build_combined_dataset.py`](../code/preprocessing_combined/build_combined_dataset.py) | Outputs `data_processed_combined_1_2_4.zip` (`16 kHz`) | Output **`data_processed_combined_4khz_clean.zip`** (`~190` clean 3-class patients, `4,000 Hz`, zero-padded, RMS `0.1`, clip `±10.0`). |
 
 ### 2.2 Mandatory Stage 1 Verification Checks (Run Before Uploading to Google Drive)
 1. **Zero Patient Overlap:** Confirm `0` shared `patient_id`s across Train/Val/Test in all 5 folds.
@@ -199,10 +199,10 @@ When fine-tuning a pretrained Mamba backbone on `~150` training patients per fol
    * Paper: Kim et al. (INTERSPEECH 2021), *Broadcasted Residual Learning for Efficient Keyword Spotting*, https://arxiv.org/abs/2106.04140
 
 ### Internal Project References
-* Full Technical Audit v2: [Auditing_the_Project_v2.md](file:///D:/0_fyp/project_fyp/audio_pipeline/document/Auditing_the_Project_v2.md)
-* Historical Experiment Log (Runs 1–16): [history_2_model_build_audits_and_bug_fixes.md](file:///D:/0_fyp/project_fyp/audio_pipeline/document/history_2_model_build_audits_and_bug_fixes.md)
-* Best From-Scratch Mamba Baseline (Run 15): [fyp_audio_mamba3_complete_results_11_30_10_27_am](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am)
-* Best From-Scratch Transformer Baseline (Transformer v1): [transformer_v1_fyp_audio_complete_results](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results)
+* Full Technical Audit v2: [Auditing_the_Project_v2.md](Auditing_the_Project_v2.md)
+* Historical Experiment Log (Runs 1–16): [history_2_model_build_audits_and_bug_fixes.md](history_2_model_build_audits_and_bug_fixes.md)
+* Best From-Scratch Mamba Baseline (Run 15): [fyp_audio_mamba3_complete_results_11_30_10_27_am](../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am)
+* Best From-Scratch Transformer Baseline (Transformer v1): [transformer_v1_fyp_audio_complete_results](../code/audio/output_of_runnings/transformer_v1_fyp_audio_complete_results)
 
 
 ---

@@ -1,6 +1,6 @@
 # How We Trained Our 5-Fold `Audio DASS-Small` Teacher (Simple-English Step-by-Step Guide)
 
-- **Exact Notebook Used:** [run_15_v3_colab_complete_audio_mamba3_pipeline.ipynb](file:///D:/0_fyp/project_fyp/audio_pipeline/final_organized_ipynb_pipelines/ipynb_files_our_fyp_pipline/run_15_v3_colab_complete_audio_mamba3_pipeline.ipynb)
+- **Exact Notebook Used:** [run_15_v3_colab_complete_audio_mamba3_pipeline.ipynb](../audio_pipeline/final_organized_ipynb_pipelines/ipynb_files_our_fyp_pipline/run_15_v3_colab_complete_audio_mamba3_pipeline.ipynb)
 - **Input Dataset:** `data_processed_combined_4khz_clean.zip` (`190` clean patients, `7,434` 3-class chunks, `4,000 Hz`)
 - **Pretrained Backbone Source:** `saurabhati/DASS_small_AudioSet_50.1` (HuggingFace — `29.5M` params, `112.71 MB` FP32)
 - **Packaged Output Used in Next Stage:** `stage5_audio_dass_teachers_5fold.zip` (`5` fold `.pth` checkpoints + `5` OOF `.json` patient ledgers)
@@ -71,7 +71,7 @@ We trained **5 completely independent Teachers** — **one Teacher per fold (`Fo
 
 ## 5. Verified 5-Fold Teacher Results (`190` Unseen Patients) & Packaging for Distillation
 
-| Evaluation Scope | Accuracy | **Macro-F1** | **AUROC** | Pneumonia Recall | Official ICBHI Score |
+| Evaluation Scope | Accuracy | **Macro-F1** | **AUROC** | Pneumonia Recall | ICBHI Patient-Level Healthy-vs-Diseased Score (not the official 4-class cycle score) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **5-Fold Pooled (`190` Unseen Pts, Argmax)** | **`77.37%`** (`147/190`) | **`0.6716`** *(Mean `0.6764 ± 0.070`)* | **`0.8680`** *(Mean `0.8772 ± 0.056`)* | `47.1%` (`8/17`) | **`88.24%`** |
 

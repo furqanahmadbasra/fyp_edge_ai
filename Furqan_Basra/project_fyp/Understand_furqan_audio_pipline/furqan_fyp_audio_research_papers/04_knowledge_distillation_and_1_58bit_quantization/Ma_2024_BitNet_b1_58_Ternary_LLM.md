@@ -5,7 +5,7 @@
 - **Authors:** Shuming Ma, Hongyu Wang, Lingxiao Ma, Lei Wang, Wenhui Wang, Shaohan Huang, Li Dong, Ruiping Wang, Jilong Xue, Furu Wei (Microsoft Research)
 - **Venue / Year:** arXiv (2024)
 - **Official Link:** https://arxiv.org/abs/2402.17764
-- **Local PDF Copy:** [Ma_2024_BitNet_b1_58_Ternary_LLM.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/04_knowledge_distillation_and_1_58bit_quantization/Ma_2024_BitNet_b1_58_Ternary_LLM.pdf)
+- **Local PDF Copy:** [Ma_2024_BitNet_b1_58_Ternary_LLM.pdf](Ma_2024_BitNet_b1_58_Ternary_LLM.pdf)
 - **Role in Our FYP:** **Exact mathematical recipe for our Stage 5B-2 `1.58-Bit` Ternary Quantization-Aware Training (QAT)** — `Absmean` ternary weight quantization `{-1, 0, +1}`, per-token INT8 activation quantization, and Straight-Through Estimator (STE) — which gives our FYP its name (**"Ternary-Diagnostic"**)!
 
 ---

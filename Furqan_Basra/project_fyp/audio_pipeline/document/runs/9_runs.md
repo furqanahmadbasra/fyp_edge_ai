@@ -4,7 +4,7 @@
 **Archive File:** `D:\0_fyp\project_fyp\audio_pipeline\document\runs\9_runs.md` *(Documents the notebook run logged internally as **RUN 11**)*  
 **Execution Timestamp:** `2026-11-26` (Notebook updated `18:57:47 PKT`; results archived `23:19:52 PKT`)  
 **Hardware Environment:** Google Colab GPU (PyTorch FP32, vectorized Mamba-3 scan)  
-**Artifact Storage Location:** [`fyp_audio_mamba3_complete_results_11_26_11_19\`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_26_11_19/)
+**Artifact Storage Location:** [`fyp_audio_mamba3_complete_results_11_26_11_19\`](../../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_26_11_19)
 
 ---
 
@@ -130,7 +130,7 @@ All audio conforms to the unified input contract: **`16,000 Hz` mono, `5.0 s` (`
 | 19 | `0.3491` | `0.6188` | `0.7525` | `0.8958` | `0.8241` | `[0.80, 0.83, 0.67]` | Peak Val F1 |
 | 18, 20–25 | `0.3756 → 0.3020` | `0.5732 – 0.6297` | `0.4976 – 0.6772` | `0.9013 – 0.9317` | `0.7037 – 0.8044` | Stable convergence | End AUROC `0.9317` |
 
-*(Curve insight: In [training_curves.png](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_26_11_19/training_curves.png), `Train Loss` decays smoothly from `9.07 -> 0.30` and `Val Loss` stays flat around `0.53–0.63` in Fold 2 — dramatically healthier than Run 8's validation loss explosion from `0.69 -> 2.36`.)*
+*(Curve insight: In [training_curves.png](../../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_26_11_19/training_curves.png), `Train Loss` decays smoothly from `9.07 -> 0.30` and `Val Loss` stays flat around `0.53–0.63` in Fold 2 — dramatically healthier than Run 8's validation loss explosion from `0.69 -> 2.36`.)*
 
 ---
 
@@ -189,7 +189,7 @@ All audio conforms to the unified input contract: **`16,000 Hz` mono, `5.0 s` (`
 | Run | Folder / Ref | Cohort & Setup | Test Pts | Test Acc | Macro-F1 | AUROC | Healthy Sens | COPD Sens | Pneumonia Sens |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Run 7** | `output_of_runnings_ipynb_files` | ICBHI only (3-class) | Static | `89.03%`* | `0.3685` | `0.5230` | `20.0%` | `94.7%`* | `0.0%` |
-| **Run 8** | `..._v2` / [8_run.md](file:///D:/0_fyp/project_fyp/audio_pipeline/document/runs/8_run.md) | ICBHI+KAUH+TR (mean pool) | `24` | `70.83%` | `0.4926` | `0.7611` | `60.0%` | `91.7%` | `0.0%` (`0/2`) |
+| **Run 8** | `..._v2` / [8_run.md](8_run.md) | ICBHI+KAUH+TR (mean pool) | `24` | `70.83%` | `0.4926` | `0.7611` | `60.0%` | `91.7%` | `0.0%` (`0/2`) |
 | **Run 9 (v3)** | `..._v3` | ICBHI+KAUH+TR (Dual-Scale+Attn) | `24` | `66.67%` | `0.4528` | `0.7661` | `50.0%` | `91.7%` | `0.0%` (`0/2`) |
 | **Nov 24/25** | `..._24_nov` / `..._11_25` | Intermediate runs *(no final test txt)* | — | — | Val `0.51 / 0.28` | — | — | — | — |
 | **Run 9 Doc (Run 11)** | `..._11_26_11_19` | **`1+2+4` (`ICBHI+KAUH+BRACETS`, no TR)** | **`77`** | **`77.92%`** | **`0.6394`** | **`0.8107`** | **`72.4%`** | **`90.2%`** | **`28.6%` (`2/7`)** |
@@ -202,4 +202,4 @@ All audio conforms to the unified input contract: **`16,000 Hz` mono, `5.0 s` (`
 
 1. **`MaskedGlobalChunkNorm + DualScale CNN (BatchNorm1d) + Mean+TopK Pooling` Solved Overfitting & Collapse:** Validation loss stabilized (`0.53–1.11` instead of climbing to `2.36` in Run 8), COPD false alarms dropped dramatically (`Spec 41.7% -> 77.8%`), and Healthy detection climbed to `72.4%` Sens / `95.8%` Spec without relying on `TR`.
 2. **BRACETS Integration Worked Cleanly:** `BRACETS` achieved **`94.44%`** patient accuracy (`17/18`), proving that uniform `3M Littmann 3200` scaling helps cross-center generalization.
-3. **Remaining Bottleneck Is Purely Pneumonia Patient Count (`17` Total):** Only `~10` Pneumonia patients exist in training per fold and `3–4` in test. Getting external clinical Pneumonia datasets via our outreach directory ([datarequest.md](file:///c:/0_fyp/project_fyp/audio_papers/asking_for_request_for_dataset/datarequest.md) — **PKU** `Littmann 3200`, **EPFL DeepBreath** `Littmann 3200`, **SPRSound**, **Jimma Univ.**) is the primary lever to lift Pneumonia recall above `28.6%`, alongside completing **Folds 3–5** for full 193-patient out-of-fold validation.
+3. **Remaining Bottleneck Is Purely Pneumonia Patient Count (`17` Total):** Only `~10` Pneumonia patients exist in training per fold and `3–4` in test. Getting external clinical Pneumonia datasets via our outreach directory ([datarequest.md](../../../audio_papers/new_papers_all/datarequest.md) — **PKU** `Littmann 3200`, **EPFL DeepBreath** `Littmann 3200`, **SPRSound**, **Jimma Univ.**) is the primary lever to lift Pneumonia recall above `28.6%`, alongside completing **Folds 3–5** for full 193-patient out-of-fold validation.

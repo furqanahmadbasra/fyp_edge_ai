@@ -1,8 +1,8 @@
 # Complete End-to-End Replication Guide: Run 15 (`SincNet + DualScale CNN + Mamba-3`)
 
 **Date:** December 5, 2026  
-**Source Notebook Verified:** [`run_15_colab_complete_audio_mamba3_pipeline.ipynb`](file:///D:/0_fyp/project_fyp/audio_pipeline/run_15_colab_complete_audio_mamba3_pipeline.ipynb) (`Last Updated: 2026-11-30 09:09:19 PKT`)  
-**Reference Output Archive:** [`fyp_audio_mamba3_complete_results_11_30_10_27_am`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am)  
+**Source Notebook Verified:** [`run_15_colab_complete_audio_mamba3_pipeline.ipynb`](../run_15_colab_complete_audio_mamba3_pipeline.ipynb) (`Last Updated: 2026-11-30 09:09:19 PKT`)  
+**Reference Output Archive:** [`fyp_audio_mamba3_complete_results_11_30_10_27_am`](../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am)  
 **Purpose:** Complete, zero-omission technical specification covering (1) laptop Python data preprocessing across all 3 hospitals (`ICBHI`, `KAUH`, `BRACETS`), (2) combined dataset packaging (`data_processed_combined_1_2_4.zip`), (3) exact PyTorch model architecture, tensor dimensions, matrices, and parameter counts (`1,913,349` params), and (4) exact Colab training, sampling, augmentation, loss, evaluation, threshold calibration, and verification checkpoints so Run 15 can be replicated cleanly without errors.
 
 ---
@@ -44,7 +44,7 @@ All three genuine clinical stethoscope datasets are processed **independently** 
 ---
 
 ### Step A1: Process Dataset 1 — `ICBHI 2017`
-* **Scripts:** [`code/preprocessing/complete_audio_data_processing.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing/complete_audio_data_processing.py), [`config.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing/config.py), [`metadata_processor.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing/metadata_processor.py), [`audio_processor.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing/audio_processor.py)
+* **Scripts:** [`code/preprocessing/complete_audio_data_processing.py`](../code/preprocessing/complete_audio_data_processing.py), [`config.py`](../code/preprocessing/config.py), [`metadata_processor.py`](../code/preprocessing/metadata_processor.py), [`audio_processor.py`](../code/preprocessing/audio_processor.py)
 * **Raw Input:** `data_set/archive/Respiratory_Sound_Database/Respiratory_Sound_Database/{patient_diagnosis.csv, audio_and_txt_files/*.wav/.txt}`
 * **Label Mapping (`DISEASE_MAPPING`):**
   * `"Healthy": 0`, `"COPD": 1`, `"Pneumonia": 2`
@@ -63,7 +63,7 @@ All three genuine clinical stethoscope datasets are processed **independently** 
 ---
 
 ### Step A2: Process Dataset 2 — `KAUH` (King Abdullah University Hospital)
-* **Scripts:** [`code/preprocessing_kauh/complete_kauh_data_processing.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_kauh/complete_kauh_data_processing.py), [`config.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_kauh/config.py), [`metadata_processor.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_kauh/metadata_processor.py), [`audio_processor.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_kauh/audio_processor.py)
+* **Scripts:** [`code/preprocessing_kauh/complete_kauh_data_processing.py`](../code/preprocessing_kauh/complete_kauh_data_processing.py), [`config.py`](../code/preprocessing_kauh/config.py), [`metadata_processor.py`](../code/preprocessing_kauh/metadata_processor.py), [`audio_processor.py`](../code/preprocessing_kauh/audio_processor.py)
 * **Raw Input:** `data_set/anotherdataset_kauh/Audio Files/EP*.wav` (Extended Mode filter only: `FILTER_MODE_PREFIX = "EP"`, native `4,000 Hz`).
 * **Filename Regex:** `^EP(\d+)_(.*?),(.*)\.wav$` → `patient_id = f"KAUH_{int(raw_pid):03d}"`.
 * **Label Mapping:** `"n" → 0`, `"copd" in diag → 1`, `"pneumonia" in diag → 2`, all others → `3` (`Others`).
@@ -80,7 +80,7 @@ All three genuine clinical stethoscope datasets are processed **independently** 
 ---
 
 ### Step A3: Process Dataset 4 — `BRACETS`
-* **Scripts:** [`code/preprocessing_bracets/complete_bracets_data_processing.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_bracets/complete_bracets_data_processing.py), [`config.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_bracets/config.py), [`metadata_processor.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_bracets/metadata_processor.py), [`audio_processor.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_bracets/audio_processor.py)
+* **Scripts:** [`code/preprocessing_bracets/complete_bracets_data_processing.py`](../code/preprocessing_bracets/complete_bracets_data_processing.py), [`config.py`](../code/preprocessing_bracets/config.py), [`metadata_processor.py`](../code/preprocessing_bracets/metadata_processor.py), [`audio_processor.py`](../code/preprocessing_bracets/audio_processor.py)
 * **Raw Input:** `data_set/BRACETS/Data/*/Sound/EXTD/*.wav` (`FILTER_MODE = "EXTD"`, `ACQUISITION_FILTER = None` keeping both `TbDb` and `TbCS`), paired with `Metadata/Metadata.txt` & `Metadata/FilePairs.txt`.
 * **Label Mapping:** `"healthy": 0`, `"copd": 1`, `"infection": 2` (Pneumonia), `"asthma": 3`, `"ild": 3`.
 * **Patient Split:** Shuffled per `raw_diagnosis` (`RandomState(42)`): $n \le 8$ assigns `1` Val, `1` Test, rest Train; $n > 8$ assigns `round(0.15 * n)` Val/Test, rest Train.
@@ -96,7 +96,7 @@ All three genuine clinical stethoscope datasets are processed **independently** 
 ---
 
 ### Step A4: Combine Datasets & Package `data_processed_combined_1_2_4.zip`
-* **Script:** [`code/preprocessing_combined/build_combined_dataset.py`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/preprocessing_combined/build_combined_dataset.py)
+* **Script:** [`code/preprocessing_combined/build_combined_dataset.py`](../code/preprocessing_combined/build_combined_dataset.py)
 * **Policy (`DATASET_INCLUSION_POLICY`):** `{"ICBHI": [0,1,2,3], "KAUH": [0,1,2,3], "BRACETS": [0,1,2,3]}` (`TR` excluded).
 * **Required Columns in Combined `metadata.csv`:**
   `filename, patient_id, recording_id, source_recording_id, channel_id, label, split, chunk_id, valid_samples, source_dataset`
@@ -121,7 +121,7 @@ All three genuine clinical stethoscope datasets are processed **independently** 
 
 ## 3. Part B — Run 15 Notebook Architecture, Matrices & Exact Dimensions
 
-To replicate Run 15 identically, execute [`run_15_colab_complete_audio_mamba3_pipeline.ipynb`](file:///D:/0_fyp/project_fyp/audio_pipeline/run_15_colab_complete_audio_mamba3_pipeline.ipynb) sequentially from **Cell 1 to Cell 8**. Below is the exact architectural specification from Cell 4.
+To replicate Run 15 identically, execute [`run_15_colab_complete_audio_mamba3_pipeline.ipynb`](../run_15_colab_complete_audio_mamba3_pipeline.ipynb) sequentially from **Cell 1 to Cell 8**. Below is the exact architectural specification from Cell 4.
 
 ### 3.1 Exact Layer-by-Layer Tensor Dimensions & Parameter Breakdown
 
@@ -210,7 +210,7 @@ Applied strictly over `waveform[..., :valid_samples]` (zero-padded tail reset to
 
 ## 5. Reference Benchmarks to Verify Successful Replication
 
-When your replicated run finishes (~`70.0 min` total on Tesla T4; `~23 min/fold`), verify your outputs against Run 15's exact ground-truth numbers in [`final_unseen_test_results.txt`](file:///D:/0_fyp/project_fyp/audio_pipeline/code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/final_unseen_test_results.txt):
+When your replicated run finishes (~`70.0 min` total on Tesla T4; `~23 min/fold`), verify your outputs against Run 15's exact ground-truth numbers in [`final_unseen_test_results.txt`](../code/audio/output_of_runnings/fyp_audio_mamba3_complete_results_11_30_10_27_am/final_unseen_test_results.txt):
 
 | Check | Exact Expected Run 15 Value |
 |---|---|

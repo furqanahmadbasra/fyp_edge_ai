@@ -5,7 +5,7 @@
 - **Authors:** Gaoyang Dong, Zhicheng Zhang, Ping Sun, Minghui Zhang (Nanchang University, Fudan University & 1st Affiliated Hospital of Nanchang University)
 - **Venue / Year:** INTERSPEECH 2025 / arXiv (`2506.02505`) — Official patient-disjoint 60/40 ICBHI split (`0` patient leakage; `65.53%` ICBHI Score)
 - **Official Link:** https://arxiv.org/abs/2506.02505
-- **Local PDF Copy:** [Dong_2025_ADD_RSC_Interspeech2025.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/05_research_gap_and_edge_ai_future_work/Dong_2025_ADD_RSC_Interspeech2025.pdf)
+- **Local PDF Copy:** [Dong_2025_ADD_RSC_Interspeech2025.pdf](Dong_2025_ADD_RSC_Interspeech2025.pdf)
 - **Role in Our FYP:** **2025 Cloud-SOTA Reality Check** showing that even brand-new Interspeech 2025 lung-sound papers still rely on heavy cloud Transformer backbones (`~86M` params) and single-dataset ICBHI setups — proving the **real-world clinical Edge-AI gap** remains wide open for our FYP!
 
 ---

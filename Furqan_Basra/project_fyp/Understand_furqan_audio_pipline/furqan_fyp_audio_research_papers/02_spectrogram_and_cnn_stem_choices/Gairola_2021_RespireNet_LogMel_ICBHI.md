@@ -5,7 +5,7 @@
 - **Authors:** Siddhartha Gairola, Francis Tom, Nipun Kwatra, Mohit Jain (Microsoft Research India)
 - **Venue & Year:** *IEEE EMBC 2021* / arXiv (Nov 2020)
 - **Direct Links:** [arXiv:2011.00196](https://arxiv.org/abs/2011.00196) | [IEEE DOI](https://doi.org/10.1109/EMBC46164.2021.9630091) | [GitHub](https://github.com/microsoft/RespireNet)
-- **Local PDF:** [Gairola_2021_RespireNet_LogMel_ICBHI.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/02_spectrogram_and_cnn_stem_choices/Gairola_2021_RespireNet_LogMel_ICBHI.pdf)
+- **Local PDF:** [Gairola_2021_RespireNet_LogMel_ICBHI.pdf](Gairola_2021_RespireNet_LogMel_ICBHI.pdf)
 
 ---
 

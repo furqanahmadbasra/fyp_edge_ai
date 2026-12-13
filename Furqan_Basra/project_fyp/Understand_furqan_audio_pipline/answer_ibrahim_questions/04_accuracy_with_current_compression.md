@@ -6,14 +6,14 @@
 
 ## 1. Master 4-Way Compression Results Table (All `190` Unseen Clean `4 kHz` Patients, 5-Fold Pooled, Argmax)
 
-Source: [stage5b_part2_final_4way_thesis_report.txt](file:///D:/0_fyp/project_fyp/audio_pipeline/final_organized_ipynb_pipelines/outputs_of_those_ipynb_files/outputs_our_fyp_pipline/stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59/stage5b_part2_final_4way_thesis_report.txt)
+Source: [stage5b_part2_final_4way_thesis_report.txt](../../audio_pipeline/final_organized_ipynb_pipelines/outputs_of_those_ipynb_files/outputs_our_fyp_pipline/stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59/stage5b_part2_final_4way_thesis_report.txt)
 
-| Model Stage (`5 Folds`, `190` Unseen Patients) | Precision & Method | Real Disk Size | Compression vs. FP32 / Teacher | CPU Speed (5s) | Overall Accuracy | **Pooled Macro-F1** | Pooled AUROC (Mean Fold) | Pneumonia Recall (`17` pts) | Official ICBHI Score |
+| Model Stage (`5 Folds`, `190` Unseen Patients) | Precision & Method | Real Disk Size | Compression vs. FP32 / Teacher | CPU Speed (5s) | Overall Accuracy | **Pooled Macro-F1** | Pooled AUROC (Mean Fold) | Pneumonia Recall (`17` pts) | ICBHI Patient-Level Healthy-vs-Diseased Score (96 pts; not the official 4-class cycle score) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **1. Teacher** (`Audio DASS`, `29.5M`) | FP32 Pretrained | `112.71 MB` | — | `> 1,500 ms` *(FAIL)* | `77.37%` (`147/190`) | `0.6716` | **`0.8680`** | `47.1%` (`8/17`) | **`88.24%`** |
 | **2. FP32 Student** (`Stage 5A`, `1.21M`) | FP32 + KD | `4.66 MB` | `1×` / `24.2×` | `34.0 ms` *(PASS)* | `75.26%` (`143/190`) | `0.6570` | `0.8492` (`0.8656`) | `52.9%` (`9/17`) | `83.19%` |
 | **3. INT8 Student** (`Stage 5B-1`) | 8-Bit Dynamic **PTQ** *(no retraining)* | `1.75 MB` | `2.66×` / `64.4×` | **`32.9 ms`** *(PASS)* | `70.00%` (`133/190`) | `0.6208` | `0.8411` (`0.8559`) | **`64.7%`** (`11/17`) | `85.11%` |
-| **4. 1.58-Bit Ternary** (`Stage 5B-2`) | **Ternary QAT + KD** *(Packed 2-Bit)* | **`0.438 MB`** | **`10.63×` / `257.3×`!** | **`47.7 ms`** *(PASS)* | **`77.37%`** (`147/190`) | **`0.6784`** *(**#1 BEST!**)* | `0.8625` (**`0.8822`**) | `52.9%` (`9/17` Arg / `58.8%` Cal) | **`87.03%`** |
+| **4. 1.58-Bit Ternary** (`Stage 5B-2`) | **Ternary QAT + KD** *(Packed 2-Bit)* | **`0.438 MB`** | **`10.63×` / `257.3×`!** | **`47.7 ms`** *(PASS)* | **`77.37%`** (`147/190`) | **`0.6784`** *(level with Teacher)* | `0.8625` (**`0.8822`**) | `52.9%` (`9/17` Arg / `58.8%` Cal) | **`87.03%`** |
 
 ---
 
@@ -57,7 +57,7 @@ Source: [stage5b_part2_final_4way_thesis_report.txt](file:///D:/0_fyp/project_fy
 
 ---
 
-## 4. Honest Trade-Offs & Why `1.58-Bit QAT + KD` Beat BOTH `8-Bit PTQ` AND `32-Bit FP32`
+## 4. Honest Trade-Offs & Why `1.58-Bit QAT + KD` Kept FP32-Level Accuracy While `8-Bit PTQ` Dropped
 
 ### Honest Notes We Openly Accept
 1. **CPU speed (`47.7 ms` vs `32.9 ms` INT8 / `34.0 ms` FP32):** Our `0.438 MB` 1.58-bit model takes `13.7 ms` more than FP32 in Python simply because PyTorch unpacks the 2-bit packed bytes before matrix multiplication — still **`10.5×` faster than our `< 500 ms` limit!**
@@ -72,4 +72,4 @@ Source: [stage5b_part2_final_4way_thesis_report.txt](file:///D:/0_fyp/project_fy
 ---
 
 ## 5. 30-Second Summary to Explain Out Loud
-> *"Across all 190 unseen patients on our clean 4 kHz dataset, blind 8-bit Post-Training Quantization shrank the model to 1.75 MB (2.66×) but dropped Accuracy by 5.3% and Macro-F1 by 3.6% (to 0.6208) due to uncompensated rounding error. In contrast, our final 1.58-bit Ternary model used gradual Quantization-Aware Training with Audio DASS Teacher Distillation, packing 93.7% of weights into `{-1, 0, +1}` inside a real 0.438 MB file (10.63× smaller than FP32, 257× smaller than the Teacher). Thanks to ~31% exact-zero regularization and Teacher guidance, our 0.438 MB model actually beat 32-bit FP32 — achieving 77.37% Accuracy, 0.6784 Macro-F1, 0.8625 AUROC, 52.9% Pneumonia recall (0% drop), and 87.03% ICBHI score in 47.7 ms on laptop CPU."*
+> *"Across all 190 unseen patients on our clean 4 kHz dataset, blind 8-bit Post-Training Quantization shrank the model to 1.75 MB (2.66×) but dropped Accuracy by 5.3% and Macro-F1 by 3.6% (to 0.6208) due to uncompensated rounding error. In contrast, our final 1.58-bit Ternary model used gradual Quantization-Aware Training with Audio DASS Teacher Distillation, packing 93.7% of weights into `{-1, 0, +1}` inside a real 0.438 MB file (10.63× smaller than FP32, 257× smaller than the Teacher). Thanks to ~31% exact-zero regularization and Teacher guidance, our 0.438 MB model kept 32-bit FP32-level accuracy (differences not statistically significant) — achieving 77.37% Accuracy, 0.6784 Macro-F1, 0.8625 AUROC, 52.9% Pneumonia recall (0% drop), and 87.03% patient-level ICBHI Healthy-vs-Diseased score in 47.7 ms on laptop CPU."*

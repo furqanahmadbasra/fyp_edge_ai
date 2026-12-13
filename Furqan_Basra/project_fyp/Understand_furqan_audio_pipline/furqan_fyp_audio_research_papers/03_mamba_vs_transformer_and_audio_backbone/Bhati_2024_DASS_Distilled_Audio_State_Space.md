@@ -6,7 +6,7 @@
 - **Venue / Year:** arXiv / NeurIPS Workshop / Audio SSM Benchmark (2024)
 - **Official Link:** https://arxiv.org/abs/2407.04082
 - **Pretrained Checkpoint Used:** `saurabhati/DASS_small_AudioSet_50.1` (HuggingFace)
-- **Local PDF Copy:** [Bhati_2024_DASS_Distilled_Audio_State_Space.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/03_mamba_vs_transformer_and_audio_backbone/Bhati_2024_DASS_Distilled_Audio_State_Space.pdf)
+- **Local PDF Copy:** [Bhati_2024_DASS_Distilled_Audio_State_Space.pdf](Bhati_2024_DASS_Distilled_Audio_State_Space.pdf)
 - **Role in Our FYP:** **Our EXACT Stage 3 Teacher Model (`29.5M` params, `112.71 MB` FP32)** that we fine-tuned across all 5 patient-disjoint folds and used to distill acoustic knowledge into our `0.438 MB` Student Mamba!
 
 ---

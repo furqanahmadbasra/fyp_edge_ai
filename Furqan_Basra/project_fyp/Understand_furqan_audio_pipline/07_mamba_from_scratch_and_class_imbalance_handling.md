@@ -1,6 +1,6 @@
 # 07. Mamba From-Scratch Pipeline & How We Handle Class Imbalance (With Research Papers)
 
-> **Position in Pipeline:** **Chapter 07 of 14** — Explains our clean `4 kHz` **FP32 Mamba From-Scratch** pipeline ([mamba_v2_slaney_logmel_cnn_4khz_scratch_colab_pipeline.ipynb](file:///D:/0_fyp/project_fyp/audio_pipeline/final_organized_ipynb_pipelines/ipynb_files_our_fyp_pipline/mamba_v2_slaney_logmel_cnn_4khz_scratch_colab_pipeline.ipynb) — **no Knowledge Distillation, no Quantization**), how we solve the `105 COPD / 68 Healthy / 17 Pneumonia` class imbalance, what actually happens inside 1 epoch, why it is 100% scientifically valid (NOT cheating), and the 5 peer-reviewed papers backing every step.
+> **Position in Pipeline:** **Chapter 07 of 14** — Explains our clean `4 kHz` **FP32 Mamba From-Scratch** pipeline ([mamba_v2_slaney_logmel_cnn_4khz_scratch_colab_pipeline.ipynb](../audio_pipeline/final_organized_ipynb_pipelines/ipynb_files_our_fyp_pipline/mamba_v2_slaney_logmel_cnn_4khz_scratch_colab_pipeline.ipynb) — **no Knowledge Distillation, no Quantization**), how we solve the `105 COPD / 68 Healthy / 17 Pneumonia` class imbalance, what actually happens inside 1 epoch, why it is 100% scientifically valid (NOT cheating), and the 5 peer-reviewed papers backing every step.
 
 ---
 
@@ -69,4 +69,4 @@ On top of that, some COPD patients have `100+` five-second audio chunks while ot
 
 ---
 
-**Next Chapter:** [08_how_we_trained_our_5fold_audio_dass_teacher.md](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/08_how_we_trained_our_5fold_audio_dass_teacher.md) — Why we trained a 5-fold pretrained `Audio DASS-Small` Teacher to overcome the small-dataset ceiling of training from scratch.
+**Next Chapter:** [08_how_we_trained_our_5fold_audio_dass_teacher.md](08_how_we_trained_our_5fold_audio_dass_teacher.md) — Why we trained a 5-fold pretrained `Audio DASS-Small` Teacher to overcome the small-dataset ceiling of training from scratch.

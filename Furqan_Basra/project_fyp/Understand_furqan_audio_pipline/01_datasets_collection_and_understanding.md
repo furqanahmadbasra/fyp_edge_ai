@@ -45,7 +45,7 @@ Our active FYP audio classification task predicts **3 primary respiratory classe
 
 ## 3. Zero-Leakage Patient-Disjoint 5-Fold Cross-Validation (`seed = 0`)
 
-- **The #1 mistake in respiratory AI papers** (like `EasyNet` or random-chunk splits reporting fake `99%` accuracy) is splitting 5-second audio chunks randomly into Train and Test — which puts the **same patient** in both Train and Test!
+- **The #1 mistake in respiratory AI papers** (papers that split random chunks and report `99%` accuracy) is splitting 5-second audio chunks randomly into Train and Test — which puts the **same patient** in both Train and Test!
 - **Our Strict Rule:** We split **strictly by `patient_id`** into **5 Stratified Patient-Disjoint Folds (`seed = 0`)**:
   - Every fold trains on `~120` patients, validates on `~33` patients, and tests on `35–40` **100% unseen patients**.
   - Every single notebook runs an automated assertion: `assert train_pts.isdisjoint(val_pts) and train_pts.isdisjoint(test_pts) and val_pts.isdisjoint(test_pts)`.
@@ -53,4 +53,4 @@ Our active FYP audio classification task predicts **3 primary respiratory classe
 
 ---
 
-**Next Chapter:** [02_how_we_did_data_preprocessing.md](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/02_how_we_did_data_preprocessing.md) — How we cleaned, filtered (`100–1,950 Hz`), zero-padded, and packaged these 3 datasets into `data_processed_combined_4khz_clean.zip`.
+**Next Chapter:** [02_how_we_did_data_preprocessing.md](02_how_we_did_data_preprocessing.md) — How we cleaned, filtered (`100–1,950 Hz`), zero-padded, and packaged these 3 datasets into `data_processed_combined_4khz_clean.zip`.

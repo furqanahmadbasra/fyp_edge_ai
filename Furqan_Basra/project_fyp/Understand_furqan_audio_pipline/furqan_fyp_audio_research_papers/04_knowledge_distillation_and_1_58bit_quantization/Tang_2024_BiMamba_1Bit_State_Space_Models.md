@@ -5,7 +5,7 @@
 - **Authors:** Shengkun Tang, Liqun Ma, Haonan Li, Mingjie Sun, Zhiqiang Shen (MBZUAI & Carnegie Mellon University)
 - **Venue / Year:** Published in *Transactions on Machine Learning Research (TMLR)* (09/2025) / arXiv (Nov 2024)
 - **Official Link:** https://arxiv.org/abs/2411.11843
-- **Local PDF Copy:** [Tang_2024_BiMamba_1Bit_State_Space_Models.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/04_knowledge_distillation_and_1_58bit_quantization/Tang_2024_BiMamba_1Bit_State_Space_Models.pdf)
+- **Local PDF Copy:** [Tang_2024_BiMamba_1Bit_State_Space_Models.pdf](Tang_2024_BiMamba_1Bit_State_Space_Models.pdf)
 - **Role in Our FYP:** Direct architectural bridge proving **Mamba State Space Models can be quantized to 1-bit / 1.58-bit without breaking recurrent state dynamics** — and highlighting our exact **novelty gap** (applying ultra-low-bit Mamba to **clinical respiratory audio**, not just text LLMs!).
 
 ---

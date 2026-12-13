@@ -5,7 +5,7 @@
 - **Authors:** Miika Toikkanen, June-Woo Kim (RSC LAB, MODULABS & Wonkwang University Hospital, Republic of Korea)
 - **Venue / Year:** INTERSPEECH 2025 / arXiv (`2505.22027`) — Official patient-disjoint 60/40 ICBHI split (`0` patient leakage; `64.39` ICBHI Score)
 - **Official Link:** https://arxiv.org/abs/2505.22027
-- **Local PDF Copy:** [Toikkanen_Kim_2025_KD_Respiratory_Edge.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/05_research_gap_and_edge_ai_future_work/Toikkanen_Kim_2025_KD_Respiratory_Edge.pdf)
+- **Local PDF Copy:** [Toikkanen_Kim_2025_KD_Respiratory_Edge.pdf](Toikkanen_Kim_2025_KD_Respiratory_Edge.pdf)
 - **Role in Our FYP:** **Direct 2025 State-of-the-Art Edge-AI Reference** proving that distilling heavy cloud respiratory teachers into lightweight edge students is an **active, urgent 2025 research frontier** — AND showing the **exact remaining gap** our `1.58-bit` Ternary Mamba solves!
 
 ---

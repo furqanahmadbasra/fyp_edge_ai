@@ -4,7 +4,7 @@
 - **Primary Paper:** *Speaker Recognition from Raw Waveform with SincNet* — Mirco Ravanelli & Yoshua Bengio (*IEEE SLT 2018*, [arXiv:1808.00158](https://arxiv.org/abs/1808.00158))
 - **Respiratory Raw-Audio Adaptation:** *Multi-task learning neural networks for breath sound detection and classification in pervasive healthcare* — Dat Tran-Anh et al. (*Pervasive and Mobile Computing*, 2022, [DOI: 10.1016/j.pmcj.2022.101685](https://doi.org/10.1016/j.pmcj.2022.101685) | [PMC9419997](https://pmc.ncbi.nlm.nih.gov/articles/PMC9419997/))
 - **Time-Frequency Comparison Study:** *A comparative study of the spectrogram, scalogram, melspectrogram and gammatonegram...* — Z. Neili & K. Sundaraj (*Biomedical Engineering*, 2022, [DOI: 10.1515/bmt-2022-0180](https://doi.org/10.1515/bmt-2022-0180) | [PubMed: 35926850](https://pubmed.ncbi.nlm.nih.gov/35926850/))
-- **Local PDF:** [Ravanelli_2018_SincNet_Raw_Waveform.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/02_spectrogram_and_cnn_stem_choices/Ravanelli_2018_SincNet_Raw_Waveform.pdf)
+- **Local PDF:** [Ravanelli_2018_SincNet_Raw_Waveform.pdf](Ravanelli_2018_SincNet_Raw_Waveform.pdf)
 
 ---
 

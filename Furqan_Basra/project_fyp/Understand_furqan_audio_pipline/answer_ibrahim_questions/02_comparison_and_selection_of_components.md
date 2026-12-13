@@ -30,7 +30,7 @@ Early prototypes ran at `16 kHz` (`80,000` samples), which artificially upsample
 ## 2. Normalization Layer: `GroupNorm` vs. `BatchNorm`
 
 - **What went wrong with `BatchNorm`:** Our dataset combines **3 different hospitals and stethoscopes** (`ICBHI`, `KAUH`, `BRACETS`). `BatchNorm` averages statistics across mixed batches and drifts badly on unseen hospital stethoscopes — causing pretrained `OPERA-CE` (`EfficientNet-B0` with `BatchNorm2d`) to collapse to **`53.16%` Accuracy / `0.4700` Macro-F1** on our 5-fold benchmark (Fold 2 crashed to `35.0%`!).
-- **Why we selected `GroupNorm` (in the stem) + `LayerNorm` (in Mamba):** Both normalize **each single patient recording independently** — 100% immune to batch size and cross-hospital stethoscope shifts!
+- **Why we selected `GroupNorm` (in the stem) + `LayerNorm` (in Mamba):** Both normalize **each single patient recording independently** — independent of batch size and of which hospitals share a batch (this removes one source of cross-hospital drift, not all of it; stethoscope shifts!
 
 ---
 

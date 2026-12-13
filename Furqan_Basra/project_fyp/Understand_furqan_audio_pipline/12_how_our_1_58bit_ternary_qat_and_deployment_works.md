@@ -1,7 +1,7 @@
 # How Our 1.58-Bit Ternary Quantization (`Stage 5B`) & Clinic Deployment Works (Complete Simple-English Guide)
 
-- **Stage 5B Part 1 Notebook (8-Bit PTQ Baseline):** [stage5b_part1_int8_ptq_student_mamba_5fold_colab_pipeline.ipynb](file:///D:/0_fyp/project_fyp/audio_pipeline/final_organized_ipynb_pipelines/ipynb_files_our_fyp_pipline/stage5b_part1_int8_ptq_student_mamba_5fold_colab_pipeline.ipynb)
-- **Stage 5B Part 2 Notebook (FINAL 1.58-Bit QAT + KD):** [stage5b_part2_ternary_1_58bit_student_mamba_qat_5fold_colab_pipeline.ipynb](file:///D:/0_fyp/project_fyp/audio_pipeline/final_organized_ipynb_pipelines/ipynb_files_our_fyp_pipline/stage5b_part2_ternary_1_58bit_student_mamba_qat_5fold_colab_pipeline.ipynb)
+- **Stage 5B Part 1 Notebook (8-Bit PTQ Baseline):** [stage5b_part1_int8_ptq_student_mamba_5fold_colab_pipeline.ipynb](../audio_pipeline/final_organized_ipynb_pipelines/ipynb_files_our_fyp_pipline/stage5b_part1_int8_ptq_student_mamba_5fold_colab_pipeline.ipynb)
+- **Stage 5B Part 2 Notebook (FINAL 1.58-Bit QAT + KD):** [stage5b_part2_ternary_1_58bit_student_mamba_qat_5fold_colab_pipeline.ipynb](../audio_pipeline/final_organized_ipynb_pipelines/ipynb_files_our_fyp_pipline/stage5b_part2_ternary_1_58bit_student_mamba_qat_5fold_colab_pipeline.ipynb)
 - **Final Deployable File on Disk:** `best_ternary_1_58bit_audio_encoder_packed.pt` (**`0.438 MB`** real packed 2-bit file!)
 - **Verified 5-Fold Unseen Results (`190` patients, evaluated AFTER reloading `0.438 MB` file from disk!):** **`77.37%` Acc | `0.6784` Macro-F1 (#1 Overall!) | `0.8625` AUROC | `52.9%` Pneumonia | `87.03%` ICBHI | `47.7 ms` CPU**
 

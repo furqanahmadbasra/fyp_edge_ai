@@ -5,7 +5,7 @@
 - **Authors:** Daisuke Niizumi, Daiki Takeuchi, Masahiro Yasuda, Binh Thien Nguyen, Yasunori Ohishi, Noboru Harada (NTT Communication Science Laboratories)
 - **Venue / Year:** INTERSPEECH 2025
 - **Official Link:** https://arxiv.org/abs/2505.15307
-- **Local PDF Copy:** [Niizumi_2025_M2D_Resp_AudioSet_vs_Respiratory.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/03_mamba_vs_transformer_and_audio_backbone/Niizumi_2025_M2D_Resp_AudioSet_vs_Respiratory.pdf)
+- **Local PDF Copy:** [Niizumi_2025_M2D_Resp_AudioSet_vs_Respiratory.pdf](Niizumi_2025_M2D_Resp_AudioSet_vs_Respiratory.pdf)
 - **Role in Our FYP:** Independent **2025 peer-reviewed proof** validating our exact Stage 3 vs. Stage 4 discovery — why an **AudioSet-pretrained Teacher (`Audio DASS`)** dramatically outperforms a **respiratory-only pretrained model (`OPERA`)**!
 
 ---

@@ -5,7 +5,7 @@
 - **Authors:** Sangmin Bae, June-Woo Kim, Won-Yang Cho, Hyerim Baek, Soyoun Son, Byungjo Lee, Changwan Ha, Kyongpil Tae, Sungnyun Kim, Se-Young Yun (KAIST & Medilake)
 - **Venue / Year:** INTERSPEECH 2023
 - **Official Link:** https://arxiv.org/abs/2305.14032
-- **Local PDF Copy:** [Bae_2023_PatchMix_AST_Transformer_ICBHI.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/03_mamba_vs_transformer_and_audio_backbone/Bae_2023_PatchMix_AST_Transformer_ICBHI.pdf)
+- **Local PDF Copy:** [Bae_2023_PatchMix_AST_Transformer_ICBHI.pdf](Bae_2023_PatchMix_AST_Transformer_ICBHI.pdf)
 - **Role in Our FYP:** Landmark **Cloud Transformer SOTA benchmark** on ICBHI (`50–2,000 Hz` Log-Mel + `86M` Audio Spectrogram Transformer) — explains BOTH why `50–2,000 Hz` Log-Mel is the clinical standard AND why heavy Transformers cannot solve rural edge deployment.
 
 ---
