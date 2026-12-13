@@ -172,29 +172,37 @@ export function renderEpochLineChart(rows, {
 /**
  * Interactive 3x3 Confusion Matrix Heatmap (Green diagonal = Correct, Red off-diagonal = Errors)
  */
-export function renderConfusionMatrix(cm, classNames = ['Healthy', 'COPD', 'Pneumonia']) {
-  if (!cm || cm.length !== 3) {
+export function renderConfusionMatrix(cm, classNames = null) {
+  if (!cm || !Array.isArray(cm) || cm.length < 2) {
     return '<div class="text-xs text-slate-400 py-8 text-center">Confusion matrix not available.</div>';
   }
+  const n = cm.length;
+  const labels =
+    classNames && classNames.length === n
+      ? classNames
+      : n === 4
+      ? ['Healthy', 'COPD', 'Pneumonia', 'Other']
+      : ['Healthy', 'COPD', 'Pneumonia'];
 
   const rowSums = cm.map((row) => row.reduce((a, b) => a + b, 0));
   const total = rowSums.reduce((a, b) => a + b, 0);
-  const correct = cm[0][0] + cm[1][1] + cm[2][2];
+  let correct = 0;
+  for (let i = 0; i < n; i++) correct += Number(cm[i]?.[i] ?? 0);
 
   return `
     <div class="space-y-3">
-      <div class="flex items-center justify-between text-xs text-slate-500">
-        <span>Rows = <strong>True Diagnosis</strong> · Cols = <strong>Model Prediction</strong></span>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span>Rows = <strong>True Diagnosis</strong> · Columns = <strong>Model Prediction</strong></span>
         <span class="font-mono font-semibold text-emerald-700">${correct}/${total} Correct (${total ? ((correct / total) * 100).toFixed(1) : '0.0'}%)</span>
       </div>
-      <div class="grid grid-cols-4 gap-2 items-center">
+      <div class="grid gap-2 items-center" style="grid-template-columns: minmax(96px, auto) repeat(${n}, minmax(0, 1fr));">
         <div></div>
-        ${classNames.map((cn) => `<div class="text-center text-[11px] font-bold uppercase tracking-wider text-slate-500 pb-1">Pred ${escapeHtml(cn)}</div>`).join('')}
+        ${labels.map((cn) => `<div class="text-center text-[11px] font-bold uppercase tracking-wider text-slate-500 pb-1">Pred ${escapeHtml(cn)}</div>`).join('')}
         ${cm
           .map((row, rIdx) => {
             const rSum = Math.max(1, rowSums[rIdx]);
             return `
-              <div class="text-right pr-2 text-xs font-bold text-slate-700">True ${escapeHtml(classNames[rIdx])}</div>
+              <div class="text-right pr-2 text-xs font-bold text-slate-700 whitespace-nowrap">True ${escapeHtml(labels[rIdx])}</div>
               ${row
                 .map((val, cIdx) => {
                   const pct = (val / rSum) * 100;
@@ -216,7 +224,7 @@ export function renderConfusionMatrix(cm, classNames = ['Healthy', 'COPD', 'Pneu
                     border = '#fca5a5';
                   }
                   return `
-                    <div class="cm-cell border" style="background:${bg}; color:${text}; border-color:${border};" title="True ${classNames[rIdx]} -> Pred ${classNames[cIdx]}: ${val} patients (${pct.toFixed(1)}%)">
+                    <div class="cm-cell border" style="background:${bg}; color:${text}; border-color:${border};" title="True ${labels[rIdx]} -> Pred ${labels[cIdx]}: ${val} patients (${pct.toFixed(1)}%)">
                       <div class="text-lg font-bold font-mono leading-none">${val}</div>
                       <div class="text-[10.5px] font-mono mt-1 opacity-90">${pct.toFixed(1)}%</div>
                     </div>
@@ -227,9 +235,9 @@ export function renderConfusionMatrix(cm, classNames = ['Healthy', 'COPD', 'Pneu
           })
           .join('')}
       </div>
-      <div class="flex items-center gap-4 text-[11px] text-slate-500 pt-1">
-        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span>Diagonal = Correct Diagnosis</span>
-        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-red-500 inline-block"></span>Off-Diagonal = Misclassification</span>
+      <div class="flex flex-wrap items-center gap-4 text-[11px] text-slate-500 pt-1">
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span>Green Diagonal = Correct Diagnosis</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-red-500 inline-block"></span>Red Off-Diagonal = Misclassification</span>
       </div>
     </div>
   `;
