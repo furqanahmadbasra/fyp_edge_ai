@@ -78,7 +78,7 @@ def _no_split(row) -> None:
 # ----- document -----
 
 class Doc:
-    def __init__(self, title: str, kind: str, version: str = "1.1") -> None:
+    def __init__(self, title: str, kind: str, version: str = "1.2") -> None:
         self.title, self.kind, self.version = title, kind, version
         self.d = Document()
         self._styles()
@@ -212,6 +212,8 @@ class Doc:
         para.alignment = WD_ALIGN_PARAGRAPH.LEFT if align_left else WD_ALIGN_PARAGRAPH.JUSTIFY
         if bold_lead:
             para.add_run(bold_lead).bold = True
+            if text and not bold_lead.endswith(" ") and not text.startswith((" ", ":", ",", ".")):
+                text = " " + text
         run = para.add_run(text)
         run.italic = italic
         return para

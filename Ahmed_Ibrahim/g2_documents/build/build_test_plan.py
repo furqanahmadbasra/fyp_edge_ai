@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from docgen import Doc
-from spec import (AUDIO_COMPRESSION, AUDIO_FP32, DEFECTS, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
+from spec import (AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_PAIRED, AUDIO_STATS, DEFECTS, IMAGE_RESULTS, TEXT_BASELINES, TEXT_PNEUMONIA, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
                   suite_summary, tests_for)
 
 tests = load_tests()
@@ -66,6 +66,8 @@ doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-04", f"First test plan for the Mid Defense, with the results of the automated "
      f"suite ({N} tests) and of the performance measurements.", "1.0"],
     ["Team Ternary-Diagnostic", "2026-12-10", "Aligned with SRS 1.1 (constraint checks reference their test cases); list of tables corrected.", "1.1"],
+    ["Team Ternary-Diagnostic", "2026-12-13", "Results of 9-13 December: clean text run reproduced, pneumonia experiments, "
+     "audio intervals and paired tests, first radiograph run; defects D-10 to D-13; evaluation states updated.", "1.2"],
 ])
 doc.start_body()
 
@@ -185,22 +187,26 @@ doc.h2("5.3 Evaluation Test Cases (real data)")
 doc.table(["TC", "Req.", "Data and protocol", "Pass criterion", "Status"], [
     ["TC-E01", "NFR-03, NFR-04, NFR-06", "Text: NHAMCS clean cohort, splits by emergency department and year; FP32 "
      "Bio_ClinicalBERT teacher vs ternary student on the held-out test split", "Macro-F1 drop <= 5 points; pneumonia "
-     "sensitivity drop <= 3 points; ECE <= 0.10", "Run (Oct 2026): F1 drop 1.1 met; pneumonia drop 7.0 not met (D-07); "
-     "re-run with intervals planned"],
+     "sensitivity drop <= 3 points; ECE <= 0.10", "Run (14 Oct, reproduced 13 Dec): F1 drop 1.1 met; ECE 0.052 met; pneumonia drop 7.0 on the pre-planned run, not "
+     "significant (p = 0.078); met by the pneumonia-weighted operating point (D-07)"],
     ["TC-E02", "NFR-03, NFR-04, FR-20, FR-23", "Audio: ICBHI + KAUH (+ BRACETS through the audio pipeline), 5-fold "
      "patient-level cross-validation, teacher and ternary student; leave-one-dataset-out; dataset probe",
      "Macro-F1 drop <= 5 points (paired bootstrap); pneumonia recall reported with exact interval; probe and LOSO "
-     "reported", "Planned (Colab notebook ready)"],
-    ["TC-E03", "NFR-03, NFR-04", "Radiograph: ChestX-ray14 pre-training, then ChestX-ray14 + Kermany 4-class teacher and "
-     "student; official ChestX-ray14 test patients", "Same as TC-E01, verdict from the paired bootstrap", "Planned"],
+     "reported", "Run in the audio pipeline (9 Dec, 5 folds, 190 patients): no macro-F1 drop (p = 1.00), pneumonia 9/17 "
+     "(31-74 %), ECE 0.047; leave-one-dataset-out and probe not yet run"],
+    ["TC-E03", "NFR-03, NFR-04", "Radiograph: as built, ternary ViT from scratch on ChestX-ray14 + Kermany + TBX11K, "
+     "patient split (image pipeline); target design: ChestX-ray14 pre-training and a 4-class FP32 teacher", "Same as "
+     "TC-E01, verdict from the paired bootstrap; results per dataset", "First run 12 Dec: re-run needed (D-10); "
+     "pneumonia only on Kermany (D-11); no FP32 teacher yet"],
     ["TC-E04", "NFR-05", "Fusion: test pseudo-sets for the seven input combinations; learned fusion vs concatenation, "
      "probability averaging and product-of-experts", "Above concatenation and not below the best single branch in all six "
      "incomplete combinations", "Planned (needs TC-E01 to E03)"],
     ["TC-E05", "FR-22", "Baselines on the same splits (INT8 post-training quantization, log-Mel ResNet-18, ResNet-18, "
-     "DenseNet-121, gradient-boosted trees)", "Every baseline reported beside the proposed model", "Partly run (text)"],
+     "DenseNet-121, gradient-boosted trees)", "Every baseline reported beside the proposed model", "Run for text (INT8 0.439, trees 0.449) and audio (INT8 0.621, "
+     "OPERA-CE 0.470); radiograph CNNs not run"],
     ["TC-E06", "FR-15", "Export and reload the trained system", "Probability difference < 0.05", "Planned"],
     ["TC-E07", "FR-21", "Selective prediction with validation thresholds", "Accuracy rises as coverage falls; full-"
-     "coverage row reported", "Run for text: 64 % accuracy at 60 % coverage"],
+     "coverage row reported", "Run for text (clean cohort): 50.9 % at full coverage, 60.4 % at 62 %, 63.9 % at 52 %"],
 ], widths=[1.4, 2.6, 5.8, 3.6, 3.2], caption="Evaluation test cases", size=8)
 
 # ================================================================ 6
@@ -240,6 +246,28 @@ doc.p("These runs of the audio pipeline (7 and 9 December 2026) use the same fiv
       "met for audio; with 17 pneumonia patients the pneumonia figure is exploratory. CPU time is per 5-second window on "
       "a Colab CPU. This student reads a 64-bin log-Mel spectrogram, not the SincNet filters of the integration "
       "package's audio encoder, and it is not yet loaded into the integrated engine; that is the next audio step.")
+doc.table(["Audio model (190 patients)", "Macro-F1 (95 % CI)", "Pneumonia (95 % CI)", "ECE"], AUDIO_STATS,
+          widths=[5.6, 3.8, 3.8, 2.8], caption="Audio branch: intervals and calibration (patient bootstrap, Wilson)", size=9)
+doc.table(["Pair", "Only first right", "Only second right", "McNemar p", "Macro-F1 difference (95 % CI)"], AUDIO_PAIRED,
+          widths=[4.4, 2.6, 2.6, 2.2, 4.2], caption="Audio branch: paired comparison on the same 190 patients", size=9)
+doc.p("The 1.58-bit student is statistically level with its FP32 teacher and FP32 student; the data support 'no loss "
+      "from 1.58-bit quantization', not 'better than full precision'.")
+doc.table(["Text model (test, 1,416 visits)", "Macro-F1", "F1 drop", "Pneumonia caught", "Pneumonia precision"],
+          TEXT_PNEUMONIA, widths=[5.4, 2.4, 1.8, 3.6, 2.8], caption="Text branch: pneumonia recall (D-07), 13 December 2026",
+          size=8.5)
+doc.p("The pre-planned rule (highest validation macro-F1 among runs within 3 points of the teacher's validation "
+      "pneumonia recall) keeps the selected student, which is level with the teacher on validation (53.2 % vs 52.5 %). "
+      "On test its 7.0-point gap is not significant (paired McNemar p = 0.078; 95 % interval -14.1 to 0.0) and lies within "
+      "the spread of identical runs (58 to 68 of 128). Weighting pneumonia in the label loss raises recall above the "
+      "teacher's while staying inside the 5-point macro-F1 limit, at the cost of more false alarms; it is reported as an "
+      "alternative operating point because it was chosen after the test results were seen.")
+doc.table(["Text baseline or rule (test)", "Macro-F1", "Accuracy", "AUROC"], TEXT_BASELINES, widths=[8.4, 2.4, 2.4, 2.8],
+          caption="Text branch: baselines and selective prediction on the same split", size=9)
+doc.table(["Radiograph result (image pipeline, 12 Dec)", "Macro-F1", "Referral", "Per-class evidence"], IMAGE_RESULTS,
+          widths=[6.6, 1.8, 1.8, 5.8], caption="Radiograph branch: first trained model", size=8.5)
+doc.p("The saved test summaries were produced with the placeholder thresholds (D-10), so only the per-dataset pattern is "
+      "quoted from them: pneumonia is recognised on the paediatric Kermany images but not on adult ChestX-ray14 images "
+      "(D-11), and COPD is not yet learned. The evaluation is being re-run with the tuned thresholds.")
 
 # ================================================================ 7
 doc.h1("7. Requirement-to-Test Coverage Matrix")
@@ -274,9 +302,11 @@ doc.table(["ID", "Found", "Defect", "Severity", "Action", "State"], DEFECTS, wid
 doc.h1("9. Schedule, Responsibilities and Risks")
 doc.table(["Activity", "Owner", "When"], [
     ["Automated suite on every change; system tests", "All members (author of the change)", "Continuous"],
-    ["TC-E01 text evaluation and baselines", "Ahmed Ibrahim", "Before the Mid Defense demonstration"],
-    ["TC-E02 audio cross-validation and LOSO", "Furqan Ahmad Basra", "Before the Mid Defense demonstration"],
-    ["TC-E03 radiograph evaluation", "Malik Muhammad Hassaan", "Before the Mid Defense demonstration"],
+    ["TC-E01 text evaluation and baselines", "Ahmed Ibrahim", "Done 13 Dec; pneumonia operating point to be agreed"],
+    ["TC-E02 audio cross-validation; LOSO and dataset probe", "Furqan Ahmad Basra", "Cross-validation done 9 Dec; LOSO and "
+     "probe before the final defense"],
+    ["TC-E03 radiograph re-evaluation with tuned thresholds", "Malik Muhammad Hassaan", "Before the Mid Defense "
+     "demonstration"],
     ["TC-S01 interface demonstration, TC-P02 with trained weights", "All members", "Mid Defense, Weeks 14-15"],
     ["TC-E04 fusion, TC-E06 export, TC-S05 Linux run", "All members", "Semester 8, Weeks 1-8"],
 ], widths=[7.4, 4.6, 4.0], caption="Test schedule and responsibilities", size=9)
@@ -306,4 +336,4 @@ for name, items in files.items():
 doc.ai_disclosure("Appendix B:")
 doc.h1("References")
 doc.references(REFS)
-print(doc.save("Ternary_Diagnostic_Test_Plan_v1.1.docx"))
+print(doc.save("Ternary_Diagnostic_Test_Plan_v1.2.docx"))

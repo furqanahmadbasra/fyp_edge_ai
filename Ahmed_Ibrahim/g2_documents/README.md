@@ -1,11 +1,13 @@
-# Mid Defense document set (version 1.1, 10 December 2026; version 1.0 of 4 December 2026 checked and updated 8 December 2026)
+# Mid Defense document set (version 1.2, 13 December 2026)
+
+Version 1.2 describes every branch as built and trained (audio: log-Mel Mamba distilled from Audio DASS, 1.58-bit; radiograph: first model trained from scratch; text: clean cohort reproduced), adds the 9-13 December results (pneumonia experiments, audio intervals and paired tests, first radiograph results), defects D-10 to D-13, TBD-6 and TBD-7, and the change log to 13 December. The v1.1 files (10 December) are kept for reference only; present and submit v1.2.
 
 | Document | Pages | Covers |
 |---|---|---|
-| Ternary_Diagnostic_SRS_and_Literature_Review_v1.1 | 26 | SRS (SEECS Annex-B layout), literature review, change log since the Proposal Defense, TBD list |
-| Ternary_Diagnostic_SDS_v1.1 | 20 | Architecture, class/data/sequence/deployment design, design decisions against alternatives, requirement-to-component matrix |
-| Ternary_Diagnostic_Test_Plan_v1.1 | 21 | Strategy, test cases linked to FR/NFR ids, executed results (227 tests; audio ternary results), coverage matrix, defect log |
-| Ternary_Diagnostic_Baseline_MVS_Report_v1.1 | 11 | Baseline verification, initial modules, MVS and fallbacks, milestones, individual contributions |
+| Ternary_Diagnostic_SRS_and_Literature_Review_v1.2 | 28 | SRS (SEECS Annex-B layout), literature review, change log since the Proposal Defense, TBD list |
+| Ternary_Diagnostic_SDS_v1.2 | 22 | Architecture, class/data/sequence/deployment design, design decisions against alternatives, requirement-to-component matrix |
+| Ternary_Diagnostic_Test_Plan_v1.2 | 24 | Strategy, test cases linked to FR/NFR ids, executed results (227 tests; audio ternary results), coverage matrix, defect log |
+| Ternary_Diagnostic_Baseline_MVS_Report_v1.2 | 12 | Baseline verification, initial modules, MVS and fallbacks, milestones, individual contributions |
 | Ternary_Diagnostic_Mid_Defense (.html, .pdf, .pptx) | 25 slides | Main presentation ("Daylight clinic" design), built around the one research gap, with three slides on the breadth and evolution of the literature review and how it set the milestones. The HTML is the one to present: it works offline because the fonts are embedded. The PDF is a backup. The PPTX has one picture per slide plus speaker notes naming each presenter |
 | Ternary_Diagnostic_Mid_Defense_Coral.html | 21 slides | Earlier "Coral poster" design. **Superseded:** not updated after 4 December (old commit counts and defect wording); do not present it |
 | Ternary_Diagnostic_Mid_Defense_Slides (.pptx, .pdf) | 20 slides | Earlier editable PowerPoint version (older design). **Superseded** for the same reason |

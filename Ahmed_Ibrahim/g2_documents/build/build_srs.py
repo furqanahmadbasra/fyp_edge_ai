@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from docgen import Doc
-from spec import CHANGES, FR, NFR, REFS, load_tests, tests_for
+from spec import CHANGES, FR, NFR, REF_BRACETS, REF_DASS, REF_TBX11K, REFS, load_tests, tests_for
 
 tests = load_tests()
 doc = Doc("SRS", "Software Requirements Specification")
@@ -13,6 +13,9 @@ doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-04", "Full SRS for the Mid Defense: requirement IDs, priorities, verification "
      "methods, literature review, change log since the Proposal Defense.", "1.0"],
     ["Team Ternary-Diagnostic", "2026-12-10", "Stakeholder-input table (Section 2.3); validation of the project constraints with test evidence (Section 6.2); list of tables corrected.", "1.1"],
+    ["Team Ternary-Diagnostic", "2026-12-13", "Data requirements as built (TBX11K, three-class audio cohort of 190 "
+     "patients); literature review states the trained audio design; NFR measurements of 9-13 December; TBD-2, TBD-5 "
+     "updated, TBD-6 and TBD-7 added; change log extended to 13 December.", "1.2"],
 ])
 doc.start_body()
 
@@ -273,14 +276,19 @@ doc.table(["Dataset", "Modality", "Size", "Classes used", "Access and terms"], [
      "Open; cite the database paper"],
     ["KAUH [6]", "Lung sounds", "About 112 subjects", "normal, pneumonia, COPD, other (heart failure excluded)",
      "Open (Mendeley Data)"],
-    ["BRACETS (audio pipeline)", "Lung sounds", "78 patients (audio pipeline metadata)", "normal, COPD, pneumonia "
-     "(infection), other", "Used through the audio pipeline's chunks"],
+    ["BRACETS [" + str(REF_BRACETS) + "]", "Lung sounds", "78 patients (audio pipeline metadata)", "normal, COPD, "
+     "pneumonia (infection), other", "Open (Mendeley Data); used through the audio pipeline's chunks"],
     ["NIH ChestX-ray14 [12]", "Radiographs", "112,120 images, 30,805 patients", "14 findings (pre-training); normal, "
      "pneumonia, COPD (emphysema), other", "Open; attribution required"],
     ["Kermany paediatric [13]", "Radiographs", "5,856 images", "normal, pneumonia", "Open (Kaggle / Mendeley)"],
+    ["TBX11K [" + str(REF_TBX11K) + "]", "Radiographs", "About 11,200 images", "healthy (normal); sick and tuberculosis "
+     "(referred as 'others')", "Open; use in the radiograph pipeline awaits supervisor approval (TBD-6)"],
     ["NHAMCS ED 2016-2022 [23]", "Triage records", "18,274 visits; 14,127 after the cohort policy", "From ICD-10 "
      "discharge codes", "Open (CDC); statistical use only, no linkage"],
 ], widths=[3.0, 2.2, 3.6, 4.2, 3.0], caption="Datasets", size=8.5)
+doc.p("As trained on 13 December 2026, the audio branch uses 190 patients in three classes (ICBHI 96, KAUH 48, BRACETS 46; "
+      "17 with pneumonia, where BRACETS 'infection' counts as pneumonia) and leaves the 'other' recordings out; the "
+      "radiograph branch trains three classes and refers the rest; the text branch uses all four classes.")
 doc.h2("6.2 Legal, Ethical and Regulatory Requirements")
 doc.bullets([
     "Only de-identified public data is used; no attempt shall be made to identify individuals or hospitals.",
@@ -345,9 +353,12 @@ doc.p("The ICBHI 2017 database is the common benchmark: 920 recordings from 126 
 doc.p("Raw-waveform front ends offer a smaller alternative. SincNet learns band-pass filters with two parameters each [9], "
       "so the first layer adapts to the frequencies of crackles and wheezes instead of fixing a spectrogram resolution in "
       "advance. Selective state-space models such as Mamba process long sequences in linear time [10], and Mamba-3 adds an "
-      "exponential-trapezoidal update and complex-valued state tracking [11]. This project combines a SincNet front end, a "
-      "ternary convolutional stage and state-space blocks; the block implemented is a Mamba-2-style scan with Mamba-3's "
-      "trapezoidal update and a learned rotary phase, which is described precisely in the design document.")
+      "exponential-trapezoidal update and complex-valued state tracking [11]. The proposal combined a SincNet front end, a "
+      "ternary convolutional stage and state-space blocks, and that design is implemented in the integration package. The "
+      "trained audio branch kept the state-space backbone but replaced the learned front end by a fixed log-Mel "
+      "spectrogram restricted to the lung band at 4 kHz, after controlled comparisons on the same patients, and learns "
+      "from Audio DASS [" + str(REF_DASS) + "], a state-space audio model pretrained on AudioSet, by knowledge distillation "
+      "(SDS Sections 5.3.1 and 8).")
 doc.p("Two findings shape the audio requirements. First, ICBHI is confounded by recording device: 122 of its 126 patients "
       "were recorded with a single device, and the authors who report this warn that a model can learn device-specific "
       "spectral signatures as a proxy for disease [52]. Second, the dataset is small at the patient level: it has six "
@@ -444,14 +455,18 @@ doc.table(["Term", "Meaning"], [
 doc.h1("Appendix B: To Be Determined List")
 doc.numbered([
     "TBD-1: Referral threshold of FR-21 for the full system, to be chosen on validation data after fusion training.",
-    "TBD-2: Measured values of NFR-03 and NFR-04 for the radiograph branch; audio was measured on 9 December 2026 "
-    "(radiograph Colab run scheduled before the "
-    "demonstration).",
+    "TBD-2: Measured values of NFR-03 and NFR-04 for the radiograph branch, which needs an FP32 radiograph teacher; "
+    "audio was measured on 9 December 2026 and text on 13 December 2026.",
     "TBD-3: NFR-05 results for the six incomplete input combinations (needs the three trained branches).",
     "TBD-4: Review of the requirements by a practising clinician (medical officer or pulmonologist), to confirm the input "
     "fields and the referral rule. Planned for Semester 8.",
     "TBD-5: Agreement within the team on how each member's branch pipeline exposes the interface of FR-18 (class order and "
-    "256-dimensional embedding).",
+    "256-dimensional embedding). Proposed on 13 December 2026: one class order (normal, pneumonia, COPD, other), "
+    "three-class branches map to it with 'other' not predicted, and the referral flag kept separate from the class.",
+    "TBD-6: Radiograph design for the final system: DeiT-initialised, ChestX-ray14-pretrained encoder (SDS 5.3.2) to "
+    "replace the first model trained from scratch; supervisor approval for TBX11K.",
+    "TBD-7: Audio input rate at integration: the trained audio branch reads 4 kHz audio while FR-02 states 16 kHz for "
+    "the integration package; FR-02 to be revised when the audio branch is loaded into the engine.",
 ])
 doc.h1("Appendix C: Change Log since the Proposal Defense")
 doc.table(["Date", "Change", "Reason", "Affected"], CHANGES, widths=[2.0, 6.6, 5.4, 2.0],
@@ -459,4 +474,4 @@ doc.table(["Date", "Change", "Reason", "Affected"], CHANGES, widths=[2.0, 6.6, 5
 doc.ai_disclosure("Appendix D:")
 doc.h1("References")
 doc.references(REFS)
-print(doc.save("Ternary_Diagnostic_SRS_and_Literature_Review_v1.1.docx"))
+print(doc.save("Ternary_Diagnostic_SRS_and_Literature_Review_v1.2.docx"))

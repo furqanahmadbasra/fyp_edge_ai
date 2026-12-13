@@ -164,20 +164,26 @@ NFR = [
      "(6 threads).", "Median < 500 ms", "High", "Measurement (TC-P2)", "462 ms median (2 windows); 275 ms (1 window); "
      "1,176 ms with 4 windows (defect D-01)", "Met for <= 2 windows", []),
     ("NFR-03", "Accuracy retention", "Macro-F1 drop of each ternary branch against its FP32 teacher on its test split.",
-     "<= 5 percentage points", "High", "Evaluation (TC-E1..E3)", "Text, clean cohort: 1.1 points. Audio (5-fold, 190 patients, "
-     "9 Dec): ternary 0.678 vs FP32 teacher 0.672 and FP32 student 0.657, no drop. Radiograph: pending Colab run",
-     "Met (text, audio); pending (radiograph)", []),
+     "<= 5 percentage points", "High", "Evaluation (TC-E1..E3)", "Text, clean cohort: 1.1 points (reproduced 13 Dec). Audio "
+     "(5-fold, 190 patients, 9 Dec): ternary 0.678 vs FP32 teacher 0.672 and FP32 student 0.657; no drop, differences not "
+     "significant (McNemar p = 1.00 and 0.39). Radiograph: first ternary model trained from scratch (12 Dec) without an FP32 "
+     "teacher, so the drop cannot be measured yet",
+     "Met (text, audio); open (radiograph)", []),
     ("NFR-04", "Clinical safety", "Drop in pneumonia sensitivity of each ternary branch against its FP32 teacher.",
      "<= 3 percentage points (text); reported with exact interval for audio", "High", "Evaluation (TC-E1, E2)",
-     "Text, clean cohort: 7.0 points on one run (D-07). Audio: 52.9 % (9 of 17 pneumonia patients) vs 47.1 % "
-     "teacher and 52.9 % FP32 student, no drop; exploratory because of the small count",
-     "Not met (text); met (audio, exploratory); open (radiograph)", []),
+     "Text, clean cohort: 7.0 points on test for the selected student (58 vs 67 of 128), not significant (McNemar "
+     "p = 0.078; 95 % CI -14.1 to 0.0); on validation the student is level (53.2 % vs 52.5 %); identical runs with other "
+     "seeds catch 58, 68 and 65 of 128; pneumonia-weighted students catch 71 and 76 of 128 (D-07). Audio: 52.9 % (9 of 17) "
+     "vs 47.1 % teacher, no drop; exploratory because of the small count",
+     "Inconclusive on the pre-planned run, met by the pneumonia-weighted operating point (text); met (audio, exploratory); "
+     "open (radiograph)", []),
     ("NFR-05", "Missing inputs", "Fused macro-F1 in each of the six incomplete input combinations.",
      "Above zero-imputation concatenation and not below the best available single branch; compared with product-of-experts",
      "High", "Evaluation (TC-E4)", "Pending trained branches; evaluation code tested", "Pending",
      ["test_product_of_experts", "test_all_phases_end_to_end"]),
     ("NFR-06", "Calibration", "Expected calibration error of each branch after temperature scaling.", "ECE <= 0.10",
-     "Medium", "Evaluation", "Text student: 0.047 (earlier cohort)", "Met (text); pending", ["test_ece_and_bootstrap"]),
+     "Medium", "Evaluation", "Text student 0.052 (clean cohort); audio 1.58-bit student 0.047 (190 patients)",
+     "Met (text, audio); pending (radiograph)", ["test_ece_and_bootstrap"]),
     ("NFR-07", "Offline operation", "No network access is needed or attempted during inference.", "0 network calls",
      "High", "Test + demonstration (TC-S02)", "Automated: no socket connection during a full diagnosis; interface bound to 127.0.0.1 with sharing off; manual run with Wi-Fi off planned",
      "Met (automated); demonstration planned", ["test_inference_makes_no_network_connection"]),
@@ -209,8 +215,8 @@ ENV = ("Windows 11 Pro, Python 3.12, PyTorch 2.14 (CPU), 12 logical CPUs, 6 thre
        "document fields. Package built with random weights in the deployment configuration.")
 
 SIZE_ROWS = [
-    ["Audio encoder", "2,274,849", "90.6 %", "9.11", "0.74"],
-    ["Chest radiograph encoder", "3,696,064", "95.7 %", "14.78", "1.06"],
+    ["Audio reference encoder (C2, SincNet; trained audio branch: 0.438 MB)", "2,274,849", "90.6 %", "9.11", "0.74"],
+    ["Radiograph reference encoder (C3)", "3,696,064", "95.7 %", "14.78", "1.06"],
     ["Clinical text encoder", "3,165,184", "99.4 %", "12.66", "0.81"],
     ["Integration layer and heads", "815,767", "0.0 %", "3.26", "0.82"],
     ["Total", "9,951,864", "87.9 %", "39.82", "3.44"],
@@ -246,6 +252,39 @@ AUDIO_COMPRESSION = [
     ["1.58-bit ternary student (QAT + distillation)", "0.438", "47.7", "77.4 %", "0.678", "0.863", "52.9 %"],
 ]
 
+# Audio statistics from the per-fold patient predictions (code/stats/audio_statistics.py in the audio pipeline)
+AUDIO_STATS = [
+    ["FP32 teacher (Audio DASS-Small)", "0.672 (0.591-0.744)", "8/17 (26-69 %)", "0.055"],
+    ["FP32 student", "0.657 (0.580-0.729)", "9/17 (31-74 %)", "0.055"],
+    ["1.58-bit ternary student", "0.678 (0.601-0.749)", "9/17 (31-74 %)", "0.047"],
+]
+AUDIO_PAIRED = [
+    ["Teacher vs ternary", "15", "15", "1.00", "-0.077 to +0.092"],
+    ["FP32 student vs ternary", "4", "8", "0.39", "-0.039 to +0.078"],
+]
+
+# Text: pneumonia-recall experiments, 13 Dec 2026 (Ahmed_Ibrahim/runs_pneumonia_2026_12_13), test split, 128 pneumonia visits
+TEXT_PNEUMONIA = [
+    ["FP32 teacher (Bio_ClinicalBERT)", "0.458", "-", "67/128 (52.3 %)", "0.26"],
+    ["Ternary student, selected (seed 42)", "0.447", "1.1", "58/128 (45.3 %)", "0.27"],
+    ["Same setting, seed 1 / seed 2", "0.443 / 0.444", "1.5 / 1.4", "68 / 65 of 128", "0.27 / 0.26"],
+    ["Pneumonia weight 3 in the label loss", "0.435", "2.3", "71/128 (55.5 %)", "0.23"],
+    ["Pneumonia weight 2 in the label loss", "0.423", "3.5", "76/128 (59.4 %)", "0.21"],
+]
+TEXT_BASELINES = [
+    ["INT8 post-training quantization of the teacher", "0.439", "49.4 %", "0.757"],
+    ["Gradient-boosted trees, same split", "0.449", "52.5 %", "0.751"],
+    ["Selective prediction: 52 % most confident visits answered", "0.535", "63.9 %", "-"],
+]
+
+# Radiograph: Hassaan's image pipeline, first trained model (12 Dec 2026), Malik_Hassaan/image_pipeline/results
+IMAGE_RESULTS = [
+    ["Validation, tuned thresholds (0.35 / 0.65 / 0.85)", "0.516", "21.1 %", "Healthy sensitivity 80.4 %"],
+    ["Test, ChestX-ray14 adults (committed summary, placeholder thresholds)", "-", "95.2 %",
+     "Pneumonia 1/261; COPD (emphysema) 18/449"],
+    ["Test, Kermany children (committed summary, placeholder thresholds)", "-", "16.4 %", "Pneumonia 801/845 (94.8 %)"],
+]
+
 # ---------------------------------------------------------------------------------------------------------------
 # Change log since the Proposal Defense (dated, with reason and affected requirements)
 # ---------------------------------------------------------------------------------------------------------------
@@ -272,6 +311,21 @@ CHANGES = [
      "Measured 1,176 ms with 4 windows (D-01).", "FR-03, NFR-02"],
     ["2026-12-04", "Pneumonia-sensitivity target kept for text and radiograph; reported as exploratory for audio.",
      "Only 17 pneumonia patients are in the 190-patient audio cohort.", "NFR-04"],
+    ["2026-12-07", "Audio branch as built: 4 kHz input, 64-bin Slaney log-Mel (50-2,000 Hz), Conv1d stem, four "
+     "bidirectional Mamba blocks; FP32 student distilled from an Audio DASS-Small teacher, then 1.58-bit QAT.",
+     "Fold-1 ablations: raw-waveform SincNet and a dual-window STFT were not better and were slower; 16 kHz upsampling of "
+     "4 kHz KAUH audio left an empty band that identifies the hospital.", "FR-02, FR-08, NFR-03"],
+    ["2026-12-12", "Radiograph branch as built: six-step pipeline, ternary ViT trained from scratch on ChestX-ray14, "
+     "Kermany and TBX11K, three trained classes, 'Others' by a confidence rule (referral).",
+     "First trained baseline; the DeiT-initialised four-class design remains the target (TBD-6).", "FR-04, FR-08, FR-21"],
+    ["2026-12-13", "Class scope per branch: audio and radiograph predict normal, COPD and pneumonia; text predicts all "
+     "four classes; 'other respiratory' reaches the system through text and the referral rule.",
+     "A four-class audio model trained from scratch learned 'other' above chance (45.6 %) but lowered normal and COPD "
+     "recall; the audio datasets hold few 'other' patients per disease.", "FR-08, FR-18"],
+    ["2026-12-13", "Text: clean-cohort run reproduced from the release notebook; pneumonia-weighted label loss and a "
+     "validation-chosen pneumonia bias added; per-visit probabilities saved.", "Defect D-07.", "NFR-04, FR-21"],
+    ["2026-12-13", "Repository consolidated: each member's work in their own folder on one branch.",
+     "Three branches had drifted apart (different folder layouts).", "NFR-12"],
 ]
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -291,11 +345,22 @@ DEFECTS = [
     ["D-06", "2026-10-14", "Earlier NHAMCS cohort let the absence of a respiratory complaint reveal the label.",
      "Critical", "Cohort policy (respiratory complaint required, COVID as other); test added.", "Fixed"],
     ["D-07", "2026-10-14", "Text student loses 7.0 points of pneumonia sensitivity against its teacher (target 3).",
-     "Major", "Planned: class-weighted loss or a validation-chosen pneumonia threshold; bootstrap interval.", "Open"],
+     "Major", "13 Dec: gap not significant (McNemar p = 0.078), within seed-to-seed spread (58-68 of 128); "
+     "pneumonia-weighted students catch 71 and 76 of 128 within the macro-F1 limit.", "Investigated"],
     ["D-08", "2026-12-02", "Repository ignore rule 'data/' excluded the source package ternary_diagnostic/data.",
      "Major", "Narrow exception added to .gitignore; clean checkout tested.", "Fixed"],
     ["D-09", "2026-12-02", "Notebook check expected more than 5,000 ChestX-ray14 images; the first archive holds 4,999.",
      "Minor", "Threshold corrected before release.", "Fixed"],
+    ["D-10", "2026-12-13", "Radiograph evaluation read the placeholder thresholds (0.90/0.70/0.70) instead of the "
+     "validation-tuned ones; saved summaries show about 90 % referral.", "Major", "Evaluation now uses the tuned thresholds "
+     "and records them in each summary; re-run pending.", "Fixed (re-run pending)"],
+    ["D-11", "2026-12-13", "Radiograph model detects pneumonia on Kermany children (94.8 %) but not on ChestX-ray14 adults "
+     "(1 of 261): a dataset shortcut.", "Critical", "Per-dataset reporting; DeiT / ChestX-ray14 pre-training (TBD-6).",
+     "Open"],
+    ["D-12", "2026-12-13", "SDS 1.1 described the engine's untrained SincNet and DeiT encoders instead of the trained "
+     "audio and radiograph models.", "Major", "SDS 1.2 describes each branch as built (Section 5.3).", "Fixed"],
+    ["D-13", "2026-12-13", "An audio ablation report printed '190 patients' for a one-fold (37-patient) run.", "Minor",
+     "Correction note beside the report.", "Fixed"],
 ]
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -362,7 +427,12 @@ REFS = [
     "ISO/IEC/IEEE 29119-3:2021, Software and Systems Engineering - Software Testing - Part 3: Test Documentation. Geneva, Switzerland: ISO, 2021.",
     "National University of Sciences and Technology, FYDP Policy - SOP and Workflow, version 1.5, SEECS, Islamabad, Pakistan, 2026.",
     "M. M. Hassaan, F. A. Basra, and A. Ibrahim, Ternary-Diagnostic: FYP-1 Proposal, SEECS, NUST, Islamabad, Pakistan, Oct. 2026.",
+    'S. Bhati, Y. Gong, L. Karlinsky, H. Kuehne, R. Feris, and J. Glass, "DASS: Distilled audio state space models are stronger and more duration-scalable learners," arXiv preprint arXiv:2407.04082, 2024.',
+    'D. Pessoa et al., "BRACETS: Bimodal repository of auscultation coupled with electrical impedance thoracic signals," Computer Methods and Programs in Biomedicine, 2023, doi: 10.1016/j.cmpb.2023.107720.',
+    'Y. Liu, Y.-H. Wu, Y. Ban, H. Wang, and M.-M. Cheng, "Rethinking computer-aided tuberculosis diagnosis," in Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR), 2020, pp. 2646-2655.',
+    'A. K. Menon, S. Jayasumana, A. S. Rawat, H. Jain, A. Veit, and S. Kumar, "Long-tail learning via logit adjustment," in Proc. ICLR, 2021.',
 ]
+REF_DASS, REF_BRACETS, REF_TBX11K, REF_LOGIT_ADJ = 61, 62, 63, 64
 
 
 def ref(n: int) -> str:
