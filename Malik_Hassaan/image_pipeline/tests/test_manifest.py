@@ -45,7 +45,7 @@ class ManifestTests(unittest.TestCase):
 
     def test_tbx11k_folder_mapping(self):
         root = self.tmp / "tbx"
-        self._touch(root / "healthy/h1.png")
+        self._touch(root / "health/h1.png")
         self._touch(root / "sick/s1.png")
         self._touch(root / "tb/t1.png")
         counts = tbx11k_manifest(root)["label"].value_counts().to_dict()

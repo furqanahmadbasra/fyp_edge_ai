@@ -1,4 +1,4 @@
-"""Needs PyTorch. Runs a one-epoch smoke test on tiny synthetic images."""
+"""Needs PyTorch. Trains one epoch, then resumes to two epochs, on tiny synthetic images."""
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,7 +10,7 @@ import pandas as pd
 from tests._setup import ROOT  # noqa: F401
 
 try:
-    import torch  # noqa: F401
+    import torch
     from train.train import train
     HAS_TORCH = True
 except ImportError:
@@ -26,21 +26,31 @@ def tiny_cfg():
     }
 
 
+def tiny_manifest(tmp: Path) -> pd.DataFrame:
+    rows = []
+    for i in range(30):
+        p = tmp / f"img{i}.png"
+        cv2.imwrite(str(p), np.random.default_rng(i).integers(0, 255, (80, 80), dtype=np.uint8))
+        rows.append({"path": str(p), "label": i % 3, "split": "val" if i % 5 == 0 else "train"})
+    return pd.DataFrame(rows)
+
+
 @unittest.skipUnless(HAS_TORCH, "PyTorch not installed")
 class TrainSmoke(unittest.TestCase):
-    def test_one_epoch_writes_checkpoint(self):
+    def test_train_then_resume(self):
         tmp = Path(tempfile.mkdtemp())
-        rows = []
-        for i in range(30):
-            p = tmp / f"img{i}.png"
-            cv2.imwrite(str(p), np.random.default_rng(i).integers(0, 255, (80, 80), dtype=np.uint8))
-            split = ["train", "train", "val"][i % 3]
-            rows.append({"path": str(p), "label": i % 3, "split": split})
-        manifest = pd.DataFrame(rows)
-        out = tmp / "best.pt"
-        f1 = train(manifest, tiny_cfg(), epochs=1, batch=8, lr=1e-3, out_path=str(out))
-        self.assertTrue(out.exists())
-        self.assertGreaterEqual(f1, 0.0)
+        manifest = tiny_manifest(tmp)
+        out_dir = tmp / "ckpt"
+        device = torch.device("cpu")
+
+        train(manifest, tiny_cfg(), epochs=1, batch=8, lr=1e-3, out_dir=str(out_dir), device=device)
+        self.assertTrue((out_dir / "best.pt").exists())
+        self.assertTrue((out_dir / "last.pt").exists())
+        self.assertEqual(torch.load(out_dir / "last.pt")["epoch"], 1)
+
+        # Same out_dir: should resume and run only epoch 2.
+        train(manifest, tiny_cfg(), epochs=2, batch=8, lr=1e-3, out_dir=str(out_dir), device=device)
+        self.assertEqual(torch.load(out_dir / "last.pt")["epoch"], 2)
 
 
 if __name__ == "__main__":
