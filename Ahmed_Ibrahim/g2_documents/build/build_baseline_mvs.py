@@ -75,9 +75,9 @@ doc.table(["Cohort", "Model", "Macro-F1", "Accuracy", "AUROC", "Pneumonia recall
 doc.p("On the clean cohort the ternary student loses 1.1 macro-F1 points against its FP32 teacher, within the 5-point "
       "target of NFR-03. Its pneumonia recall is 7.0 points lower, outside the 3-point target of NFR-04; this is recorded as "
       "defect D-07 with two planned fixes (class weighting and a validation-chosen pneumonia threshold) and will be "
-      "re-measured with a bootstrap interval. The clean-cohort figures come from the Colab run of 14 October 2026; the "
-      "cohort itself (14,127 visits) was re-derived locally on 8 December 2026, and the report files will be regenerated "
-      "by the text notebook before the demonstration.")
+      "re-measured with a bootstrap interval. The clean-cohort figures were first measured on 14 October 2026 and "
+      "reproduced exactly by the text notebook on 13 December 2026 (14,127 visits; report files in "
+      "Ahmed_Ibrahim/runs_clean_2026_12_13/).")
 doc.table(["Run (FP32, 3 classes)", "Macro-F1", "Accuracy", "AUROC", "Macro-F1, validated threshold"], AUDIO_FP32,
           widths=[6.4, 2.2, 2.2, 2.2, 3.0], caption="Audio FP32 development runs of the audio pipeline (pooled out-of-fold)",
           size=9)

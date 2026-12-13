@@ -6,7 +6,7 @@ import torch
 from torch import nn
 
 from ..config import LossConfig, TrainConfig
-from ..constants import MODALITIES, NUM_CLASSES
+from ..constants import CLASS_NAMES, MODALITIES, NUM_CLASSES
 from ..losses import (
     LayerMatching,
     alignment_loss,
@@ -134,6 +134,12 @@ class TextDistillationTask(_QuantizedEvaluation):
         self.teacher = teacher
         self.layer_matching = layer_matching
         self.loss_cfg = loss_cfg
+        # Optional extra weight on pneumonia in the label loss (loss.pneumonia_weight); 1.0 keeps plain cross-entropy.
+        self.class_weights = None
+        if loss_cfg.pneumonia_weight != 1.0:
+            weights = torch.ones(NUM_CLASSES)
+            weights[CLASS_NAMES.index("pneumonia")] = loss_cfg.pneumonia_weight
+            self.class_weights = weights
 
     def on_train_epoch_start(self) -> None:
         self.teacher.eval()
@@ -142,7 +148,8 @@ class TextDistillationTask(_QuantizedEvaluation):
         out = self.student(batch, return_hidden=True)
         with torch.no_grad():
             teacher_logits, teacher_hidden = self.teacher(batch["text"], return_hidden=True)
-        ce = classification_loss(out["logits"], batch["label"], self.loss_cfg.label_smoothing)
+        weights = None if self.class_weights is None else self.class_weights.to(out["logits"].device)
+        ce = classification_loss(out["logits"], batch["label"], self.loss_cfg.label_smoothing, weights)
         kd = kd_loss(out["logits"], teacher_logits, self.loss_cfg.kd_temperature)
         loss = ce + self.loss_cfg.kd_weight * kd
         logs = {"ce": ce.item(), "kd": kd.item()}

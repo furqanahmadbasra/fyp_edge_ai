@@ -543,7 +543,7 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
     }
     if (has.text) {
       add({ id: "m_txt", ch: NAME.text, nodes: [], kick: "Next lane", title: "The triage record", dur: 4, color: HEX.text, scene: mapScene(D, { to: "t_in", zoomFrom: 0.15, missing: ["audio", "image", "text"].filter((m) => !has[m]) }),
-        beats: [[0, "Now the triage record. This branch runs our real trained ternary model, here in the browser."]], tech: "Exported from runs_sweep/sweep/best_student_text.pt · verified against PyTorch (max difference 0.0004)" });
+        beats: [[0, "Now the triage record. This branch runs our real trained ternary model, here in the browser."]], tech: "Exported from runs_clean_2026_12_13 (clean cohort) · browser port verified against PyTorch (max difference 0.0004)" });
       lane("text", [
         { id: "t_in", nodes: ["t_in"], kick: "Triage record · component 1 of 6", title: n("t_in"), dur: 8, scene: sTextIn(D), badge: "real", inL: "the health worker", outL: "7 fields + complaint", next: "Clinical tokenizer",
           beats: [[0, "The health worker fills in a short triage form: age, sex, vital signs and the patient's complaint in their own words."], [0.6, "Values that are impossible are treated as missing; Fahrenheit is converted automatically."]],
@@ -559,7 +559,7 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
           tech: "6 pre-norm blocks, d256, 4 heads, FFN 512 · BitLinear: absmean ternary weights, per-token absmax INT8 activations · distilled from Bio_ClinicalBERT (T = 2)" },
         { id: "t_tail", nodes: ["t_proj", "t_head", "t_rel"], kick: "Triage record · components 4–6", title: "Projector, head and reliability", dur: 11, scene: sTail(D, "text"), badge: "mixed", inL: "256 numbers", outL: "answer + reliability r", next: "Fusion",
           beats: [[0, "The record's 256-number summary, real values, moves into the shared space."], [0.32, "The head gives the record's own answer. These probabilities come from the trained model."], [0.6, "And a reliability score, simulated for now."]],
-          tech: "head LN → Linear 256→128 → GELU → Linear 128→4 · test macro-F1 0.498 on the earlier cohort (0.447 on the clean cohort, Colab)" },
+          tech: "head LN → Linear 256→128 → GELU → Linear 128→4 · test macro-F1 0.447 on the clean cohort (0.498 on the earlier, leaky cohort)" },
       ]);
     }
     ["audio", "image", "text"].filter((m) => !has[m]).forEach((m) => add({ id: "x_" + m, ch: NAME[m], nodes: [], kick: `${NAME[m]} · not provided`, title: "A missing input", dur: 6, color: HEX[m], scene: sMissing(D, m), badge: null,

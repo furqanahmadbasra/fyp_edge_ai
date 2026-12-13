@@ -1,0 +1,48 @@
+2026-12-13 15:30:59,474 | INFO | ===== phase: teachers =====
+2026-12-13 15:31:00,112 | INFO | cohort policy: 18274 -> 14127 visits (respiratory complaint required: True, COVID as other: True)
+2026-12-13 15:31:00,622 | INFO | text split saved to /content/drive/MyDrive/fyp_runs/text_clean/t_lr4e-5_6ep/splits/text.json (train: 649 patients, val: 139 patients, test: 139 patients)
+2026-12-13 15:31:00,628 | INFO | text rows: train 11188, val 1523, test 1416
+2026-12-13 15:31:07,349 | INFO | phase 1: text teacher (emilyalsentzer/Bio_ClinicalBERT), 11188 visits
+2026-12-13 15:31:15,253 | INFO | epoch 1 step 50  loss=1.4022
+2026-12-13 15:31:21,415 | INFO | epoch 1 step 100  loss=1.3862
+2026-12-13 15:31:27,833 | INFO | epoch 1 step 150  loss=1.3537
+2026-12-13 15:31:34,180 | INFO | epoch 1 step 200  loss=1.3313
+2026-12-13 15:31:40,755 | INFO | epoch 1 step 250  loss=1.3070
+2026-12-13 15:31:47,098 | INFO | epoch 1 step 300  loss=1.2867
+2026-12-13 15:31:55,349 | INFO | epoch 1  loss=1.2763  macro_f1=0.4377  (best)
+2026-12-13 15:32:01,929 | INFO | epoch 2 step 50  loss=1.1622
+2026-12-13 15:32:08,228 | INFO | epoch 2 step 100  loss=1.1685
+2026-12-13 15:32:14,379 | INFO | epoch 2 step 150  loss=1.1575
+2026-12-13 15:32:20,567 | INFO | epoch 2 step 200  loss=1.1603
+2026-12-13 15:32:26,863 | INFO | epoch 2 step 250  loss=1.1577
+2026-12-13 15:32:33,027 | INFO | epoch 2 step 300  loss=1.1567
+2026-12-13 15:32:40,800 | INFO | epoch 2  loss=1.1590  macro_f1=0.4475  (best)
+2026-12-13 15:32:47,484 | INFO | epoch 3 step 50  loss=1.1785
+2026-12-13 15:32:53,998 | INFO | epoch 3 step 100  loss=1.1505
+2026-12-13 15:33:00,159 | INFO | epoch 3 step 150  loss=1.1488
+2026-12-13 15:33:06,543 | INFO | epoch 3 step 200  loss=1.1492
+2026-12-13 15:33:12,748 | INFO | epoch 3 step 250  loss=1.1461
+2026-12-13 15:33:18,973 | INFO | epoch 3 step 300  loss=1.1385
+2026-12-13 15:33:26,629 | INFO | epoch 3  loss=1.1352  macro_f1=0.4137
+2026-12-13 15:33:32,778 | INFO | epoch 4 step 50  loss=1.0793
+2026-12-13 15:33:39,033 | INFO | epoch 4 step 100  loss=1.0940
+2026-12-13 15:33:45,088 | INFO | epoch 4 step 150  loss=1.0951
+2026-12-13 15:33:51,361 | INFO | epoch 4 step 200  loss=1.0981
+2026-12-13 15:33:57,453 | INFO | epoch 4 step 250  loss=1.0996
+2026-12-13 15:34:03,715 | INFO | epoch 4 step 300  loss=1.0961
+2026-12-13 15:34:11,311 | INFO | epoch 4  loss=1.0915  macro_f1=0.4539  (best)
+2026-12-13 15:34:17,734 | INFO | epoch 5 step 50  loss=1.0771
+2026-12-13 15:34:23,918 | INFO | epoch 5 step 100  loss=1.0790
+2026-12-13 15:34:30,110 | INFO | epoch 5 step 150  loss=1.0696
+2026-12-13 15:34:36,360 | INFO | epoch 5 step 200  loss=1.0604
+2026-12-13 15:34:42,468 | INFO | epoch 5 step 250  loss=1.0570
+2026-12-13 15:34:48,815 | INFO | epoch 5 step 300  loss=1.0571
+2026-12-13 15:34:56,381 | INFO | epoch 5  loss=1.0556  macro_f1=0.4347
+2026-12-13 15:35:02,756 | INFO | epoch 6 step 50  loss=1.0351
+2026-12-13 15:35:08,910 | INFO | epoch 6 step 100  loss=1.0392
+2026-12-13 15:35:15,170 | INFO | epoch 6 step 150  loss=1.0423
+2026-12-13 15:35:21,355 | INFO | epoch 6 step 200  loss=1.0361
+2026-12-13 15:35:27,527 | INFO | epoch 6 step 250  loss=1.0282
+2026-12-13 15:35:33,761 | INFO | epoch 6 step 300  loss=1.0302
+2026-12-13 15:35:41,446 | INFO | epoch 6  loss=1.0284  macro_f1=0.4403
+2026-12-13 15:35:45,409 | INFO | report written to /content/drive/MyDrive/fyp_runs/text_clean/t_lr4e-5_6ep/reports/teacher_text.json

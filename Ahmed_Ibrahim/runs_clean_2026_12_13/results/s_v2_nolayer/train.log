@@ -1,0 +1,76 @@
+2026-12-13 15:45:21,413 | INFO | ===== phase: students =====
+2026-12-13 15:45:21,977 | INFO | cohort policy: 18274 -> 14127 visits (respiratory complaint required: True, COVID as other: True)
+2026-12-13 15:45:22,370 | INFO | text rows: train 11188, val 1523, test 1416
+2026-12-13 15:45:30,086 | INFO | phase 2: text student distilled from emilyalsentzer/Bio_ClinicalBERT
+2026-12-13 15:45:34,188 | INFO | epoch 1 step 50  ce=1.3476  kd=0.4090  loss=1.7566
+2026-12-13 15:45:36,650 | INFO | epoch 1 step 100  ce=1.2722  kd=0.3005  loss=1.5727
+2026-12-13 15:45:39,166 | INFO | epoch 1 step 150  ce=1.2428  kd=0.2405  loss=1.4833
+2026-12-13 15:45:41,659 | INFO | epoch 1 step 200  ce=1.2360  kd=0.2089  loss=1.4449
+2026-12-13 15:45:44,749 | INFO | epoch 1 step 250  ce=1.2191  kd=0.1881  loss=1.4072
+2026-12-13 15:45:47,616 | INFO | epoch 1 step 300  ce=1.2053  kd=0.1741  loss=1.3794
+2026-12-13 15:45:51,279 | INFO | epoch 1  loss=1.3659  macro_f1=0.4199  (best)
+2026-12-13 15:45:53,858 | INFO | epoch 2 step 50  ce=1.1526  kd=0.0992  loss=1.2518
+2026-12-13 15:45:56,330 | INFO | epoch 2 step 100  ce=1.1592  kd=0.0998  loss=1.2591
+2026-12-13 15:45:59,686 | INFO | epoch 2 step 150  ce=1.1463  kd=0.0977  loss=1.2440
+2026-12-13 15:46:03,183 | INFO | epoch 2 step 200  ce=1.1499  kd=0.0986  loss=1.2485
+2026-12-13 15:46:06,385 | INFO | epoch 2 step 250  ce=1.1502  kd=0.0974  loss=1.2475
+2026-12-13 15:46:09,610 | INFO | epoch 2 step 300  ce=1.1505  kd=0.0956  loss=1.2461
+2026-12-13 15:46:14,926 | INFO | epoch 2  loss=1.2480  macro_f1=0.4390  (best)
+2026-12-13 15:46:18,342 | INFO | epoch 3 step 50  ce=1.1684  kd=0.0855  loss=1.2539
+2026-12-13 15:46:21,541 | INFO | epoch 3 step 100  ce=1.1403  kd=0.0868  loss=1.2271
+2026-12-13 15:46:24,783 | INFO | epoch 3 step 150  ce=1.1389  kd=0.0853  loss=1.2243
+2026-12-13 15:46:28,884 | INFO | epoch 3 step 200  ce=1.1464  kd=0.0848  loss=1.2312
+2026-12-13 15:46:32,364 | INFO | epoch 3 step 250  ce=1.1466  kd=0.0840  loss=1.2305
+2026-12-13 15:46:35,644 | INFO | epoch 3 step 300  ce=1.1402  kd=0.0831  loss=1.2232
+2026-12-13 15:46:39,750 | INFO | epoch 3  loss=1.2223  macro_f1=0.4117
+2026-12-13 15:46:44,058 | INFO | epoch 4 step 50  ce=1.1064  kd=0.0770  loss=1.1834
+2026-12-13 15:46:47,240 | INFO | epoch 4 step 100  ce=1.1142  kd=0.0776  loss=1.1917
+2026-12-13 15:46:50,525 | INFO | epoch 4 step 150  ce=1.1175  kd=0.0778  loss=1.1953
+2026-12-13 15:46:53,837 | INFO | epoch 4 step 200  ce=1.1197  kd=0.0769  loss=1.1967
+2026-12-13 15:46:58,157 | INFO | epoch 4 step 250  ce=1.1241  kd=0.0772  loss=1.2013
+2026-12-13 15:47:01,626 | INFO | epoch 4 step 300  ce=1.1214  kd=0.0771  loss=1.1985
+2026-12-13 15:47:05,998 | INFO | epoch 4  loss=1.1951  macro_f1=0.4674  (best)
+2026-12-13 15:47:10,413 | INFO | epoch 5 step 50  ce=1.1388  kd=0.0764  loss=1.2153
+2026-12-13 15:47:14,513 | INFO | epoch 5 step 100  ce=1.1288  kd=0.0759  loss=1.2047
+2026-12-13 15:47:17,835 | INFO | epoch 5 step 150  ce=1.1236  kd=0.0761  loss=1.1997
+2026-12-13 15:47:21,178 | INFO | epoch 5 step 200  ce=1.1202  kd=0.0756  loss=1.1958
+2026-12-13 15:47:24,871 | INFO | epoch 5 step 250  ce=1.1166  kd=0.0751  loss=1.1917
+2026-12-13 15:47:29,083 | INFO | epoch 5 step 300  ce=1.1177  kd=0.0753  loss=1.1931
+2026-12-13 15:47:33,562 | INFO | epoch 5  loss=1.1923  macro_f1=0.4478
+2026-12-13 15:47:36,905 | INFO | epoch 6 step 50  ce=1.1248  kd=0.0695  loss=1.1943
+2026-12-13 15:47:40,816 | INFO | epoch 6 step 100  ce=1.1195  kd=0.0710  loss=1.1905
+2026-12-13 15:47:44,439 | INFO | epoch 6 step 150  ce=1.1178  kd=0.0709  loss=1.1888
+2026-12-13 15:47:47,609 | INFO | epoch 6 step 200  ce=1.1143  kd=0.0717  loss=1.1860
+2026-12-13 15:47:50,818 | INFO | epoch 6 step 250  ce=1.1100  kd=0.0721  loss=1.1821
+2026-12-13 15:47:54,600 | INFO | epoch 6 step 300  ce=1.1129  kd=0.0732  loss=1.1861
+2026-12-13 15:47:59,287 | INFO | epoch 6  loss=1.1869  macro_f1=0.4344
+2026-12-13 15:48:02,500 | INFO | epoch 7 step 50  ce=1.1191  kd=0.0732  loss=1.1923
+2026-12-13 15:48:05,695 | INFO | epoch 7 step 100  ce=1.1016  kd=0.0748  loss=1.1764
+2026-12-13 15:48:09,458 | INFO | epoch 7 step 150  ce=1.1029  kd=0.0755  loss=1.1784
+2026-12-13 15:48:13,096 | INFO | epoch 7 step 200  ce=1.1022  kd=0.0752  loss=1.1774
+2026-12-13 15:48:16,301 | INFO | epoch 7 step 250  ce=1.1046  kd=0.0744  loss=1.1790
+2026-12-13 15:48:19,487 | INFO | epoch 7 step 300  ce=1.1066  kd=0.0745  loss=1.1811
+2026-12-13 15:48:24,529 | INFO | epoch 7  loss=1.1810  macro_f1=0.4486
+2026-12-13 15:48:27,982 | INFO | epoch 8 step 50  ce=1.1345  kd=0.0676  loss=1.2021
+2026-12-13 15:48:31,103 | INFO | epoch 8 step 100  ce=1.1038  kd=0.0693  loss=1.1731
+2026-12-13 15:48:34,268 | INFO | epoch 8 step 150  ce=1.1018  kd=0.0697  loss=1.1715
+2026-12-13 15:48:38,059 | INFO | epoch 8 step 200  ce=1.1002  kd=0.0714  loss=1.1716
+2026-12-13 15:48:41,668 | INFO | epoch 8 step 250  ce=1.0955  kd=0.0721  loss=1.1677
+2026-12-13 15:48:44,839 | INFO | epoch 8 step 300  ce=1.0946  kd=0.0724  loss=1.1669
+2026-12-13 15:48:49,074 | INFO | epoch 8  loss=1.1664  macro_f1=0.4481
+2026-12-13 15:48:53,006 | INFO | epoch 9 step 50  ce=1.0913  kd=0.0815  loss=1.1728
+2026-12-13 15:48:56,472 | INFO | epoch 9 step 100  ce=1.0972  kd=0.0774  loss=1.1746
+2026-12-13 15:48:59,656 | INFO | epoch 9 step 150  ce=1.0937  kd=0.0764  loss=1.1701
+2026-12-13 15:49:02,876 | INFO | epoch 9 step 200  ce=1.0929  kd=0.0756  loss=1.1685
+2026-12-13 15:49:06,694 | INFO | epoch 9 step 250  ce=1.0928  kd=0.0754  loss=1.1681
+2026-12-13 15:49:10,314 | INFO | epoch 9 step 300  ce=1.0921  kd=0.0755  loss=1.1676
+2026-12-13 15:49:14,801 | INFO | epoch 9  loss=1.1706  macro_f1=0.4381
+2026-12-13 15:49:18,140 | INFO | epoch 10 step 50  ce=1.0928  kd=0.0797  loss=1.1725
+2026-12-13 15:49:22,399 | INFO | epoch 10 step 100  ce=1.0884  kd=0.0785  loss=1.1670
+2026-12-13 15:49:25,928 | INFO | epoch 10 step 150  ce=1.0829  kd=0.0777  loss=1.1605
+2026-12-13 15:49:29,210 | INFO | epoch 10 step 200  ce=1.0805  kd=0.0771  loss=1.1575
+2026-12-13 15:49:32,416 | INFO | epoch 10 step 250  ce=1.0751  kd=0.0765  loss=1.1516
+2026-12-13 15:49:36,403 | INFO | epoch 10 step 300  ce=1.0779  kd=0.0769  loss=1.1548
+2026-12-13 15:49:40,908 | INFO | epoch 10  loss=1.1555  macro_f1=0.4227
+2026-12-13 15:49:40,909 | INFO | early stopping after 6 epochs without improvement
+2026-12-13 15:49:42,148 | INFO | report written to /content/drive/MyDrive/fyp_runs/text_clean/s_v2_nolayer/reports/student_text.json

@@ -1,0 +1,94 @@
+15:40:42 | INFO | ===== phase: students =====
+15:40:42 | INFO | cohort policy: 18274 -> 14127 visits (respiratory complaint required: True, COVID as other: True)
+15:40:43 | INFO | text rows: train 11188, val 1523, test 1416
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 12343.12it/s]
+[transformers] [1mBertModel LOAD REPORT[0m from: emilyalsentzer/Bio_ClinicalBERT
+Key                                        | Status     |  | 
+-------------------------------------------+------------+--+-
+cls.predictions.transform.dense.bias       | UNEXPECTED |  | 
+cls.predictions.bias                       | UNEXPECTED |  | 
+cls.predictions.transform.LayerNorm.weight | UNEXPECTED |  | 
+cls.seq_relationship.bias                  | UNEXPECTED |  | 
+cls.seq_relationship.weight                | UNEXPECTED |  | 
+cls.predictions.transform.dense.weight     | UNEXPECTED |  | 
+cls.predictions.decoder.weight             | UNEXPECTED |  | 
+cls.predictions.transform.LayerNorm.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+15:40:50 | INFO | phase 2: text student distilled from emilyalsentzer/Bio_ClinicalBERT
+/content/implementation/ternary_diagnostic/training/trainer.py:113: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  self.scheduler.step()
+15:40:55 | INFO | epoch 1 step 50  ce=1.3869  kd=0.4624  layers=1210.5677  loss=607.1332
+15:40:58 | INFO | epoch 1 step 100  ce=1.3722  kd=0.4435  layers=1021.1340  loss=512.3826
+15:41:01 | INFO | epoch 1 step 150  ce=1.3641  kd=0.4291  layers=805.6004  loss=404.5933
+15:41:04 | INFO | epoch 1 step 200  ce=1.3494  kd=0.4003  layers=658.5556  loss=331.0275
+15:41:07 | INFO | epoch 1 step 250  ce=1.3184  kd=0.3592  layers=558.8820  loss=281.1186
+15:41:09 | INFO | epoch 1 step 300  ce=1.2945  kd=0.3219  layers=487.2138  loss=245.2234
+15:41:14 | INFO | epoch 1  loss=218.7428  macro_f1=0.4529  (best)
+15:41:17 | INFO | epoch 2 step 50  ce=1.1601  kd=0.0994  layers=95.8736  loss=49.1963
+15:41:20 | INFO | epoch 2 step 100  ce=1.1638  kd=0.0961  layers=90.5219  loss=46.5208
+15:41:22 | INFO | epoch 2 step 150  ce=1.1506  kd=0.0893  layers=84.4952  loss=43.4875
+15:41:26 | INFO | epoch 2 step 200  ce=1.1564  kd=0.0984  layers=97.5287  loss=50.0192
+15:41:30 | INFO | epoch 2 step 250  ce=1.1557  kd=0.0948  layers=91.2413  loss=46.8711
+15:41:33 | INFO | epoch 2 step 300  ce=1.1564  kd=0.0919  layers=86.0049  loss=44.2507
+15:41:38 | INFO | epoch 2  loss=42.1917  macro_f1=0.4518
+15:41:42 | INFO | epoch 3 step 50  ce=1.1725  kd=0.0750  layers=54.3042  loss=28.3996
+15:41:45 | INFO | epoch 3 step 100  ce=1.1506  kd=0.0749  layers=53.9878  loss=28.2194
+15:41:49 | INFO | epoch 3 step 150  ce=1.1495  kd=0.0728  layers=52.7354  loss=27.5900
+15:41:52 | INFO | epoch 3 step 200  ce=1.1546  kd=0.0716  layers=52.0947  loss=27.2736
+15:41:57 | INFO | epoch 3 step 250  ce=1.1562  kd=0.0711  layers=51.4789  loss=26.9668
+15:42:00 | INFO | epoch 3 step 300  ce=1.1496  kd=0.0703  layers=50.8167  loss=26.6283
+15:42:04 | INFO | epoch 3  loss=26.3551  macro_f1=0.4441
+15:42:08 | INFO | epoch 4 step 50  ce=1.1124  kd=0.0637  layers=46.2631  loss=24.3076
+15:42:12 | INFO | epoch 4 step 100  ce=1.1248  kd=0.0647  layers=45.9765  loss=24.1778
+15:42:16 | INFO | epoch 4 step 150  ce=1.1262  kd=0.0645  layers=45.7123  loss=24.0468
+15:42:19 | INFO | epoch 4 step 200  ce=1.1292  kd=0.0646  layers=45.5309  loss=23.9593
+15:42:23 | INFO | epoch 4 step 250  ce=1.1357  kd=0.0651  layers=45.4477  loss=23.9247
+15:42:27 | INFO | epoch 4 step 300  ce=1.1343  kd=0.0651  layers=45.2605  loss=23.8296
+15:42:31 | INFO | epoch 4  loss=23.7442  macro_f1=0.4580  (best)
+15:42:35 | INFO | epoch 5 step 50  ce=1.1526  kd=0.0644  layers=44.0836  loss=23.2589
+15:42:39 | INFO | epoch 5 step 100  ce=1.1440  kd=0.0660  layers=44.0172  loss=23.2186
+15:42:43 | INFO | epoch 5 step 150  ce=1.1405  kd=0.0649  layers=43.8381  loss=23.1245
+15:42:46 | INFO | epoch 5 step 200  ce=1.1367  kd=0.0640  layers=43.4505  loss=22.9260
+15:42:49 | INFO | epoch 5 step 250  ce=1.1336  kd=0.0642  layers=43.4792  loss=22.9374
+15:42:54 | INFO | epoch 5 step 300  ce=1.1354  kd=0.0644  layers=43.4751  loss=22.9373
+15:42:58 | INFO | epoch 5  loss=22.8530  macro_f1=0.4521
+15:43:02 | INFO | epoch 6 step 50  ce=1.1417  kd=0.0600  layers=42.1202  loss=22.2618
+15:43:05 | INFO | epoch 6 step 100  ce=1.1411  kd=0.0609  layers=41.9089  loss=22.1565
+15:43:09 | INFO | epoch 6 step 150  ce=1.1413  kd=0.0612  layers=41.9373  loss=22.1712
+15:43:13 | INFO | epoch 6 step 200  ce=1.1351  kd=0.0617  layers=41.9805  loss=22.1871
+15:43:16 | INFO | epoch 6 step 250  ce=1.1311  kd=0.0616  layers=41.8889  loss=22.1372
+15:43:20 | INFO | epoch 6 step 300  ce=1.1343  kd=0.0623  layers=42.0219  loss=22.2076
+15:43:25 | INFO | epoch 6  loss=22.1405  macro_f1=0.4433
+15:43:28 | INFO | epoch 7 step 50  ce=1.1491  kd=0.0620  layers=41.0589  loss=21.7406
+15:43:32 | INFO | epoch 7 step 100  ce=1.1256  kd=0.0625  layers=41.3460  loss=21.8611
+15:43:36 | INFO | epoch 7 step 150  ce=1.1293  kd=0.0632  layers=41.2989  loss=21.8420
+15:43:39 | INFO | epoch 7 step 200  ce=1.1274  kd=0.0624  layers=41.1679  loss=21.7737
+15:43:43 | INFO | epoch 7 step 250  ce=1.1294  kd=0.0622  layers=40.9114  loss=21.6473
+15:43:46 | INFO | epoch 7 step 300  ce=1.1319  kd=0.0626  layers=40.7452  loss=21.5671
+15:43:52 | INFO | epoch 7  loss=21.5606  macro_f1=0.4571
+15:43:55 | INFO | epoch 8 step 50  ce=1.1587  kd=0.0568  layers=39.5326  loss=20.9818
+15:43:59 | INFO | epoch 8 step 100  ce=1.1340  kd=0.0592  layers=39.8541  loss=21.1202
+15:44:02 | INFO | epoch 8 step 150  ce=1.1328  kd=0.0592  layers=39.7362  loss=21.0601
+15:44:06 | INFO | epoch 8 step 200  ce=1.1308  kd=0.0601  layers=39.7527  loss=21.0672
+15:44:10 | INFO | epoch 8 step 250  ce=1.1272  kd=0.0608  layers=39.8347  loss=21.1054
+15:44:13 | INFO | epoch 8 step 300  ce=1.1249  kd=0.0610  layers=39.8524  loss=21.1121
+15:44:18 | INFO | epoch 8  loss=21.1032  macro_f1=0.4436
+15:44:22 | INFO | epoch 9 step 50  ce=1.1187  kd=0.0667  layers=40.2924  loss=21.3315
+15:44:25 | INFO | epoch 9 step 100  ce=1.1230  kd=0.0632  layers=39.8860  loss=21.1291
+15:44:29 | INFO | epoch 9 step 150  ce=1.1260  kd=0.0627  layers=39.6942  loss=21.0359
+15:44:33 | INFO | epoch 9 step 200  ce=1.1270  kd=0.0619  layers=39.5127  loss=20.9453
+15:44:37 | INFO | epoch 9 step 250  ce=1.1274  kd=0.0617  layers=39.5399  loss=20.9591
+15:44:40 | INFO | epoch 9 step 300  ce=1.1290  kd=0.0619  layers=39.6308  loss=21.0063
+15:44:44 | INFO | epoch 9  loss=20.9572  macro_f1=0.4559
+15:44:49 | INFO | epoch 10 step 50  ce=1.1261  kd=0.0632  layers=40.1743  loss=21.2765
+15:44:52 | INFO | epoch 10 step 100  ce=1.1250  kd=0.0620  layers=39.3188  loss=20.8465
+15:44:55 | INFO | epoch 10 step 150  ce=1.1216  kd=0.0615  layers=39.1344  loss=20.7502
+15:44:59 | INFO | epoch 10 step 200  ce=1.1179  kd=0.0619  layers=39.1679  loss=20.7637
+15:45:03 | INFO | epoch 10 step 250  ce=1.1137  kd=0.0616  layers=39.0756  loss=20.7131
+15:45:06 | INFO | epoch 10 step 300  ce=1.1166  kd=0.0615  layers=39.1444  loss=20.7504
+15:45:11 | INFO | epoch 10  loss=20.7443  macro_f1=0.4433
+15:45:11 | INFO | early stopping after 6 epochs without improvement
+15:45:12 | INFO | report written to /content/drive/MyDrive/fyp_runs/text_clean/s_v2_sum_w0.5/reports/student_text.json

@@ -1,0 +1,64 @@
+15:30:59 | INFO | ===== phase: teachers =====
+15:31:00 | INFO | cohort policy: 18274 -> 14127 visits (respiratory complaint required: True, COVID as other: True)
+15:31:00 | INFO | text split saved to /content/drive/MyDrive/fyp_runs/text_clean/t_lr4e-5_6ep/splits/text.json (train: 649 patients, val: 139 patients, test: 139 patients)
+15:31:00 | INFO | text rows: train 11188, val 1523, test 1416
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 12024.99it/s]
+[transformers] [1mBertModel LOAD REPORT[0m from: emilyalsentzer/Bio_ClinicalBERT
+Key                                        | Status     |  | 
+-------------------------------------------+------------+--+-
+cls.predictions.transform.dense.weight     | UNEXPECTED |  | 
+cls.predictions.transform.LayerNorm.weight | UNEXPECTED |  | 
+cls.predictions.transform.LayerNorm.bias   | UNEXPECTED |  | 
+cls.predictions.transform.dense.bias       | UNEXPECTED |  | 
+cls.seq_relationship.bias                  | UNEXPECTED |  | 
+cls.predictions.decoder.weight             | UNEXPECTED |  | 
+cls.seq_relationship.weight                | UNEXPECTED |  | 
+cls.predictions.bias                       | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+15:31:07 | INFO | phase 1: text teacher (emilyalsentzer/Bio_ClinicalBERT), 11188 visits
+15:31:15 | INFO | epoch 1 step 50  loss=1.4022
+15:31:21 | INFO | epoch 1 step 100  loss=1.3862
+15:31:27 | INFO | epoch 1 step 150  loss=1.3537
+15:31:34 | INFO | epoch 1 step 200  loss=1.3313
+15:31:40 | INFO | epoch 1 step 250  loss=1.3070
+15:31:47 | INFO | epoch 1 step 300  loss=1.2867
+15:31:55 | INFO | epoch 1  loss=1.2763  macro_f1=0.4377  (best)
+15:32:01 | INFO | epoch 2 step 50  loss=1.1622
+15:32:08 | INFO | epoch 2 step 100  loss=1.1685
+15:32:14 | INFO | epoch 2 step 150  loss=1.1575
+15:32:20 | INFO | epoch 2 step 200  loss=1.1603
+15:32:26 | INFO | epoch 2 step 250  loss=1.1577
+15:32:33 | INFO | epoch 2 step 300  loss=1.1567
+15:32:40 | INFO | epoch 2  loss=1.1590  macro_f1=0.4475  (best)
+15:32:47 | INFO | epoch 3 step 50  loss=1.1785
+15:32:53 | INFO | epoch 3 step 100  loss=1.1505
+15:33:00 | INFO | epoch 3 step 150  loss=1.1488
+15:33:06 | INFO | epoch 3 step 200  loss=1.1492
+15:33:12 | INFO | epoch 3 step 250  loss=1.1461
+15:33:18 | INFO | epoch 3 step 300  loss=1.1385
+15:33:26 | INFO | epoch 3  loss=1.1352  macro_f1=0.4137
+15:33:32 | INFO | epoch 4 step 50  loss=1.0793
+15:33:39 | INFO | epoch 4 step 100  loss=1.0940
+15:33:45 | INFO | epoch 4 step 150  loss=1.0951
+15:33:51 | INFO | epoch 4 step 200  loss=1.0981
+15:33:57 | INFO | epoch 4 step 250  loss=1.0996
+15:34:03 | INFO | epoch 4 step 300  loss=1.0961
+15:34:11 | INFO | epoch 4  loss=1.0915  macro_f1=0.4539  (best)
+15:34:17 | INFO | epoch 5 step 50  loss=1.0771
+15:34:23 | INFO | epoch 5 step 100  loss=1.0790
+15:34:30 | INFO | epoch 5 step 150  loss=1.0696
+15:34:36 | INFO | epoch 5 step 200  loss=1.0604
+15:34:42 | INFO | epoch 5 step 250  loss=1.0570
+15:34:48 | INFO | epoch 5 step 300  loss=1.0571
+15:34:56 | INFO | epoch 5  loss=1.0556  macro_f1=0.4347
+15:35:02 | INFO | epoch 6 step 50  loss=1.0351
+15:35:08 | INFO | epoch 6 step 100  loss=1.0392
+15:35:15 | INFO | epoch 6 step 150  loss=1.0423
+15:35:21 | INFO | epoch 6 step 200  loss=1.0361
+15:35:27 | INFO | epoch 6 step 250  loss=1.0282
+15:35:33 | INFO | epoch 6 step 300  loss=1.0302
+15:35:41 | INFO | epoch 6  loss=1.0284  macro_f1=0.4403
+15:35:45 | INFO | report written to /content/drive/MyDrive/fyp_runs/text_clean/t_lr4e-5_6ep/reports/teacher_text.json

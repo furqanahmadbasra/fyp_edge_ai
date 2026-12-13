@@ -119,6 +119,7 @@ class LossConfig:
     cov_weight: float = 0.04
     cycle_weight: float = 0.5
     label_smoothing: float = 0.05
+    pneumonia_weight: float = 1.0   # text student: weight of the pneumonia class in the label loss (1.0 = off)
 
 
 @dataclass

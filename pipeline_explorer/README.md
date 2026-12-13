@@ -22,9 +22,9 @@ python tools/build_data.py     # reads the result files, exports the trained tex
 node tools/verify_model.js     # browser model against PyTorch: tokens, teacher text, quality, probabilities
 ```
 
-`build_data.py` reads `Ahmed_Ibrahim/runs_sweep/`, the audio pipeline's `output_of_runnings/`, the JUnit report and
-`g2_documents/build/spec.py`. The clean-cohort text figures (0.458 / 0.447) come from the Colab run of 14 October 2026,
-whose files are not in the repository; the site says so where they appear.
+`build_data.py` reads `Ahmed_Ibrahim/runs_clean_2026_12_13/` (clean cohort), the audio pipeline's `output_of_runnings/`, the JUnit report and
+`g2_documents/build/spec.py`. The clean-cohort text figures (0.458 / 0.447) were reproduced on 13 December 2026; the report
+files are in `Ahmed_Ibrahim/runs_clean_2026_12_13/` (the checkpoints are git-ignored).
 
 The sounds and radiographs on the Run page are generated in the browser for illustration; you can also load your own
 WAV or image file. Fonts: Instrument Serif and Manrope (SIL Open Font License).

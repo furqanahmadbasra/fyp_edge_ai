@@ -1,16 +1,18 @@
 # Ternary-Diagnostic: current status (single source of truth)
 
-Updated: 2026-12-08. If another document disagrees with this one, this one is newer. Every number here has its source named;
+Updated: 2026-12-13. If another document disagrees with this one, this one is newer. Every number here has its source named;
 "unmeasured" means nothing has been run for it yet.
 
 ## 1. What exists and what has been measured
 
 | Part | Code | Trained / measured | Where |
 |---|---|---|---|
-| Text branch (NHAMCS triage, ternary student distilled from Bio_ClinicalBERT) | done, tested | **Yes.** Old (leaky) cohort: student macro-F1 0.498, teacher 0.489 (`runs_sweep/`). Clean cohort: teacher 0.458, student 0.447, **reported only in `AUDIT_2026-10-14.md`; the files are not in this folder** | `implementation/`, `runs_sweep/`, `runs_from_colab/` |
-| Radiograph branch (Hassan's part) | done, tested on synthetic data | **No.** Needs Colab. Weight loading verified against real DeiT-Tiny (cosine 1.00000 for 8 blocks) | `implementation/IMAGE_BRANCH.md`, `colab/image_branch.ipynb` |
+| Text branch (NHAMCS triage, ternary student distilled from Bio_ClinicalBERT) | done, tested | **Yes.** Old (leaky) cohort: student macro-F1 0.498, teacher 0.489 (`runs_sweep/`). **Clean cohort (headline, reproduced 13 Dec, files in `runs_clean_2026_12_13/`): teacher 0.458, ternary student 0.447 (accuracy 50.9 %, AUROC 0.761, ECE 0.052, pneumonia 58/128 = 45.3 %); INT8 teacher 0.439; trees 0.449; answering the 52 % most confident visits: accuracy 63.9 %, macro-F1 0.535.** Pneumonia drop vs teacher 7.0 points (target 3, not met) | `implementation/`, `runs_sweep/`, `runs_from_colab/` |
+| Radiograph branch, engine version (`implementation/`) | done, tested on synthetic data | **No.** Weight loading verified against real DeiT-Tiny (cosine 1.00000 for 8 blocks) | `implementation/IMAGE_BRANCH.md`, `colab/image_branch.ipynb` |
 | Audio branch, ternary pipeline | done, tested on synthetic data | **No.** Needs Colab and Furqan's chunks | `implementation/AUDIO_BRANCH.md`, `colab/audio_branch.ipynb` |
 | Audio branch, Furqan's FP32 model | his own code | **Yes**, FP32, 3 classes, patient-level cross-validation: 5 folds, 193 patients, macro-F1 0.570, accuracy 74.6 %, AUROC 0.834 (29 Nov); 5 folds, 113 patients, macro-F1 0.653 (30 Nov). Later variants: compact v2 (3 Dec, 3 folds, 117 patients, 0.614) and transformer v1 (3 folds, 113 patients, 0.671). Different network from the ternary one | `Furqan_Basra/project_fyp/audio_pipeline/code/audio/output_of_runnings/` |
+| Radiograph branch, Hassaan's pipeline (`Malik_Hassaan/image_pipeline`) | his own code, 3 classes | **First model (12 Dec), from scratch.** Saved summaries used placeholder thresholds and must be re-run (`results/README.md`). Adult pneumonia 1/261, COPD 18/449 on test; pneumonia works only on Kermany children (95 %), a dataset shortcut | `Malik_Hassaan/image_pipeline/results/` |
+| Audio branch, Furqan's 1.58-bit model | his own code, 3 classes | **Yes (9 Dec).** 5 folds, 190 patients: ternary macro-F1 0.678 (95 % CI 0.601-0.749), level with FP32 student 0.657 and teacher 0.672 (McNemar p 0.39 / 1.00); 0.438 MB, 47.7 ms CPU. Not loaded into the engine; checkpoints not in the repository | `Furqan_Basra/project_fyp/` |
 | Fusion, reliability heads, calibration, app, export, latency | done, tested on synthetic data | **No** real-data result | `implementation/` |
 | Tests | 227 pass locally (61.8 s on 4 Dec, `g2_documents/build/junit_2026-12-04.xml`; re-run 8 Dec) | n/a | `implementation/tests/` |
 

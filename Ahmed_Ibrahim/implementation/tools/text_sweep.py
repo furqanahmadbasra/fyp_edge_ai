@@ -36,6 +36,12 @@ STUDENTS = {
     # finer vital-sign bands: 50 tokens instead of 32 (trees: +3.3 macro-F1 points on validation data)
     "s_v2_sum_w0.5": ["text.token_scheme=v2", "text.vocab_size=50", "loss.layer_loss=sum", "loss.feature_weight=0.5"],
     "s_v2_nolayer": ["text.token_scheme=v2", "text.vocab_size=50", "loss.feature_weight=0"],
+    # pneumonia recall (proposal: at most 3 points below the teacher): extra weight on pneumonia in the label loss
+    "s_v2_nolayer_pw2": ["text.token_scheme=v2", "text.vocab_size=50", "loss.feature_weight=0", "loss.pneumonia_weight=2.0"],
+    "s_v2_nolayer_pw3": ["text.token_scheme=v2", "text.vocab_size=50", "loss.feature_weight=0", "loss.pneumonia_weight=3.0"],
+    # the selected setting with two more seeds: how much do the scores move between identical runs?
+    "s_v2_nolayer_seed1": ["text.token_scheme=v2", "text.vocab_size=50", "loss.feature_weight=0", "train.seed=1"],
+    "s_v2_nolayer_seed2": ["text.token_scheme=v2", "text.vocab_size=50", "loss.feature_weight=0", "train.seed=2"],
 }
 QUICK_STUDENTS = ("s_sum_w0.5", "s_v2_sum_w0.5", "s_v2_nolayer")   # first-run setting, finer bands, finer bands without layer matching
 
@@ -67,6 +73,8 @@ def main() -> None:
     parser.add_argument("--quick", action="store_true", help="three student variants instead of six (about 40 minutes)")
     parser.add_argument("--skip-teachers", metavar="RUN_DIR", default=None,
                         help="reuse the teacher in this run directory instead of training teachers")
+    parser.add_argument("--students", nargs="+", default=None, choices=sorted(STUDENTS),
+                        help="train only these student variants (overrides --quick)")
     args = parser.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -86,7 +94,7 @@ def main() -> None:
         print(f"selected teacher: {best_teacher.name}")
 
     print("\nStep 2: students")
-    names = QUICK_STUDENTS if args.quick else tuple(STUDENTS)
+    names = tuple(args.students) if args.students else (QUICK_STUDENTS if args.quick else tuple(STUDENTS))
     for name in names:
         run_dir = out / name
         (run_dir / "checkpoints" / "teachers").mkdir(parents=True, exist_ok=True)

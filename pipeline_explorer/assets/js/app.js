@@ -236,7 +236,7 @@
   function simEditor(mod) {
     const lane = LANE[mod]; const p = run[mod].sim;
     return `<details class="branch-out" ${mod === "audio" || mod === "image" ? "open" : ""}><summary class="small" style="cursor:pointer;font-weight:800">Branch output <span class="tag st-sim" style="margin-left:6px"><i></i>simulated · editable</span></summary>
-      <div class="note">${mod === "audio" ? "The 1.58-bit lung-sound student is trained in the audio pipeline (macro-F1 0.678) but not yet loaded into this engine" : "The ternary X-ray student is still training on Colab"}, so this output is simulated. Drag the sliders to test how fusion reacts. Values are normalised to sum to 1.</div>
+      <div class="note">${mod === "audio" ? "The 1.58-bit lung-sound student is trained in the audio pipeline (macro-F1 0.678) but not yet loaded into this engine" : "The X-ray branch has a first trained model in its own pipeline (12 Dec; adult pneumonia and COPD not yet learned) but it is not loaded into this engine"}, so this output is simulated. Drag the sliders to test how fusion reacts. Values are normalised to sum to 1.</div>
       <div class="sim-edit" style="--c:${lane.hex}">${p.map((v, i) => `<div class="row"><span>${CLASSES[i]}</span><input type="range" min="0" max="100" value="${Math.round(v * 100)}" data-sim="${mod}" data-k="${i}"><b data-simv="${mod}${i}">${Math.round(v * 100)}</b></div>`).join("")}</div></details>`;
   }
   function seg(name, opts, cur) { return `<span class="seg" data-seg="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${v === cur ? "on" : ""}">${l}</button>`).join("")}</span>`; }
@@ -579,12 +579,12 @@ y  = (x_int8 · W̃) × step × γ</div>
     <h3 style="color:var(--text)">A · Triage records — research question 1</h3>
     <div class="kpi"><div><b>0.458</b><span>teacher macro-F1 (Bio_ClinicalBERT, 110 M)</span></div><div><b>0.447</b><span>ternary student macro-F1 (3.17 M)</span></div>
       <div><b>−1.1</b><span>points drop · target ≤ 5 · met</span></div><div><b style="color:var(--red)">−7.0</b><span>points pneumonia recall · target ≤ 3 · open defect D-07</span></div></div>
-    <p class="prov">Clean cohort (14,127 visits): <b>Colab run of 14 October 2026</b>; the report files are still on Colab, the cohort was re-derived locally on 8 December. Everything below on this page is read from files in the repository.</p>
+    <p class="prov">Clean cohort (14,127 visits): <b>Colab run of 14 October 2026, reproduced exactly on 13 December</b> (report files in <code>Ahmed_Ibrahim/runs_clean_2026_12_13/</code>). The text model running in this browser is the selected clean-cohort student (<code>s_v2_nolayer</code>). Everything below on this page is read from files in the repository.</p>
     <div class="grid g2" style="margin-top:18px">
       <div class="card"><h4>Teacher and student, both cohorts</h4><table class="t"><tr><th>Cohort</th><th>Model</th><th class="n">Macro-F1</th><th class="n">Acc.</th><th class="n">AUROC</th><th class="n">Pneum. recall</th></tr>
         ${PR.text_results.map((r, i) => `<tr class="${i >= 2 ? "hl" : ""}"><td class="small">${r[0]}</td><td class="small">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td class="n">${r[5]}</td></tr>`).join("")}</table>
         <p class="small" style="margin-top:10px">The earlier cohort let a missing respiratory complaint reveal the label (defect D-06). We fixed the cohort and report the lower, honest clean result as the headline.</p></div>
-      <div class="card"><div class="card-h"><h4>Confusion matrix · ternary student</h4><span class="tiny mute">earlier cohort · ${s.n_test.toLocaleString("en-US")} test visits</span></div>
+      <div class="card"><div class="card-h"><h4>Confusion matrix · ternary student</h4><span class="tiny mute">clean cohort · ${s.n_test.toLocaleString("en-US")} test visits</span></div>
         <div id="txtCM"></div><p class="small mute" style="margin-top:8px">Rows: true class; columns: predicted. Diagonal outlined. Accuracy ${pct(s.accuracy)}, macro-F1 ${s.macro_f1.toFixed(3)}, AUROC ${s.auroc.toFixed(3)}, ECE ${s.ece.toFixed(3)}.</p></div>
     </div>
     <div class="grid g2" style="margin-top:22px">
@@ -592,11 +592,11 @@ y  = (x_int8 · W̃) × step × γ</div>
         <div class="legend"><span><i style="background:#2E7D5B"></i>validation macro-F1</span><span><i style="background:#2F5D8A"></i>validation AUROC</span></div></div>
       <div class="card"><div class="card-h"><h4>Loss terms per epoch (log scale)</h4></div><div id="txtLoss"></div>
         <div class="legend"><span><i style="background:#1D1B2C"></i>label CE</span><span><i style="background:#A87410"></i>distillation KL</span><span><i style="background:#B4492D"></i>layer matching</span></div>
-        <p class="small" style="margin-top:8px">The summed layer-matching loss started about 300 times larger than the label loss and dominated training; this is why we added a relative version and a run without it.</p></div>
+        <p class="small" style="margin-top:8px">In earlier runs the summed layer-matching loss started about 300 times larger than the label loss and dominated training; the selected clean run (<code>s_v2_nolayer</code>) trains without it, so that line is absent.</p></div>
     </div>
     <div class="card" style="margin-top:22px"><h4>Student sweep (selected by validation macro-F1 only)</h4><table class="t"><tr><th>Run</th><th class="n">Epochs</th><th class="n">Val F1</th><th class="n">Test F1</th><th class="n">Acc.</th><th class="n">AUROC</th><th class="n">Pneum. recall</th></tr>
       ${T.sweep.map((r, i) => `<tr class="${i === 0 ? "hl" : ""}"><td class="mono">${r.name}</td><td class="n">${r.epochs}</td><td class="n">${r.val_f1.toFixed(4)}</td><td class="n">${r.test_f1.toFixed(4)}</td><td class="n">${r.acc.toFixed(4)}</td><td class="n">${r.auroc.toFixed(3)}</td><td class="n">${r.pneumonia.toFixed(3)}</td></tr>`).join("")}</table>
-      <p class="prov">Source: <b>runs_sweep/sweep/summary.json</b> and each run's reports. The highlighted run is the one running live in this site.</p></div>
+      <p class="prov">Source: <b>Ahmed_Ibrahim/runs_clean_2026_12_13/results/summary.json</b> and each run's reports. The highlighted run is the one running live in this site.</p></div>
 
     <hr class="rule">
     <h3 style="color:var(--audio)">B · Lung sounds — full-precision baseline (Furqan's audio pipeline)</h3>
@@ -630,7 +630,7 @@ y  = (x_int8 · W̃) × step × γ</div>
     const hs = s.history;
     $("#txtCurve").append(C.lines([{ name: "F1", color: "#2E7D5B", values: hs.map((x) => x.val_f1), mark: hs.indexOf(hs.reduce((a, b) => (b.val_f1 > a.val_f1 ? b : a))) },
       { name: "AUROC", color: "#2F5D8A", values: hs.map((x) => x.val_auroc) }], { yMin: 0.35, yMax: 0.85, digits: 2 }));
-    $("#txtLoss").append(C.lines([{ color: "#1D1B2C", values: hs.map((x) => x.ce) }, { color: "#A87410", values: hs.map((x) => x.kd) }, { color: "#B4492D", values: hs.map((x) => x.layers) }], { log: true }));
+    $("#txtLoss").append(C.lines([{ color: "#1D1B2C", values: hs.map((x) => x.ce) }, { color: "#A87410", values: hs.map((x) => x.kd) }, ...(hs.every((x) => x.layers != null) ? [{ color: "#B4492D", values: hs.map((x) => x.layers) }] : [])], { log: true }));
     $("#audCM").append(C.confusion(A.confusion, A.classes, "180,73,45"));
     $("#audROC").append(C.roc(A.classes.map((c, i) => ({ color: ac[i], points: A.roc[c].points }))));
     const hosp = []; A.hospitals.forEach((hh) => hosp.push({ label: `${hh.dataset} (${hh.correct}/${hh.total})`, value: hh.correct / hh.total * 100, color: "#B4492D" }));
@@ -667,7 +667,7 @@ y  = (x_int8 · W̃) × step × γ</div>
     <div class="card" style="margin-top:22px"><h4>How this explorer stays honest</h4>
       <ul class="small" style="margin:0;padding-left:18px;line-height:1.8">
         <li>All charts read <code>assets/data/results.js</code>, generated by <code>tools/build_data.py</code> from the run reports, the audio out-of-fold predictions, the JUnit report and the Mid Defense data file.</li>
-        <li>The text student running in the browser is exported from <code>runs_sweep/sweep/best_student_text.pt</code>; <code>tools/verify_model.js</code> checks that its tokens, teacher text, quality features and probabilities match PyTorch (largest difference 0.0004).</li>
+        <li>The text student running in the browser is exported from <code>Ahmed_Ibrahim/runs_clean_2026_12_13/results/best_student_text.pt</code> (clean cohort). The browser port matched PyTorch on the earlier weights (largest difference 0.0004, <code>tools/reference_cases_torch_earlier_weights.json</code>); <code>tools/verify_model.js</code> checks tokens, teacher text, quality features and probabilities.</li>
         <li>Outputs that are not from a trained model (audio and X-ray branches, reliability scores) are labelled <span class="tag st-sim" style="font-size:10px"><i></i>simulated</span> wherever they appear.</li>
         <li>The lung sounds and radiographs on the Run page are generated in the browser; no patient data is stored in this folder.</li></ul></div>`;
     $("#testChart").append(C.hbars(Object.entries(tb).map(([k, v]) => ({ label: k.replace("test_", "").replace(/_/g, " "), value: v, color: "#1D1B2C" })), { digits: 0, w: 600, row: 26, labelW: 200 }));
