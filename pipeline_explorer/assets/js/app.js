@@ -195,7 +195,7 @@
     const a = R.audio.pooled, t = R.text.student;
     const cards = [
       ["audio", "Lung-sound branch", "Furqan Ahmad Basra", `FP32 model trained: <b>macro-F1 ${a.macro_f1.toFixed(3)}</b>, AUROC ${a.auroc.toFixed(3)} over ${R.audio.patients} patients (5-fold, by patient). 1.58-bit student (9 Dec): <b>macro-F1 0.678</b> over 190 patients at 0.438 MB, level with its FP32 teacher; not yet in the engine.`, "a_enc"],
-      ["image", "Chest X-ray branch", "Malik Muhammad Hassaan", "Pipeline and ternary ViT implemented and tested; pretrained DeiT weights load exactly (cosine 1.00000). Training on Colab.", "i_enc"],
+      ["image", "Chest X-ray branch", "Malik Muhammad Hassaan", "First model trained from scratch in Hassaan's pipeline (12 Dec): recognises pneumonia on children's X-rays but not yet on adults' (D-11); not loaded into this engine. The engine's ternary ViT loads DeiT weights exactly (cosine 1.00000) and is the pre-trained target design.", "i_enc"],
       ["text", "Triage-record branch", "Ahmed Ibrahim", `Trained. Clean cohort: student <b>0.447</b> against teacher 0.458 macro-F1 (−1.1 points). The trained student (${t.run}) runs live in this site.`, "t_enc"],
     ];
     $("#laneCards").innerHTML = cards.map(([id, name, who, txt, node]) => `<div class="card in-card" style="--c:${LANE[id].hex}">
@@ -284,7 +284,7 @@
       </div>
     </div>`;
     $$("[data-preset]").forEach((b) => b.addEventListener("click", () => applyPreset(+b.dataset.preset)));
-    $$("[data-run]").forEach((cb) => cb.addEventListener("change", () => { run[cb.dataset.run].on = cb.checked; $("#in" + { audio: "Audio", image: "Image", text: "Text" }[cb.dataset.run]).classList.toggle("off", !cb.checked); }));
+    $$("[data-run]").forEach((cb) => cb.addEventListener("change", () => { run[cb.dataset.run].on = cb.checked; $("#in" + { audio: "Audio", image: "Image", text: "Text" }[cb.dataset.run]).classList.toggle("off", !cb.checked); if (cb.dataset.run === "text") readRecord(); }));
     $$('[data-seg="audio"] button').forEach((b) => b.addEventListener("click", () => setAudio(b.dataset.v)));
     $$('[data-seg="image"] button').forEach((b) => b.addEventListener("click", () => setImage(b.dataset.v)));
     $("#wavIn").addEventListener("change", async (e) => { const f = e.target.files[0]; if (!f) return; try { const x = await M.decodeFile(f); setAudio("upload", x, f.name); } catch (err) { $("#audioSrc").textContent = "Could not read this file: " + err.message; } });
@@ -366,8 +366,9 @@
     $("#teacherTxt").textContent = TD.serialize(rec);
     const t0 = performance.now(); const out = TD.forward(MODEL, toks.map((t) => VOCAB.indexOf(t.token))); const ms = performance.now() - t0;
     lastText = { out, toks, ms, q: TD.qualityFeatures(rec) };
-    $("#textOut").innerHTML = probBars(out.probs, "#2E7D5B");
-    $("#textMeta").innerHTML = `Computed now in this browser in ${ms.toFixed(1)} ms · ${out.adds.toLocaleString("en-US")} additions and subtractions, 0 weight multiplications in the ternary layers · weights from <code>${window.TEXT_STUDENT.source}</code>, trained on the clean NHAMCS cohort of 14,127 visits (test macro-F1 0.447).`;
+    $("#textOut").innerHTML = run.text.on ? probBars(out.probs, "#2E7D5B")
+      : `<p class="small mute">Not used: the triage record is switched off, so the text model does not run.</p>`;
+    $("#textMeta").innerHTML = !run.text.on ? "" : `Computed now in this browser in ${ms.toFixed(1)} ms · ${out.adds.toLocaleString("en-US")} additions and subtractions, 0 weight multiplications in the ternary layers · weights from <code>${window.TEXT_STUDENT.source}</code>, trained on the clean NHAMCS cohort of 14,127 visits (test macro-F1 0.447).`;
     drawAttention();
   }
   function drawAttention() {
@@ -411,7 +412,7 @@
     const steps = [];
     if (run.text.on) steps.push(["Triage record → tokenizer → ternary transformer (real model)", 13]);
     if (run.image.on) steps.push(["X-ray → quality check → CLAHE → 224 px → ternary ViT", 70]);
-    if (run.audio.on) steps.push(["Lung sound → band → 2 windows → SincNet, CNN, state-space blocks", 380]);
+    if (run.audio.on) steps.push(["Lung sound → band → 2 windows → reference encoder (SincNet, CNN, state-space blocks)", 380]);
     steps.push(["Projectors, calibration and reliability scores", 8], ["Availability-aware fusion and conflict check", 3], ["Writing the report", 2]);
     let i = 0; setStep(1); $("#runProg").style.width = "0";
     const tick = () => {
@@ -465,7 +466,7 @@ fused = softmax( Σ α_m · log p_m )
         ${["audio", "image", "text"].filter((m) => !run[m].on).map((m) => `<tr><td class="mute">${LANE[m].name}</td><td class="mute">not provided</td><td class="n mute">0 %</td></tr>`).join("")}</table>
         <p class="small" style="margin-top:14px">This is decision support, not a diagnosis. The health worker decides, and refers the patient when danger signs are present or the inputs disagree.</p>
       </div></div>
-      <div class="foot"><span>Model 3.44 MB · ternary weights · computed offline · 0 network calls</span>
+      <div class="foot"><span>Package 3.44 MB · ternary weights · computed offline · 0 network calls</span>
         <span>Branch outputs: ${F.rows.map((r) => `${LANE[r.m].name.toLowerCase()} = ${r.real ? "trained ternary student" : "simulated"}`).join(", ")}</span>
         <button class="btn ghost sm" onclick="window.print()">Print report</button></div></div>`;
   }
@@ -578,7 +579,7 @@ y  = (x_int8 · W̃) × step × γ</div>
     $("#resBody").innerHTML = `
     <h3 style="color:var(--text)">A · Triage records — research question 1</h3>
     <div class="kpi"><div><b>0.458</b><span>teacher macro-F1 (Bio_ClinicalBERT, 110 M)</span></div><div><b>0.447</b><span>ternary student macro-F1 (3.17 M)</span></div>
-      <div><b>−1.1</b><span>points drop · target ≤ 5 · met</span></div><div><b style="color:var(--red)">−7.0</b><span>points pneumonia recall · target ≤ 3 · open defect D-07</span></div></div>
+      <div><b>−1.1</b><span>points drop · target ≤ 5 · met</span></div><div><b style="color:var(--red)">−7.0</b><span>points pneumonia recall on test · target ≤ 3 · not significant (p = 0.078); weighted student 76/128 · D-07</span></div></div>
     <p class="prov">Clean cohort (14,127 visits): <b>Colab run of 14 October 2026, reproduced exactly on 13 December</b> (report files in <code>Ahmed_Ibrahim/runs_clean_2026_12_13/</code>). The text model running in this browser is the selected clean-cohort student (<code>s_v2_nolayer</code>). Everything below on this page is read from files in the repository.</p>
     <div class="grid g2" style="margin-top:18px">
       <div class="card"><h4>Teacher and student, both cohorts</h4><table class="t"><tr><th>Cohort</th><th>Model</th><th class="n">Macro-F1</th><th class="n">Acc.</th><th class="n">AUROC</th><th class="n">Pneum. recall</th></tr>
@@ -599,14 +600,14 @@ y  = (x_int8 · W̃) × step × γ</div>
       <p class="prov">Source: <b>Ahmed_Ibrahim/runs_clean_2026_12_13/results/summary.json</b> and each run's reports. The highlighted run is the one running live in this site.</p></div>
 
     <hr class="rule">
-    <h3 style="color:var(--audio)">B · Lung sounds — full-precision baseline (Furqan's audio pipeline)</h3>
+    <h3 style="color:var(--audio)">B · Lung sounds — the 1.58-bit ternary student (Furqan's audio pipeline)</h3>
     <div class="kpi"><div><b>${A.pooled.macro_f1.toFixed(3)}</b><span>macro-F1, pooled out-of-fold</span></div><div><b>${pct(A.pooled.accuracy)}</b><span>accuracy (${A.confusion.reduce((s0, r, i) => s0 + r[i], 0)} of ${A.patients})</span></div>
       <div><b>${A.pooled.auroc.toFixed(3)}</b><span>macro AUROC</span></div><div><b>${A.patients}</b><span>patients, 5 folds, split by patient</span></div></div>
-    <p class="prov">Source: <b>fold_1…5_oof.json</b> of the run of 29 November 2026 (${A.arch.params ? A.arch.params.toLocaleString("en-US") + " parameters, " : ""}classes ${A.classes.join(", ")}). The confusion matrix and ROC curves are recomputed here from the saved predictions.</p>
+    <p class="prov">Source: <b>fold_1…5_ternary_oof.json</b> of the run of 9 December 2026: the 1.58-bit student, ${A.arch.params ? A.arch.params.toLocaleString("en-US") + " parameters, " : ""}${A.arch.packed_mb ? A.arch.packed_mb + " MB packed, " : ""}distilled from Audio DASS (classes ${A.classes.join(", ")}). The confusion matrix and ROC curves are recomputed here from the saved predictions.</p>
     <div class="grid g3" style="margin-top:18px">
       <div class="card"><h4>Confusion matrix</h4><div id="audCM"></div><p class="small mute" style="margin-top:8px">${A.class_counts.map((c, i) => `${A.classes[i]} ${c}`).join(" · ")} patients. Pneumonia is rare: we report it as exploratory.</p></div>
       <div class="card"><h4>ROC curves</h4><div id="audROC"></div><div class="legend">${A.classes.map((c, i) => `<span><i style="background:${ac[i]}"></i>${c} · AUC ${A.roc[c].auc.toFixed(3)}</span>`).join("")}</div></div>
-      <div class="card"><h4>By source dataset</h4><div id="audHosp"></div><p class="small mute">Accuracy on unseen patients from each source; shows the dataset effect we test with leave-one-dataset-out.</p></div>
+      <div class="card"><h4>By source dataset</h4><div id="audHosp"></div><p class="small mute">Accuracy on unseen patients from each source; shows the dataset effect (KAUH COPD is the weak spot); leave-one-dataset-out is the next test.</p></div>
     </div>
     <div class="grid g2" style="margin-top:22px">
       <div class="card"><div class="card-h"><h4>Validation macro-F1 per fold</h4><span class="seg" id="foldSeg">${A.folds.map((f) => `<button data-f="${f.fold - 1}" class="${f.fold === 1 ? "on" : ""}">${f.fold}</button>`).join("")}</span></div><div id="audCurve"></div>
@@ -614,7 +615,7 @@ y  = (x_int8 · W̃) × step × γ</div>
       <div class="card"><h4>Per fold and later runs</h4><table class="t"><tr><th>Fold</th><th class="n">Patients</th><th class="n">Macro-F1</th><th class="n">AUROC</th><th class="n">Best epoch</th></tr>
         ${A.folds.map((f) => `<tr><td>${f.fold}</td><td class="n">${f.patients}</td><td class="n">${f.macro_f1.toFixed(3)}</td><td class="n">${f.auroc.toFixed(3)}</td><td class="n">${f.best_epoch}</td></tr>`).join("")}</table>
         <table class="t" style="margin-top:16px"><tr><th>Run</th><th class="n">Patients</th><th class="n">Macro-F1</th><th class="n">AUROC</th></tr>
-        ${A.runs.map((r, i) => `<tr class="${i === 0 ? "hl" : ""}"><td class="small">${r.label}</td><td class="n">${r.patients}</td><td class="n">${r.macro_f1.toFixed(3)}</td><td class="n">${r.auroc.toFixed(3)}</td></tr>`).join("")}</table>
+        ${A.runs.map((r, i) => `<tr><td class="small">${r.label}</td><td class="n">${r.patients}</td><td class="n">${r.macro_f1.toFixed(3)}</td><td class="n">${r.auroc.toFixed(3)}</td></tr>`).join("")}</table>
         <p class="small mute" style="margin-top:8px">Development runs that chose the architecture; the 3-fold runs cover fewer patients and are not directly comparable.</p></div>
     </div>
     ${R.project.audio_compression ? `<div class="card" style="margin-top:22px"><h4>Teacher, FP32, INT8 and 1.58-bit ternary students · 5 folds · 190 patients · 7 and 9 Dec 2026</h4>

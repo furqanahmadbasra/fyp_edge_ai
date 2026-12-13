@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+  <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ternary-Diagnostic · Pipeline Explorer</title>
 <link rel="stylesheet" href="assets/css/style.css">
@@ -18,10 +19,10 @@
           simulation of one patient from inputs to report. Runs offline, in this browser.</div>
       </div>
       <div class="facts">
-        <div class="fact"><b>3.44 MB</b><span>deployed model</span></div>
+        <div class="fact"><b>3.44 MB</b><span>integration package</span></div>
         <div class="fact"><b>462 ms</b><span>per diagnosis, CPU</span></div>
         <div class="fact"><b>0</b><span>network calls</span></div>
-        <div class="fact"><b>227</b><span>tests passing</span></div>
+        <div class="fact"><b>233</b><span>tests passing</span></div>
       </div>
     </div>
     <nav class="tabs" id="tabs">
@@ -95,7 +96,7 @@
     <h2 class="sec">Run one patient <em>through the whole system</em></h2>
     <p class="lede">Fill in the inputs you have, or pick a prepared case. The <b>triage record runs through our real trained ternary text
       student</b> in this browser (exported from PyTorch and checked against it). The lung-sound and X-ray branches show their real
-      preprocessing; their outputs are <b>simulated</b> and editable, because their ternary students are still training on Colab.
+      preprocessing; their outputs are <b>simulated</b> and editable, because their trained models (Furqan's 1.58-bit audio student, Hassaan's first X-ray model) live in their own pipelines and are not yet loaded into this engine.
       Fusion, conflict detection and the report follow the equations in our code.</p>
     <div class="steps" id="steps"><div class="on"><b>1</b>Inputs</div><div><b>2</b>Branches</div><div><b>3</b>Fusion</div><div><b>4</b>Report</div></div>
     <div class="presets" id="presets"><span class="small mute" style="font-weight:700;margin-right:4px">PREPARED CASES</span></div>

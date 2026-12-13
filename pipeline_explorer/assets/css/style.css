@@ -398,3 +398,20 @@ footer { border-top: 1px solid var(--ink); padding: 18px 0 40px; font-size: 12.5
 
 .tv-probs.compact .r { margin: 3px 0; font-size: 12.5px; grid-template-columns: 128px 1fr 56px; } .tv-probs.compact .b { height: 11px; } .tv-probs.compact .kicker { margin-bottom: 4px; }
 .tv-eq .f { font-size: 13px; }
+
+/* Small screens (phones): nothing may make the page scroll sideways. */
+@media (max-width: 640px) {
+  html, body { overflow-x: hidden; }
+  nav.tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  nav.tabs button { flex: 0 0 auto; }
+  .grid > *, .card { min-width: 0; }
+  canvas, svg, img { max-width: 100%; }
+  .kpi { grid-template-columns: repeat(2, 1fr); }
+  .statstrip { grid-template-columns: repeat(2, 1fr); }
+  .field-grid, .xr-row { grid-template-columns: 1fr; }
+  .tv-crow { grid-template-columns: 1fr; }
+  table { display: block; overflow-x: auto; }
+  code, b, strong, .msg, .prov { overflow-wrap: anywhere; }
+  .msg { white-space: normal; max-width: 100%; }
+  .runbar { flex-wrap: wrap; } .runbar > * { min-width: 0; }
+}

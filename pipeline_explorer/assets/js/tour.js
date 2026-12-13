@@ -277,7 +277,7 @@
       const blocks = [...Array(8)].map((_, i) => el(b, `<div class="tv-block" style="--c:${HEX.image}"><span>Block ${i + 1}</span><em>attention · MLP · ternary</em></div>`, at(380 + (i % 4) * 155, 40 + Math.floor(i / 4) * 70, 145)));
       const pk = packet(b, HEX.image);
       const info = el(b, `<div class="tv-lab">DeiT-Tiny shape: 8 blocks, 3 heads, dim 192 · Q, K, V, output and MLP weights ternary · 3.70 M parameters → <b>1.06 MB</b></div>`, at(380, 190, 610));
-      const status = note(b, `<b>Where this stands:</b> the full-precision ViT (ImageNet DeiT-Tiny, then ChestX-ray14) is trained; its ternary student is training. The next output is <b>simulated</b>.`, 380, 236, 610, HEX.image);
+      const status = note(b, `<b>Where this stands:</b> Hassaan's first ternary model is trained from scratch in his pipeline; it recognises pneumonia on children's X-rays but not yet on adults'. It is not loaded here, so the next output is <b>simulated</b>.`, 380, 236, 610, HEX.image);
       return (p) => {
         ctx.drawImage(pr, 0, 0, 448, 448);
         const g = E(p, 0.02, 0.14); ctx.strokeStyle = `rgba(255,255,255,${0.45 * g})`; ctx.lineWidth = 1.2;
@@ -519,7 +519,7 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
         tech: "hop = 40,000 samples · last window aligned to the end · chosen = linspace(0, W−1, 2).round() · export/runtime.py select_windows" },
       { id: "a_enc", nodes: ["a_enc"], kick: "Lung sound · component 3 of 6", title: n("a_enc"), dur: 12, scene: sAudioEnc(D), badge: "tested", inL: "2 windows", outL: "256 numbers", next: "Projector and head",
         beats: [[0, "Inside the encoder, 80 learnable filters first split the sound into frequency bands."], [0.28, "Ternary convolution layers find short patterns, such as the click of a crackle."],
-          [0.5, "Four state-space blocks read the whole window forwards and backwards, to catch longer patterns such as a wheeze."], [0.7, "Everything is summarised in 256 numbers."], [0.84, "The full-precision model is trained; the ternary student is still training."]],
+          [0.5, "Four state-space blocks read the whole window forwards and backwards, to catch longer patterns such as a wheeze."], [0.7, "Everything is summarised in 256 numbers."], [0.84, "Furqan's 1.58-bit student is trained: 0.678 macro-F1 at 0.438 MB, level with its teacher. It is not yet loaded here, so this output is simulated."]],
         tech: "SincConv 80 filters, kernel 251 · ternary 1-D CNN 96/128/192 · 4 bidirectional Mamba-2 SSD blocks, d_model 256, d_state 16 · W1.58A8, INT8 step, B and C" },
       { id: "a_tail", nodes: ["a_proj", "a_head", "a_rel"], kick: "Lung sound · components 4–6", title: "Projector, head and reliability", dur: 11, scene: sTail(D, "audio"), badge: "sim", inL: "256 numbers", outL: "answer + reliability r", next: "Fusion",
         beats: [[0, "A small projector moves the 256 numbers into a space shared by all three inputs, so they can be compared."], [0.32, "A head gives this input's own answer, calibrated with a temperature."], [0.6, "Finally a reliability score says how far this input should be trusted, from the data quality and how sure the answer is."]],
@@ -535,7 +535,7 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
           beats: [[0, "First the image is checked: brightness, contrast, very dark or very bright areas, sharpness and detail."], [0.28, "CLAHE then evens out contrast in small tiles, so details hidden in dark or bright areas show up."], [0.68, "The image is resized to 224 by 224 pixels with black bars, so the chest is never stretched."]],
           tech: "preprocessing/image.py · CLAHE clip 2.0, 8 × 8 tiles · letterbox 224 · 6 quality features" },
         { id: "i_enc", nodes: ["i_enc"], kick: "Chest X-ray · component 3 of 6", title: n("i_enc"), dur: 12, scene: sImageEnc(D), badge: "training", inL: "224 × 224 image", outL: "192 → 256 numbers", next: "Projector and head",
-          beats: [[0, "The vision transformer cuts the image into 196 squares of 16 by 16 pixels."], [0.16, "Each square becomes one token, like a word in a sentence."], [0.46, "Eight ternary transformer blocks let every square look at every other square: is this shadow next to a rib, or inside the lung?"], [0.82, "The full-precision model is trained; its ternary student is still training."]],
+          beats: [[0, "The vision transformer cuts the image into 196 squares of 16 by 16 pixels."], [0.16, "Each square becomes one token, like a word in a sentence."], [0.46, "Eight ternary transformer blocks let every square look at every other square: is this shadow next to a rib, or inside the lung?"], [0.82, "Hassaan's first ternary model is trained from scratch; it is not yet loaded here, so this output is simulated."]],
           tech: "DeiT-Tiny: patch 16, 196 + 1 tokens, dim 192, depth 8, 3 heads · Q, K, V, O, MLP ternary · 3,696,064 parameters, 1.06 MB" },
         { id: "i_tail", nodes: ["i_proj", "i_head", "i_rel"], kick: "Chest X-ray · components 4–6", title: "Projector, head and reliability", dur: 10, scene: sTail(D, "image"), badge: "sim", inL: "encoder output", outL: "answer + reliability r", next: "Fusion",
           beats: [[0, "The same three steps as for the sound: into the shared space…"], [0.32, "…the X-ray's own answer…"], [0.6, "…and how far to trust it."]], tech: "adapter 256 → 384 → 256 · head LN → 128 → 4 · ÷ T_image · r = MLP[z, q, H, p_max]" },
@@ -579,7 +579,7 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
       beats: [[0, "The laptop prints a one-page report for the health worker."], [0.3, "It shows the most likely condition, what each input said and how much it counted."], [0.66, "Danger signs and disagreements are stated plainly. The health worker decides."]],
       tech: "Gradio on 127.0.0.1 · local only · 0 network calls" });
     add({ id: "end", ch: "Report", nodes: [], kick: "In numbers", title: "Small, fast and offline", dur: 9, color: HEX.fuse, scene: sFinale(), badge: null,
-      beats: [[0, "All of this fits in 3.44 MB, eleven times smaller than full precision…"], [0.2, "…takes under half a second on an ordinary laptop, and never uses the internet."], [0.5, "That is the whole pipeline, end to end."]], tech: "39.82 MB → 3.44 MB · 462 ms median · 425 MB peak memory · 227 tests" });
+      beats: [[0, "All of this fits in 3.44 MB, eleven times smaller than full precision…"], [0.2, "…takes under half a second on an ordinary laptop, and never uses the internet."], [0.5, "That is the whole pipeline, end to end."]], tech: "39.82 MB → 3.44 MB · 462 ms median · 425 MB peak memory · 233 tests" });
     return S;
   }
 
@@ -661,6 +661,7 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
     }
     $(".fill", $("#tvTime")).style.width = (t / total * 100) + "%"; $(".head", $("#tvTime")).style.left = (t / total * 100) + "%";
     $("#tvClock").textContent = `${mmss(t)} / ${mmss(total)} · step ${i + 1} of ${S.length}`;
+    $("#tvPrev").disabled = i <= 0; $("#tvNext").disabled = i >= S.length - 1;
   }
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   function seek(nt) { t = clamp(nt, 0, total - 1e-3); render(); }

@@ -7,7 +7,7 @@
 
   const STATUS = {
     trained: { label: "Trained on real data", cls: "st-trained" },
-    training: { label: "Implemented · training on Colab", cls: "st-training" },
+    training: { label: "Implemented · trained model not loaded here", cls: "st-training" },
     tested: { label: "Implemented · tested", cls: "st-tested" },
     measured: { label: "Measured on CPU", cls: "st-measured" },
   };
@@ -38,7 +38,7 @@ chosen = linspace(0, W−1, 2).round()     # export/runtime.py select_windows</d
     evidence: `<p>${code("preprocessing/audio.py: window_starts, split_windows, audio_quality_features", "export/runtime.py: select_windows")}</p><p>${tests("test_audio_branch")}</p><p>Defect D-01 (mitigated) · change of 4 Dec 2026.</p>`,
     demo: "run" };
   N.a_enc = { lane: "audio", col: 2, title: "SincNet → CNN → SSM", plain: "Learns lung-sound patterns", eng: "80 sinc · CNN 96/128/192 · 4 bi-SSD", status: "tested",
-    teacher: "FP32 SincNet-CNN-Mamba (Furqan) · trained", short: "FP32 SincNet-CNN-Mamba",
+    teacher: "Audio DASS-Small teacher (Furqan's pipeline) · trained", short: "Audio DASS-Small",
     what: `<p>Learnable band-pass filters read the raw sound. A small ternary convolutional network finds short events such as crackles, and four bidirectional state-space blocks read the whole window in linear time.</p>
       <p>Furqan's full-precision model of this design is trained: <b>macro-F1 0.570, AUROC 0.834 over 193 patients</b> (5-fold, patient-level). Since then the audio pipeline has trained a 1.58-bit ternary Mamba student (log-Mel front end, 0.438 MB) that reaches <b>macro-F1 0.678 over 190 patients</b>, level with its 112.7 MB FP32 teacher (0.672). It is not yet loaded into this engine, so this SincNet encoder still runs with untrained weights here.</p>`,
     inside: `<dl class="kv"><dt>Front end</dt><dd>SincConv1d, 80 filters, kernel 251, stride 10</dd><dt>CNN</dt><dd>ternary 1-D residual CNN, 96 / 128 / 192 channels</dd>
@@ -74,7 +74,7 @@ L = L_proto + 0.04·L_var + 0.04·L_cov</div>`,
       <dt>Quality</dt><dd>mean, contrast, dark share, bright share, sharpness (Laplacian variance), histogram entropy</dd></dl>`,
     evidence: `<p>${code("preprocessing/image.py")}</p><p>${tests("test_image_branch")}</p>`, demo: "run" };
   N.i_enc = { lane: "image", col: 2, title: "Ternary ViT", plain: "Reads the X-ray in patches", eng: "DeiT-Tiny · 196 patches · d192 · 8 blocks", status: "training",
-    teacher: "FP32 ViT: ImageNet DeiT-Tiny + ChestX-ray14", short: "FP32 DeiT-Tiny ViT",
+    teacher: "FP32 ViT: ImageNet DeiT-Tiny + ChestX-ray14 (planned, not yet trained)", short: "FP32 DeiT-Tiny ViT (planned)",
     what: `<p>A small vision transformer cuts the image into 16 × 16 pieces and reads them like words. It starts from a model pre-trained on ImageNet and then on ChestX-ray14's 14 findings, because small vision transformers learn poorly from scratch.</p>`,
     inside: `<dl class="kv"><dt>Shape</dt><dd>224 × 224, patch 16 → 196 tokens + class token; dim 192, depth 8, 3 heads, MLP ratio 4</dd>
       <dt>Precision</dt><dd>Q, K, V, output and MLP projections ternary (as in ViT-1.58b and BitMedViT); biases kept (about 30 KB) because DeiT's pretrained biases are needed</dd>
@@ -127,7 +127,7 @@ logits = β·C(e) + (1 − β)·Σ α_m l_m          β = 0.5, re-chosen on vali
     evidence: `<p>${code("models/fusion/set_fusion.py: detect_conflict")}</p><p>${tests("test_fusion_and_system")}</p>` };
   N.report = { lane: "shared", title: "Local report", plain: "On the laptop, offline", eng: "Gradio on 127.0.0.1 · 0 network calls", status: "measured",
     what: `<p>The result appears in a local interface on the same laptop: the suggested class, each input's own opinion and weight, quality notes and any conflict warning. It is decision support; the health worker decides.</p>`,
-    inside: `<dl class="kv"><dt>Size</dt><dd>3.44 MB (39.82 MB in FP32, 11.6× smaller)</dd><dt>Latency</dt><dd>462 ms median, 2 audio windows, 6 CPU threads</dd>
+    inside: `<dl class="kv"><dt>Size</dt><dd>3.44 MB integration package with the reference encoders (39.82 MB in FP32, 11.6× smaller); about 3.1 MB with the trained 0.438 MB audio model</dd><dt>Latency</dt><dd>462 ms median, 2 audio windows, 6 CPU threads</dd>
       <dt>Memory</dt><dd>425 MB peak</dd><dt>Network</dt><dd>0 calls: a test blocks every socket during a diagnosis</dd><dt>Package</dt><dd>own format, ternary weights packed 4 per byte, reload check</dd></dl>`,
     evidence: `<p>${code("export/package.py", "export/runtime.py", "app/gradio_app.py", "tools/build_mvs_package.py")}</p><p>${tests("test_system_requirements", "test_export_and_size", "test_reporting")}</p>` };
 

@@ -31,7 +31,7 @@ IMPL = AI / "implementation"
 BUILD = AI / "g2_documents" / "build"
 SWEEP = AI / "runs_clean_2026_12_13" / "results"   # clean cohort (14,127 visits), 13 Dec 2026
 AUDIO_RUNS = ROOT / "Furqan_Basra/project_fyp/audio_pipeline/code/audio/output_of_runnings"
-AUDIO_MAIN = AUDIO_RUNS / "fyp_audio_mamba3_complete_results_11_29_10_15_pm"
+AUDIO_MAIN = AUDIO_RUNS / "stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59"   # final 1.58-bit student, 190 patients
 OUT = SITE / "assets" / "data"
 
 sys.path.insert(0, str(IMPL))
@@ -71,7 +71,7 @@ def audio_block() -> dict:
     classes = ["Healthy", "COPD", "Pneumonia"]  # class order of the audio pipeline
     folds, ys, ps = [], [], []
     for f in range(1, 6):
-        d = json.loads((AUDIO_MAIN / f"fold_{f}_oof.json").read_text())
+        d = json.loads((AUDIO_MAIN / f"fold_{f}_ternary_oof.json").read_text())
         y = np.array(d["y_true"])
         p = np.array(d["y_probs"])
         ys.append(y)
@@ -83,10 +83,6 @@ def audio_block() -> dict:
             "train_loss": [round(v, 4) for v in d["hist_tr_loss"]],
             "val_loss": [round(v, 4) for v in d["hist_va_loss"]],
             "val_f1": [round(v, 4) for v in d["hist_va_f1"]],
-            "sinc_low_hz": round(float(np.mean(d["learned_sinc_low_hz"])), 1)
-            if isinstance(d["learned_sinc_low_hz"], list) else round(d["learned_sinc_low_hz"], 1),
-            "sinc_high_hz": round(float(np.mean(d["learned_sinc_high_hz"])), 1)
-            if isinstance(d["learned_sinc_high_hz"], list) else round(d["learned_sinc_high_hz"], 1),
         })
     y = np.concatenate(ys)
     p = np.concatenate(ps)
@@ -98,19 +94,19 @@ def audio_block() -> dict:
     for k, name in enumerate(classes):
         yk = (y == k).astype(int)
         roc[name] = {"auc": round(auc(yk, p[:, k]), 4), "points": roc_points(yk, p[:, k])}
-    summary = json.loads((AUDIO_MAIN / "run_config_and_summary.json").read_text())
+    summary = json.loads((AUDIO_MAIN / "run_config_and_summary_ternary.json").read_text())
     runs = []
-    for folder, label in [("fyp_audio_mamba3_complete_results_11_29_10_15_pm", "SincNet-CNN-Mamba, 5 folds, 29 Nov"),
-                          ("fyp_audio_mamba3_complete_results_11_30_10_27_am", "SincNet-CNN-Mamba, 3 folds, 30 Nov"),
-                          ("compact_v2_fyp_audio_mamba3_complete_results_12_3_10_5_pm", "Compact variant, 3 folds, 3 Dec"),
-                          ("transformer_v1_fyp_audio_complete_results", "Transformer variant, 3 folds, 4 Dec")]:
+    for folder, label in [("fyp_audio_mamba3_complete_results_11_29_10_15_pm", "Earlier 16 kHz SincNet-CNN-Mamba, 5 folds, 29 Nov"),
+                          ("fyp_audio_mamba3_complete_results_11_30_10_27_am", "Earlier 16 kHz SincNet-CNN-Mamba, 3 folds, 30 Nov"),
+                          ("compact_v2_fyp_audio_mamba3_complete_results_12_3_10_5_pm", "Earlier compact variant, 3 folds, 3 Dec"),
+                          ("transformer_v1_fyp_audio_complete_results", "Earlier transformer variant, 3 folds, 4 Dec")]:
         s = json.loads((AUDIO_RUNS / folder / "run_config_and_summary.json").read_text())
         a = s["pooled_argmax"]
         runs.append({"label": label, "patients": s["total_unseen_patients"], "macro_f1": round(a["macro_f1"], 3),
                      "accuracy": round(a["accuracy"], 3), "auroc": round(a["auroc"], 3)})
     # per-hospital breakdown, copied from the run's own report (dataset_and_hospital_breakdown.txt)
     hospitals = []
-    text = (AUDIO_MAIN / "dataset_and_hospital_breakdown.txt").read_text()
+    text = (AUDIO_MAIN / "dataset_and_hospital_breakdown_ternary.txt").read_text()
     current = None
     for line in text.splitlines():
         s = line.strip()
@@ -124,12 +120,16 @@ def audio_block() -> dict:
             got, tot = rest.split("(")[0].strip().split("/")
             current["classes"].append({"name": name.strip(), "correct": int(got), "total": int(tot)})
     arch = summary.get("model_arch", {})
+    rename = {"acc": "accuracy"}
+    pooled = {rename.get(k, k): round(v, 4) for k, v in summary["ternary_pooled_argmax"].items()}
+    pooled_calib = {rename.get(k, k): round(v, 4) for k, v in summary["ternary_pooled_calib"].items()}
+    assert abs(pooled["macro_f1"] - 0.6784) < 1e-3 and int(np.trace(cm)) == 147, "audio summary does not match the final run"
     return {"classes": classes, "folds": folds, "confusion": cm.tolist(), "roc": roc,
-            "pooled": {k: round(v, 4) for k, v in summary["pooled_argmax"].items()},
-            "pooled_calib": {k: round(v, 4) for k, v in summary["pooled_calib"].items()},
+            "pooled": pooled, "pooled_calib": pooled_calib,
             "patients": int(len(y)), "class_counts": [int((y == k).sum()) for k in range(3)],
             "runs": runs, "hospitals": hospitals,
-            "arch": {"params": arch.get("total_params"), "fp32_mb": round(arch.get("size_mb_fp32", 0), 2)}}
+            "arch": {"params": arch.get("ternary_params", 0) + arch.get("fp16_small_params", 0),
+                     "packed_mb": arch.get("real_packed_2bit_disk_mb")}}
 
 
 # ------------------------------------------------------------------------------------------------ text
