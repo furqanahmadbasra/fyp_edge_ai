@@ -1,0 +1,4 @@
+@echo off
+cd /d "D:\0_fyp\project_fyp\audio_pipeline\final_organized_ipynb_pipelines\outputs_of_those_ipynb_files\stage5b_part2_calibration_and_ece_audit"
+python run_stage5b_calibration_ece_audit.py
+pause

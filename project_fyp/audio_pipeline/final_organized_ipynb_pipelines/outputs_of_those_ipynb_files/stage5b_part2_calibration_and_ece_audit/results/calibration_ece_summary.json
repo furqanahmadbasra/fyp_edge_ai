@@ -1,0 +1,119 @@
+{
+  "source_csv": "D:\\0_fyp\\project_fyp\\audio_pipeline\\final_organized_ipynb_pipelines\\outputs_of_those_ipynb_files\\outputs_our_fyp_pipline\\stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59\\patient_predictions_ternary_oof.csv",
+  "total_unseen_patients": 190,
+  "raw_1_58bit": {
+    "ece_10bins": 0.0466,
+    "ece_15bins": 0.0731,
+    "mce_10bins": 0.2826,
+    "brier_score": 0.3461,
+    "nll": 0.6597
+  },
+  "temperature_scaled_oof": {
+    "ece_10bins": 0.0565,
+    "ece_15bins": 0.0671,
+    "mce_10bins": 0.1202,
+    "brier_score": 0.3522,
+    "nll": 0.657,
+    "fold_temperatures": {
+      "fold_1": 1.263,
+      "fold_2": 1.239,
+      "fold_3": 1.0964,
+      "fold_4": 1.1716,
+      "fold_5": 1.2135
+    },
+    "mean_fold_temperature": 1.1967,
+    "recommended_deploy_temperature": 1.1964
+  },
+  "recommended_calibration_mode": "Raw 1.58-Bit Softmax (T=1.0)",
+  "recommended_confidence_gate": 0.6,
+  "selective_referral_table": [
+    {
+      "confidence_threshold": 0.0,
+      "diagnosed_patients": 190,
+      "referred_patients": 0,
+      "coverage_pct": 100.0,
+      "referral_rate_pct": 0.0,
+      "accuracy_on_diagnosed_pct": 77.37,
+      "macro_f1_on_diagnosed": 0.6784,
+      "pneumonia_recall_diagnosed_pct": 52.9,
+      "accuracy_on_referred_pct": null
+    },
+    {
+      "confidence_threshold": 0.5,
+      "diagnosed_patients": 167,
+      "referred_patients": 23,
+      "coverage_pct": 87.89,
+      "referral_rate_pct": 12.11,
+      "accuracy_on_diagnosed_pct": 80.84,
+      "macro_f1_on_diagnosed": 0.6776,
+      "pneumonia_recall_diagnosed_pct": 55.6,
+      "accuracy_on_referred_pct": 52.17
+    },
+    {
+      "confidence_threshold": 0.55,
+      "diagnosed_patients": 159,
+      "referred_patients": 31,
+      "coverage_pct": 83.68,
+      "referral_rate_pct": 16.32,
+      "accuracy_on_diagnosed_pct": 81.76,
+      "macro_f1_on_diagnosed": 0.6755,
+      "pneumonia_recall_diagnosed_pct": 50.0,
+      "accuracy_on_referred_pct": 54.84
+    },
+    {
+      "confidence_threshold": 0.6,
+      "diagnosed_patients": 152,
+      "referred_patients": 38,
+      "coverage_pct": 80.0,
+      "referral_rate_pct": 20.0,
+      "accuracy_on_diagnosed_pct": 82.89,
+      "macro_f1_on_diagnosed": 0.6905,
+      "pneumonia_recall_diagnosed_pct": 50.0,
+      "accuracy_on_referred_pct": 55.26
+    },
+    {
+      "confidence_threshold": 0.65,
+      "diagnosed_patients": 135,
+      "referred_patients": 55,
+      "coverage_pct": 71.05,
+      "referral_rate_pct": 28.95,
+      "accuracy_on_diagnosed_pct": 86.67,
+      "macro_f1_on_diagnosed": 0.7452,
+      "pneumonia_recall_diagnosed_pct": 57.1,
+      "accuracy_on_referred_pct": 54.55
+    },
+    {
+      "confidence_threshold": 0.7,
+      "diagnosed_patients": 122,
+      "referred_patients": 68,
+      "coverage_pct": 64.21,
+      "referral_rate_pct": 35.79,
+      "accuracy_on_diagnosed_pct": 87.7,
+      "macro_f1_on_diagnosed": 0.7443,
+      "pneumonia_recall_diagnosed_pct": 50.0,
+      "accuracy_on_referred_pct": 58.82
+    },
+    {
+      "confidence_threshold": 0.75,
+      "diagnosed_patients": 112,
+      "referred_patients": 78,
+      "coverage_pct": 58.95,
+      "referral_rate_pct": 41.05,
+      "accuracy_on_diagnosed_pct": 89.29,
+      "macro_f1_on_diagnosed": 0.7433,
+      "pneumonia_recall_diagnosed_pct": 50.0,
+      "accuracy_on_referred_pct": 60.26
+    },
+    {
+      "confidence_threshold": 0.8,
+      "diagnosed_patients": 94,
+      "referred_patients": 96,
+      "coverage_pct": 49.47,
+      "referral_rate_pct": 50.53,
+      "accuracy_on_diagnosed_pct": 89.36,
+      "macro_f1_on_diagnosed": 0.7174,
+      "pneumonia_recall_diagnosed_pct": 33.3,
+      "accuracy_on_referred_pct": 65.62
+    }
+  ]
+}
