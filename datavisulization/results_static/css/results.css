@@ -1,0 +1,272 @@
+/* ==========================================================================
+   Ternary-Diagnostic Results Dashboard · Crisp White + Green + Red Theme
+   ========================================================================== */
+
+:root {
+  --font-sans: 'Geist', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Crisp White & Neutral Surfaces */
+  --bg-canvas: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  /* Clean Ink Hierarchy */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  /* Clinical Emerald Green (Wins, Pass, Best Model, Positive Delta) */
+  --green-700: #15803d;
+  --green-600: #16a34a;
+  --green-500: #22c55e;
+  --green-100: #dcfce7;
+  --green-50: #f0fdf4;
+  --green-border: #86efac;
+
+  /* Clinical Crimson Red (Fail, Regressions, Errors, Negative Delta) */
+  --red-700: #b91c1c;
+  --red-600: #dc2626;
+  --red-500: #ef4444;
+  --red-100: #fee2e2;
+  --red-50: #fef2f2;
+  --red-border: #fca5a5;
+
+  --sidebar-width: 288px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Sidebar */
+.rv-sidebar {
+  width: var(--sidebar-width);
+  background: var(--bg-card);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.rv-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.rv-nav-item:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.rv-nav-item.is-active {
+  background: var(--green-50);
+  color: var(--green-700);
+  border-color: var(--green-border);
+  font-weight: 600;
+}
+
+.rv-nav-item.is-active-red {
+  background: var(--red-50);
+  color: var(--red-700);
+  border-color: var(--red-border);
+  font-weight: 600;
+}
+
+.rv-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Cards & Surfaces */
+.rv-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.rv-card-green {
+  background: var(--green-50);
+  border: 1px solid var(--green-border);
+  border-radius: 14px;
+}
+
+.rv-card-red {
+  background: var(--red-50);
+  border: 1px solid var(--red-border);
+  border-radius: 14px;
+}
+
+/* Pills & Badges */
+.rv-pill-green {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--green-100);
+  color: var(--green-700);
+  border: 1px solid var(--green-border);
+}
+
+.rv-pill-red {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--red-100);
+  color: var(--red-700);
+  border: 1px solid var(--red-border);
+}
+
+.rv-pill-neutral {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Tables */
+.rv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.rv-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.rv-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+
+.rv-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.rv-table tr.is-winner {
+  background: #f0fdf4;
+}
+
+.rv-table tr.is-winner:hover {
+  background: #dcfce7;
+}
+
+/* Confusion Matrix Grid */
+.cm-cell {
+  border-radius: 10px;
+  padding: 14px 10px;
+  text-align: center;
+  transition: transform 120ms ease;
+}
+
+.cm-cell:hover {
+  transform: scale(1.02);
+}
+
+/* Fold tabs & Controls */
+.rv-tab-btn {
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.rv-tab-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.rv-tab-btn.is-active {
+  background: var(--green-600);
+  color: #ffffff;
+  border-color: var(--green-700);
+}
+
+/* Plot Lightbox */
+.rv-lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  padding: 24px;
+}
+
+.rv-lightbox.hidden {
+  display: none;
+}
+
+/* Clean Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
