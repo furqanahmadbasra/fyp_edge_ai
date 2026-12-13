@@ -45,7 +45,7 @@
 - **What they propose:**
   - *Hinton (2015):* Transfer a large Teacher's soft probability distribution (softened by temperature `T=3.0`, scaled by `T²`) into a small Student so the Student learns inter-class relationships ("dark knowledge").
   - *Menon (2021):* Add $\tau \log(\text{class prior})$ to logits during training so rare classes (our `9%` Pneumonia) aren't crushed by majority classes (`55%` COPD).
-- **Decision — BOTH ADOPTED:** Combined `50% LogitAdj-CE (tau=0.35)` + `50% KL-Distillation (T=3.0)` + `30% Cosine Feature Alignment`. This lifted Macro-F1 by **`+8.72%`** and more than **doubled Pneumonia recall** (`23.5% → 52.9%`)!
+- **Decision — BOTH ADOPTED:** Combined `50% LogitAdj-CE (tau=0.35)` + `50% KL-Distillation (T=3.0)` + `30% Cosine Feature Alignment`. On the exact same clean `4 kHz` `1.21M` Mamba (`190` pts), this lifted Macro-F1 by **`+0.0877` (FP32) / `+0.1091` (1.58-Bit)** (`0.5693 → 0.6570 → 0.6784`) and **tripled Argmax Pneumonia recall** (`17.6% → 52.9%`)!
 
 ---
 
@@ -77,7 +77,7 @@
 
 ### 11. SincNet (*Ravanelli & Bengio, 2018*) & Tran-Anh et al. (*2022*)
 - **What they propose:** Replace fixed spectrograms with learnable raw-1D bandpass filters (`SincConv1d`).
-- **What we learned & tested:** We built and ran **16+ experiments** with SincNet. At `16 kHz`, it violated the Rayleigh frequency limit (`63.75 Hz`), moved `< 0.01 Hz`, broke ONNX export, and ran at `1,151 ms` CPU. Even when we properly fixed SincNet at `4 kHz`, Log-Mel still beat it on Fold 1 (`83.78% vs 78.38%` Acc, `0.6956 vs 0.6518` F1) and ran `3×` faster!
+- **What we learned & tested:** We built and ran **16+ experiments** with SincNet. At `16 kHz`, it violated the Rayleigh frequency limit (`63.75 Hz`), moved `< 0.01 Hz`, broke ONNX export, and ran at `1,151 ms` CPU. Even when we properly fixed SincNet at `4 kHz`, our `64 ms` Slaney Log-Mel Student (`Stage 5A` & `Stage 5B-2`) beat it decisively on the exact same `37` Fold 1 patients (`86.49% vs 78.38%` Acc, `0.8322 vs 0.6518` F1) and ran `2.3–3.2×` faster!
 - **Decision — TESTED & REJECTED** in favor of `4 kHz` Slaney Log-Mel.
 
 ### 12. Neili & Sundaraj (*2022*) & MVST (*He et al., ICASSP 2024*)

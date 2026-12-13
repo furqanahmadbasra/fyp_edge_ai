@@ -13,7 +13,7 @@ We merged **3 real, peer-reviewed clinical respiratory sound datasets** from **3
 | **1** | **ICBHI 2017** *(Respiratory Sound Database)* | Portugal & Greece | 4 devices (AKG C417L, Littmann Classic II SE, Littmann 3200, Meditron) • `4 kHz – 44.1 kHz` | `920` recordings (`126` raw patients, `6,898` breathing cycles + crackle/wheeze `.txt` tags) | **`96` pts** (`64` COPD, `26` Healthy, `6` Pneumonia) | **`3,737` chunks** |
 | **2** | **KAUH** *(King Abdullah Univ. Hospital)* | Jordan | 3M Littmann 3200 (`EP` Extended mode kept) • `4,000 Hz` native | `112` raw patients (`EP*.wav` + `Data annotation.xlsx`) | **`48` pts** (`34` Healthy, `9` COPD, `5` Pneumonia) | **`185` chunks** |
 | **3** | **BRACETS** *(TbDb + TbCS)* | Portugal | 3M Littmann 3200 (`EXTD` Extended mode kept) • `44.1 / 48 kHz` | `1,097` physical auscultations + `Metadata.txt` | **`46` pts** (`32` COPD, `8` Healthy, `6` Pneumonia/Infection) | **`3,512` chunks** |
-| — | **COMBINED TOTAL** | **3 Hospitals** | **Unified `4,000 Hz` mono `float32` `.wav`** | `9,730` total chunks archived (`4` classes) | **`190` clean patients** | **`7,434` active 3-class chunks** |
+| — | **COMBINED TOTAL** | **3 Hospitals** | **Unified `4,000 Hz` mono `float32` `.wav`** | `9,730` total chunks archived (`4` classes = **`13.51 hrs (810.8 min)`**) | **`190` clean patients** | **`7,434` active 3-class chunks (`10.33 hrs / 619.5 min`)** |
 
 ---
 
@@ -30,6 +30,17 @@ Every hospital used slightly different text labels; we mapped them into one unif
 
 *\*Transparent Dataset Note:* In **BRACETS**, the clinical `"Infection"` category maps to class `2` (`Pneumonia`) to align with our 3-class rural respiratory screening scope (`Healthy / COPD / Pneumonia`), and we document this explicitly.  
 *Bonus Supervision:* **ICBHI** recordings also include doctor-annotated `[has_crackle, has_wheeze]` labels, which we use as an auxiliary training concept signal (masked to `0` on KAUH and BRACETS so missing tags never hurt training).
+
+### Verified Final Clean `4 kHz` Proof (NOT `16 kHz`): Why We Excluded the 4th `Other` Class (`51.35%` vs. `72.11%` / `77.37%`)
+To prove empirically why `Other` (Asthma, URTI, Bronchiectasis, Heart Failure, ILD) should NOT be a 4th class, we trained the **exact same `Mamba v2` From-Scratch pipeline (Full Precision `32-Bit FP32`, `NO` Distillation)** on **4 classes (`3` folds, `185` unseen pts)** vs. **3 classes**:
+
+| Final Clean `4 kHz` Experiment (Patient-Disjoint, `0` Leakage) | Accuracy | Argmax Macro-F1 | Macro AUROC | ECE *(Confidence Error)* | Key Observation |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **4-Class `Mamba v2` Scratch** *(`H/C/P/Other`, `185` pts, Full Precision FP32, NO KD)* | `51.35%` | `0.4552` | `0.7596` | `0.1628` | **`43/79` (`54.4%`) `Other` pts scattered into H/C/P!** |
+| **3-Class `Mamba v2` Scratch** *(`H/C/P`, `190` pts, Full Precision FP32, NO KD)* | **`72.11%`** (`+20.76%`) | **`0.5693`** (`+0.1141`) | **`0.8448`** | **`0.0587`** | Clean acoustic boundaries! |
+| **3-Class `Stage 5B-2` FINAL** *(`H/C/P`, `190` pts, **1.58-Bit Ternary QAT + Distillation**)* | **`77.37%`** | **`0.6784`** | **`0.8625`** | **`0.0466`** | **`86.67%` Acc / `0.7452` F1** with `0.65` Referral Gate! |
+
+Because `Other` mixes Asthma wheezes (like COPD), URTI normal breaths (like Healthy), and Heart-Failure crackles (like Pneumonia), keeping it as a 4th class collapses accuracy by **`-20.76%`** and ruins calibration (`ECE 0.1628`). Handling out-of-scope / ambiguous patients via our **`0.65` Confidence Referral Gate (`UNCERTAIN_REFER_TO_DOCTOR`)** is both cleaner and clinically safer!
 
 ---
 
@@ -67,9 +78,9 @@ Look closely at the distribution table above:
 - **By Patient:** `COPD = 55.3%`, `Healthy = 35.8%`, **`Pneumonia = only 8.9%` (`17` patients)**.
 - **By Chunk:** `COPD = 70.7%` (`5,253` chunks), `Healthy = 16.9%`, `Pneumonia = 12.5%` — AND individual ICBHI/BRACETS patients can have `50–100+` chunks while KAUH patients have only `1–4` chunks!
 
-**What went wrong when we ignored this or oversampled blindly:**
-- Without balancing, the AI predicted COPD everywhere and missed Pneumonia (`23.5%` recall in Run 14).
-- When we tried uncapped `Hospital×Class` oversampling (Run 16), it repeated tiny KAUH recordings `10×`, memorizing single KAUH patients and collapsing Pneumonia recall to `10–20%`!
+**What went wrong when we ignored this or trained without Teacher guidance:**
+- Without Teacher distillation, even a balanced clean `4 kHz` from-scratch model (`Mamba v2` Scratch) stays conservative on rare Pneumonia (`17.6%` Argmax recall / `52.9%` Calibrated).
+- When we tried uncapped `Hospital×Class` oversampling early on, it repeated tiny KAUH recordings `10×`, memorizing single KAUH patients and collapsing Pneumonia recall!
 
 **Our Verified Solution:**
 1. **Patient-Capped `WeightedRandomSampler`** (`dampen_power = 0.5`, `max_patient_ratio = 8.0`): Balances disease exposure (`~33%` each) while preventing any single patient from dominating a batch.

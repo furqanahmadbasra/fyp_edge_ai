@@ -6,17 +6,20 @@
 
 ---
 
-## Part 1: Most Important Results Table (Full 5-Fold CV — All `190` Exact Same Clean `4 kHz` Patients)
+## Part 1: Most Important Results Table (Full 5-Fold CV — **3-Class `Healthy/COPD/Pneumonia`**, All `190` Exact Same Patients on Our **Final Clean `4 kHz` Dataset — NOT `16 kHz`**)
 
-| Important Metric (`190` Unseen Patients) | **Pretrained Lung CNN** (`OPERA-CE`, `4.0M`) | **Pretrained Mamba Teacher** (`Audio DASS`, `29.5M`) | **32-Bit Distilled Student** (`Stage 5A`, `1.21M`) | **8-Bit INT8 Student** (`Stage 5B-1`, PTQ) | **1.58-Bit Ternary Student** (`Stage 5B-2`, **FINAL**) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Real Model Size on Disk** | `15.32 MB` | `112.71 MB` | `4.66 MB` *(24× smaller than Teacher)* | `1.75 MB` *(2.66× vs FP32)* | **`0.438 MB`** *(**10.63×** vs FP32, **257×** vs Teacher!)* |
-| **CPU Speed (5s Lung Clip)** | `~45 ms` | `> 1,500 ms` *(FAIL)* | **`34.0 ms`** *(PASS)* | **`32.9 ms`** *(PASS)* | **`47.7 ms`** *(PASS — `10×` faster than `< 500 ms`!)* |
-| **Overall 3-Class Accuracy (`H/C/P`)** | `53.16%` (`101/190`) | `77.37%` (`147/190`) | `75.26%` (`143/190`) | `70.00%` (`133/190`) | **`77.37%`** (`147/190`) *(Matches Teacher!)* |
-| **Pooled 3-Class Macro-F1** *(Main Metric)* | `0.4700` | `0.6716` | `0.6570` | `0.6208` | **`0.6784`** *(**#1 Best Overall!**)* |
-| **Pooled 3-Class AUROC** | `0.6886` | **`0.8680`** | `0.8492` *(Mean `0.8656`)* | `0.8411` | `0.8625` *(Mean **`0.8822`**!)* |
-| **Pneumonia Recall (`17` pts)** | `41.2%` (`7/17`) | `47.1%` (`8/17`) | `52.9%` (`9/17`) | **`64.7%`** (`11/17`) | `52.9%` (`9/17` Arg / `58.8%` Cal; `0%` drop!) |
-| **ICBHI Screening Score** *(Patient-Level Healthy vs. Diseased, `96` ICBHI pts)* | — | **`88.24%`** | `83.19%` | `85.11%` | **`87.03%`** *(Se `97.1%`, Sp `76.9%`)* |
+| Important Metric (`190` Unseen Patients, **3-Class**, Clean `4 kHz`) | **`OPERA-CE`** *(Cambridge External Baseline — Pretrained 2D Lung CNN, `4.0M`, FP32)* | **`Mamba v2` Scratch** *(Our `1.21M` Mamba, Full Precision `32-Bit FP32`, **NO Distillation**)* | **`Audio DASS-Small`** *(Parent / Teacher Mamba Model, Pretrained `29.5M`, FP32)* | **`Stage 5A` Student** *(Our `1.21M` Mamba, Full Precision `32-Bit FP32` + **Distillation**)* | **`Stage 5B-1` 8-Bit** *(Our `1.21M` Mamba, **8-Bit `INT8` PTQ**, No Retraining)* | **`Stage 5B-2` FINAL** *(Our `1.21M` Mamba, **1.58-Bit Ternary `{-1,0,+1}` QAT + Distillation**)* |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Real Model Size on Disk** | `15.32 MB` | `4.66 MB` | `112.71 MB` | `4.66 MB` *(24× smaller than Teacher)* | `1.75 MB` *(2.66× vs FP32)* | **`0.438 MB`** *(**10.63×** vs FP32, **257×** vs Teacher!)* |
+| **CPU Speed (5s Lung Clip)** | `~45 ms` | **`23.1 ms`** *(PASS)* | `> 1,500 ms` *(FAIL)* | **`34.0 ms`** *(PASS)* | **`32.9 ms`** *(PASS)* | **`47.7 ms`** *(PASS — `10×` faster than `< 500 ms`!)* |
+| **Overall 3-Class Accuracy (`H/C/P`)** | `53.16%` (`101/190`) | `72.11%` (`137/190`) | `77.37%` (`147/190`) | `75.26%` (`143/190`) | `70.00%` (`133/190`) | **`77.37%`** (`147/190`) *(Matches Teacher!)* |
+| **Pooled 3-Class Macro-F1** *(Main Metric)* | `0.4700` | `0.5693` *(Cal `0.6242`)* | `0.6716` | `0.6570` | `0.6208` | **`0.6784`** *(**#1 Best Overall!**)* |
+| **Pooled 3-Class AUROC** | `0.6886` | `0.8448` | **`0.8680`** | `0.8492` *(Mean `0.8656`)* | `0.8411` | `0.8625` *(Mean **`0.8822`**!)* |
+| **Pneumonia Recall (`17` pts)** | `41.2%` (`7/17`) | `17.6%` (`3/17` Arg / `52.9%` Cal) | `47.1%` (`8/17`) | `52.9%` (`9/17`) | **`64.7%`** (`11/17`) | `52.9%` (`9/17` Arg / `58.8%` Cal; `0%` drop!) |
+| **Confidence Honesty (`ECE`, Lower=Better)** | — | `0.0587` | — | — | — | **`0.0466`** *(**`86.67%` Acc / `0.7452` F1** `@ 0.65` Gate!)* |
+| **ICBHI Screening Score** *(Patient-Level Healthy vs. Diseased, `96` ICBHI pts)* | — | — | **`88.24%`** | `83.19%` | `85.11%` | **`87.03%`** *(Se `97.1%`, Sp `76.9%`)* |
+
+*(Bonus Proof — **4-Class vs. 3-Class** on clean `4 kHz`: Adding a mixed `Other` class to `Mamba v2` Scratch dropped Accuracy `-20.76%` (`72.11% → 51.35%`), Macro-F1 `-0.1141` (`0.5693 → 0.4552`), and tripled `ECE` (`0.0587 → 0.1628`). Keeping 3 clean clinical classes + our `0.65` Confidence Referral Gate (`UNCERTAIN_REFER_TO_DOCTOR`) is far cleaner and safer!)*
 
 ---
 
@@ -45,6 +48,7 @@
 
 | Model Stage (Clean `4 kHz`) | Used **Knowledge Distillation (KD)**? | Used **Quantization**? | Exact Method Name |
 | :--- | :---: | :---: | :--- |
+| **From-Scratch Student (`Mamba v2`)** | No | No (FP32) | **From-Scratch Training** (`72.11%` Acc / `0.5693` F1) |
 | **Teacher (`Audio DASS-Small`)** | No | No (FP32) | Fine-Tuning Pretrained Mamba |
 | **32-Bit Student (`Stage 5A`)** | **YES** *(from `Audio DASS`)* | No (FP32) | **Knowledge Distillation (KD) only** |
 | **8-Bit INT8 (`Stage 5B-1`)** | No *(zero retraining)* | **YES** *(8-bit)* | **Post-Training Quantization (PTQ) only** |

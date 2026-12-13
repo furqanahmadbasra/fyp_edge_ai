@@ -118,3 +118,33 @@ At deployment time in a rural Pakistani clinic (normal offline CPU laptop, **NO 
 - **CPU Speed:** **`47.7 ms`** (`< 500 ms` budget — `10.5×` faster!) — **PASS!**
 - **Macro-F1 vs FP32:** **`0.6784`** vs `0.6570` (**`+2.14%` GAIN**, limit `<= 5%` drop!) — **PASS!**
 - **Pneumonia Recall vs FP32:** **`52.9%`** vs `52.9%` (**`0.0%` drop**, limit `<= 3%` drop!) — **PASS!**
+
+---
+
+## 6. Step 5: Verified Confidence Honesty (`ECE = 0.0466`), `"Not Sure → Refer"` Safety Gate & Plug-and-Play Inference
+
+In clinical AI, a model must not only be accurate — its **confidence score must be honest**, and it must know when to say **"I am not sure — refer to a doctor!"**
+
+We ran an official, zero-leakage **Expected Calibration Error (ECE) & Selective Referral Audit** ([run_stage5b_calibration_ece_audit.py](file:///D:/0_fyp/project_fyp/audio_pipeline/final_organized_ipynb_pipelines/outputs_of_those_ipynb_files/stage5b_part2_calibration_and_ece_audit/run_stage5b_calibration_ece_audit.py)) across all `190` unseen out-of-fold patients:
+
+### A. Confidence Calibration Audit (`190` Unseen Patients)
+- **Raw `1.58-Bit` Softmax (`T = 1.0`, Recommended):** **`ECE (10-bin) = 0.0466`** *(excellent — `< 5%` calibration error!)* | `Brier = 0.3461` | `NLL = 0.6597`
+- **Leak-Free OOF Temperature Scaling (`Mean T* = 1.1967`):** `ECE (10-bin) = 0.0565` | `Brier = 0.3522` | `NLL = 0.6570`
+- **Why Raw `T = 1.0` Is Already Well-Calibrated:** Because we trained with `label_smoothing = 0.05`, soft `Audio DASS` Teacher probabilities (`T = 3.0`), and `~31%` ternary zero-weight regularization, the raw `1.58-Bit` softmax is naturally honest — extra temperature scaling is not even needed!
+
+### B. Clinical Safety Gate (`"Not Sure → Refer to Doctor"`)
+Whenever `max(P(Healthy), P(COPD), P(Pneumonia)) < cutoff`, our app refuses to guess and outputs **`UNCERTAIN_REFER_TO_DOCTOR`**:
+
+| Confidence Cutoff | Diagnosed Patients | Referred to Doctor | Coverage | **Accuracy (Diagnosed)** | **Macro-F1 (Diagnosed)** | Accuracy on Referred Cases |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `0.00` *(No Gate)* | `190` | `0` | `100.0%` | `77.37%` | `0.6784` | — |
+| `0.60` | `152` | `38` | `80.0%` | `82.89%` | `0.6905` | `55.26%` |
+| **`0.65` *(Recommended Sweet Spot!)*** | **`135`** | **`55`** | **`71.0%`** | **`86.67%`** | **`0.7452`** | **`54.55%`** |
+| `0.75` *(Strict)* | `112` | `78` | `59.0%` | `89.29%` | `0.7433` | `60.26%` |
+
+*(Notice: The referred cases really WERE the ambiguous ones — only `54.55%` accuracy! Referring them boosts automated diagnosis accuracy from `77.37% → 86.67%` and Macro-F1 from `0.6784 → 0.7452`!)*
+
+### C. Plug-and-Play CPU Inference Package (Live-Verified!)
+Ready-to-use deployment code is saved at **[actual_usage_plug_and_play/audio_inference.py](file:///D:/0_fyp/project_fyp/audio_pipeline/final_organized_ipynb_pipelines/outputs_of_those_ipynb_files/actual_usage_plug_and_play/audio_inference.py)**:
+- Loads the **`0.438 MB`** packed 1.58-bit model directly on CPU (`49–60 ms` per 5s clip).
+- Returns: **Diagnosis** (`Healthy`, `COPD`, `Pneumonia`, or `UNCERTAIN_REFER_TO_DOCTOR`), **Honest Confidence %**, **All 3 Probabilities**, and the **`256`-dim embedding** for multimodal fusion!

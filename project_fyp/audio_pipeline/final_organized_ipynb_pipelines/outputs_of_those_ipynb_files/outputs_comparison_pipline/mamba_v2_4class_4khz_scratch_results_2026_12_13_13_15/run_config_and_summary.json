@@ -1,0 +1,73 @@
+{
+  "run_tag": "mamba_v2_4class_4khz_scratch_2026_12_13_13_15",
+  "num_classes": 4,
+  "class_names": [
+    "Healthy",
+    "COPD",
+    "Pneumonia",
+    "Other"
+  ],
+  "folds_run": [
+    1,
+    2,
+    3
+  ],
+  "total_epochs": 30,
+  "cpu_ms": 63.2,
+  "pooled_argmax": {
+    "accuracy": 0.5135,
+    "macro_f1": 0.4552,
+    "auroc": 0.7596,
+    "ece": 0.1628,
+    "per_class_sens": {
+      "Healthy": 0.6,
+      "COPD": 0.5932,
+      "Pneumonia": 0.25,
+      "Other": 0.4557
+    }
+  },
+  "fold_summaries": [
+    {
+      "fold": 1,
+      "best_epoch": 8,
+      "pts": 61,
+      "arg_acc": 0.5081967213114754,
+      "arg_f1": 0.46471508563899866,
+      "auroc": 0.7701706855031978,
+      "ece": 0.19055771053824141,
+      "arg_pneu": 0.3333333333333333,
+      "arg_other": 0.5,
+      "tau": 0.43,
+      "cal_acc": 0.5081967213114754,
+      "cal_f1": 0.4612145390070922
+    },
+    {
+      "fold": 2,
+      "best_epoch": 21,
+      "pts": 66,
+      "arg_acc": 0.4393939393939394,
+      "arg_f1": 0.38105413105413105,
+      "auroc": 0.7726768974752845,
+      "ece": 0.24334059191573676,
+      "arg_pneu": 0.25,
+      "arg_other": 0.3333333333333333,
+      "tau": 0.3,
+      "cal_acc": 0.4393939393939394,
+      "cal_f1": 0.38105413105413105
+    },
+    {
+      "fold": 3,
+      "best_epoch": 23,
+      "pts": 58,
+      "arg_acc": 0.603448275862069,
+      "arg_f1": 0.5274646107178969,
+      "auroc": 0.8118305272539915,
+      "ece": 0.11744984355574781,
+      "arg_pneu": 0.2,
+      "arg_other": 0.56,
+      "tau": 0.24,
+      "cal_acc": 0.603448275862069,
+      "cal_f1": 0.5561951561951561
+    }
+  ]
+}

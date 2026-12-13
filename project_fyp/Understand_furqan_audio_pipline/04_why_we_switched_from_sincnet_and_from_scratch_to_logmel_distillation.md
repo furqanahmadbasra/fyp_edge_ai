@@ -50,11 +50,15 @@ We then compared **Fixed `4 kHz` SincNet** (with BOTH Mamba and Transformer) AND
 ### The Hard Clinical Data Bottleneck (`17` Pneumonia Patients)
 Across our entire clean `190`-patient multi-hospital dataset, **Pneumonia only has `17` unique patients** (`~10–11` training Pneumonia patients per fold!). Look at what happened to **every clean `4 kHz` model trained from scratch** vs. **Teacher Distillation**:
 
-| Clean `4 kHz` Comparison (`3 Folds`, `112` Exact Same Patients) | Training Mode | Real Size | CPU Speed | Accuracy | **Macro-F1** | AUROC |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`Transformer v2` (`1.21M`, `4 kHz` Slaney Log-Mel)** | From Scratch | `4.61 MB` | `18.1 ms` | `72.32%` *(Fold 2 = `60%`!)* | `0.6467` | `0.8144` |
-| **OUR `Stage 5A` Student Mamba (`1.21M`, `4 kHz` Slaney Log-Mel)** | **Distilled FP32** | `4.66 MB` | `34.0 ms` | **`79.46%`** | **`0.7184`** | `0.8465` |
-| **OUR `Stage 5B-2` Student Mamba (`1.21M`, `4 kHz` Slaney Log-Mel)** | **1.58-Bit QAT+KD** | **`0.438 MB`** | `47.7 ms` | **`80.36%`** | `0.7072` | **`0.8600`** |
+| Clean `4 kHz` Comparison (**3-Class**, Final Clean Dataset — NOT `16 kHz`) | Split | Precision & Training Mode | Real Size | CPU Speed | Accuracy | **Macro-F1** | AUROC |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Transformer v2`** *(Self-Attention, `1.21M`, Slaney Log-Mel)* | `3F` (`112` pts) | Full Precision (`32-Bit FP32`), **From Scratch (`NO` KD)** | `4.61 MB` | **`18.1 ms`** | `72.32%` *(F2 `60%`!)* | `0.6467` | `0.8144` |
+| **OUR `Mamba v2`** *(State-Space Mamba, `1.21M`, Slaney Log-Mel)* | `3F` (`112` pts) | Full Precision (`32-Bit FP32`), **From Scratch (`NO` KD)** | `4.66 MB` | `23.1 ms` | `72.32%` *(F2 `80%`!)* | `0.5465` *(Cal `0.6213`)* | `0.8348` |
+| **OUR `Mamba v2`** *(State-Space Mamba, `1.21M`, Slaney Log-Mel)* | `5F` (`190` pts) | Full Precision (`32-Bit FP32`), **From Scratch (`NO` KD)** | `4.66 MB` | `23.1 ms` | `72.11%` | `0.5693` *(Cal `0.6242`)* | `0.8448` |
+| **OUR `Stage 5A` Student Mamba** *(State-Space Mamba, `1.21M`)* | `5F` (`190` pts) | **Full Precision (`32-Bit FP32`) + Distillation** | `4.66 MB` | `34.0 ms` | `75.26%` *(3F `79.46%`)* | `0.6570` *(3F `0.7184`)* | `0.8492` |
+| **OUR `Stage 5B-2` Student Mamba** *(State-Space Mamba, `1.21M`)* | `5F` (`190` pts) | **1.58-Bit Ternary (`{-1,0,+1}`) QAT + Distillation** | **`0.438 MB`** | `47.7 ms` | **`77.37%`** *(3F `80.36%`)* | **`0.6784`** *(3F `0.7072`)* | **`0.8625`** |
+
+On the **exact same `1.21M` Mamba architecture & `190` unseen patients**, switching from **From-Scratch (`Row 3`) → `Audio DASS` Distillation + `1.58-Bit` QAT (`Row 5`)** boosted Accuracy **`+5.26%`**, Macro-F1 **`+0.1091`**, **tripled** Argmax Pneumonia recall (`17.6% → 52.9%`), improved calibration (`ECE 0.0587 → 0.0466`), AND shrank disk size **`10.6×`**!
 
 And look at **Option 4 Fold 1** (`37` exact same patients, exact same architecture, **ONLY changing Scratch → Distillation**):
 - **Option 4 From Scratch:** `70.27%` Acc | `0.5709` Macro-F1 | `33.3%` Pneumonia (`1/3`)

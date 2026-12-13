@@ -1,6 +1,29 @@
 # 00. START HERE — Complete Numbered End-to-End Roadmap (`00` → `14`)
 
-> **Purpose of this folder:** Complete, **strictly numbered (`00_` through `14_`)** end-to-end documentation of our **Final Selected Audio Pipeline** — from raw dataset collection (`ICBHI + KAUH + BRACETS`) → clean `4 kHz` preprocessing → architecture selection & ablations → from-scratch imbalance handling → 5-fold `Audio DASS` Teacher → Knowledge Distillation → FP32 Student Mamba → **Final `0.438 MB` `1.58-Bit` Ternary Mamba** → verified results!
+> **Purpose of this folder:** Complete, **strictly numbered (`00_` through `14_`)** end-to-end documentation of our **Final Selected Audio Pipeline** — written in plain English so **anyone (examiner, teammate, or first-time reader)** can follow everything without confusion.
+>
+> **Dataset Guarantee:** **100% of every table and final result in this folder uses ONLY our Final Clean `4 kHz` Multi-Hospital Dataset** (`data_processed_combined_4khz_clean.zip`, `190` clean patients, `0` patient leakage — **NOT** the old flawed `16 kHz` prototypes!).
+
+---
+
+## Plain-English Quick Decoder (What Every Term & Model Name Means!)
+
+If you are reading this project for the first time, here is every keyword you will see in our tables:
+
+| Term / Model Name | What It Means in Simple English |
+| :--- | :--- |
+| **Clean `4 kHz` Final Dataset** | Our verified, leak-free `4,000 Hz` stethoscope dataset (`ICBHI + KAUH + BRACETS`, `100–1,950 Hz` bandpass cleaned, `0` patient overlap between Train/Val/Test). *(All old `16 kHz` runs were discarded and excluded from tables.)* |
+| **3-Class Task** *(Main Task)* | Diagnosing **`Healthy`**, **`COPD`**, or **`Pneumonia`** (`190` clean patients, `7,434` five-second clips). Ambiguous / out-of-scope cases are caught by our **`0.65` Confidence Referral Gate** (`UNCERTAIN_REFER_TO_DOCTOR`). |
+| **4-Class Ablation** *(Comparison Test)* | An extra experiment adding a 4th mixed **`Other`** class (`Asthma, URTI, Bronchiectasis, Heart Failure, ILD` — `185` patients across 3 folds) to prove why 3 clean classes + Referral Gate beats 4 classes by `+20.76%` Accuracy. |
+| **From Scratch (`NO Distillation / NO Teacher`)** | Training a small model (`1.21M`) from random weights using **only** our own lung dataset — no large parent/teacher model helping it. |
+| **With Knowledge Distillation (`KD`)** | Training our small `1.21M` Student model while our large pretrained **Parent/Teacher (`Audio DASS-Small`)** guides it with soft probabilities and feature targets. *(The Teacher is deleted before deployment!)* |
+| **Full Precision (`32-Bit FP32`)** | Standard 32-bit floating-point weights (`4.66 MB` for our `1.21M` Student). |
+| **8-Bit (`INT8` PTQ — Post-Training Quantization)** | Shrinking a trained 32-bit model down to 8-bit integers (`1.75 MB`) **without retraining** (fast, but loses accuracy). |
+| **1.58-Bit Ternary (`QAT + KD`)** *(Our Final Model!)* | Retraining our `1.21M` Student (Quantization-Aware Training + Teacher Distillation) so `93.7%` of weights become only **`{-1, 0, +1}`**, packed into a real **`0.438 MB`** file (`10.63×` smaller than 32-bit!). |
+| **`Audio DASS-Small`** *(Parent / Teacher Model)* | Large **`29.5M` (`112.71 MB`)** Mamba audio model pretrained on `2,000,000+` general AudioSet sounds. Used **only during training** as our Teacher (`> 1,500 ms` CPU — too slow to deploy). |
+| **`OPERA-CE`** *(External 2D Lung CNN Baseline)* | University of Cambridge's **`4.0M` (`15.32 MB`)** `EfficientNet-B0` 2D CNN pretrained on `136,000+` lung/cough clips. Used strictly as an external benchmark to compare against our Mamba. |
+| **`CompactStudentMamba` / `Mamba v2`** *(Our Architecture)* | Our **`1.21M`** linear-time `O(T)` State-Space Model (`4 kHz` Slaney Log-Mel + `GroupNorm Conv1d` + `4-Layer Bi-Mamba`). Tested both **From Scratch** and **Distilled (`FP32`, `INT8`, `1.58-Bit`)**. |
+| **`Transformer v2` & `Transformer v3`** *(Comparison Models)* | Parameter-matched Self-Attention (`O(T²)`) Transformers trained **From Scratch (Full Precision FP32)** on the exact same clean `4 kHz` folds (`v2` = `1.21M` Slaney Log-Mel; `v3` = `1.64M` Raw `SincNet`) to benchmark Mamba vs. Transformer fairly. |
 
 ---
 
@@ -21,9 +44,11 @@
         ▼
 [12] FINAL DEPLOYABLE MODEL: 1.58-Bit Ternary Mamba (0.438 MB real 2-bit packed, 47.7 ms CPU)
         │  Verified 5-Fold 3-Class Diagnosis (190 unseen pts, 0 leakage):
-        │  77.37% Acc | 0.6784 Macro-F1 (#1!) | 0.8625 AUROC | 52.9% Pneu | 87.03% ICBHI Screen (H vs Dis)
+        │  77.37% Acc | 0.6784 Macro-F1 (#1!) | 0.8625 AUROC | 0.0466 ECE | 52.9% Pneu | 87.03% ICBHI Screen
+        │  With 0.65 Clinical Safety Gate ("Not Sure -> Refer"): 86.67% Acc | 0.7452 Macro-F1 (71% coverage)
         ▼
-[13] Rural Clinic Offline App: 256-Dim Audio Embedding + Softmax Confidence -> Multimodal Fusion (CXR + Text + Audio)
+[13] Plug-and-Play Offline App (actual_usage_plug_and_play/audio_inference.py):
+        256-Dim Audio Embedding + Honest Softmax Confidence + Referral Gate -> Multimodal Fusion (CXR + Text + Audio)
 ```
 
 ---

@@ -69,4 +69,19 @@ On top of that, some COPD patients have `100+` five-second audio chunks while ot
 
 ---
 
+## 5. Verified Final Clean `4 kHz` From-Scratch Results (**3-Class vs. 4-Class Proof** — Full Precision `32-Bit FP32`, `NO` Teacher / `NO` Distillation)
+
+Running our exact Final Clean `4 kHz` `Mamba v2` From-Scratch pipeline (**Full Precision `32-Bit FP32`, `NO` Teacher, `NO` Knowledge Distillation, `NO` Quantization**) on Google Colab L4 gave two super-clean scientific benchmarks:
+
+| Experiment (**Final Clean `4 kHz` Dataset — NOT `16 kHz`**, `0` Leakage) | Accuracy | Argmax Macro-F1 | Val-Calib Macro-F1 | Macro AUROC | ECE *(Confidence Error)* | Per-Class Recall |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **3-Class `Mamba v2` Scratch** *(`Healthy / COPD / Pneumonia`, `5` Folds, `190` pts, Full Precision FP32, NO KD)* | **`72.11%`** (`137/190`) | **`0.5693`** | **`0.6242`** | **`0.8448`** | **`0.0587`** | `H: 72.1%`, `C: 81.0%`, `P: 17.6%` Arg / `52.9%` Cal |
+| **4-Class `Mamba v2` Scratch** *(`Healthy / COPD / Pneumonia / Other`, `3` Folds, `185` pts, Full Precision FP32, NO KD)* | `51.35%` (`95/185`) | `0.4552` | `0.4648` | `0.7596` | `0.1628` | `H: 60.0%`, `C: 59.3%`, `P: 25.0%`, `Other: 45.6%` (`43/79` scattered!) |
+
+**Two Key Takeaways From Scratch:**
+1. **3 Classes Beat 4 Classes by `+20.76%` Accuracy (`+0.1141` F1):** Mixing Asthma, URTI, Bronchiectasis, and Heart Failure into one `Other` bucket confuses the classifier and triples calibration error (`ECE 0.1628`).
+2. **Why We Still Needed Knowledge Distillation (Chapter 08–12):** Even with our 5-layer imbalance defense, training `1.21M` Mamba from scratch on only `~10` Pneumonia patients/fold caps Argmax Macro-F1 at `0.5693` (`17.6%` Argmax Pneumonia). Adding our `Audio DASS` Teacher + `1.58-Bit` QAT later lifts the **exact same `1.21M` architecture** to **`77.37%` Acc, `0.6784` Macro-F1, `52.9%` Argmax Pneumonia, and `0.438 MB`**!
+
+---
+
 **Next Chapter:** [08_how_we_trained_our_5fold_audio_dass_teacher.md](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/08_how_we_trained_our_5fold_audio_dass_teacher.md) — Why we trained a 5-fold pretrained `Audio DASS-Small` Teacher to overcome the small-dataset ceiling of training from scratch.

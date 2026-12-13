@@ -4,16 +4,17 @@
 
 ---
 
-## 1. Master 4-Way Compression Results Table (All `190` Unseen Clean `4 kHz` Patients, 5-Fold Pooled, Argmax)
+## 1. Master Compression Results Table (**3-Class `Healthy/COPD/Pneumonia`**, All `190` Unseen Patients on Our **Final Clean `4 kHz` Dataset — NOT `16 kHz`**, 5-Fold Pooled, Argmax)
 
 Source: [stage5b_part2_final_4way_thesis_report.txt](file:///D:/0_fyp/project_fyp/audio_pipeline/final_organized_ipynb_pipelines/outputs_of_those_ipynb_files/outputs_our_fyp_pipline/stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59/stage5b_part2_final_4way_thesis_report.txt)
 
-| Model Stage (`5 Folds`, `190` Unseen Patients) | Precision & Method | Real Disk Size | Compression vs. FP32 / Teacher | CPU Speed (5s) | Overall Accuracy | **Pooled Macro-F1** | Pooled AUROC (Mean Fold) | Pneumonia Recall (`17` pts) | Official ICBHI Score |
+| Model Stage (`5 Folds`, `190` Unseen Patients, **3-Class**, Clean `4 kHz`) | Precision & Training Method | Real Disk Size | Compression vs. FP32 / Teacher | CPU Speed (5s) | Overall Accuracy | **Pooled Macro-F1** | Pooled AUROC (Mean Fold) | Pneumonia Recall (`17` pts) | Official ICBHI Score |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1. Teacher** (`Audio DASS`, `29.5M`) | FP32 Pretrained | `112.71 MB` | — | `> 1,500 ms` *(FAIL)* | `77.37%` (`147/190`) | `0.6716` | **`0.8680`** | `47.1%` (`8/17`) | **`88.24%`** |
-| **2. FP32 Student** (`Stage 5A`, `1.21M`) | FP32 + KD | `4.66 MB` | `1×` / `24.2×` | `34.0 ms` *(PASS)* | `75.26%` (`143/190`) | `0.6570` | `0.8492` (`0.8656`) | `52.9%` (`9/17`) | `83.19%` |
-| **3. INT8 Student** (`Stage 5B-1`) | 8-Bit Dynamic **PTQ** *(no retraining)* | `1.75 MB` | `2.66×` / `64.4×` | **`32.9 ms`** *(PASS)* | `70.00%` (`133/190`) | `0.6208` | `0.8411` (`0.8559`) | **`64.7%`** (`11/17`) | `85.11%` |
-| **4. 1.58-Bit Ternary** (`Stage 5B-2`) | **Ternary QAT + KD** *(Packed 2-Bit)* | **`0.438 MB`** | **`10.63×` / `257.3×`!** | **`47.7 ms`** *(PASS)* | **`77.37%`** (`147/190`) | **`0.6784`** *(**#1 BEST!**)* | `0.8625` (**`0.8822`**) | `52.9%` (`9/17` Arg / `58.8%` Cal) | **`87.03%`** |
+| **1. `Mamba v2` Scratch** *(Our `1.21M` Mamba, **NO Teacher / NO Distillation**)* | Full Precision (`32-Bit FP32`), **From Scratch** | `4.66 MB` | `1×` / `24.2×` | **`23.1 ms`** *(PASS)* | `72.11%` (`137/190`) | `0.5693` *(Cal `0.6242`)* | `0.8448` (`0.8548`) | `17.6%` (`3/17` Arg / `52.9%` Cal) | — |
+| **2. `Audio DASS-Small`** *(Parent / Teacher Pretrained Mamba, `29.5M`)* | Full Precision (`32-Bit FP32`), Pretrained (`2M+` AudioSet) | `112.71 MB` | — | `> 1,500 ms` *(FAIL)* | `77.37%` (`147/190`) | `0.6716` | **`0.8680`** | `47.1%` (`8/17`) | **`88.24%`** |
+| **3. `Stage 5A` FP32 Student** *(Our `1.21M` Mamba, **Distilled**)* | Full Precision (`32-Bit FP32`) + **Knowledge Distillation** | `4.66 MB` | `1×` / `24.2×` | `34.0 ms` *(PASS)* | `75.26%` (`143/190`) | `0.6570` | `0.8492` (`0.8656`) | `52.9%` (`9/17`) | `83.19%` |
+| **4. `Stage 5B-1` 8-Bit Student** *(Our `1.21M` Mamba, **INT8**)* | **8-Bit (`INT8`)** Dynamic **PTQ** *(no retraining)* | `1.75 MB` | `2.66×` / `64.4×` | `32.9 ms` *(PASS)* | `70.00%` (`133/190`) | `0.6208` | `0.8411` (`0.8559`) | **`64.7%`** (`11/17`) | `85.11%` |
+| **5. `Stage 5B-2` 1.58-Bit Ternary (FINAL)** *(Our `1.21M` Mamba)* | **1.58-Bit Ternary (`{-1,0,+1}`)** QAT + **Distillation** *(2-Bit Packed)* | **`0.438 MB`** | **`10.63×` / `257.3×`!** | **`47.7 ms`** *(PASS)* | **`77.37%`** (`147/190`) | **`0.6784`** *(**#1 BEST!**)* | `0.8625` (**`0.8822`**) | `52.9%` (`9/17` Arg / `58.8%` Cal) | **`87.03%`** |
 
 ---
 
@@ -54,6 +55,10 @@ Source: [stage5b_part2_final_4way_thesis_report.txt](file:///D:/0_fyp/project_fy
 - **ICBHI (`96` pts):** **`84.38%` 3-class exact accuracy** (`81/96`) — Healthy `76.9%`, COPD `90.6%`, Pneumonia `50.0%` | **Secondary Patient-Level ICBHI Screening Score (`Healthy` vs. `Diseased`) = `87.03%`** (`Se = 97.1%`, `Sp = 76.9%` — *note: patient-level disease screening, distinct from 4-class cycle-level sound-event scores in ICBHI literature*).
 - **KAUH (`48` pts):** **`70.83%`** (`34/48`) — Healthy `85.3%`, Pneumonia **`80.0%` (`4/5`)**, COPD `11.1%` (`1/9`, due to having only `9` total KAUH COPD patients across the whole dataset).
 - **BRACETS (`46` pts):** **`69.57%`** (`32/46`) — Healthy `75.0%`, COPD `75.0%`, Pneumonia `33.3%`.
+
+### D. Confidence Honesty (`ECE = 0.0466`) & `"Not Sure → Refer to Doctor"` Safety Gate
+- **Expected Calibration Error (`10-bin ECE`):** **`0.0466`** on Raw `1.58-Bit` Softmax (`T = 1.0`, beating OOF Temp-Scaling `0.0565` and `Mamba v2` Scratch `0.0587`!).
+- **Selective Referral Gate (`max(prob) < 0.65` → `UNCERTAIN_REFER_TO_DOCTOR`):** Diagnoses **`135/190` (`71.0%`)** confident patients at **`86.67%` Accuracy and `0.7452` Macro-F1**, while safely referring the `55` ambiguous patients (whose raw accuracy was only `54.55%`) to a human doctor!
 
 ---
 
