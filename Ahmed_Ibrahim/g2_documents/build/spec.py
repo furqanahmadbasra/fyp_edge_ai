@@ -11,7 +11,7 @@ from collections import defaultdict
 from pathlib import Path
 
 JUNIT = Path(r"C:/Users/DELL/AppData/Local/Temp/claude/7a0800c8897795a9/28d955af-623b-4a7a-b856-c5b3b6e79583/scratchpad/g2/junit.xml")
-LOCAL_JUNIT = Path(__file__).resolve().parent / "junit_2026-12-04.xml"
+LOCAL_JUNIT = Path(__file__).resolve().parent / "junit_2026-12-13.xml"   # 233 tests; 4 Dec run (227) kept beside it
 
 # ---------------------------------------------------------------------------------------------------------------
 # Functional requirements: id, feature, statement, priority, source, status, verification, automated test prefixes
@@ -176,13 +176,15 @@ NFR = [
      "seeds catch 58, 68 and 65 of 128; pneumonia-weighted students catch 71 and 76 of 128 (D-07). Audio: 52.9 % (9 of 17) "
      "vs 47.1 % teacher, no drop; exploratory because of the small count",
      "Inconclusive on the pre-planned run, met by the pneumonia-weighted operating point (text); met (audio, exploratory); "
-     "open (radiograph)", []),
+     "open (radiograph)", ["test_zero_bias_is_argmax", "test_bias_turns_close_calls_into_pneumonia",
+      "test_choice_reaches_target_and_prefers_macro_f1", "test_unreachable_target_is_reported", "test_summary_counts",
+      "test_pneumonia_weight_setting"]),
     ("NFR-05", "Missing inputs", "Fused macro-F1 in each of the six incomplete input combinations.",
      "Above zero-imputation concatenation and not below the best available single branch; compared with product-of-experts",
      "High", "Evaluation (TC-E4)", "Pending trained branches; evaluation code tested", "Pending",
      ["test_product_of_experts", "test_all_phases_end_to_end"]),
     ("NFR-06", "Calibration", "Expected calibration error of each branch after temperature scaling.", "ECE <= 0.10",
-     "Medium", "Evaluation", "Text student 0.052 (clean cohort); audio 1.58-bit student 0.047 (190 patients)",
+     "Medium", "Evaluation", "Text student 0.051 (clean cohort); audio 1.58-bit student 0.047 (190 patients)",
      "Met (text, audio); pending (radiograph)", ["test_ece_and_bootstrap"]),
     ("NFR-07", "Offline operation", "No network access is needed or attempted during inference.", "0 network calls",
      "High", "Test + demonstration (TC-S02)", "Automated: no socket connection during a full diagnosis; interface bound to 127.0.0.1 with sharing off; manual run with Wi-Fi off planned",
@@ -273,7 +275,7 @@ TEXT_PNEUMONIA = [
 ]
 TEXT_BASELINES = [
     ["INT8 post-training quantization of the teacher", "0.439", "49.4 %", "0.757"],
-    ["Gradient-boosted trees, same split", "0.449", "52.5 %", "0.751"],
+    ["Gradient-boosted trees, same split", "0.448", "52.5 %", "0.751"],
     ["Selective prediction: 52 % most confident visits answered", "0.535", "63.9 %", "-"],
 ]
 

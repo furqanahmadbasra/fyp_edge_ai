@@ -7,9 +7,9 @@ train 11,188 / val 1,523 / test 1,416 (every run checked). Selection by validati
 | Model (test, 1,416 visits) | Macro-F1 | Accuracy | AUROC | ECE | Pneumonia recall | COPD recall |
 |---|---|---|---|---|---|---|
 | Bio_ClinicalBERT teacher, FP32 (`t_lr2e-5_4ep`) | 0.458 | 51.1 % | 0.771 | 0.076 | 67/128 = 52.3 % (43.7-60.8) | 66/113 = 58.4 % |
-| **Ternary student (`s_v2_nolayer`, 50 tokens)** | **0.447** | **50.9 %** | **0.761** | **0.052** | 58/128 = 45.3 % (37.0-53.9) | 57/113 = 50.4 % |
+| **Ternary student (`s_v2_nolayer`, 50 tokens)** | **0.447** | **50.9 %** | **0.761** | **0.051** | 58/128 = 45.3 % (37.0-53.9) | 57/113 = 50.4 % |
 | Teacher INT8 post-training quantization | 0.439 | 49.4 % | 0.757 | 0.064 | | |
-| Gradient-boosted trees, same split | 0.449 | 52.5 % | 0.751 | 0.071 | 41.4 % | 41.6 % |
+| Gradient-boosted trees, same split | 0.448 | 52.5 % | 0.751 | 0.071 | 41.4 % | 41.6 % |
 
 Proposal targets vs the FP32 teacher: macro-F1 drop 1.1 points (target at most 5: **met**); pneumonia recall drop
 7.0 points (target at most 3: **not met**). Intervals are Wilson 95 %.

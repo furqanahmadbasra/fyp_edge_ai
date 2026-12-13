@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from docgen import Doc
+from docgen import Doc, cite_only_used
 from spec import (AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_PAIRED, AUDIO_STATS, DEFECTS, IMAGE_RESULTS, TEXT_BASELINES, TEXT_PNEUMONIA, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
                   suite_summary, tests_for)
 
@@ -64,7 +64,7 @@ doc = Doc("TP", "Test Plan")
 doc.contents()
 doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-04", f"First test plan for the Mid Defense, with the results of the automated "
-     f"suite ({N} tests) and of the performance measurements.", "1.0"],
+     "suite (227 tests) and of the performance measurements.", "1.0"],
     ["Team Ternary-Diagnostic", "2026-12-10", "Aligned with SRS 1.1 (constraint checks reference their test cases); list of tables corrected.", "1.1"],
     ["Team Ternary-Diagnostic", "2026-12-13", "Results of 9-13 December: clean text run reproduced, pneumonia experiments, "
      "audio intervals and paired tests, first radiograph run; defects D-10 to D-13; evaluation states updated.", "1.2"],
@@ -187,7 +187,7 @@ doc.h2("5.3 Evaluation Test Cases (real data)")
 doc.table(["TC", "Req.", "Data and protocol", "Pass criterion", "Status"], [
     ["TC-E01", "NFR-03, NFR-04, NFR-06", "Text: NHAMCS clean cohort, splits by emergency department and year; FP32 "
      "Bio_ClinicalBERT teacher vs ternary student on the held-out test split", "Macro-F1 drop <= 5 points; pneumonia "
-     "sensitivity drop <= 3 points; ECE <= 0.10", "Run (14 Oct, reproduced 13 Dec): F1 drop 1.1 met; ECE 0.052 met; pneumonia drop 7.0 on the pre-planned run, not "
+     "sensitivity drop <= 3 points; ECE <= 0.10", "Run (14 Oct, reproduced 13 Dec): F1 drop 1.1 met; ECE 0.051 met; pneumonia drop 7.0 on the pre-planned run, not "
      "significant (p = 0.078); met by the pneumonia-weighted operating point (D-07)"],
     ["TC-E02", "NFR-03, NFR-04, FR-20, FR-23", "Audio: ICBHI + KAUH (+ BRACETS through the audio pipeline), 5-fold "
      "patient-level cross-validation, teacher and ternary student; leave-one-dataset-out; dataset probe",
@@ -202,7 +202,7 @@ doc.table(["TC", "Req.", "Data and protocol", "Pass criterion", "Status"], [
      "probability averaging and product-of-experts", "Above concatenation and not below the best single branch in all six "
      "incomplete combinations", "Planned (needs TC-E01 to E03)"],
     ["TC-E05", "FR-22", "Baselines on the same splits (INT8 post-training quantization, log-Mel ResNet-18, ResNet-18, "
-     "DenseNet-121, gradient-boosted trees)", "Every baseline reported beside the proposed model", "Run for text (INT8 0.439, trees 0.449) and audio (INT8 0.621, "
+     "DenseNet-121, gradient-boosted trees)", "Every baseline reported beside the proposed model", "Run for text (INT8 0.439, trees 0.448) and audio (INT8 0.621, "
      "OPERA-CE 0.470); radiograph CNNs not run"],
     ["TC-E06", "FR-15", "Export and reload the trained system", "Probability difference < 0.05", "Planned"],
     ["TC-E07", "FR-21", "Selective prediction with validation thresholds", "Accuracy rises as coverage falls; full-"
@@ -230,7 +230,7 @@ doc.table(["Cohort", "Model", "Macro-F1", "Accuracy", "AUROC", "Pneumonia recall
           "earlier cohort)", size=8.5)
 doc.p("The clean-cohort figures were measured on 14 October 2026 and reproduced exactly by the text notebook on 13 December "
       "2026 (report files in Ahmed_Ibrahim/runs_clean_2026_12_13/). Gradient-boosted trees on the same split reached a "
-      "macro-F1 of 0.449, level with the ternary student (0.447), which shows that the limit is the information in the "
+      "macro-F1 of 0.448, level with the ternary student (0.447), which shows that the limit is the information in the "
       "record rather than quantization.")
 doc.table(["Run (FP32, 3 classes)", "Macro-F1", "Accuracy", "AUROC", "Macro-F1, validated threshold"], AUDIO_FP32,
           widths=[6.4, 2.2, 2.2, 2.2, 3.0], caption="Audio FP32 development runs of the audio pipeline (patient-level, pooled "
@@ -334,6 +334,7 @@ for name, items in files.items():
               [[t["name"], ", ".join(dict.fromkeys(req_of.get(t["name"], ["-"]))), t["result"]] for t in items],
               widths=[10.4, 3.8, 1.8], size=7.5)
 doc.ai_disclosure("Appendix B:")
+used = cite_only_used(doc.d, REFS)
 doc.h1("References")
-doc.references(REFS)
+doc.references(used)
 print(doc.save("Ternary_Diagnostic_Test_Plan_v1.2.docx"))

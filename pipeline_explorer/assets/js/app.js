@@ -367,7 +367,7 @@
     const t0 = performance.now(); const out = TD.forward(MODEL, toks.map((t) => VOCAB.indexOf(t.token))); const ms = performance.now() - t0;
     lastText = { out, toks, ms, q: TD.qualityFeatures(rec) };
     $("#textOut").innerHTML = probBars(out.probs, "#2E7D5B");
-    $("#textMeta").innerHTML = `Computed now in this browser in ${ms.toFixed(1)} ms · ${out.adds.toLocaleString("en-US")} additions and subtractions, 0 weight multiplications in the ternary layers · weights from <code>${window.TEXT_STUDENT.source}</code>, trained on the earlier NHAMCS cohort (test macro-F1 0.498).`;
+    $("#textMeta").innerHTML = `Computed now in this browser in ${ms.toFixed(1)} ms · ${out.adds.toLocaleString("en-US")} additions and subtractions, 0 weight multiplications in the ternary layers · weights from <code>${window.TEXT_STUDENT.source}</code>, trained on the clean NHAMCS cohort of 14,127 visits (test macro-F1 0.447).`;
     drawAttention();
   }
   function drawAttention() {
@@ -658,7 +658,7 @@ y  = (x_int8 · W̃) × step × γ</div>
     <div class="kpi"><div><b>${PR.tests.total}</b><span>automated tests · 0 failures · ${Math.round(PR.tests.seconds)} s</span></div><div><b>${PR.n_fr + PR.n_nfr}</b><span>requirements (${PR.n_fr} functional, ${PR.n_nfr} non-functional), each traced to tests</span></div>
       <div><b>${PR.defects.length}</b><span>defects logged: ${PR.defects.filter((d) => d[5] === "Fixed").length} fixed, ${PR.defects.filter((d) => d[5] === "Mitigated").length} mitigated, ${PR.defects.filter((d) => d[5] === "Open").length} open</span></div><div><b>${PR.n_refs}</b><span>IEEE references, all cited</span></div></div>
     <div class="grid g2" style="margin-top:22px">
-      <div class="card"><h4>Tests by module</h4><div id="testChart"></div><p class="prov">Source: <b>g2_documents/build/junit_2026-12-04.xml</b> (pytest JUnit report). Re-run on 8 December: same 227 tests, all pass.</p></div>
+      <div class="card"><h4>Tests by module</h4><div id="testChart"></div><p class="prov">Source: <b>g2_documents/build/junit_2026-12-13.xml</b> (pytest JUnit report): 233 tests, all pass (227 on 4 December).</p></div>
       <div class="card"><h4>Defects found and how they were closed</h4><div class="timeline">${defects.map((d) => `<div class="ev ${d[5] === "Fixed" ? "fixed" : d[5] === "Open" ? "open" : "mit"}"><div class="d">${d[1]} · ${d[0]} · ${d[3].toUpperCase()} · ${d[5].toUpperCase()}</div><div class="small"><b>${d[2]}</b><br><span class="mute">${d[4]}</span></div></div>`).join("")}</div></div>
     </div>
     <div class="card" style="margin-top:22px"><h4>What we changed after the Proposal Defense, and why</h4><table class="t"><tr><th>Date</th><th>Change</th><th>Reason</th><th>Affects</th></tr>

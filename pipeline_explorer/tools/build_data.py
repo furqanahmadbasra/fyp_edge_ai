@@ -164,7 +164,7 @@ def text_block() -> dict:
 # ------------------------------------------------------------------------------------------------ project
 def project_block() -> dict:
     import spec
-    root = ET.parse(BUILD / "junit_2026-12-04.xml").getroot()
+    root = ET.parse(BUILD / "junit_2026-12-13.xml").getroot()
     by_file = collections.Counter(tc.get("classname").split(".")[-1] for tc in root.iter("testcase"))
     suite_time = sum(float(tc.get("time", 0)) for tc in root.iter("testcase"))
     return {

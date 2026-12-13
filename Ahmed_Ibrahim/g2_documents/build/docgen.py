@@ -325,3 +325,21 @@ class Doc:
         path = ROOT / name
         self.d.save(path)
         return path
+
+
+def cite_only_used(document, refs: list[str]) -> list[str]:
+    """Renumber [n] citations in order of first use and return only the references the document cites (IEEE style)."""
+    import re
+    runs = [r for p in document.paragraphs for r in p.runs]
+    runs += [r for t in document.tables for row in t.rows for c in row.cells for p in c.paragraphs for r in p.runs]
+    order: list[int] = []
+    for run in runs:
+        for n in re.findall(r"\[(\d+)\]", run.text):
+            if 1 <= int(n) <= len(refs) and int(n) not in order:
+                order.append(int(n))
+    new = {old: i for i, old in enumerate(order, start=1)}
+    for run in runs:
+        if "[" in run.text:
+            run.text = re.sub(r"\[(\d+)\]", lambda m: f"[{new[int(m.group(1))]}]" if int(m.group(1)) in new else m.group(0),
+                              run.text)
+    return [refs[n - 1] for n in order]

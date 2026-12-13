@@ -55,7 +55,7 @@ doc.table(["Aspect", "Baseline", "Implementation", "Verification of correctness"
     ["Clinical data", "Fine-tuned Bio_ClinicalBERT [19]", "text teacher", "Selected by validation macro-F1 in a sweep",
      "0.458 macro-F1, AUROC 0.771 (clean cohort)"],
     ["Clinical data", "Gradient-boosted trees on the same fields [46]", "baselines/tabular.py", "Runs in the end-to-end "
-     "test", "0.449 macro-F1 (clean cohort, same split), level with the ternary student"],
+     "test", "0.448 macro-F1 (clean cohort, same split), level with the ternary student"],
     ["Fusion", "Zero-imputation concatenation; probability averaging; product of experts", "baselines/fusion.py, "
      "evaluation", "Product-of-experts test with known answers; concatenation in the end-to-end test", "Pending trained "
      "branches (TC-E04)"],

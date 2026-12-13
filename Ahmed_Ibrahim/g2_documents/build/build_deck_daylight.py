@@ -576,10 +576,10 @@ ch += "".join(f'<div class="vline" style="left:52px;top:{116 + i * 146}px"></div
 squares = "".join(f'<i class="{c}">{t}</i>' for c, t in [("fx", "✓")] * 10 + [("mi", "~"), ("mi", "~"), ("op", "!")])
 add(f"""
 <div class="abs dark" style="left:120px;top:80px;width:440px;height:860px;padding:56px 50px">
-  <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 4 Dec 2026</div>
-  <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">227</div><div class="lab soft-t">automated tests</div></div>
+  <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 13 Dec 2026</div>
+  <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">233</div><div class="lab soft-t">automated tests</div></div>
   <div class="reveal" style="margin-top:40px"><div class="big mint-l" style="font-size:150px">0</div><div class="lab soft-t">failures</div></div>
-  <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">62 s</div><div class="lab soft-t">full run on a laptop</div></div></div>
+  <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">81 s</div><div class="lab soft-t">full run on a laptop</div></div></div>
 {head("Test strategy and traceability", "Every requirement traces to a <em>test case, a test and a result</em>", x=640, w=1160, size=72)}
 <div class="abs" style="left:640px;top:350px;width:740px;height:560px">{ch}</div>
 <div class="abs reveal" style="left:1440px;top:350px;width:360px">
@@ -730,7 +730,7 @@ add(f"""
 # ================================================================ 19 conclusions
 concl = [("01", "One gap", "No compact model diagnoses from whichever of lung sound, X-ray and triage record a clinic has, offline.", "pers-t"),
          ("02", "RQ1, first answer", "On triage records the ternary student stays within 1.1 macro-F1 points of its FP32 teacher.", "sun-d"),
-         ("03", "A working system", "3.44 MB, 462 ms, 425 MB, no network; 227 tests pass; RQ2 code is ready for Semester 8.", "mint-t")]
+         ("03", "A working system", "3.44 MB, 462 ms, 425 MB, no network; 233 tests pass; RQ2 code is ready for Semester 8.", "mint-t")]
 cc = "".join(f"""<div class="reveal" style="display:flex;gap:28px;margin-bottom:34px"><div class="big {c}" style="font-size:78px;width:96px;font-style:italic">{n}</div>
 <div><div class="ct" style="font-size:44px">{t}</div><p class="cx" style="font-size:25px;margin-top:6px;color:var(--body)">{b}</p></div></div>"""
              for n, t, b, c in concl)

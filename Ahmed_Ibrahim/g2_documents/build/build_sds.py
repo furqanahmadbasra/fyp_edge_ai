@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from docgen import Doc
+from docgen import Doc, cite_only_used
 from spec import FR, N_TESTS, NFR, REF_BRACETS, REF_DASS, REF_LOGIT_ADJ, REF_TBX11K, REFS, SIZE_ROWS
 
 doc = Doc("SDS", "System Design Specification")
@@ -411,6 +411,7 @@ doc.table(["Risk", "Effect", "Response"], [
 ], widths=[4.6, 4.2, 7.2], caption="Design risks and responses", size=8.5)
 
 doc.ai_disclosure("Appendix A:")
+used = cite_only_used(doc.d, REFS)
 doc.h1("References")
-doc.references(REFS)
+doc.references(used)
 print(doc.save("Ternary_Diagnostic_SDS_v1.2.docx"))

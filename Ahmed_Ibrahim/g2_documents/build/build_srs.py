@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from docgen import Doc
+from docgen import Doc, cite_only_used
 from spec import CHANGES, FR, NFR, REF_BRACETS, REF_DASS, REF_TBX11K, REFS, load_tests, tests_for
 
 tests = load_tests()
@@ -189,7 +189,7 @@ doc.p("At inference the only communication is HTTP between the browser and the l
 # ================================================================ 4
 doc.h1("4. System Features")
 doc.p("Requirements are grouped by feature. Table 4 lists every functional requirement with its priority, origin, status "
-      "and verification; the number of automated tests that verify it, all of which passed on 4 December 2026, is given in "
+      "and verification; the number of automated tests that verify it, all of which passed on 13 December 2026, is given in "
       "the last column. The Test Plan maps each requirement to its test cases.")
 features = [
     ("4.1 Diagnosis of one patient", ["FR-01", "FR-12", "FR-13", "FR-14"],
@@ -472,6 +472,7 @@ doc.h1("Appendix C: Change Log since the Proposal Defense")
 doc.table(["Date", "Change", "Reason", "Affected"], CHANGES, widths=[2.0, 6.6, 5.4, 2.0],
           caption="Changes to requirements since the Proposal Defense", size=8.5)
 doc.ai_disclosure("Appendix D:")
+used = cite_only_used(doc.d, REFS)
 doc.h1("References")
-doc.references(REFS)
+doc.references(used)
 print(doc.save("Ternary_Diagnostic_SRS_and_Literature_Review_v1.2.docx"))
