@@ -23,7 +23,8 @@ FR = [
      "High", "Proposal obj. 3; WHO IMCI workflow", "Implemented", "Test",
      ["test_system_accepts_every_input_combination", "test_engine_diagnoses_any_combination",
       "test_cli_rejects_a_request_without_inputs"]),
-    ("FR-02", "Audio input", "The system shall convert a WAV recording of any sample rate and channel count to mono 16 kHz, "
+    ("FR-02", "Audio input", "The system shall convert a WAV recording of any sample rate and channel count to mono 16 kHz "
+     "(integration package; the trained audio branch uses 4 kHz, TBD-7), "
      "apply the common 100-2000 Hz band, normalise the peak amplitude and cut 5 s windows with 50 % overlap; a shorter "
      "recording shall be repeated to fill one window.", "High", "SDS audio design; research round 1", "Implemented", "Test",
      ["test_resampling_normalisation_and_windows", "test_bandpass_removes_out_of_band_energy"]),
@@ -158,8 +159,9 @@ FR = [
 # ---------------------------------------------------------------------------------------------------------------
 NFR = [
     ("NFR-01", "Size", "Deployed model size on disk.", "< 4 MB and at least 10x smaller than the same model in FP32",
-     "High", "Test + measurement", "3.37 MB (default) / 3.44 MB (deployment configuration) vs 39.74 / 39.82 MB: 11.8x / 11.6x; "
-     "package file 3.58 MB", "Met", ["test_default_model_meets_the_size_targets", "test_precision_rules_and_exact_byte_count"]),
+     "High", "Test + measurement", "Integration package with the reference audio and radiograph encoders: 3.37 MB (default) / 3.44 MB (deployment "
+     "configuration) vs 39.74 / 39.82 MB: 11.8x / 11.6x; package file 3.58 MB. With the trained 0.438 MB audio model in "
+     "place of the 0.74 MB reference encoder: about 3.1 MB (estimated, not yet packaged)", "Met", ["test_default_model_meets_the_size_targets", "test_precision_rules_and_exact_byte_count"]),
     ("NFR-02", "Latency", "Time for one patient with all three inputs and at most 2 audio windows on a CPU-only laptop "
      "(6 threads).", "Median < 500 ms", "High", "Measurement (TC-P2)", "462 ms median (2 windows); 275 ms (1 window); "
      "1,176 ms with 4 windows (defect D-01)", "Met for <= 2 windows", []),

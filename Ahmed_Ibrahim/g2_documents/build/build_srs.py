@@ -53,7 +53,7 @@ doc.p("Ternary-Diagnostic gives a health worker an objective second opinion on s
       "of an electronic-stethoscope recording, a chest radiograph and a short checklist of vital signs and symptoms, and "
       "returns probabilities for four classes (normal, pneumonia, COPD, other respiratory), the evidence from each input "
       "and a warning when the inputs disagree. It runs entirely on a CPU-only laptop because every encoder uses ternary "
-      "weights {-1, 0, +1} with 8-bit activations, which makes the whole model about 3.4 MB. The product is decision "
+      "weights {-1, 0, +1} with 8-bit activations, which keeps the whole model under 4 MB (3.44 MB measured for the integration package). The product is decision "
       "support: the health worker makes the decision, and the system never generates treatment advice.")
 doc.p("Objectives (from the proposal [60]): build three ternary encoders; align them in one four-class space using only "
       "unpaired public datasets; fuse any of the seven input combinations; deliver an offline application and evaluate it "

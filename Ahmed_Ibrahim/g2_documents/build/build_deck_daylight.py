@@ -291,7 +291,7 @@ OW = {"FB": "P", "MH": "S", "AI": "M"}
 def owners(*who):
     return "".join(f'<span class="dot {OW[w]} sm" style="font-size:12px;margin-right:6px">{w}</span>' for w in who)
 mrows = [("M1", "Data access, ontology", f"MIMIC-IV-ED needs credentials {c(24)}; only ICBHI and KAUH give patient-level lung-sound diagnoses {c(5, 6)}",
-          "NHAMCS for text; four audio sets; ChestX-ray14 and Kermany; one 4-class order", ("FB", "MH", "AI")),
+          "NHAMCS for text; three audio sets (ICBHI, KAUH, BRACETS); ChestX-ray14, Kermany, TBX11K; one 4-class order", ("FB", "MH", "AI")),
          ("M2", "Teachers, ternary encoders", f"Ternary weights hold accuracy with distillation {c(25, 29, 17)}; low-bit state-space scans are fragile {c(31)}",
           "FP32 teacher first, then a ternary student per branch; 8-bit step-size option for audio", ("FB", "MH", "AI")),
          ("M3", "MVS, SRS, SDS, test plan", f"Patient leakage turns 0.50 into 0.98 {c(51)}; one device for 122 of 126 ICBHI patients {c(52)}",
@@ -523,13 +523,14 @@ lat_chart = ('<div class="legend"><span><i style="background:var(--mint)"></i>wi
              'var(--pers)"></i>above 500 ms</span><span><i class="dash"></i>500 ms target</span></div>'
              f'<div class="chart" style="position:relative">{lat_bars}<div class="target" style="top:{200 - 500 / 1900 * 200:.0f}px"></div></div>')
 add(f"""
-{head("Result · deployment constraints", "The full three-branch system is <em>3.44 MB</em> and answers in <em>462 ms</em> on a laptop CPU", size=72)}
+{head("Result · deployment constraints", "The integration package is <em>3.44 MB</em> and answers in <em>462 ms</em> on a laptop CPU", size=72)}
 <div class="abs" style="left:120px;top:290px;width:1680px;height:150px">{st11h}</div>
 <div class="abs card reveal" style="left:120px;top:470px;width:820px;height:450px;padding:28px 36px"><div class="lab">Model size per component</div>{size_chart}</div>
 <div class="abs card reveal" style="left:980px;top:470px;width:820px;height:450px;padding:28px 36px"><div class="lab">Median latency (ms), full diagnosis, 6 threads</div>{lat_chart}</div>
-{src("Measured 4 Dec 2026 on the team laptop with untrained weights (timing does not depend on weight values). Audio is capped at 2 windows (defect D-01).")}
+{src("Measured 4 Dec 2026 on the team laptop: integration package with the reference audio (SincNet, 0.74 MB) and X-ray encoders, untrained weights (timing does not depend on weight values). The trained audio model is 0.438 MB and 47.7 ms per window, so the trained system will be smaller (about 3.1 MB). Audio capped at 2 windows (D-01).")}
 {foot(11, [1])}
-""", "Presenter: Ahmed. The deployment constraints are met with the deployment setting. The whole system is 3.44 MB, "
+""", "Presenter: Ahmed. The deployment constraints are met with the deployment setting. The integration package, measured "
+     "with the reference encoders, is 3.44 MB; with Furqan's trained 0.438 MB audio model it will be about 3.1 MB. It is "
      "11.6 times smaller than the same model in FP32. A full diagnosis with two audio windows takes 462 ms median. With "
      "four windows it took 1,176 ms, so we logged defect D-01 and capped the audio at two windows. Peak memory is 425 MB "
      "against a 2 GB budget.")
@@ -548,7 +549,7 @@ add(f"""
   <div class="big" style="font-size:150px;margin-top:18px">122<span style="color:var(--mute)">/126</span></div>
   <p class="cx" style="font-size:24px;margin-top:4px">ICBHI patients were recorded on one device, so a model can learn the device instead of the disease.</p>
   <div class="lab mint-t" style="margin-top:30px">Our controls</div>
-  <p class="cx" style="font-size:24px;margin-top:8px;color:var(--ink)">One 100–2000 Hz band for every dataset, leave-one-dataset-out, a dataset probe and an adversarial head.</p></div>
+  <p class="cx" style="font-size:24px;margin-top:8px;color:var(--ink)">One 4 kHz rate and one 100–1,950 Hz band for every dataset, and patient-level 5-fold cross-validation; leave-one-dataset-out and a dataset probe are next.</p></div>
 <div class="abs dark reveal" style="left:1260px;top:300px;width:540px;height:620px;padding:42px 46px">
   <div class="lab soft-t">Audio student, 1.58-bit ternary</div>
   <div class="big" style="font-size:150px;margin-top:18px;color:var(--cream)">0.678</div>

@@ -35,7 +35,7 @@ doc.p("Terms are defined in Appendix A of the SRS. In addition: an embedding z_m
 doc.h2("1.4 Design Overview")
 doc.p("The system is a set of independent modality branches that meet in one integration layer. Each branch turns one raw "
       "input into an embedding and its own class probabilities, so the system can answer with any subset of inputs. All "
-      "heavy layers use ternary weights and 8-bit activations, which keeps the model at about 3.4 MB and lets it run on a "
+      "heavy layers use ternary weights and 8-bit activations, which keeps the model under 4 MB (3.44 MB measured for the integration package with the reference encoders; about 3.1 MB estimated with the trained 0.438 MB audio model) and lets it run on a "
       "CPU. The same Python package holds the training workflow, so the code that is evaluated is the code that is deployed.")
 doc.p("Each member develops their branch in their own pipeline, and the branch is designed here as it was built and "
       "trained. On 13 December 2026: the text branch (Ahmed Ibrahim) is trained inside the integration package; the audio "
@@ -117,7 +117,8 @@ doc.p("Figure 5 shows the records the system works with. Every record carries a 
 doc.figure("fig_data_model.png", "Data model")
 doc.h2("4.3 Data Dictionary")
 doc.table(["Item", "Type / shape", "Meaning"], [
-    ["waveform", "float32 [W, 80000]", "W windows of 5 s at 16 kHz, peak-normalised, band 100-2000 Hz"],
+    ["waveform", "float32 [W, 80000]", "Integration package: W windows of 5 s at 16 kHz, peak-normalised, band 100-2000 Hz. "
+     "Trained audio branch (C12): [W, 20000], 5 s at 4 kHz, RMS-normalised, band 100-1,950 Hz (TBD-7)"],
     ["image", "float32 [1, 224, 224]", "CLAHE-enhanced grey-scale radiograph, normalised as (x - 0.5) / 0.25"],
     ["ids, mask", "int64 [L], bool [L]", "Triage tokens (L <= 16) from a 50-token vocabulary and their mask"],
     ["quality", "float32 [3, 6]", "Six quality features per modality, zeros for a missing modality"],
