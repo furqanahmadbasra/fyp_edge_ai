@@ -1,0 +1,8 @@
+run                        epochs   val F1  test F1  test acc   AUROC    ECE  pneum.   copd
+-------------------------------------------------------------------------------------------
+*s_v2_nolayer_seed1            13   0.4570   0.4431    0.5014   0.758  0.062   0.531  0.460
+ s_v2_nolayer_pw3               8   0.4559   0.4352    0.4866   0.756  0.057   0.555  0.504
+ s_v2_nolayer_seed2            12   0.4501   0.4438    0.4986   0.760  0.073   0.508  0.531
+ s_v2_nolayer_pw2              10   0.4482   0.4229    0.4809   0.759  0.073   0.594  0.381
+
+* = best validation macro-F1. Choose by the 'val F1' column only; report the test columns of that run.
