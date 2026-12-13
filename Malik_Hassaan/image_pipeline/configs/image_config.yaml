@@ -23,6 +23,8 @@ split:
   seed: 42
 
 # PLACEHOLDERS. Tune on the validation split only, never on test.
+# results/tuned_thresholds.json (validation-tuned) OVERRIDES the class thresholds below in
+# train/evaluate.py and pipeline.py (step5_decision.load_thresholds). Use --thresholds config to force these.
 thresholds:
   ood: null                  # null disables the OOD check until it is calibrated
   class: [0.90, 0.70, 0.70]  # Healthy, COPD, Pneumonia

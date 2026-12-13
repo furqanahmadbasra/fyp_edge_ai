@@ -7,6 +7,8 @@ Part of the Ternary Diagnostic project. This branch takes one chest X-ray and pr
 - `quality`: flags for images that are too small or blank
 
 Class order is shared with the audio branch: `0 Healthy, 1 COPD, 2 Pneumonia, 3 Others`.
+Note: the text branch and the shared engine (`Ahmed_Ibrahim/implementation`) use `0 normal, 1 pneumonia, 2 COPD,
+3 other_respiratory`, so COPD and Pneumonia are swapped between the two orders. Reorder when outputs are combined.
 
 ## Structure
 
@@ -92,8 +94,9 @@ Prints a JSON result with `z_img`, `probs`, `ood_score`, `decision`, `decision_n
 
 Set in `configs/image_config.yaml`:
 - An image goes to **Others** if its out-of-distribution score is above the `ood` threshold (when set), or if its top probability is below that class's threshold.
-- Healthy has a higher threshold (0.90) than COPD and Pneumonia (0.70), because a wrong "normal" is the most costly error.
-- All thresholds are placeholders until they are tuned on the validation split only.
+- The config holds placeholders (Healthy 0.90, COPD 0.70, Pneumonia 0.70). `results/tuned_thresholds.json`, tuned
+  on the validation split, overrides them in `train/evaluate.py` and `pipeline.py` (Healthy 0.35, COPD 0.65,
+  Pneumonia 0.85). Open question: the design says Healthy needs the highest threshold, but tuning made it the lowest.
 
 ## Status
 
@@ -103,9 +106,10 @@ Set in `configs/image_config.yaml`:
 | Step 4 (encoder) | Implemented, tested with PyTorch |
 | Manifest and patient-level split | Implemented and tested on synthetic data |
 | Metrics | Implemented and tested |
-| Training loop | Smoke-tested on synthetic images |
+| Training loop | Class-weighted loss, mixed precision, resumable; trained on real data (12 Dec) |
 | End-to-end pipeline | Smoke-tested on synthetic images |
-| Real-data training and evaluation | Not started |
+| Real-data training | First model trained from scratch on ChestX-ray14 + Kermany + TBX11K (12 Dec). Training log and checkpoint not in the repository yet |
+| Real-data evaluation | Thresholds tuned on validation (`results/tuned_thresholds.json`). `summary_val.json` and `summary_test.json` were made with the placeholder thresholds and must be re-run: see `results/README.md` |
 | OOD score | Placeholder (0.0). The check is off until it's implemented. |
 | Temperature scaling | Not implemented yet |
 | DICOM input | Not supported. Only PNG and JPEG. |

@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from step4_encoder.model import ImageBranch  # noqa: E402
-from step5_decision.decision import decide  # noqa: E402
+from step5_decision.decision import TUNED_THRESHOLDS, decide, load_thresholds  # noqa: E402
 from train.dataset import ChestXrayDataset  # noqa: E402
 from train.metrics import report  # noqa: E402
 
@@ -81,14 +81,19 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", default="results")
     ap.add_argument("--device", default="auto", help="auto | cuda | cpu")
+    ap.add_argument("--thresholds", default=str(TUNED_THRESHOLDS),
+                    help="tuned threshold JSON (from the validation split); 'config' uses the yaml placeholders")
     args = ap.parse_args()
 
     device = torch.device(("cuda" if torch.cuda.is_available() else "cpu")
                           if args.device == "auto" else args.device)
     cfg = yaml.safe_load(Path(args.config).read_text())
     manifest = pd.read_csv(args.manifest)
+    thresholds, source = load_thresholds(cfg["thresholds"],
+                                         None if args.thresholds == "config" else args.thresholds)
+    print(f"thresholds {thresholds['class']} (Healthy, COPD, Pneumonia) from {source}")
 
-    preds = run_split(manifest, args.checkpoint, args.split, cfg["thresholds"], device,
+    preds = run_split(manifest, args.checkpoint, args.split, thresholds, device,
                       batch=args.batch, workers=args.workers, image_size=cfg["image"]["size"],
                       clahe_clip=cfg["image"]["clahe_clip"])
 
@@ -96,6 +101,8 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     preds.to_csv(out / f"predictions_{args.split}.csv", index=False)
     summary = summarise(preds)
+    summary["thresholds_used"] = thresholds          # so every summary says which rule produced it
+    summary["thresholds_source"] = source
     with open(out / f"summary_{args.split}.json", "w") as f:
         json.dump(summary, f, indent=2)
 

@@ -15,7 +15,7 @@ from step1_input.input import load_gray
 from step2_quality.quality import quality_flags
 from step3_preprocess.preprocess import preprocess
 from step4_encoder.model import ImageBranch
-from step5_decision.decision import decide
+from step5_decision.decision import decide, load_thresholds
 from step6_output.output import build_result, to_dict
 
 
@@ -62,7 +62,8 @@ def main() -> None:
     ap.add_argument("--config", default="configs/image_config.yaml")
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text())
-    pipe = ImagePipeline(args.checkpoint, cfg["thresholds"])
+    thresholds, _ = load_thresholds(cfg["thresholds"])   # tuned thresholds when results/tuned_thresholds.json exists
+    pipe = ImagePipeline(args.checkpoint, thresholds)
     print(json.dumps(pipe.run(args.image), indent=2))
 
 
