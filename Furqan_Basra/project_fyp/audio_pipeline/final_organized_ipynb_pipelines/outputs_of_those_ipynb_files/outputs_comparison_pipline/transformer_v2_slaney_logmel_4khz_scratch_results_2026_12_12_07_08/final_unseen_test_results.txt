@@ -1,0 +1,42 @@
+========================================================================================
+TRANSFORMER V2 FINAL UNSEEN REPORT (3 FOLDS | 112 UNSEEN PTS | FP32 SCRATCH)
+========================================================================================
+Best Saved Model         : best_transformer_v2_scratch.pth (fold_1, ValScore=0.7737)
+Leakage Audit            : PASS (112/112 unique unseen patients, 0 overlap)
+CPU Latency (5s chunk)   : 18.1 ms
+Mean Fold Macro-F1 (Arg) : 0.6575 +- 0.0941
+Mean Fold AUROC          : 0.8255 +- 0.0521
+Mean Fold Macro-F1 (Cal) : 0.6299 +- 0.0891
+
+PER-FOLD SUMMARY
+----------------------------------------------------------------------------------------
+  fold_1   | Ep 23 | Pts=37 | Arg Acc=81.08% F1=0.7497 AUROC=0.8975 | Cal(tau=0.45) F1=0.6915
+  fold_2   | Ep 18 | Pts=40 | Arg Acc=60.00% F1=0.5283 AUROC=0.7761 | Cal(tau=0.40) F1=0.5039
+  fold_3   | Ep 19 | Pts=35 | Arg Acc=77.14% F1=0.6944 AUROC=0.8028 | Cal(tau=0.44) F1=0.6944
+
+SECTION A: POOLED ARGMAX RESULTS (112 UNSEEN PATIENTS)
+-------------------------------------------------------------------------------------
+Overall Accuracy : 72.32% (81/112 patients) | Macro-F1: 0.6467 | AUROC: 0.8144
+-------------------------------------------------------------------------------------
+Class        |    Sens |    Spec |    Prec |      F1 | TP/FP/FN/TN     | CM Row
+-------------------------------------------------------------------------------------
+Healthy      |  67.50% |  90.28% |  79.41% |  0.7297 | 27/7/13/65      | [27, 3, 10]
+COPD         |  77.05% |  90.20% |  90.38% |  0.8319 | 47/5/14/46      | [5, 47, 9]
+Pneumonia    |  63.64% |  81.19% |  26.92% |  0.3784 | 7/19/4/82       | [2, 2, 7]
+
+SECTION B: POOLED VAL-CALIBRATED (tau*) RESULTS (112 UNSEEN PATIENTS)
+-------------------------------------------------------------------------------------
+Overall Accuracy : 70.54% (79/112 patients) | Macro-F1: 0.6196 | AUROC: 0.8144
+-------------------------------------------------------------------------------------
+Class        |    Sens |    Spec |    Prec |      F1 | TP/FP/FN/TN     | CM Row
+-------------------------------------------------------------------------------------
+Healthy      |  65.00% |  88.89% |  76.47% |  0.7027 | 26/8/14/64      | [26, 3, 11]
+COPD         |  77.05% |  90.20% |  90.38% |  0.8319 | 47/5/14/46      | [5, 47, 9]
+Pneumonia    |  54.55% |  80.20% |  23.08% |  0.3243 | 6/20/5/81       | [3, 2, 6]
+
+SECTION C: DIRECT COMPARISON vs. SCRATCH MAMBA & TRANSFORMER V1 (3-FOLD, 113 PTS)
+----------------------------------------------------------------------------------------
+  1) THIS RUN — Transformer v2 (4kHz Slaney Log-Mel + CNN, Scratch): Acc=72.32% | ArgF1=0.6467 | CalF1=0.6196 | AUROC=0.8144 | CPU=18.1ms
+  2) Scratch Mamba (Run 15 v2 + CNN, 4kHz Log-Mel, 3-Fold)         : Acc=77.88% | ArgF1=0.5933 | CalF1=0.6449 | AUROC=0.8575 | CPU=~35.0ms
+  3) Old Transformer v1 (16kHz SincNet + CNN, 3-Fold)              : Acc=80.53% | ArgF1=0.6710 | CalF1=0.6206 | AUROC=0.8586
+========================================================================================

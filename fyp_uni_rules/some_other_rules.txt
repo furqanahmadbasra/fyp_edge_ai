@@ -1,0 +1,23 @@
+Dear Students,
+
+The FYDP Mid Defense activity will be held on 18 December 2026. All project groups are required to prepare and present their current project progress, demonstrating the technical feasibility, design maturity, and implementation status of their proposed solutions.
+
+Required Deliverables:
+
+1. A 15-minute presentation covering project objectives, methodology, system architecture, and implementation progress.
+
+2. Submission of the SRS and SDS documents.
+
+3. Demonstration of a functional Minimum Viable Solution (MVS).
+
+4. Initial testing and verification of implemented modules.
+
+Evaluation:
+
+The same committee that conducted the PD will evaluate projects. The assessment will consider system design and architectural coherence, implementation progress, MVS functionality, technical documentation, and testing preparedness.
+
+Important Guidelines:
+All students are advised to review the FYDP Policy and Student Guide available on the SEECS FYP website. Each project group will be allocated 20 minutes (15 minutes for presentation and 5 minutes for Q&A). Teams must ensure that all deliverables are completed accordingly before the defense.  The group-wise presentation schedule will be shared separately.
+
+
+For queries, please contact me regarding CS-related projects, Ma'am Naema Asif regarding SE-related projects, and Dr.Mehwish Fatima regarding DS & AI projects. 

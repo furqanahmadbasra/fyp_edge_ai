@@ -1,0 +1,35 @@
+========================================================================================
+FOLD 1 ABLATION REPORT: TRANSFORMER V3 (RAW 4 KHZ SINCNET + DUALSCALE CNN, SCRATCH)
+========================================================================================
+Best Epoch (by Val Score) : Ep 14/30 (ValScore=0.7669)
+Leakage Audit             : PASS (37 unseen test pts, 0 overlap with train/val)
+CPU Latency (5s chunk)    : 29.1 ms
+SincNet Cutoff Shift Audit: Mean |d_low|=26.96 Hz (max 125.44 Hz) | Mean |d_high|=26.45 Hz (max 135.51 Hz)
+
+SECTION A: FOLD 1 UNSEEN TEST RESULTS — ARGMAX (37 PATIENTS)
+-------------------------------------------------------------------------------------
+Overall Accuracy : 72.97% (27/37 patients) | Macro-F1: 0.6601 | AUROC: 0.9061
+-------------------------------------------------------------------------------------
+Class        |    Sens |    Spec |    Prec |      F1 | TP/FP/FN/TN     | CM Row
+-------------------------------------------------------------------------------------
+Healthy      | 100.00% |  78.26% |  73.68% |  0.8485 | 14/5/0/18       | [14, 0, 0]
+COPD         |  55.00% |  94.12% |  91.67% |  0.6875 | 11/1/9/16       | [5, 11, 4]
+Pneumonia    |  66.67% |  88.24% |  33.33% |  0.4444 | 2/4/1/30        | [0, 1, 2]
+
+SECTION B: FOLD 1 UNSEEN TEST RESULTS — VAL-CALIBRATED (tau*=0.43)
+-------------------------------------------------------------------------------------
+Overall Accuracy : 70.27% (26/37 patients) | Macro-F1: 0.6377 | AUROC: 0.9061
+-------------------------------------------------------------------------------------
+Class        |    Sens |    Spec |    Prec |      F1 | TP/FP/FN/TN     | CM Row
+-------------------------------------------------------------------------------------
+Healthy      | 100.00% |  73.91% |  70.00% |  0.8235 | 14/6/0/17       | [14, 0, 0]
+COPD         |  50.00% |  94.12% |  90.91% |  0.6452 | 10/1/10/16      | [6, 10, 4]
+Pneumonia    |  66.67% |  88.24% |  33.33% |  0.4444 | 2/4/1/30        | [0, 1, 2]
+
+SECTION C: DIRECT COMPARISON (SAME FOLD 1 & REFERENCE BASELINES)
+----------------------------------------------------------------------------------------
+  1) THIS RUN — Transformer v3 Raw 4kHz SincNet+CNN (Scratch, Fold 1) : Acc=72.97% | Macro-F1=0.6601 | AUROC=0.9061 | Pneu=66.7% | CPU=29.1ms
+  2) Stage 5A — 4kHz Log-Mel Student Mamba (Distilled, Fold 1) : Acc=86.49% | Macro-F1=0.8322 | AUROC=0.9443 | Pneu=100.0% | CPU=34.0ms
+  3) Stage 5B — 1.58-Bit Ternary Student Mamba (Fold 1, 0.44MB): Acc=86.49% | Macro-F1=0.8322 | AUROC=0.9369 | Pneu=100.0% | CPU=47.7ms
+  4) Fixed 4kHz SincNet+CNN+Mamba (Scratch, Fold 1)            : Acc=78.38% | Macro-F1=0.6518 | AUROC=0.8884 | Pneu=33.3%  | CPU=110.3ms
+========================================================================================

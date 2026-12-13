@@ -1,0 +1,25 @@
+===========================================================================
+RUN CONFIGURATION & EXECUTION SUMMARY
+===========================================================================
+notebook_updated_at     : 2026-12-06 22:30:00 PKT
+completed_at            : 2026-12-07 06:08:21
+eval_mode               : cv
+folds_run               : [1, 2, 3, 4, 5]
+epochs                  : 20
+batch_size              : 32
+learning_rate           : 3e-05
+weight_decay            : 0.05
+label_smoothing         : 0.05
+aux_concept_weight      : 0.2
+warmup_epochs           : 8
+seed                    : 42
+device                  : cuda
+gpu_name                : Tesla T4
+model_arch              : {'model_name': 'OPERA-CE (EfficientNet-B0, evelyn0414/OPERA)', 'pretrained_source': 'evelyn0414/OPERA/encoder-operaCE.ckpt (136k+ respiratory sounds)', 'mel_contract': '4kHz -> 64-bin Slaney Log-Mel (50-2000 Hz, n_fft=256, hop=128, power_to_db + [0,1] norm)', 'mel_shape': [157, 64], 'embed_dim': 1280, 'total_params': 4016543, 'backbone_params': 4007578, 'head_params': 8965, 'fp32_size_mb': 15.32}
+best_fold_saved         : fold_5
+best_fold_epoch         : 20
+best_fold_val_score     : 0.771975262895979
+total_unseen_patients   : 190
+pooled_argmax           : {'accuracy': 0.531578947368421, 'macro_f1': 0.46999306999306995, 'auroc': 0.6885968677246318}
+pooled_calib            : {'accuracy': 0.5, 'macro_f1': 0.45138085507418735, 'auroc': 0.6885968677246318}
+recommended_rule        : Argmax

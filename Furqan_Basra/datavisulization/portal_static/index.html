@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ternary-Diagnostic · Audio FYP Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Geist', system-ui, -apple-system, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono { font-family: 'Geist Mono', monospace; }
+    .portal-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease, border-color 180ms ease;
+    }
+    .portal-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 38px -18px rgba(15, 23, 42, 0.16);
+    }
+    .portal-card--green:hover { border-color: #16a34a; }
+    .portal-card--red:hover { border-color: #dc2626; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="bg-white border-b border-slate-200 px-6 h-16 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+        TD
+      </div>
+      <div>
+        <div class="text-sm font-semibold text-slate-900 leading-tight">Ternary-Diagnostic · Audio Branch FYP</div>
+        <div class="text-xs text-slate-500">NUST SEECS · 1.58-Bit Multimodal Edge Intelligence for Rural Healthcare</div>
+      </div>
+    </div>
+    <div class="hidden sm:flex items-center gap-2 text-xs font-mono">
+      <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">4 kHz Clean</span>
+      <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">190 Patients · 0 Leakage</span>
+      <span class="px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 font-semibold">0.438 MB Edge</span>
+    </div>
+  </header>
+
+  <main class="flex-1 flex flex-col items-center justify-center px-6 py-12">
+    <div class="max-w-4xl w-full">
+      <div class="text-center mb-10">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 shadow-xs mb-4">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Select Workspace Module
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
+          Audio Pipeline Visualization Hub
+        </h1>
+        <p class="mt-3 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto">
+          Two cleanly separated modules — inspect the clinical stethoscope audio datasets or explore verified 5-fold training curves, confusion matrices, and model comparisons.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- PATH 1: DATA VISUALIZATION -->
+        <a href="/datavisualization" class="portal-card portal-card--red rounded-2xl p-7 flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between mb-5">
+              <div class="w-12 h-12 rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l2.5-6 3.5 12 2.5-8 2 2H21" />
+                </svg>
+              </div>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-slate-100 text-slate-600">/datavisualization</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900 group-hover:text-red-700 transition-colors">
+              Data Visualization
+            </h2>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              PulmoScope workbench for raw clinical stethoscope audio across <strong>ICBHI</strong>, <strong>KAUH</strong>, and <strong>BRACETS</strong>.
+            </p>
+            <ul class="mt-5 space-y-2 text-xs text-slate-600">
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Raw Waveforms, DFT Spectrum &amp; Before/After Bandpass</li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>STFT &amp; 50–2,000 Hz Slaney Log-Mel Spectrograms</li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Cohort Distribution, Welch PSD &amp; t-SNE Audit</li>
+            </ul>
+          </div>
+          <div class="mt-7 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-red-600">
+            <span>Open Data Visualizer</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </a>
+
+        <!-- PATH 2: RESULTS VISUALIZATION -->
+        <a href="/resultsvisualization" class="portal-card portal-card--green rounded-2xl p-7 flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between mb-5">
+              <div class="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m4 14V9m4 10V7m4 12v-6m4 6v-3" />
+                </svg>
+              </div>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">/resultsvisualization</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
+              Results Visualization
+            </h2>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Interactive clinical &amp; edge dashboard for all clean <strong>4 kHz</strong> runs, pre-built comparisons, and individual model audits.
+            </p>
+            <ul class="mt-5 space-y-2 text-xs text-slate-600">
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Compression Ladder: Teacher → FP32 → INT8 → <strong>1.58-Bit (0.438 MB)</strong></li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Mamba vs. Transformer, Lossless STFT/SincNet vs. Log-Mel, OPERA-CE</li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Live Train/Val Curves, 3×3 Confusion Matrices &amp; Patient Confidence Table</li>
+            </ul>
+          </div>
+          <div class="mt-7 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-emerald-700">
+            <span>Open Results Dashboard</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="py-4 px-6 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
+    Cleanly separated folders: <span class="font-mono text-slate-600">backend/ + static/</span> (Data) · <span class="font-mono text-slate-600">results_backend/ + results_static/</span> (Results)
+  </footer>
+</body>
+</html>

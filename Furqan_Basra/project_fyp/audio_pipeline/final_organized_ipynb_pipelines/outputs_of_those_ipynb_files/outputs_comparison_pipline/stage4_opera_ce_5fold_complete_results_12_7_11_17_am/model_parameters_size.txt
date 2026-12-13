@@ -1,0 +1,14 @@
+====================================================================
+STAGE 4 MODEL SUMMARY: PRETRAINED OPERA-CE (EFFICIENTNET-B0)
+====================================================================
+  model_name            : OPERA-CE (EfficientNet-B0, evelyn0414/OPERA)
+  pretrained_source     : evelyn0414/OPERA/encoder-operaCE.ckpt (136k+ respiratory sounds)
+  mel_contract          : 4kHz -> 64-bin Slaney Log-Mel (50-2000 Hz, n_fft=256, hop=128, power_to_db + [0,1] norm)
+  mel_shape             : [157, 64]
+  embed_dim             : 1280
+  total_params          : 4016543
+  backbone_params       : 4007578
+  head_params           : 8965
+  fp32_size_mb          : 15.32
+Selected Best Fold Model     : fold_5 (Epoch 20, Val Score=0.7720)
+Mel Extraction Mode          : OPERA-CE 64-bin Slaney Log-Mel (50-2000 Hz, 157x64)

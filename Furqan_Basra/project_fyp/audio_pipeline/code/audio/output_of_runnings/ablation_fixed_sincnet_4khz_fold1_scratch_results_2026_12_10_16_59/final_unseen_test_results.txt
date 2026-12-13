@@ -1,0 +1,35 @@
+========================================================================================
+FOLD 1 ABLATION REPORT: FIXED 4 KHZ SINCNET + GROUPNORM DUALSCALE CNN + MAMBA (SCRATCH)
+========================================================================================
+Best Epoch (by Val Score) : Ep 1/35 (ValScore=0.5551)
+Leakage Audit             : PASS (37 unseen test pts, 0 overlap with train/val)
+CPU Latency (5s chunk)    : 51.3 ms
+SincNet Cutoff Shift Audit: Mean |d_low|=32.59 Hz (max 117.90 Hz) | Mean |d_high|=32.94 Hz (max 122.63 Hz)
+
+SECTION A: FOLD 1 UNSEEN TEST RESULTS — ARGMAX (37 PATIENTS)
+-------------------------------------------------------------------------------------
+Overall Accuracy : 43.24% (16/37 patients) | Macro-F1: 0.4037 | AUROC: 0.8102
+-------------------------------------------------------------------------------------
+Class        |    Sens |    Spec |    Prec |      F1 | TP/FP/FN/TN     | CM Row
+-------------------------------------------------------------------------------------
+Healthy      |  64.29% |  82.61% |  69.23% |  0.6667 | 9/4/5/19        | [9, 0, 5]
+COPD         |  30.00% |  94.12% |  85.71% |  0.4444 | 6/1/14/16       | [3, 6, 11]
+Pneumonia    |  33.33% |  52.94% |   5.88% |  0.1000 | 1/16/2/18       | [1, 1, 1]
+
+SECTION B: FOLD 1 UNSEEN TEST RESULTS — VAL-CALIBRATED (tau*=0.39)
+-------------------------------------------------------------------------------------
+Overall Accuracy : 67.57% (25/37 patients) | Macro-F1: 0.5940 | AUROC: 0.8102
+-------------------------------------------------------------------------------------
+Class        |    Sens |    Spec |    Prec |      F1 | TP/FP/FN/TN     | CM Row
+-------------------------------------------------------------------------------------
+Healthy      | 100.00% |  56.52% |  58.33% |  0.7368 | 14/10/0/13      | [14, 0, 0]
+COPD         |  50.00% |  94.12% |  90.91% |  0.6452 | 10/1/10/16      | [9, 10, 1]
+Pneumonia    |  33.33% |  97.06% |  50.00% |  0.4000 | 1/1/2/33        | [1, 1, 1]
+
+SECTION C: DIRECT COMPARISON (SAME FOLD 1 & REFERENCE BASELINES)
+----------------------------------------------------------------------------------------
+  1) THIS RUN — Fixed 4kHz SincNet+CNN+Mamba (Scratch, Fold 1) : Acc=43.24% | Macro-F1=0.4037 | AUROC=0.8102 | Pneu=33.3% | CPU=51.3ms
+  2) Stage 5A — 4kHz Log-Mel Student Mamba (Distilled, Fold 1) : Acc=86.49% | Macro-F1=0.8322 | AUROC=0.9443 | Pneu=100.0% | CPU=34.0ms
+  3) Stage 5B — 1.58-Bit Ternary Student Mamba (Fold 1, 0.44MB): Acc=86.49% | Macro-F1=0.8322 | AUROC=0.9369 | Pneu=100.0% | CPU=47.7ms
+  4) Old Run 14 — Broken 16kHz SincNet+CNN+Mamba (5-Fold Avg)  : Acc=74.61% | Macro-F1=0.5698 | AUROC=0.8344 | Pneu=23.5%  | CPU=1151.1ms
+========================================================================================

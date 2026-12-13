@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>PulmoScope · Raw Respiratory Audio Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Geist', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['Geist Mono', 'JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="/static/css/tokens.css?v=4" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=4" />
+</head>
+<body class="font-sans antialiased h-screen overflow-hidden flex select-none">
+
+  <div id="topProgress" role="progressbar" aria-label="Loading data" aria-hidden="true"></div>
+
+  <!-- COLLAPSIBLE LEFT SIDEBAR (STAYS AS 64px RAIL WHEN COLLAPSED) -->
+  <aside id="sidebar" class="app-sidebar shrink-0 flex flex-col h-full z-20">
+    <!-- Brand Header (56px, aligned with main top header) -->
+    <div class="sidebar-brand-row h-14 px-4 border-b flex items-center justify-between gap-2 shrink-0" style="border-color: var(--border-subtle)">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg accent-btn flex items-center justify-center shrink-0">
+          <svg class="w-[17px] h-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l2.5-6 3.5 12 2.5-8 2 2H21" />
+          </svg>
+        </div>
+        <div class="sidebar-expanded-only min-w-0 leading-tight">
+          <div class="text-[13px] font-semibold text-primary flex items-center gap-1.5">
+            <span>PulmoScope</span>
+            <span class="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded accent-active border tracking-wider">RAW</span>
+          </div>
+          <p class="text-[11px] text-muted truncate mt-0.5">Audio Workbench</p>
+        </div>
+      </div>
+
+      <button
+        id="sidebarCollapseBtn"
+        type="button"
+        class="sidebar-expanded-only w-7 h-7 rounded-md control-surface flex items-center justify-center text-secondary hover:text-primary shrink-0"
+        title="Collapse sidebar ([)"
+        aria-label="Collapse sidebar"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- EXPANDED SIDEBAR CONTENT -->
+    <nav class="sidebar-expanded-only flex-1 overflow-y-auto px-3.5 py-4 space-y-3" aria-label="Dataset navigation">
+      <div class="px-2 eyebrow">Data Sources</div>
+
+      <div>
+        <button
+          id="rawWavToggleBtn"
+          type="button"
+          aria-expanded="true"
+          class="w-full h-11 flex items-center justify-between px-3 rounded-xl control-surface text-left"
+        >
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-lg accent-active border flex items-center justify-center shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+              </svg>
+            </span>
+            <div class="min-w-0 leading-tight">
+              <div class="text-xs font-semibold text-primary">Raw .wav Files</div>
+              <div class="text-[11px] text-muted mt-0.5" id="totalDatasetsLabel">3 Hospital Datasets</div>
+            </div>
+          </div>
+          <svg id="rawWavChevron" class="w-3.5 h-3.5 text-muted rotate-90 shrink-0" style="transition: transform var(--dur-base) var(--ease-out)" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+
+        <div id="datasetFolderList" class="mt-2.5 pl-3 space-y-1.5 border-l ml-4" style="border-color: var(--border-subtle)">
+          <div class="space-y-2 pr-1">
+            <div class="skeleton h-11"></div>
+            <div class="skeleton h-11"></div>
+            <div class="skeleton h-11"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cohort & Model Audit Section -->
+      <div class="pt-3 border-t space-y-2" style="border-color: var(--border-subtle)">
+        <div class="px-2 eyebrow">Cohort &amp; Model Audit</div>
+        <div id="analyticsNavList" class="space-y-1"></div>
+      </div>
+    </nav>
+
+    <!-- COMPACT RAIL STRIP CONTENT (VISIBLE WHEN COLLAPSED) -->
+    <div class="sidebar-collapsed-only flex-1 flex-col items-center py-3 gap-2.5 overflow-y-auto">
+      <button
+        id="sidebarExpandBtn"
+        type="button"
+        class="rail-btn"
+        title="Expand sidebar ([)"
+        aria-label="Expand sidebar"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+
+      <div class="w-7 h-px my-0.5" style="background: var(--border-subtle)"></div>
+
+      <div id="sidebarRailList" class="flex flex-col items-center gap-2 w-full"></div>
+
+      <div class="w-7 h-px my-0.5" style="background: var(--border-subtle)"></div>
+
+      <div id="sidebarAnalyticsRailList" class="flex flex-col items-center gap-2 w-full"></div>
+    </div>
+
+    <!-- EXPANDED FOOTER -->
+    <div class="sidebar-expanded-only px-4 py-3.5 border-t text-[11px] text-secondary space-y-1.5 shrink-0" style="border-color: var(--border-subtle)">
+      <div class="flex items-center justify-between">
+        <span class="text-muted">Signal mode</span>
+        <span class="inline-flex items-center gap-1.5 text-primary font-medium">
+          <span class="w-1.5 h-1.5 rounded-full" style="background: var(--accent)"></span>Unfiltered raw
+        </span>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-muted">Default batch</span>
+        <span class="font-mono text-primary">10 files</span>
+      </div>
+      <div class="flex items-center justify-between pt-0.5">
+        <span class="text-muted">Shortcuts</span>
+        <span class="inline-flex items-center gap-1"><kbd>[</kbd><kbd>/</kbd><kbd>Esc</kbd></span>
+      </div>
+    </div>
+
+    <!-- COLLAPSED RAIL FOOTER -->
+    <div class="sidebar-collapsed-only py-3 border-t flex-col items-center justify-center shrink-0" style="border-color: var(--border-subtle)">
+      <span class="w-2 h-2 rounded-full" style="background: var(--accent)" title="Unfiltered Raw Mode"></span>
+    </div>
+  </aside>
+
+  <!-- FLOATING THREE-DOTS POPOVER -->
+  <div id="folderPopover" role="dialog" aria-label="Dataset options" class="hidden fixed z-50 rounded-xl popover-surface p-4 text-xs" style="width: 19rem;">
+    <div class="flex items-start justify-between gap-2 pb-3 border-b" style="border-color: var(--border-subtle)">
+      <div class="min-w-0">
+        <div id="popoverTitle" class="text-[13px] font-semibold text-primary truncate">Dataset</div>
+        <div id="popoverSubtitle" class="text-[11px] text-muted mt-0.5 truncate">0 raw .wav files</div>
+      </div>
+      <button id="popoverCloseBtn" type="button" class="w-6 h-6 rounded-md text-muted hover:text-primary hover:bg-white/5 flex items-center justify-center shrink-0" aria-label="Close" title="Close (Esc)">
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="py-3 space-y-2 border-b" style="border-color: var(--border-subtle)">
+      <div class="eyebrow">Disease class</div>
+      <div id="popoverClassPills" class="flex flex-wrap gap-1.5"></div>
+    </div>
+
+    <div class="py-3 space-y-2.5 border-b" style="border-color: var(--border-subtle)">
+      <div class="flex items-center justify-between">
+        <span class="eyebrow">Files to render</span>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-secondary hover:text-primary">
+          <input id="popoverSelectAll" type="checkbox" class="rounded" style="accent-color: var(--accent)" />
+          <span>Select all</span>
+        </label>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="popoverDecBtn" type="button" class="w-8 h-8 rounded-lg inset-well text-primary font-semibold flex items-center justify-center disabled:opacity-35" aria-label="Decrease">−</button>
+        <input id="popoverCountInput" type="number" min="1" step="1" value="10" aria-label="File count" class="flex-1 h-8 px-3 rounded-lg inset-well text-center font-mono text-[13px] text-primary disabled:opacity-35" />
+        <button id="popoverIncBtn" type="button" class="w-8 h-8 rounded-lg inset-well text-primary font-semibold flex items-center justify-center disabled:opacity-35" aria-label="Increase">+</button>
+      </div>
+
+      <p class="text-[11px] text-muted leading-relaxed">
+        Defaults to <span class="font-mono text-primary">10</span> files to keep loading fast.
+      </p>
+    </div>
+
+    <div class="pt-3 space-y-2">
+      <div class="eyebrow">Open visualization</div>
+      <button id="popoverWaveformAllBtn" type="button" class="w-full h-9 flex items-center justify-between px-3 rounded-lg accent-btn font-semibold group">
+        <span class="flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l2.5-6 3.5 12 2.5-8 2 2H21" /></svg>
+          Waveform All
+        </span>
+        <span class="text-[11px] font-mono opacity-80">Open →</span>
+      </button>
+      <button id="popoverDftAllBtn" type="button" class="w-full h-9 flex items-center justify-between px-3 rounded-lg control-surface text-primary font-semibold group">
+        <span class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m4 14V9m4 10V7m4 12v-6m4 6v-3" /></svg>
+          DFT All
+        </span>
+        <span class="text-[11px] font-mono text-muted">Open →</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- CENTER + RIGHT WORKSPACE -->
+  <div class="flex-1 flex flex-col min-w-0 h-full">
+    <!-- TOP HEADER QUEUE (56px, aligned with sidebar header) -->
+    <header class="app-header shrink-0 px-5 flex items-center gap-3">
+      <div class="eyebrow shrink-0 flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full" style="background: var(--accent)"></span>
+        Queue
+      </div>
+
+      <div id="topQueueTabs" class="flex items-center gap-2 min-w-0 flex-1 overflow-x-auto py-1" role="tablist">
+        <div class="text-xs text-muted">No datasets queued yet — pick a dataset from the left sidebar.</div>
+      </div>
+
+      <div id="globalAudioBadge" class="hidden shrink-0 items-center gap-2 pl-3 pr-1.5 h-8 rounded-full accent-active border text-xs">
+        <span class="relative flex w-2 h-2"><span class="absolute inline-flex h-full w-full rounded-full opacity-70 animate-ping" style="background: var(--accent)"></span><span class="relative inline-flex w-2 h-2 rounded-full" style="background: var(--accent)"></span></span>
+        <span id="globalPlayingName" class="font-mono max-w-[160px] truncate text-[11px]">Playing…</span>
+        <button id="globalStopBtn" type="button" class="h-6 px-2.5 rounded-full control-surface text-[11px] font-medium text-primary">Stop</button>
+      </div>
+
+      <div class="shrink-0 flex items-center gap-1.5 pl-2 border-l" style="border-color: var(--border-subtle)">
+        <a href="/" class="h-7 px-2.5 rounded-md control-surface text-[11px] font-medium text-secondary hover:text-primary inline-flex items-center">Hub</a>
+        <a href="/resultsvisualization" class="h-7 px-2.5 rounded-md text-[11px] font-semibold inline-flex items-center gap-1" style="background: rgba(22, 163, 74, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.35);">Results →</a>
+      </div>
+    </header>
+
+    <!-- ACTIVE TAB TOOLBAR (2 Clean Aligned Rows) -->
+    <section id="activeToolbar" class="hidden app-toolbar shrink-0 px-6 py-3.5 space-y-3">
+      <!-- Row 1: Title & Right Controls (uniform 36px control height) -->
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+        <div class="flex items-center gap-3 min-w-0">
+          <h1 id="activeTabTitle" class="text-[16px] font-semibold text-primary truncate">Dataset</h1>
+          <span id="activeTabStats" class="h-6 inline-flex items-center px-2.5 rounded-md inset-well text-[11px] text-secondary font-mono shrink-0">0 / 0</span>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <!-- Custom Dark Single-Select View Dropdown -->
+          <div class="relative flex items-center gap-2" id="viewDropdownRoot">
+            <span class="eyebrow">View</span>
+            <button
+              id="viewDropdownBtn"
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              class="h-9 min-w-[164px] px-3 rounded-lg control-surface text-xs font-medium text-primary flex items-center justify-between gap-2.5"
+            >
+              <span class="flex items-center gap-2 truncate">
+                <span id="viewDropdownIcon" class="text-secondary flex items-center"></span>
+                <span id="viewDropdownLabel">Waveform</span>
+              </span>
+              <svg id="viewDropdownChevron" class="w-3.5 h-3.5 text-muted shrink-0" style="transition: transform var(--dur-fast) var(--ease-out)" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            <div
+              id="viewDropdownMenu"
+              role="listbox"
+              aria-label="Select visualization mode"
+              class="hidden dropdown-menu absolute right-0 top-[calc(100%+6px)] w-60 p-1.5 z-40 space-y-0.5"
+            >
+              <button type="button" role="option" data-view="waveform" class="dropdown-item is-selected">
+                <span class="flex items-center gap-2.5 min-w-0">
+                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l2.5-6 3.5 12 2.5-8 2 2H21" /></svg>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-medium leading-tight">Waveform</span>
+                    <span class="block text-[10px] text-muted mt-0.5">Time-domain raw amplitude</span>
+                  </span>
+                </span>
+                <svg class="check-icon w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              </button>
+
+              <button type="button" role="option" data-view="dft" class="dropdown-item">
+                <span class="flex items-center gap-2.5 min-w-0">
+                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m4 14V9m4 10V7m4 12v-6m4 6v-3" /></svg>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-medium leading-tight">DFT Spectrum</span>
+                    <span class="block text-[10px] text-muted mt-0.5">Frequency magnitude &amp; bands</span>
+                  </span>
+                </span>
+                <svg class="check-icon w-3.5 h-3.5 shrink-0 opacity-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              </button>
+
+              <button type="button" role="option" data-view="bandpass" class="dropdown-item">
+                <span class="flex items-center gap-2.5 min-w-0">
+                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l5-10 4 7 4-5 5 8" /></svg>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-medium leading-tight">Bandpass (Before / After)</span>
+                    <span class="block text-[10px] text-muted mt-0.5">100–1,950 Hz Butterworth audit</span>
+                  </span>
+                </span>
+                <svg class="check-icon w-3.5 h-3.5 shrink-0 opacity-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              </button>
+
+              <button type="button" role="option" data-view="stft" class="dropdown-item">
+                <span class="flex items-center gap-2.5 min-w-0">
+                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v14H4zM4 10h16M4 14h16M10 5v14M15 5v14" /></svg>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-medium leading-tight">STFT Spectrogram</span>
+                    <span class="block text-[10px] text-muted mt-0.5">Linear Hz crackles &amp; wheezes</span>
+                  </span>
+                </span>
+                <svg class="check-icon w-3.5 h-3.5 shrink-0 opacity-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              </button>
+
+              <button type="button" role="option" data-view="logmel" class="dropdown-item">
+                <span class="flex items-center gap-2.5 min-w-0">
+                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18v12H3zM7 10h10M7 14h6" /></svg>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-medium leading-tight">Slaney Log-Mel (Model)</span>
+                    <span class="block text-[10px] text-muted mt-0.5">50–2,000 Hz 64×157 / 64×251</span>
+                  </span>
+                </span>
+                <svg class="check-icon w-3.5 h-3.5 shrink-0 opacity-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              </button>
+
+              <button type="button" role="option" data-view="raw_data" class="dropdown-item">
+                <span class="flex items-center gap-2.5 min-w-0">
+                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-medium leading-tight">Actual .wav Data</span>
+                    <span class="block text-[10px] text-muted mt-0.5">PCM header &amp; sample array</span>
+                  </span>
+                </span>
+                <svg class="check-icon w-3.5 h-3.5 shrink-0 opacity-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Search Input (identical 36px height) -->
+          <div class="relative">
+            <input
+              id="searchFilterInput"
+              type="text"
+              aria-label="Search recordings"
+              placeholder="Search file, patient, diagnosis…"
+              class="h-9 w-60 pl-8 pr-8 rounded-lg inset-well text-xs text-primary placeholder:text-muted"
+            />
+            <svg class="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+            </svg>
+            <kbd class="absolute right-2 top-1/2 -translate-y-1/2">/</kbd>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Class Filter Pills + Aligned Legend / Mix Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="eyebrow mr-0.5">Class</span>
+          <div id="toolbarClassFilterBar" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div class="hidden sm:flex items-center gap-3 text-[11px] text-secondary" id="icbhiLegend">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm" style="background: var(--dot-copd)"></span>Crackle</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm" style="background: var(--accent)"></span>Wheeze</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm" style="background: var(--dot-pneumonia)"></span>Both</span>
+          </div>
+
+          <div class="flex items-center gap-2 w-40" title="Class distribution of this dataset">
+            <span class="eyebrow shrink-0">Mix</span>
+            <div id="classDistBar" class="dist-bar dist-bar--animate flex-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN CONTENT WORKSPACE -->
+    <main id="mainCanvas" class="flex-1 overflow-y-auto px-6 py-6">
+      <div id="emptyState" class="min-h-full flex flex-col items-center justify-center text-center max-w-2xl mx-auto py-8">
+        <div class="w-12 h-12 rounded-xl accent-btn flex items-center justify-center mb-5 anim-enter" style="--i:0">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l2.5-6 3.5 12 2.5-8 2 2H21" />
+          </svg>
+        </div>
+        <h2 class="text-xl font-semibold text-primary anim-enter" style="--i:1">Inspect Unpreprocessed Lung Audio</h2>
+        <p class="text-[13px] text-secondary mt-2 leading-relaxed max-w-md anim-enter" style="--i:2">
+          Choose a clinical stethoscope dataset below to inspect raw waveforms, frequency spectra (DFT), and exact PCM sample values.
+        </p>
+        <div id="emptyQuickStart" class="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-3.5 w-full text-left"></div>
+        <p class="mt-6 text-[11px] text-muted anim-enter" style="--i:6">
+          Use the <span class="font-mono text-secondary">⋮</span> menu on any dataset to filter by disease class and set sample count.
+        </p>
+      </div>
+
+      <div id="waveformContainer" class="hidden space-y-4 max-w-[1400px] mx-auto"></div>
+
+      <div id="loadMoreWrap" class="hidden py-6 flex justify-center">
+        <button id="loadMoreBtn" type="button" class="h-9 px-5 rounded-lg control-surface text-xs font-semibold text-primary">
+          Load next batch
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="/static/js/main.js?v=4"></script>
+</body>
+</html>

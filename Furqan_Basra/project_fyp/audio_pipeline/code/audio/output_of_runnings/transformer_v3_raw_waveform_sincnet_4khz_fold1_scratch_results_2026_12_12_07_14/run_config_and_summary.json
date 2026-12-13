@@ -1,0 +1,23 @@
+{
+  "run_tag": "transformer_v3_raw_waveform_sincnet_4khz_fold1_scratch_2026_12_12_07_14",
+  "fold": 1,
+  "best_epoch": 14,
+  "best_val_score": 0.7669,
+  "cpu_ms": 29.12,
+  "sincnet_mean_low_shift_hz": 26.962,
+  "sincnet_max_low_shift_hz": 125.44,
+  "sincnet_mean_high_shift_hz": 26.448,
+  "sincnet_max_high_shift_hz": 135.511,
+  "test_argmax": {
+    "accuracy": 0.7297,
+    "macro_f1": 0.6601,
+    "auroc": 0.9061,
+    "pneumonia_sens": 0.6667
+  },
+  "test_calib": {
+    "tau_star": 0.43,
+    "accuracy": 0.7027,
+    "macro_f1": 0.6377,
+    "pneumonia_sens": 0.6667
+  }
+}
