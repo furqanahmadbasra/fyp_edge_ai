@@ -84,7 +84,23 @@ When Stage 5A starts Fold `k`, it runs an automatic **`assert student_test_patie
 
 ---
 
-## 6. Why We Do NOT Stop Here (Why Stage 5A & 5B Are Required)
+## 6. Verified 3-Class vs. 4-Class Teacher Fine-Tuning Proof (Why We Excluded `Other`!)
+
+To prove whether a massive `29.5M` (`112.71 MB`) pretrained Teacher could handle the mixed **`Other`** class (`Asthma`, `URTI`, `Bronchiectasis`, `Heart Failure`, etc.), we ran the **exact same `Audio DASS-Small` fine-tuning pipeline** on **all 4 classes** (`Healthy / COPD / Pneumonia / Other`, Folds 1–4 = `249` unseen patients, `0` leakage):
+
+| Teacher Fine-Tuning Mode (Clean `4 kHz`, `29.5M` `Audio DASS-Small`, FP32) | Unseen Patients | Accuracy | **Pooled Macro-F1** | **AUROC** | Healthy / COPD Recall | Pneumonia Recall (Precision) | `Other` Recall |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **3-Class Teacher (`Healthy / COPD / Pneumonia`, 5 Folds — USED FOR KD)** | `190` pts | **`77.37%`** (`147/190`) | **`0.6716`** | **`0.8680`** | `76.5%` / **`83.8%`** | **`47.1%`** (`8/17`) | *(Excluded; handled by `0.65` Gate)* |
+| **4-Class Teacher (`H / C / P / Other`, Folds 1–4 — Diagnostic Proof)** | `249` pts | `62.65%` (`156/249`, **`-14.72%`**) | `0.5584` *(Mean `0.5520`, **`-0.1132`**)* | `0.8251` *(Mean, `-0.0429`)* | `71.2%` / `61.3%` *(`-22.5%` COPD!)* | `35.7%` (`5/14`, **`13.9%` Prec — `31` FP!**) | `63.1%` (`65/103` — `38/103` scattered) |
+
+**What the 4×4 Confusion Matrix (`249` pts) proved beyond doubt:**
+- **`20 out of 80` COPD patients (`25.0%`)** were pulled into `Other` (because Asthma inside `Other` produces identical high-pitched wheezes to COPD!), dropping COPD recall from `83.8%` down to `61.3%`.
+- **`38 out of 103` `Other` patients** scattered across all 3 target classes (`15` into Healthy, `7` into COPD, `16` into Pneumonia) — crashing Pneumonia Precision to **`13.9%`** (`5` true positives vs. `31` false positives!).
+- **Conclusion:** Even a `112.71 MB` AudioSet-pretrained Mamba Teacher drops **`-14.72%` Accuracy** and **`-0.1132` Macro-F1** when forced to learn a catch-all `Other` bucket. Distilling from a **clean 3-Class Teacher** and protecting unknown/borderline patients with our **`0.65` Confidence Referral Gate (`UNCERTAIN_REFER_TO_DOCTOR`)** is mathematically and clinically superior!
+
+---
+
+## 7. Why We Do NOT Stop Here (Why Stage 5A & 5B Are Required)
 Even though `Audio DASS-Small` is a strong diagnostic Teacher (`77.37%` Acc, `0.8680` AUROC, `88.24%` ICBHI):
 - **Disk Size:** `112.71 MB` *(fails our `< 1 MB` rural-clinic audio budget by `> 112×`!)*
 - **CPU Speed:** `> 1,500 ms` per 5-second clip *(fails our `< 500 ms` rural-clinic latency target by `> 3×`!)*

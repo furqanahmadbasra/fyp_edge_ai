@@ -21,23 +21,29 @@ FINAL ORGANIZED AUDIO PIPELINE (CLEAN 4 kHz NOTEBOOKS, OUTPUTS & DEPLOYMENT)
      -> Output: stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59
         (Stage 5B-2 FINAL: 1.58-Bit Ternary Mamba, 0.438 MB, 47.7 ms, 5-Fold, 190 pts: 77.37% Acc, 0.6784 F1)
 
-2) ipynb_file_comparison_pipline/  (7 Clean 4 kHz Comparison & Ablation Notebooks)
+2) ipynb_file_comparison_pipline/  (9 Clean 4 kHz Comparison & Ablation Notebooks)
    & outputs_of_those_ipynb_files/outputs_comparison_pipline/
 ------------------------------------------------------------------------------
   1. transformer_v2_slaney_logmel_cnn_4khz_scratch_colab_pipeline.ipynb
      -> Output: transformer_v2_slaney_logmel_4khz_scratch_results_2026_12_12_07_08
-  2. transformer_v3_raw_waveform_sincnet_cnn_4khz_fold1_scratch.ipynb
+  2. stage5a_fp32_student_transformer_v2_distill_5fold_colab_pipeline.ipynb
+     -> Output: stage5a_fp32_student_transformer_v2_5fold_results_2026_12_14_05_30
+        (3-Class FP32 KD Transformer v2, 4.61 MB, 5.4 ms Colab CPU, 5-Fold, 190 pts: 73.16% Acc, 0.6358 F1, 0.8369 AUROC)
+  3. transformer_v3_raw_waveform_sincnet_cnn_4khz_fold1_scratch.ipynb
      -> Output: transformer_v3_raw_waveform_sincnet_4khz_fold1_scratch_results_2026_12_12_07_14
-  3. stage4_opera_ce_5fold_colab_complete_audio_pipeline.ipynb
+  4. stage4_opera_ce_5fold_colab_complete_audio_pipeline.ipynb
      -> Output: stage4_opera_ce_5fold_complete_results_12_7_11_17_am
-  4. mamba_v2_4class_slaney_logmel_cnn_4khz_scratch_colab_pipeline.ipynb
+  5. mamba_v2_4class_slaney_logmel_cnn_4khz_scratch_colab_pipeline.ipynb
      -> Output: mamba_v2_4class_4khz_scratch_results_2026_12_13_13_15
         (4-Class H/C/P/Other Scratch, 3 Folds, 185 pts: 51.35% Acc, 0.4552 F1)
-  5. ablation_fixed_sincnet_cnn_mamba_4khz_fold1_scratch.ipynb
+  6. stage3_teacher_audio_dass_4class_4khz_colab_pipeline.ipynb
+     -> Output: stage3_teacher_audio_dass_4class_4khz_results/outputs_of_4_class_teacher_finetuning_model.txt
+        (4-Class H/C/P/Other Audio DASS Teacher, Folds 1-4, 249 pts: 62.65% Acc, 0.5584 F1, 0.8251 Mean AUROC)
+  7. ablation_fixed_sincnet_cnn_mamba_4khz_fold1_scratch.ipynb
      -> Output: ablation_fixed_sincnet_4khz_fold1_scratch_results_2026_12_10_17_44
-  6. ablation_option4_dual_window_stft_mamba_4khz_fold1_scratch.ipynb
+  8. ablation_option4_dual_window_stft_mamba_4khz_fold1_scratch.ipynb
      -> Output: ablation_option4_dual_window_stft_4khz_fold1_scratch_results_2026_12_11_07_01
-  7. ablation_option4_dual_window_stft_mamba_4khz_fold1.ipynb
+  9. ablation_option4_dual_window_stft_mamba_4khz_fold1.ipynb
      -> Output: ablation_option4_dual_window_stft_fold1_distilled_2026_12_11_07_47
 
 3) Calibration Audit & Plug-and-Play CPU Deployment

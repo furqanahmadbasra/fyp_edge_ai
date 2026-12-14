@@ -14,22 +14,30 @@
 
 ---
 
-## Part 2: Benchmark 1 — Pretrained Mamba (`Audio DASS` & Distilled Mamba) vs. Pretrained 2D Lung CNN (`OPERA-CE`) (All `190` Unseen Patients!)
+## Part 2: Benchmark 1 — Full 5-Fold (`190` Exact Same Unseen Patients!): Mamba vs. 2D Lung CNN (`OPERA-CE`) vs. Same-Teacher `KD Transformer v2`
 
-Both `OPERA-CE` (Cambridge's NeurIPS 2024 `EfficientNet-B0`, pretrained on `136,000+` real lung/cough sounds) and our Mamba models were evaluated on the **exact same `190` unseen patients across all 5 folds (`0` leakage)**:
+Every model below was evaluated on the **exact same `190` unseen patients across all 5 folds (`0` leakage)** on our clean `4 kHz` dataset — including a **100% fair same-Teacher Knowledge Distillation showdown** between **`KD Transformer v2` (`1.21M`, FP32)** and **`Stage 5A` `KD Mamba` (`1.21M`, FP32)**:
 
 | Final Clean `4 kHz` Model (`5 Folds`, `190` Exact Same Patients, **3-Class**) | Real Disk Size | CPU Speed (5s) | Accuracy | **Macro-F1** | AUROC | Pneumonia (`17` pts) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`OPERA-CE`** *(Cambridge External Baseline — Pretrained 2D Lung CNN, `4.0M`, FP32)* | `15.32 MB` | `~45 ms` | `53.16%` (`101/190`) | `0.4700` | `0.6886` | `41.2%` (`7/17`) |
-| **OUR `Mamba v2` Scratch** *(State-Space Mamba, `1.21M`, Full Precision FP32, **NO KD**)* | `4.66 MB` | **`23.1 ms`** | `72.11%` (`137/190`) | `0.5693` *(Cal `0.6242`)* | `0.8448` | `17.6%` (`3/17` Arg / `52.9%` Cal) |
+| **OUR `Mamba v2` Scratch** *(State-Space Mamba, `1.21M`, Full Precision FP32, **NO KD**)* | `4.66 MB` | `23.1 ms` | `72.11%` (`137/190`) | `0.5693` *(Cal `0.6242`)* | `0.8448` | `17.6%` (`3/17` Arg / `52.9%` Cal) |
 | **`Audio DASS-Small`** *(Parent / Teacher Pretrained Mamba, `29.5M`, FP32)* | `112.71 MB` | `> 1,500 ms` | `77.37%` (`147/190`) | `0.6716` | **`0.8680`** | `47.1%` (`8/17`) |
-| **OUR `Stage 5A` Student Mamba** *(State-Space Mamba, `1.21M`, FP32 + **Distillation**)* | `4.66 MB` | **`34.0 ms`** | `75.26%` (`143/190`) | `0.6570` | `0.8492` | **`52.9%`** (`9/17`) |
-| **OUR `Stage 5B-2` FINAL Mamba** *(State-Space Mamba, `1.21M`, **1.58-Bit QAT + KD**)* | **`0.438 MB`** | **`47.7 ms`** | **`77.37%`** (`147/190`) | **`0.6784`** | `0.8625` | **`52.9%`** (`9/17`) |
+| **`KD Transformer v2`** *(Matched `1.21M` Transformer, FP32 + **Exact Same Audio DASS KD**)* | `4.61 MB` | **`5.4 ms`** *(Colab CPU)* | `73.16%` (`139/190`) | `0.6358` *(Cal `0.6122`)* | `0.8369` *(Mean `0.8479`)* | `47.1%` (`8/17`, `27.6%` Prec) |
+| **OUR `Stage 5A` Student Mamba** *(State-Space Mamba, `1.21M`, FP32 + **Exact Same KD**)* | `4.66 MB` | `34.0 ms` | `75.26%` (`143/190`) | `0.6570` *(Cal `0.6343`)* | `0.8492` *(Mean `0.8656`)* | **`52.9%`** (`9/17`) |
+| **OUR `Stage 5B-2` FINAL Mamba** *(State-Space Mamba, `1.21M`, **1.58-Bit QAT + KD**)* | **`0.438 MB`** | `47.7 ms` | **`77.37%`** (`147/190`) | **`0.6784`** | `0.8625` *(Mean **`0.8822`**)* | **`52.9%`** (`9/17`) |
 
-### Why Mamba Crushed Cambridge's Pretrained 2D Lung CNN (`+20.8%` Macro-F1!)
+### 1. Why Mamba Crushed Cambridge's Pretrained 2D Lung CNN (`+20.8%` Macro-F1!)
 1. **Cross-Hospital `BatchNorm` Collapse:** `OPERA-CE` (`EfficientNet-B0`) uses `BatchNorm2d`, whose batch statistics broke across our 3 different hospital stethoscopes (Fold 2 crashed to **`35.0%`**, Fold 4 to `40.0%`!). Mamba uses clip-independent **`LayerNorm` + `GroupNorm`**, staying stable across all 3 hospitals!
 2. **Full-Breath Sequence Modeling:** 2D CNNs look at local `3×3` spectrogram patches; Mamba tracks the entire 5-second breath from inhale to exhale.
 3. **35× Smaller Than `OPERA-CE`:** Our final 1.58-Bit Ternary Mamba (`0.438 MB`) is **`35×` smaller** than `OPERA-CE` (`15.32 MB`) while scoring **`+24.21%` higher Accuracy** and **`+20.84%` higher Macro-F1**!
+
+### 2. Full 5-Fold Honest Showdown: Same-Teacher `KD Transformer v2` vs. `KD Mamba` (`Stage 5A` & `Stage 5B-2`)
+- **What `KD Transformer v2` honestly did well:** Teacher Distillation fixed its Fold 2 crash (`60.0% → 75.0%`), ran very fast in FP32 (`5.4 ms` on Colab CPU), beat `Stage 5A` on Healthy recall (`79.4%` vs `73.5%`), and slightly edged `Stage 5A` on BRACETS (`73.91%` vs `71.74%`) and ICBHI Healthy-vs-Diseased screening (`87.31%` vs `83.19%`).
+- **Why `KD Mamba` (`Stage 5A`) STILL won clearly on the EXACT same `190` patients and Teacher:**
+  - **Higher on EVERY primary clinical metric:** Accuracy **`+2.10%`** (`75.26%` vs `73.16%`), Pooled Macro-F1 **`+0.0212`** (`0.6570` vs `0.6358`), Calib Macro-F1 **`+0.0221`** (`0.6343` vs `0.6122`), AUROC **`+0.0123`** (`0.8492` vs `0.8369`), and better confidence calibration (`ECE 0.0549` vs `0.0586`).
+  - **Better Disease Sensitivity & Cross-Hospital Generalization:** Caught **`+6.7%` more COPD (`80.0%` vs `73.3%`)**, **`+5.8%` more Pneumonia (`52.9%` vs `47.1%`)**, and beat `KD Transformer v2` by **`+10.42%` on KAUH hospital (`68.75%` vs `58.33%` — where `KD Transformer v2` got `0/9 = 0%` COPD!)**.
+  - **Then `Stage 5B-2` (`0.438 MB`) widened the lead further:** **`+4.21%` Acc (`77.37%`)**, **`+0.0426` Macro-F1 (`0.6784`)**, **`+0.0256` AUROC (`0.8625`)**, **`0.0466` ECE**, at **`10.5×` smaller disk size (`0.438 MB` vs `4.61 MB`)**!
 
 ---
 
@@ -70,4 +78,4 @@ To test **pure Scratch Mamba vs. pure Scratch Transformer** with **zero distilla
 ---
 
 ## Part 5: 30-Second Summary (Easy to Say Out Loud!)
-> *"Using only our clean `4 kHz`, zero-leakage dataset, we benchmarked our Mamba architecture directly against both Cambridge's pretrained 2D lung CNN (`OPERA-CE`) and parameter-matched Pre-LN Transformers (`Transformer v2` at `1.21M` and `Transformer v3` at `1.64M`). Across all `190` unseen patients, Mamba crushed `OPERA-CE` by `+20.8%` Macro-F1 (`0.6784` vs `0.4700`) because `LayerNorm/GroupNorm` avoids cross-hospital `BatchNorm` collapse. While `Transformer v2/v3` ran fast in FP32 on short `79`-step sequences (`18–29 ms`), self-attention proved unstable on small multi-hospital data — crashing Fold 2 to `60.0%` accuracy in v2 and COPD recall to `55.0%` in v3. Combining `4 kHz` Slaney Log-Mel with our linear $O(T)$ Mamba, Teacher Distillation, and 1.58-bit Ternary QAT gave us the #1 winner across all 5 folds: `77.37%` Accuracy, `0.6784` Macro-F1, `0.8625` AUROC, `0.438 MB`, and `47.7 ms` CPU."*
+> *"Using only our clean `4 kHz`, zero-leakage dataset, we benchmarked our Mamba architecture directly against Cambridge's pretrained 2D lung CNN (`OPERA-CE`) and parameter-matched Pre-LN Transformers (`Transformer v2` at `1.21M` both from scratch AND distilled from the exact same `Audio DASS` Teacher, plus `Transformer v3` at `1.64M`). Across all `190` unseen patients, Mamba crushed `OPERA-CE` by `+20.8%` Macro-F1 (`0.6784` vs `0.4700`) because `LayerNorm/GroupNorm` avoids cross-hospital `BatchNorm` collapse. Even when we gave `Transformer v2` the exact same 5-fold `Audio DASS` Teacher, `KD Mamba` still beat `KD Transformer v2` on Accuracy (`75.26%` vs `73.16%`), Macro-F1 (`0.6570` vs `0.6358`), AUROC (`0.8492` vs `0.8369`), COPD (`+6.7%`), Pneumonia (`+5.8%`), and KAUH hospital generalization (`+10.42%`) — and then compressed cleanly to our #1 final **`0.438 MB`** 1.58-Bit Ternary model (`77.37%` Accuracy, `0.6784` Macro-F1, `0.8625` AUROC, `47.7 ms` CPU)."*

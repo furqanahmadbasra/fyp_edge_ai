@@ -1,0 +1,620 @@
+===========================================================================
+           STARTING 5-FOLD TRAINING & COMPLETE REPORTING PIPELINE          
+===========================================================================
+  Active Hardware   : cuda (NVIDIA L4) | Tier: MID_VRAM_BF16 (L4 24GB) | BS=16/64 | BF16=True
+  Evaluation Mode   : CV | Folds Selected: [1, 2, 3, 4, 5]
+  Schedule / LR     : 4ep Head(0.00125) -> 8ep Unfreeze(BB=1.8750000000000002e-05, Head=0.00025)
+  Loss Function     : LogitAdj-CE(tau=0.35, ls=0.05) + 0.2*Aux(Crackle/Wheeze)
+  Best Model Rule   : 0.5*Val_AUROC + 0.5*Val_Macro_F1 (starting at Epoch >= 6)
+  Resume Cache Dir  : /content/drive/MyDrive/FYP_Audio_Results/cv_dass_small_4class_4khz_la035_12ep
+===========================================================================
+Loading weights: 100%
+ 276/276 [00:00<00:00, 4047.65it/s]
+[PATCH] Routed 1 DASS SelectiveScan hooks -> differentiable GPU Parallel Scan.
+  [fold_1] Train Patient Priors: [0.226, 0.349, 0.054, 0.371] | LogitAdj Offset: [-0.5210000276565552, -0.36800000071525574, -1.0230000019073486, -0.34700000286102295]
+
+---------------------------------------------------------------------------
+RUNNING [FOLD_1] | Train: 5,896 chunks (369 batches) | Val: 1,942 | Test: 1,892
+---------------------------------------------------------------------------
+  [fold_1 | Ep 01/12] Batch 050/369 | Avg Train Loss: 1.5636 | Elapsed: 21s (0.42s/batch)
+  [fold_1 | Ep 01/12] Batch 100/369 | Avg Train Loss: 1.4873 | Elapsed: 34s (0.34s/batch)
+  [fold_1 | Ep 01/12] Batch 150/369 | Avg Train Loss: 1.4544 | Elapsed: 47s (0.31s/batch)
+  [fold_1 | Ep 01/12] Batch 200/369 | Avg Train Loss: 1.4288 | Elapsed: 60s (0.30s/batch)
+  [fold_1 | Ep 01/12] Batch 250/369 | Avg Train Loss: 1.4095 | Elapsed: 73s (0.29s/batch)
+  [fold_1 | Ep 01/12] Batch 300/369 | Avg Train Loss: 1.3898 | Elapsed: 86s (0.29s/batch)
+  [fold_1 | Ep 01/12] Batch 350/369 | Avg Train Loss: 1.3767 | Elapsed: 99s (0.28s/batch)
+  [fold_1 | Ep 01/12] Batch 369/369 | Avg Train Loss: 1.3733 | Elapsed: 105s (0.29s/batch)
+  >> Epoch 01/12 (144s) | TrainLoss=1.3733 | ValLoss=1.1475 | ValMacroF1=0.4823 | ValAUROC=0.7892 | Score=0.6358 | Recall[H=57%, C=61%, P=50%, O=43%]
+     [*] Saved NEW BEST Checkpoint -> fold_1 Epoch 01 (Composite Score: 0.6358)
+  [fold_1 | Ep 02/12] Batch 050/369 | Avg Train Loss: 1.2742 | Elapsed: 13s (0.26s/batch)
+  [fold_1 | Ep 02/12] Batch 100/369 | Avg Train Loss: 1.2874 | Elapsed: 26s (0.26s/batch)
+  [fold_1 | Ep 02/12] Batch 150/369 | Avg Train Loss: 1.2881 | Elapsed: 39s (0.26s/batch)
+  [fold_1 | Ep 02/12] Batch 200/369 | Avg Train Loss: 1.2901 | Elapsed: 52s (0.26s/batch)
+  [fold_1 | Ep 02/12] Batch 250/369 | Avg Train Loss: 1.2837 | Elapsed: 65s (0.26s/batch)
+  [fold_1 | Ep 02/12] Batch 300/369 | Avg Train Loss: 1.2827 | Elapsed: 79s (0.26s/batch)
+  [fold_1 | Ep 02/12] Batch 350/369 | Avg Train Loss: 1.2827 | Elapsed: 92s (0.26s/batch)
+  [fold_1 | Ep 02/12] Batch 369/369 | Avg Train Loss: 1.2815 | Elapsed: 97s (0.26s/batch)
+  >> Epoch 02/12 (132s) | TrainLoss=1.2815 | ValLoss=1.3561 | ValMacroF1=0.3128 | ValAUROC=0.8166 | Score=0.5647 | Recall[H=64%, C=28%, P=100%, O=7%]
+  [fold_1 | Ep 03/12] Batch 050/369 | Avg Train Loss: 1.2439 | Elapsed: 13s (0.26s/batch)
+  [fold_1 | Ep 03/12] Batch 100/369 | Avg Train Loss: 1.2561 | Elapsed: 26s (0.26s/batch)
+  [fold_1 | Ep 03/12] Batch 150/369 | Avg Train Loss: 1.2582 | Elapsed: 39s (0.26s/batch)
+  [fold_1 | Ep 03/12] Batch 200/369 | Avg Train Loss: 1.2426 | Elapsed: 53s (0.26s/batch)
+  [fold_1 | Ep 03/12] Batch 250/369 | Avg Train Loss: 1.2424 | Elapsed: 66s (0.26s/batch)
+  [fold_1 | Ep 03/12] Batch 300/369 | Avg Train Loss: 1.2441 | Elapsed: 79s (0.26s/batch)
+  [fold_1 | Ep 03/12] Batch 350/369 | Avg Train Loss: 1.2480 | Elapsed: 92s (0.26s/batch)
+  [fold_1 | Ep 03/12] Batch 369/369 | Avg Train Loss: 1.2455 | Elapsed: 97s (0.26s/batch)
+  >> Epoch 03/12 (132s) | TrainLoss=1.2455 | ValLoss=1.1262 | ValMacroF1=0.4735 | ValAUROC=0.8095 | Score=0.6415 | Recall[H=64%, C=56%, P=50%, O=40%]
+  [fold_1 | Ep 04/12] Batch 050/369 | Avg Train Loss: 1.2279 | Elapsed: 13s (0.26s/batch)
+  [fold_1 | Ep 04/12] Batch 100/369 | Avg Train Loss: 1.2288 | Elapsed: 26s (0.26s/batch)
+  [fold_1 | Ep 04/12] Batch 150/369 | Avg Train Loss: 1.2120 | Elapsed: 39s (0.26s/batch)
+  [fold_1 | Ep 04/12] Batch 200/369 | Avg Train Loss: 1.2148 | Elapsed: 53s (0.26s/batch)
+  [fold_1 | Ep 04/12] Batch 250/369 | Avg Train Loss: 1.2133 | Elapsed: 66s (0.26s/batch)
+  [fold_1 | Ep 04/12] Batch 300/369 | Avg Train Loss: 1.2122 | Elapsed: 79s (0.26s/batch)
+  [fold_1 | Ep 04/12] Batch 350/369 | Avg Train Loss: 1.2094 | Elapsed: 92s (0.26s/batch)
+  [fold_1 | Ep 04/12] Batch 369/369 | Avg Train Loss: 1.2092 | Elapsed: 97s (0.26s/batch)
+  >> Epoch 04/12 (132s) | TrainLoss=1.2092 | ValLoss=1.1609 | ValMacroF1=0.5225 | ValAUROC=0.8279 | Score=0.6752 | Recall[H=64%, C=56%, P=75%, O=47%]
+  >>> [fold_1] Phase 2: Unfreezing Audio DASS Backbone (bb_lr=1.88e-05, head_lr=2.50e-04, MicroBS=16x2) <<<
+  [fold_1 | Ep 05/12] Batch 050/369 | Avg Train Loss: 1.2385 | Elapsed: 63s (1.26s/batch)
+  [fold_1 | Ep 05/12] Batch 100/369 | Avg Train Loss: 1.2435 | Elapsed: 110s (1.10s/batch)
+  [fold_1 | Ep 05/12] Batch 150/369 | Avg Train Loss: 1.2170 | Elapsed: 157s (1.04s/batch)
+  [fold_1 | Ep 05/12] Batch 200/369 | Avg Train Loss: 1.1965 | Elapsed: 203s (1.02s/batch)
+  [fold_1 | Ep 05/12] Batch 250/369 | Avg Train Loss: 1.1809 | Elapsed: 250s (1.00s/batch)
+  [fold_1 | Ep 05/12] Batch 300/369 | Avg Train Loss: 1.1616 | Elapsed: 297s (0.99s/batch)
+  [fold_1 | Ep 05/12] Batch 350/369 | Avg Train Loss: 1.1426 | Elapsed: 344s (0.98s/batch)
+  [fold_1 | Ep 05/12] Batch 369/369 | Avg Train Loss: 1.1365 | Elapsed: 373s (1.01s/batch)
+  >> Epoch 05/12 (408s) | TrainLoss=1.1365 | ValLoss=1.0662 | ValMacroF1=0.5483 | ValAUROC=0.8324 | Score=0.6904 | Recall[H=64%, C=61%, P=75%, O=50%]
+  [fold_1 | Ep 06/12] Batch 050/369 | Avg Train Loss: 1.0229 | Elapsed: 47s (0.93s/batch)
+  [fold_1 | Ep 06/12] Batch 100/369 | Avg Train Loss: 1.0145 | Elapsed: 93s (0.93s/batch)
+  [fold_1 | Ep 06/12] Batch 150/369 | Avg Train Loss: 1.0091 | Elapsed: 140s (0.93s/batch)
+  [fold_1 | Ep 06/12] Batch 200/369 | Avg Train Loss: 0.9840 | Elapsed: 187s (0.93s/batch)
+  [fold_1 | Ep 06/12] Batch 250/369 | Avg Train Loss: 0.9754 | Elapsed: 234s (0.93s/batch)
+  [fold_1 | Ep 06/12] Batch 300/369 | Avg Train Loss: 0.9630 | Elapsed: 280s (0.93s/batch)
+  [fold_1 | Ep 06/12] Batch 350/369 | Avg Train Loss: 0.9575 | Elapsed: 327s (0.93s/batch)
+  [fold_1 | Ep 06/12] Batch 369/369 | Avg Train Loss: 0.9548 | Elapsed: 344s (0.93s/batch)
+  >> Epoch 06/12 (379s) | TrainLoss=0.9548 | ValLoss=1.0553 | ValMacroF1=0.5823 | ValAUROC=0.8425 | Score=0.7124 | Recall[H=79%, C=50%, P=75%, O=60%]
+     [*] Saved NEW BEST Checkpoint -> fold_1 Epoch 06 (Composite Score: 0.7124)
+  [fold_1 | Ep 07/12] Batch 050/369 | Avg Train Loss: 0.8869 | Elapsed: 47s (0.94s/batch)
+  [fold_1 | Ep 07/12] Batch 100/369 | Avg Train Loss: 0.8857 | Elapsed: 94s (0.94s/batch)
+  [fold_1 | Ep 07/12] Batch 150/369 | Avg Train Loss: 0.8837 | Elapsed: 140s (0.93s/batch)
+  [fold_1 | Ep 07/12] Batch 200/369 | Avg Train Loss: 0.8748 | Elapsed: 187s (0.93s/batch)
+  [fold_1 | Ep 07/12] Batch 250/369 | Avg Train Loss: 0.8723 | Elapsed: 234s (0.93s/batch)
+  [fold_1 | Ep 07/12] Batch 300/369 | Avg Train Loss: 0.8568 | Elapsed: 280s (0.93s/batch)
+  [fold_1 | Ep 07/12] Batch 350/369 | Avg Train Loss: 0.8560 | Elapsed: 327s (0.93s/batch)
+  [fold_1 | Ep 07/12] Batch 369/369 | Avg Train Loss: 0.8525 | Elapsed: 344s (0.93s/batch)
+  >> Epoch 07/12 (379s) | TrainLoss=0.8525 | ValLoss=1.0016 | ValMacroF1=0.5816 | ValAUROC=0.8473 | Score=0.7145 | Recall[H=64%, C=61%, P=75%, O=60%]
+     [*] Saved NEW BEST Checkpoint -> fold_1 Epoch 07 (Composite Score: 0.7145)
+  [fold_1 | Ep 08/12] Batch 050/369 | Avg Train Loss: 0.8063 | Elapsed: 47s (0.93s/batch)
+  [fold_1 | Ep 08/12] Batch 100/369 | Avg Train Loss: 0.8259 | Elapsed: 93s (0.93s/batch)
+  [fold_1 | Ep 08/12] Batch 150/369 | Avg Train Loss: 0.7997 | Elapsed: 140s (0.93s/batch)
+  [fold_1 | Ep 08/12] Batch 200/369 | Avg Train Loss: 0.7930 | Elapsed: 187s (0.93s/batch)
+  [fold_1 | Ep 08/12] Batch 250/369 | Avg Train Loss: 0.7901 | Elapsed: 234s (0.93s/batch)
+  [fold_1 | Ep 08/12] Batch 300/369 | Avg Train Loss: 0.7901 | Elapsed: 280s (0.93s/batch)
+  [fold_1 | Ep 08/12] Batch 350/369 | Avg Train Loss: 0.7831 | Elapsed: 327s (0.93s/batch)
+  [fold_1 | Ep 08/12] Batch 369/369 | Avg Train Loss: 0.7820 | Elapsed: 344s (0.93s/batch)
+  >> Epoch 08/12 (379s) | TrainLoss=0.7820 | ValLoss=0.9857 | ValMacroF1=0.5569 | ValAUROC=0.8512 | Score=0.7041 | Recall[H=57%, C=67%, P=25%, O=73%]
+  [fold_1 | Ep 09/12] Batch 050/369 | Avg Train Loss: 0.7605 | Elapsed: 47s (0.93s/batch)
+  [fold_1 | Ep 09/12] Batch 100/369 | Avg Train Loss: 0.7375 | Elapsed: 93s (0.93s/batch)
+  [fold_1 | Ep 09/12] Batch 150/369 | Avg Train Loss: 0.7215 | Elapsed: 140s (0.93s/batch)
+  [fold_1 | Ep 09/12] Batch 200/369 | Avg Train Loss: 0.7244 | Elapsed: 187s (0.93s/batch)
+  [fold_1 | Ep 09/12] Batch 250/369 | Avg Train Loss: 0.7221 | Elapsed: 234s (0.93s/batch)
+  [fold_1 | Ep 09/12] Batch 300/369 | Avg Train Loss: 0.7195 | Elapsed: 280s (0.93s/batch)
+  [fold_1 | Ep 09/12] Batch 350/369 | Avg Train Loss: 0.7190 | Elapsed: 327s (0.93s/batch)
+  [fold_1 | Ep 09/12] Batch 369/369 | Avg Train Loss: 0.7193 | Elapsed: 344s (0.93s/batch)
+  >> Epoch 09/12 (379s) | TrainLoss=0.7193 | ValLoss=1.0094 | ValMacroF1=0.6193 | ValAUROC=0.8602 | Score=0.7398 | Recall[H=79%, C=61%, P=50%, O=70%]
+     [*] Saved NEW BEST Checkpoint -> fold_1 Epoch 09 (Composite Score: 0.7398)
+  [fold_1 | Ep 10/12] Batch 050/369 | Avg Train Loss: 0.6805 | Elapsed: 47s (0.93s/batch)
+  [fold_1 | Ep 10/12] Batch 100/369 | Avg Train Loss: 0.6948 | Elapsed: 93s (0.93s/batch)
+  [fold_1 | Ep 10/12] Batch 150/369 | Avg Train Loss: 0.6943 | Elapsed: 140s (0.93s/batch)
+  [fold_1 | Ep 10/12] Batch 200/369 | Avg Train Loss: 0.6964 | Elapsed: 187s (0.93s/batch)
+  [fold_1 | Ep 10/12] Batch 250/369 | Avg Train Loss: 0.6990 | Elapsed: 234s (0.93s/batch)
+  [fold_1 | Ep 10/12] Batch 300/369 | Avg Train Loss: 0.6972 | Elapsed: 280s (0.93s/batch)
+  [fold_1 | Ep 10/12] Batch 350/369 | Avg Train Loss: 0.6998 | Elapsed: 327s (0.93s/batch)
+  [fold_1 | Ep 10/12] Batch 369/369 | Avg Train Loss: 0.6988 | Elapsed: 344s (0.93s/batch)
+  >> Epoch 10/12 (379s) | TrainLoss=0.6988 | ValLoss=1.0309 | ValMacroF1=0.6140 | ValAUROC=0.8622 | Score=0.7381 | Recall[H=71%, C=56%, P=50%, O=77%]
+  [fold_1 | Ep 11/12] Batch 050/369 | Avg Train Loss: 0.6740 | Elapsed: 47s (0.93s/batch)
+  [fold_1 | Ep 11/12] Batch 100/369 | Avg Train Loss: 0.6913 | Elapsed: 93s (0.93s/batch)
+  [fold_1 | Ep 11/12] Batch 150/369 | Avg Train Loss: 0.6833 | Elapsed: 140s (0.93s/batch)
+  [fold_1 | Ep 11/12] Batch 200/369 | Avg Train Loss: 0.6778 | Elapsed: 187s (0.93s/batch)
+  [fold_1 | Ep 11/12] Batch 250/369 | Avg Train Loss: 0.6717 | Elapsed: 234s (0.93s/batch)
+  [fold_1 | Ep 11/12] Batch 300/369 | Avg Train Loss: 0.6657 | Elapsed: 280s (0.93s/batch)
+  [fold_1 | Ep 11/12] Batch 350/369 | Avg Train Loss: 0.6619 | Elapsed: 327s (0.93s/batch)
+  [fold_1 | Ep 11/12] Batch 369/369 | Avg Train Loss: 0.6621 | Elapsed: 344s (0.93s/batch)
+  >> Epoch 11/12 (379s) | TrainLoss=0.6621 | ValLoss=1.0146 | ValMacroF1=0.6181 | ValAUROC=0.8658 | Score=0.7419 | Recall[H=71%, C=61%, P=50%, O=73%]
+     [*] Saved NEW BEST Checkpoint -> fold_1 Epoch 11 (Composite Score: 0.7419)
+  [fold_1 | Ep 12/12] Batch 050/369 | Avg Train Loss: 0.6748 | Elapsed: 47s (0.94s/batch)
+  [fold_1 | Ep 12/12] Batch 100/369 | Avg Train Loss: 0.6524 | Elapsed: 94s (0.94s/batch)
+  [fold_1 | Ep 12/12] Batch 150/369 | Avg Train Loss: 0.6504 | Elapsed: 140s (0.93s/batch)
+  [fold_1 | Ep 12/12] Batch 200/369 | Avg Train Loss: 0.6518 | Elapsed: 187s (0.93s/batch)
+  [fold_1 | Ep 12/12] Batch 250/369 | Avg Train Loss: 0.6529 | Elapsed: 234s (0.93s/batch)
+  [fold_1 | Ep 12/12] Batch 300/369 | Avg Train Loss: 0.6529 | Elapsed: 280s (0.93s/batch)
+  [fold_1 | Ep 12/12] Batch 350/369 | Avg Train Loss: 0.6536 | Elapsed: 327s (0.93s/batch)
+  [fold_1 | Ep 12/12] Batch 369/369 | Avg Train Loss: 0.6521 | Elapsed: 344s (0.93s/batch)
+  >> Epoch 12/12 (379s) | TrainLoss=0.6521 | ValLoss=1.0133 | ValMacroF1=0.5358 | ValAUROC=0.8641 | Score=0.7000 | Recall[H=71%, C=67%, P=0%, O=73%]
+
+  === UNSEEN TEST RESULTS FOR [FOLD_1] (Best Ep 11, Val-Tuned tau*=0.26) ===
+    Standard Argmax  -> Macro-F1: 0.5758 | AUROC: 0.8608 | Acc: 65.57%
+      [Argmax] Healthy   : Sens= 75.0% | Spec= 89.8% | CM=[9, 0, 1, 2]
+      [Argmax] COPD      : Sens= 72.7% | Spec= 97.4% | CM=[0, 16, 1, 5]
+      [Argmax] Pneumonia : Sens= 33.3% | Spec= 87.9% | CM=[0, 1, 1, 1]
+      [Argmax] Other     : Sens= 58.3% | Spec= 78.4% | CM=[5, 0, 5, 14]
+    Val-Calib (tau*) -> Macro-F1: 0.5657 | AUROC: 0.8608 | Acc: 60.66%
+      [Calib ] Healthy   : Sens= 75.0% | Spec= 89.8% | CM=[9, 0, 1, 2]
+      [Calib ] COPD      : Sens= 59.1% | Spec=100.0% | CM=[0, 13, 4, 5]
+      [Calib ] Pneumonia : Sens= 66.7% | Spec= 81.0% | CM=[0, 0, 2, 1]
+      [Calib ] Other     : Sens= 54.2% | Spec= 78.4% | CM=[5, 0, 6, 13]
+Loading weights: 100%
+ 276/276 [00:00<00:00, 3746.17it/s]
+[PATCH] Routed 1 DASS SelectiveScan hooks -> differentiable GPU Parallel Scan.
+  [fold_2] Train Patient Priors: [0.238, 0.36, 0.042, 0.36] | LogitAdj Offset: [-0.5019999742507935, -0.3580000102519989, -1.1069999933242798, -0.3580000102519989]
+
+---------------------------------------------------------------------------
+RUNNING [FOLD_2] | Train: 5,958 chunks (373 batches) | Val: 1,830 | Test: 1,942
+---------------------------------------------------------------------------
+  [fold_2 | Ep 01/12] Batch 050/373 | Avg Train Loss: 1.5826 | Elapsed: 13s (0.27s/batch)
+  [fold_2 | Ep 01/12] Batch 100/373 | Avg Train Loss: 1.5335 | Elapsed: 27s (0.27s/batch)
+  [fold_2 | Ep 01/12] Batch 150/373 | Avg Train Loss: 1.4873 | Elapsed: 40s (0.27s/batch)
+  [fold_2 | Ep 01/12] Batch 200/373 | Avg Train Loss: 1.4572 | Elapsed: 53s (0.26s/batch)
+  [fold_2 | Ep 01/12] Batch 250/373 | Avg Train Loss: 1.4430 | Elapsed: 66s (0.26s/batch)
+  [fold_2 | Ep 01/12] Batch 300/373 | Avg Train Loss: 1.4227 | Elapsed: 79s (0.26s/batch)
+  [fold_2 | Ep 01/12] Batch 350/373 | Avg Train Loss: 1.4082 | Elapsed: 92s (0.26s/batch)
+  [fold_2 | Ep 01/12] Batch 373/373 | Avg Train Loss: 1.4042 | Elapsed: 100s (0.27s/batch)
+  >> Epoch 01/12 (135s) | TrainLoss=1.4042 | ValLoss=1.4094 | ValMacroF1=0.3924 | ValAUROC=0.7210 | Score=0.5567 | Recall[H=89%, C=42%, P=20%, O=32%]
+     [*] Saved NEW BEST Checkpoint -> fold_2 Epoch 01 (Composite Score: 0.5567)
+  [fold_2 | Ep 02/12] Batch 050/373 | Avg Train Loss: 1.3258 | Elapsed: 13s (0.26s/batch)
+  [fold_2 | Ep 02/12] Batch 100/373 | Avg Train Loss: 1.3055 | Elapsed: 26s (0.26s/batch)
+  [fold_2 | Ep 02/12] Batch 150/373 | Avg Train Loss: 1.3000 | Elapsed: 40s (0.26s/batch)
+  [fold_2 | Ep 02/12] Batch 200/373 | Avg Train Loss: 1.2943 | Elapsed: 53s (0.26s/batch)
+  [fold_2 | Ep 02/12] Batch 250/373 | Avg Train Loss: 1.2909 | Elapsed: 66s (0.26s/batch)
+  [fold_2 | Ep 02/12] Batch 300/373 | Avg Train Loss: 1.2884 | Elapsed: 79s (0.26s/batch)
+  [fold_2 | Ep 02/12] Batch 350/373 | Avg Train Loss: 1.2917 | Elapsed: 92s (0.26s/batch)
+  [fold_2 | Ep 02/12] Batch 373/373 | Avg Train Loss: 1.2912 | Elapsed: 98s (0.26s/batch)
+  >> Epoch 02/12 (131s) | TrainLoss=1.2912 | ValLoss=1.3405 | ValMacroF1=0.3257 | ValAUROC=0.7477 | Score=0.5367 | Recall[H=78%, C=42%, P=20%, O=16%]
+  [fold_2 | Ep 03/12] Batch 050/373 | Avg Train Loss: 1.2520 | Elapsed: 13s (0.26s/batch)
+  [fold_2 | Ep 03/12] Batch 100/373 | Avg Train Loss: 1.2545 | Elapsed: 26s (0.26s/batch)
+  [fold_2 | Ep 03/12] Batch 150/373 | Avg Train Loss: 1.2555 | Elapsed: 39s (0.26s/batch)
+  [fold_2 | Ep 03/12] Batch 200/373 | Avg Train Loss: 1.2531 | Elapsed: 53s (0.26s/batch)
+  [fold_2 | Ep 03/12] Batch 250/373 | Avg Train Loss: 1.2500 | Elapsed: 66s (0.26s/batch)
+  [fold_2 | Ep 03/12] Batch 300/373 | Avg Train Loss: 1.2498 | Elapsed: 79s (0.26s/batch)
+  [fold_2 | Ep 03/12] Batch 350/373 | Avg Train Loss: 1.2498 | Elapsed: 92s (0.26s/batch)
+  [fold_2 | Ep 03/12] Batch 373/373 | Avg Train Loss: 1.2455 | Elapsed: 98s (0.26s/batch)
+  >> Epoch 03/12 (131s) | TrainLoss=1.2455 | ValLoss=1.5665 | ValMacroF1=0.3128 | ValAUROC=0.7076 | Score=0.5102 | Recall[H=44%, C=42%, P=60%, O=8%]
+  [fold_2 | Ep 04/12] Batch 050/373 | Avg Train Loss: 1.2339 | Elapsed: 13s (0.26s/batch)
+  [fold_2 | Ep 04/12] Batch 100/373 | Avg Train Loss: 1.2343 | Elapsed: 26s (0.26s/batch)
+  [fold_2 | Ep 04/12] Batch 150/373 | Avg Train Loss: 1.2325 | Elapsed: 39s (0.26s/batch)
+  [fold_2 | Ep 04/12] Batch 200/373 | Avg Train Loss: 1.2225 | Elapsed: 53s (0.26s/batch)
+  [fold_2 | Ep 04/12] Batch 250/373 | Avg Train Loss: 1.2219 | Elapsed: 66s (0.26s/batch)
+  [fold_2 | Ep 04/12] Batch 300/373 | Avg Train Loss: 1.2236 | Elapsed: 79s (0.26s/batch)
+  [fold_2 | Ep 04/12] Batch 350/373 | Avg Train Loss: 1.2213 | Elapsed: 92s (0.26s/batch)
+  [fold_2 | Ep 04/12] Batch 373/373 | Avg Train Loss: 1.2197 | Elapsed: 98s (0.26s/batch)
+  >> Epoch 04/12 (131s) | TrainLoss=1.2197 | ValLoss=1.3826 | ValMacroF1=0.3121 | ValAUROC=0.7351 | Score=0.5236 | Recall[H=44%, C=42%, P=40%, O=12%]
+  >>> [fold_2] Phase 2: Unfreezing Audio DASS Backbone (bb_lr=1.88e-05, head_lr=2.50e-04, MicroBS=16x2) <<<
+  [fold_2 | Ep 05/12] Batch 050/373 | Avg Train Loss: 1.2215 | Elapsed: 47s (0.94s/batch)
+  [fold_2 | Ep 05/12] Batch 100/373 | Avg Train Loss: 1.1968 | Elapsed: 94s (0.94s/batch)
+  [fold_2 | Ep 05/12] Batch 150/373 | Avg Train Loss: 1.1906 | Elapsed: 140s (0.93s/batch)
+  [fold_2 | Ep 05/12] Batch 200/373 | Avg Train Loss: 1.1797 | Elapsed: 187s (0.93s/batch)
+  [fold_2 | Ep 05/12] Batch 250/373 | Avg Train Loss: 1.1543 | Elapsed: 234s (0.93s/batch)
+  [fold_2 | Ep 05/12] Batch 300/373 | Avg Train Loss: 1.1468 | Elapsed: 280s (0.93s/batch)
+  [fold_2 | Ep 05/12] Batch 350/373 | Avg Train Loss: 1.1359 | Elapsed: 327s (0.93s/batch)
+  [fold_2 | Ep 05/12] Batch 373/373 | Avg Train Loss: 1.1291 | Elapsed: 359s (0.96s/batch)
+  >> Epoch 05/12 (392s) | TrainLoss=1.1291 | ValLoss=1.2905 | ValMacroF1=0.4947 | ValAUROC=0.8087 | Score=0.6517 | Recall[H=78%, C=42%, P=20%, O=68%]
+  [fold_2 | Ep 06/12] Batch 050/373 | Avg Train Loss: 1.0794 | Elapsed: 47s (0.94s/batch)
+  [fold_2 | Ep 06/12] Batch 100/373 | Avg Train Loss: 1.0628 | Elapsed: 93s (0.93s/batch)
+  [fold_2 | Ep 06/12] Batch 150/373 | Avg Train Loss: 1.0423 | Elapsed: 140s (0.93s/batch)
+  [fold_2 | Ep 06/12] Batch 200/373 | Avg Train Loss: 1.0227 | Elapsed: 187s (0.93s/batch)
+  [fold_2 | Ep 06/12] Batch 250/373 | Avg Train Loss: 1.0142 | Elapsed: 234s (0.93s/batch)
+  [fold_2 | Ep 06/12] Batch 300/373 | Avg Train Loss: 1.0000 | Elapsed: 280s (0.93s/batch)
+  [fold_2 | Ep 06/12] Batch 350/373 | Avg Train Loss: 0.9915 | Elapsed: 327s (0.93s/batch)
+  [fold_2 | Ep 06/12] Batch 373/373 | Avg Train Loss: 0.9868 | Elapsed: 348s (0.93s/batch)
+  >> Epoch 06/12 (381s) | TrainLoss=0.9868 | ValLoss=1.4432 | ValMacroF1=0.4600 | ValAUROC=0.7945 | Score=0.6272 | Recall[H=78%, C=42%, P=40%, O=44%]
+     [*] Saved NEW BEST Checkpoint -> fold_2 Epoch 06 (Composite Score: 0.6272)
+  [fold_2 | Ep 07/12] Batch 050/373 | Avg Train Loss: 0.9313 | Elapsed: 47s (0.94s/batch)
+  [fold_2 | Ep 07/12] Batch 100/373 | Avg Train Loss: 0.9166 | Elapsed: 94s (0.94s/batch)
+  [fold_2 | Ep 07/12] Batch 150/373 | Avg Train Loss: 0.9093 | Elapsed: 140s (0.93s/batch)
+  [fold_2 | Ep 07/12] Batch 200/373 | Avg Train Loss: 0.9017 | Elapsed: 187s (0.93s/batch)
+  [fold_2 | Ep 07/12] Batch 250/373 | Avg Train Loss: 0.8994 | Elapsed: 234s (0.93s/batch)
+  [fold_2 | Ep 07/12] Batch 300/373 | Avg Train Loss: 0.8924 | Elapsed: 280s (0.93s/batch)
+  [fold_2 | Ep 07/12] Batch 350/373 | Avg Train Loss: 0.8797 | Elapsed: 327s (0.93s/batch)
+  [fold_2 | Ep 07/12] Batch 373/373 | Avg Train Loss: 0.8793 | Elapsed: 348s (0.93s/batch)
+  >> Epoch 07/12 (381s) | TrainLoss=0.8793 | ValLoss=1.1705 | ValMacroF1=0.4546 | ValAUROC=0.8178 | Score=0.6362 | Recall[H=67%, C=47%, P=0%, O=68%]
+     [*] Saved NEW BEST Checkpoint -> fold_2 Epoch 07 (Composite Score: 0.6362)
+  [fold_2 | Ep 08/12] Batch 050/373 | Avg Train Loss: 0.8466 | Elapsed: 47s (0.94s/batch)
+  [fold_2 | Ep 08/12] Batch 100/373 | Avg Train Loss: 0.8233 | Elapsed: 93s (0.93s/batch)
+  [fold_2 | Ep 08/12] Batch 150/373 | Avg Train Loss: 0.8098 | Elapsed: 140s (0.93s/batch)
+  [fold_2 | Ep 08/12] Batch 200/373 | Avg Train Loss: 0.8037 | Elapsed: 187s (0.93s/batch)
+  [fold_2 | Ep 08/12] Batch 250/373 | Avg Train Loss: 0.8004 | Elapsed: 234s (0.93s/batch)
+  [fold_2 | Ep 08/12] Batch 300/373 | Avg Train Loss: 0.8017 | Elapsed: 280s (0.93s/batch)
+  [fold_2 | Ep 08/12] Batch 350/373 | Avg Train Loss: 0.8008 | Elapsed: 327s (0.93s/batch)
+  [fold_2 | Ep 08/12] Batch 373/373 | Avg Train Loss: 0.7973 | Elapsed: 348s (0.93s/batch)
+  >> Epoch 08/12 (381s) | TrainLoss=0.7973 | ValLoss=1.1488 | ValMacroF1=0.4985 | ValAUROC=0.8049 | Score=0.6517 | Recall[H=78%, C=53%, P=0%, O=72%]
+     [*] Saved NEW BEST Checkpoint -> fold_2 Epoch 08 (Composite Score: 0.6517)
+  [fold_2 | Ep 09/12] Batch 050/373 | Avg Train Loss: 0.7210 | Elapsed: 47s (0.93s/batch)
+  [fold_2 | Ep 09/12] Batch 100/373 | Avg Train Loss: 0.7590 | Elapsed: 93s (0.93s/batch)
+  [fold_2 | Ep 09/12] Batch 150/373 | Avg Train Loss: 0.7786 | Elapsed: 140s (0.93s/batch)
+  [fold_2 | Ep 09/12] Batch 200/373 | Avg Train Loss: 0.7722 | Elapsed: 187s (0.93s/batch)
+  [fold_2 | Ep 09/12] Batch 250/373 | Avg Train Loss: 0.7625 | Elapsed: 234s (0.93s/batch)
+  [fold_2 | Ep 09/12] Batch 300/373 | Avg Train Loss: 0.7627 | Elapsed: 280s (0.93s/batch)
+  [fold_2 | Ep 09/12] Batch 350/373 | Avg Train Loss: 0.7547 | Elapsed: 327s (0.93s/batch)
+  [fold_2 | Ep 09/12] Batch 373/373 | Avg Train Loss: 0.7532 | Elapsed: 348s (0.93s/batch)
+  >> Epoch 09/12 (381s) | TrainLoss=0.7532 | ValLoss=1.1380 | ValMacroF1=0.4406 | ValAUROC=0.8098 | Score=0.6252 | Recall[H=56%, C=58%, P=0%, O=60%]
+  [fold_2 | Ep 10/12] Batch 050/373 | Avg Train Loss: 0.7546 | Elapsed: 47s (0.94s/batch)
+  [fold_2 | Ep 10/12] Batch 100/373 | Avg Train Loss: 0.7384 | Elapsed: 93s (0.93s/batch)
+  [fold_2 | Ep 10/12] Batch 150/373 | Avg Train Loss: 0.7300 | Elapsed: 140s (0.93s/batch)
+  [fold_2 | Ep 10/12] Batch 200/373 | Avg Train Loss: 0.7209 | Elapsed: 187s (0.93s/batch)
+  [fold_2 | Ep 10/12] Batch 250/373 | Avg Train Loss: 0.7179 | Elapsed: 234s (0.93s/batch)
+  [fold_2 | Ep 10/12] Batch 300/373 | Avg Train Loss: 0.7194 | Elapsed: 280s (0.93s/batch)
+  [fold_2 | Ep 10/12] Batch 350/373 | Avg Train Loss: 0.7142 | Elapsed: 327s (0.93s/batch)
+  [fold_2 | Ep 10/12] Batch 373/373 | Avg Train Loss: 0.7221 | Elapsed: 348s (0.93s/batch)
+  >> Epoch 10/12 (381s) | TrainLoss=0.7221 | ValLoss=1.0828 | ValMacroF1=0.4817 | ValAUROC=0.8117 | Score=0.6467 | Recall[H=67%, C=63%, P=0%, O=68%]
+  [fold_2 | Ep 11/12] Batch 050/373 | Avg Train Loss: 0.6926 | Elapsed: 47s (0.94s/batch)
+  [fold_2 | Ep 11/12] Batch 100/373 | Avg Train Loss: 0.6747 | Elapsed: 93s (0.93s/batch)
+  [fold_2 | Ep 11/12] Batch 150/373 | Avg Train Loss: 0.6891 | Elapsed: 140s (0.93s/batch)
+  [fold_2 | Ep 11/12] Batch 200/373 | Avg Train Loss: 0.6851 | Elapsed: 187s (0.93s/batch)
+  [fold_2 | Ep 11/12] Batch 250/373 | Avg Train Loss: 0.6840 | Elapsed: 234s (0.93s/batch)
+  [fold_2 | Ep 11/12] Batch 300/373 | Avg Train Loss: 0.6839 | Elapsed: 280s (0.93s/batch)
+  [fold_2 | Ep 11/12] Batch 350/373 | Avg Train Loss: 0.6845 | Elapsed: 327s (0.93s/batch)
+  [fold_2 | Ep 11/12] Batch 373/373 | Avg Train Loss: 0.6817 | Elapsed: 348s (0.93s/batch)
+  >> Epoch 11/12 (381s) | TrainLoss=0.6817 | ValLoss=1.2444 | ValMacroF1=0.4453 | ValAUROC=0.8055 | Score=0.6254 | Recall[H=78%, C=58%, P=0%, O=52%]
+  [fold_2 | Ep 12/12] Batch 050/373 | Avg Train Loss: 0.6691 | Elapsed: 47s (0.93s/batch)
+  [fold_2 | Ep 12/12] Batch 100/373 | Avg Train Loss: 0.6865 | Elapsed: 93s (0.93s/batch)
+  [fold_2 | Ep 12/12] Batch 150/373 | Avg Train Loss: 0.6870 | Elapsed: 140s (0.93s/batch)
+  [fold_2 | Ep 12/12] Batch 200/373 | Avg Train Loss: 0.6863 | Elapsed: 187s (0.93s/batch)
+  [fold_2 | Ep 12/12] Batch 250/373 | Avg Train Loss: 0.6894 | Elapsed: 234s (0.93s/batch)
+  [fold_2 | Ep 12/12] Batch 300/373 | Avg Train Loss: 0.6875 | Elapsed: 280s (0.93s/batch)
+  [fold_2 | Ep 12/12] Batch 350/373 | Avg Train Loss: 0.6843 | Elapsed: 327s (0.93s/batch)
+  [fold_2 | Ep 12/12] Batch 373/373 | Avg Train Loss: 0.6843 | Elapsed: 348s (0.93s/batch)
+  >> Epoch 12/12 (381s) | TrainLoss=0.6843 | ValLoss=1.2162 | ValMacroF1=0.4519 | ValAUROC=0.8095 | Score=0.6307 | Recall[H=67%, C=58%, P=0%, O=60%]
+
+  === UNSEEN TEST RESULTS FOR [FOLD_2] (Best Ep 08, Val-Tuned tau*=0.19) ===
+    Standard Argmax  -> Macro-F1: 0.6465 | AUROC: 0.8341 | Acc: 69.70%
+      [Argmax] Healthy   : Sens= 64.3% | Spec= 92.3% | CM=[9, 2, 1, 2]
+      [Argmax] COPD      : Sens= 66.7% | Spec= 89.6% | CM=[1, 12, 3, 2]
+      [Argmax] Pneumonia : Sens= 75.0% | Spec= 90.3% | CM=[0, 0, 3, 1]
+      [Argmax] Other     : Sens= 73.3% | Spec= 86.1% | CM=[3, 3, 2, 22]
+    Val-Calib (tau*) -> Macro-F1: 0.5844 | AUROC: 0.8341 | Acc: 62.12%
+      [Calib ] Healthy   : Sens= 57.1% | Spec= 96.2% | CM=[8, 2, 2, 2]
+      [Calib ] COPD      : Sens= 66.7% | Spec= 91.7% | CM=[1, 12, 3, 2]
+      [Calib ] Pneumonia : Sens= 75.0% | Spec= 77.4% | CM=[0, 0, 3, 1]
+      [Calib ] Other     : Sens= 60.0% | Spec= 86.1% | CM=[1, 2, 9, 18]
+Loading weights: 100%
+ 276/276 [00:00<00:00, 3576.51it/s]
+[PATCH] Routed 1 DASS SelectiveScan hooks -> differentiable GPU Parallel Scan.
+  [fold_3] Train Patient Priors: [0.22, 0.34, 0.052, 0.387] | LogitAdj Offset: [-0.5299999713897705, -0.37700000405311584, -1.031999945640564, -0.3319999873638153]
+
+---------------------------------------------------------------------------
+RUNNING [FOLD_3] | Train: 5,656 chunks (354 batches) | Val: 2,244 | Test: 1,830
+---------------------------------------------------------------------------
+  [fold_3 | Ep 01/12] Batch 050/354 | Avg Train Loss: 1.6279 | Elapsed: 13s (0.27s/batch)
+  [fold_3 | Ep 01/12] Batch 100/354 | Avg Train Loss: 1.5366 | Elapsed: 27s (0.27s/batch)
+  [fold_3 | Ep 01/12] Batch 150/354 | Avg Train Loss: 1.4731 | Elapsed: 40s (0.27s/batch)
+  [fold_3 | Ep 01/12] Batch 200/354 | Avg Train Loss: 1.4461 | Elapsed: 53s (0.26s/batch)
+  [fold_3 | Ep 01/12] Batch 250/354 | Avg Train Loss: 1.4242 | Elapsed: 66s (0.26s/batch)
+  [fold_3 | Ep 01/12] Batch 300/354 | Avg Train Loss: 1.4075 | Elapsed: 79s (0.26s/batch)
+  [fold_3 | Ep 01/12] Batch 350/354 | Avg Train Loss: 1.3897 | Elapsed: 92s (0.26s/batch)
+  [fold_3 | Ep 01/12] Batch 354/354 | Avg Train Loss: 1.3904 | Elapsed: 93s (0.26s/batch)
+  >> Epoch 01/12 (136s) | TrainLoss=1.3904 | ValLoss=1.4618 | ValMacroF1=0.4227 | ValAUROC=0.8391 | Score=0.6309 | Recall[H=82%, C=48%, P=100%, O=17%]
+     [*] Saved NEW BEST Checkpoint -> fold_3 Epoch 01 (Composite Score: 0.6309)
+  [fold_3 | Ep 02/12] Batch 050/354 | Avg Train Loss: 1.3005 | Elapsed: 13s (0.26s/batch)
+  [fold_3 | Ep 02/12] Batch 100/354 | Avg Train Loss: 1.2812 | Elapsed: 26s (0.26s/batch)
+  [fold_3 | Ep 02/12] Batch 150/354 | Avg Train Loss: 1.2804 | Elapsed: 39s (0.26s/batch)
+  [fold_3 | Ep 02/12] Batch 200/354 | Avg Train Loss: 1.2715 | Elapsed: 53s (0.26s/batch)
+  [fold_3 | Ep 02/12] Batch 250/354 | Avg Train Loss: 1.2634 | Elapsed: 66s (0.26s/batch)
+  [fold_3 | Ep 02/12] Batch 300/354 | Avg Train Loss: 1.2660 | Elapsed: 79s (0.26s/batch)
+  [fold_3 | Ep 02/12] Batch 350/354 | Avg Train Loss: 1.2693 | Elapsed: 92s (0.26s/batch)
+  [fold_3 | Ep 02/12] Batch 354/354 | Avg Train Loss: 1.2683 | Elapsed: 93s (0.26s/batch)
+  >> Epoch 02/12 (133s) | TrainLoss=1.2683 | ValLoss=1.3603 | ValMacroF1=0.3986 | ValAUROC=0.8036 | Score=0.6011 | Recall[H=41%, C=43%, P=50%, O=38%]
+  [fold_3 | Ep 03/12] Batch 050/354 | Avg Train Loss: 1.2427 | Elapsed: 13s (0.26s/batch)
+  [fold_3 | Ep 03/12] Batch 100/354 | Avg Train Loss: 1.2541 | Elapsed: 26s (0.26s/batch)
+  [fold_3 | Ep 03/12] Batch 150/354 | Avg Train Loss: 1.2559 | Elapsed: 39s (0.26s/batch)
+  [fold_3 | Ep 03/12] Batch 200/354 | Avg Train Loss: 1.2444 | Elapsed: 53s (0.26s/batch)
+  [fold_3 | Ep 03/12] Batch 250/354 | Avg Train Loss: 1.2393 | Elapsed: 66s (0.26s/batch)
+  [fold_3 | Ep 03/12] Batch 300/354 | Avg Train Loss: 1.2373 | Elapsed: 79s (0.26s/batch)
+  [fold_3 | Ep 03/12] Batch 350/354 | Avg Train Loss: 1.2393 | Elapsed: 92s (0.26s/batch)
+  [fold_3 | Ep 03/12] Batch 354/354 | Avg Train Loss: 1.2411 | Elapsed: 93s (0.26s/batch)
+  >> Epoch 03/12 (133s) | TrainLoss=1.2411 | ValLoss=1.4163 | ValMacroF1=0.4777 | ValAUROC=0.8243 | Score=0.6510 | Recall[H=71%, C=48%, P=50%, O=42%]
+  [fold_3 | Ep 04/12] Batch 050/354 | Avg Train Loss: 1.2633 | Elapsed: 13s (0.26s/batch)
+  [fold_3 | Ep 04/12] Batch 100/354 | Avg Train Loss: 1.2431 | Elapsed: 26s (0.26s/batch)
+  [fold_3 | Ep 04/12] Batch 150/354 | Avg Train Loss: 1.2333 | Elapsed: 40s (0.26s/batch)
+  [fold_3 | Ep 04/12] Batch 200/354 | Avg Train Loss: 1.2305 | Elapsed: 53s (0.26s/batch)
+  [fold_3 | Ep 04/12] Batch 250/354 | Avg Train Loss: 1.2340 | Elapsed: 66s (0.26s/batch)
+  [fold_3 | Ep 04/12] Batch 300/354 | Avg Train Loss: 1.2302 | Elapsed: 79s (0.26s/batch)
+  [fold_3 | Ep 04/12] Batch 350/354 | Avg Train Loss: 1.2279 | Elapsed: 92s (0.26s/batch)
+  [fold_3 | Ep 04/12] Batch 354/354 | Avg Train Loss: 1.2291 | Elapsed: 93s (0.26s/batch)
+  >> Epoch 04/12 (133s) | TrainLoss=1.2291 | ValLoss=1.3757 | ValMacroF1=0.4043 | ValAUROC=0.8379 | Score=0.6211 | Recall[H=41%, C=48%, P=100%, O=29%]
+  >>> [fold_3] Phase 2: Unfreezing Audio DASS Backbone (bb_lr=1.88e-05, head_lr=2.50e-04, MicroBS=16x2) <<<
+  [fold_3 | Ep 05/12] Batch 050/354 | Avg Train Loss: 1.1876 | Elapsed: 47s (0.94s/batch)
+  [fold_3 | Ep 05/12] Batch 100/354 | Avg Train Loss: 1.1651 | Elapsed: 94s (0.94s/batch)
+  [fold_3 | Ep 05/12] Batch 150/354 | Avg Train Loss: 1.1645 | Elapsed: 140s (0.94s/batch)
+  [fold_3 | Ep 05/12] Batch 200/354 | Avg Train Loss: 1.1652 | Elapsed: 187s (0.93s/batch)
+  [fold_3 | Ep 05/12] Batch 250/354 | Avg Train Loss: 1.1471 | Elapsed: 234s (0.93s/batch)
+  [fold_3 | Ep 05/12] Batch 300/354 | Avg Train Loss: 1.1419 | Elapsed: 280s (0.93s/batch)
+  [fold_3 | Ep 05/12] Batch 350/354 | Avg Train Loss: 1.1380 | Elapsed: 327s (0.93s/batch)
+  [fold_3 | Ep 05/12] Batch 354/354 | Avg Train Loss: 1.1359 | Elapsed: 330s (0.93s/batch)
+  >> Epoch 05/12 (371s) | TrainLoss=1.1359 | ValLoss=1.3540 | ValMacroF1=0.4580 | ValAUROC=0.8522 | Score=0.6551 | Recall[H=76%, C=48%, P=100%, O=25%]
+  [fold_3 | Ep 06/12] Batch 050/354 | Avg Train Loss: 1.0606 | Elapsed: 47s (0.94s/batch)
+  [fold_3 | Ep 06/12] Batch 100/354 | Avg Train Loss: 1.0377 | Elapsed: 94s (0.94s/batch)
+  [fold_3 | Ep 06/12] Batch 150/354 | Avg Train Loss: 1.0184 | Elapsed: 140s (0.94s/batch)
+  [fold_3 | Ep 06/12] Batch 200/354 | Avg Train Loss: 1.0061 | Elapsed: 187s (0.94s/batch)
+  [fold_3 | Ep 06/12] Batch 250/354 | Avg Train Loss: 1.0027 | Elapsed: 234s (0.94s/batch)
+  [fold_3 | Ep 06/12] Batch 300/354 | Avg Train Loss: 0.9865 | Elapsed: 281s (0.94s/batch)
+  [fold_3 | Ep 06/12] Batch 350/354 | Avg Train Loss: 0.9826 | Elapsed: 327s (0.94s/batch)
+  [fold_3 | Ep 06/12] Batch 354/354 | Avg Train Loss: 0.9818 | Elapsed: 330s (0.93s/batch)
+  >> Epoch 06/12 (371s) | TrainLoss=0.9818 | ValLoss=1.0505 | ValMacroF1=0.5231 | ValAUROC=0.8530 | Score=0.6880 | Recall[H=65%, C=71%, P=50%, O=46%]
+     [*] Saved NEW BEST Checkpoint -> fold_3 Epoch 06 (Composite Score: 0.6880)
+  [fold_3 | Ep 07/12] Batch 050/354 | Avg Train Loss: 0.9266 | Elapsed: 47s (0.94s/batch)
+  [fold_3 | Ep 07/12] Batch 100/354 | Avg Train Loss: 0.9267 | Elapsed: 94s (0.94s/batch)
+  [fold_3 | Ep 07/12] Batch 150/354 | Avg Train Loss: 0.9229 | Elapsed: 140s (0.94s/batch)
+  [fold_3 | Ep 07/12] Batch 200/354 | Avg Train Loss: 0.9194 | Elapsed: 187s (0.94s/batch)
+  [fold_3 | Ep 07/12] Batch 250/354 | Avg Train Loss: 0.9163 | Elapsed: 234s (0.94s/batch)
+  [fold_3 | Ep 07/12] Batch 300/354 | Avg Train Loss: 0.9099 | Elapsed: 280s (0.93s/batch)
+  [fold_3 | Ep 07/12] Batch 350/354 | Avg Train Loss: 0.9042 | Elapsed: 327s (0.93s/batch)
+  [fold_3 | Ep 07/12] Batch 354/354 | Avg Train Loss: 0.9029 | Elapsed: 330s (0.93s/batch)
+  >> Epoch 07/12 (371s) | TrainLoss=0.9029 | ValLoss=1.2005 | ValMacroF1=0.4779 | ValAUROC=0.8613 | Score=0.6696 | Recall[H=88%, C=52%, P=50%, O=33%]
+  [fold_3 | Ep 08/12] Batch 050/354 | Avg Train Loss: 0.8245 | Elapsed: 47s (0.94s/batch)
+  [fold_3 | Ep 08/12] Batch 100/354 | Avg Train Loss: 0.8297 | Elapsed: 94s (0.94s/batch)
+  [fold_3 | Ep 08/12] Batch 150/354 | Avg Train Loss: 0.8393 | Elapsed: 140s (0.94s/batch)
+  [fold_3 | Ep 08/12] Batch 200/354 | Avg Train Loss: 0.8267 | Elapsed: 187s (0.94s/batch)
+  [fold_3 | Ep 08/12] Batch 250/354 | Avg Train Loss: 0.8212 | Elapsed: 234s (0.94s/batch)
+  [fold_3 | Ep 08/12] Batch 300/354 | Avg Train Loss: 0.8198 | Elapsed: 281s (0.94s/batch)
+  [fold_3 | Ep 08/12] Batch 350/354 | Avg Train Loss: 0.8182 | Elapsed: 327s (0.94s/batch)
+  [fold_3 | Ep 08/12] Batch 354/354 | Avg Train Loss: 0.8169 | Elapsed: 330s (0.93s/batch)
+  >> Epoch 08/12 (371s) | TrainLoss=0.8169 | ValLoss=1.1710 | ValMacroF1=0.5221 | ValAUROC=0.8565 | Score=0.6893 | Recall[H=65%, C=76%, P=50%, O=42%]
+     [*] Saved NEW BEST Checkpoint -> fold_3 Epoch 08 (Composite Score: 0.6893)
+  [fold_3 | Ep 09/12] Batch 050/354 | Avg Train Loss: 0.8001 | Elapsed: 47s (0.94s/batch)
+  [fold_3 | Ep 09/12] Batch 100/354 | Avg Train Loss: 0.7842 | Elapsed: 94s (0.94s/batch)
+  [fold_3 | Ep 09/12] Batch 150/354 | Avg Train Loss: 0.7851 | Elapsed: 140s (0.94s/batch)
+  [fold_3 | Ep 09/12] Batch 200/354 | Avg Train Loss: 0.7724 | Elapsed: 187s (0.94s/batch)
+  [fold_3 | Ep 09/12] Batch 250/354 | Avg Train Loss: 0.7711 | Elapsed: 234s (0.94s/batch)
+  [fold_3 | Ep 09/12] Batch 300/354 | Avg Train Loss: 0.7693 | Elapsed: 281s (0.94s/batch)
+  [fold_3 | Ep 09/12] Batch 350/354 | Avg Train Loss: 0.7695 | Elapsed: 327s (0.94s/batch)
+  [fold_3 | Ep 09/12] Batch 354/354 | Avg Train Loss: 0.7683 | Elapsed: 331s (0.93s/batch)
+  >> Epoch 09/12 (371s) | TrainLoss=0.7683 | ValLoss=1.0882 | ValMacroF1=0.5502 | ValAUROC=0.8479 | Score=0.6991 | Recall[H=65%, C=62%, P=50%, O=62%]
+     [*] Saved NEW BEST Checkpoint -> fold_3 Epoch 09 (Composite Score: 0.6991)
+  [fold_3 | Ep 10/12] Batch 050/354 | Avg Train Loss: 0.7657 | Elapsed: 47s (0.94s/batch)
+  [fold_3 | Ep 10/12] Batch 100/354 | Avg Train Loss: 0.7278 | Elapsed: 94s (0.94s/batch)
+  [fold_3 | Ep 10/12] Batch 150/354 | Avg Train Loss: 0.7118 | Elapsed: 140s (0.94s/batch)
+  [fold_3 | Ep 10/12] Batch 200/354 | Avg Train Loss: 0.7158 | Elapsed: 187s (0.94s/batch)
+  [fold_3 | Ep 10/12] Batch 250/354 | Avg Train Loss: 0.7260 | Elapsed: 234s (0.94s/batch)
+  [fold_3 | Ep 10/12] Batch 300/354 | Avg Train Loss: 0.7201 | Elapsed: 281s (0.94s/batch)
+  [fold_3 | Ep 10/12] Batch 350/354 | Avg Train Loss: 0.7160 | Elapsed: 327s (0.94s/batch)
+  [fold_3 | Ep 10/12] Batch 354/354 | Avg Train Loss: 0.7162 | Elapsed: 331s (0.93s/batch)
+  >> Epoch 10/12 (371s) | TrainLoss=0.7162 | ValLoss=1.0585 | ValMacroF1=0.5362 | ValAUROC=0.8557 | Score=0.6960 | Recall[H=59%, C=62%, P=50%, O=62%]
+  [fold_3 | Ep 11/12] Batch 050/354 | Avg Train Loss: 0.7294 | Elapsed: 47s (0.94s/batch)
+  [fold_3 | Ep 11/12] Batch 100/354 | Avg Train Loss: 0.7275 | Elapsed: 94s (0.94s/batch)
+  [fold_3 | Ep 11/12] Batch 150/354 | Avg Train Loss: 0.7200 | Elapsed: 140s (0.94s/batch)
+  [fold_3 | Ep 11/12] Batch 200/354 | Avg Train Loss: 0.7209 | Elapsed: 187s (0.94s/batch)
+  [fold_3 | Ep 11/12] Batch 250/354 | Avg Train Loss: 0.7218 | Elapsed: 234s (0.94s/batch)
+  [fold_3 | Ep 11/12] Batch 300/354 | Avg Train Loss: 0.7191 | Elapsed: 281s (0.94s/batch)
+  [fold_3 | Ep 11/12] Batch 350/354 | Avg Train Loss: 0.7200 | Elapsed: 327s (0.94s/batch)
+  [fold_3 | Ep 11/12] Batch 354/354 | Avg Train Loss: 0.7187 | Elapsed: 331s (0.93s/batch)
+  >> Epoch 11/12 (371s) | TrainLoss=0.7187 | ValLoss=1.0954 | ValMacroF1=0.5381 | ValAUROC=0.8505 | Score=0.6943 | Recall[H=65%, C=57%, P=50%, O=62%]
+  [fold_3 | Ep 12/12] Batch 050/354 | Avg Train Loss: 0.7078 | Elapsed: 47s (0.94s/batch)
+  [fold_3 | Ep 12/12] Batch 100/354 | Avg Train Loss: 0.7069 | Elapsed: 94s (0.94s/batch)
+  [fold_3 | Ep 12/12] Batch 150/354 | Avg Train Loss: 0.7110 | Elapsed: 140s (0.94s/batch)
+  [fold_3 | Ep 12/12] Batch 200/354 | Avg Train Loss: 0.7152 | Elapsed: 187s (0.94s/batch)
+  [fold_3 | Ep 12/12] Batch 250/354 | Avg Train Loss: 0.7064 | Elapsed: 234s (0.94s/batch)
+  [fold_3 | Ep 12/12] Batch 300/354 | Avg Train Loss: 0.7017 | Elapsed: 281s (0.94s/batch)
+  [fold_3 | Ep 12/12] Batch 350/354 | Avg Train Loss: 0.7017 | Elapsed: 327s (0.94s/batch)
+  [fold_3 | Ep 12/12] Batch 354/354 | Avg Train Loss: 0.7019 | Elapsed: 330s (0.93s/batch)
+  >> Epoch 12/12 (371s) | TrainLoss=0.7019 | ValLoss=1.0636 | ValMacroF1=0.5502 | ValAUROC=0.8470 | Score=0.6986 | Recall[H=65%, C=62%, P=50%, O=62%]
+
+  === UNSEEN TEST RESULTS FOR [FOLD_3] (Best Ep 09, Val-Tuned tau*=0.42) ===
+    Standard Argmax  -> Macro-F1: 0.4734 | AUROC: 0.7600 | Acc: 50.00%
+      [Argmax] Healthy   : Sens= 88.9% | Spec= 89.8% | CM=[8, 0, 1, 0]
+      [Argmax] COPD      : Sens= 42.1% | Spec= 92.3% | CM=[1, 8, 3, 7]
+      [Argmax] Pneumonia : Sens= 20.0% | Spec= 77.4% | CM=[0, 2, 1, 2]
+      [Argmax] Other     : Sens= 48.0% | Spec= 72.7% | CM=[4, 1, 8, 12]
+    Val-Calib (tau*) -> Macro-F1: 0.5004 | AUROC: 0.7600 | Acc: 55.17%
+      [Calib ] Healthy   : Sens= 88.9% | Spec= 87.8% | CM=[8, 0, 0, 1]
+      [Calib ] COPD      : Sens= 47.4% | Spec= 92.3% | CM=[1, 9, 2, 7]
+      [Calib ] Pneumonia : Sens= 20.0% | Spec= 86.8% | CM=[0, 2, 1, 2]
+      [Calib ] Other     : Sens= 56.0% | Spec= 69.7% | CM=[5, 1, 5, 14]
+Loading weights: 100%
+ 276/276 [00:00<00:00, 4075.01it/s]
+[PATCH] Routed 1 DASS SelectiveScan hooks -> differentiable GPU Parallel Scan.
+  [fold_4] Train Patient Priors: [0.189, 0.319, 0.065, 0.427] | LogitAdj Offset: [-0.5830000042915344, -0.4000000059604645, -0.9570000171661377, -0.2980000078678131]
+
+---------------------------------------------------------------------------
+RUNNING [FOLD_4] | Train: 5,664 chunks (354 batches) | Val: 1,822 | Test: 2,244
+---------------------------------------------------------------------------
+  [fold_4 | Ep 01/12] Batch 050/354 | Avg Train Loss: 1.5441 | Elapsed: 13s (0.27s/batch)
+  [fold_4 | Ep 01/12] Batch 100/354 | Avg Train Loss: 1.4954 | Elapsed: 27s (0.27s/batch)
+  [fold_4 | Ep 01/12] Batch 150/354 | Avg Train Loss: 1.4565 | Elapsed: 40s (0.27s/batch)
+  [fold_4 | Ep 01/12] Batch 200/354 | Avg Train Loss: 1.4237 | Elapsed: 53s (0.26s/batch)
+  [fold_4 | Ep 01/12] Batch 250/354 | Avg Train Loss: 1.3998 | Elapsed: 66s (0.26s/batch)
+  [fold_4 | Ep 01/12] Batch 300/354 | Avg Train Loss: 1.3800 | Elapsed: 79s (0.26s/batch)
+  [fold_4 | Ep 01/12] Batch 350/354 | Avg Train Loss: 1.3684 | Elapsed: 92s (0.26s/batch)
+  [fold_4 | Ep 01/12] Batch 354/354 | Avg Train Loss: 1.3694 | Elapsed: 93s (0.26s/batch)
+  >> Epoch 01/12 (128s) | TrainLoss=1.3694 | ValLoss=1.4735 | ValMacroF1=0.3250 | ValAUROC=0.6864 | Score=0.5057 | Recall[H=75%, C=24%, P=67%, O=15%]
+     [*] Saved NEW BEST Checkpoint -> fold_4 Epoch 01 (Composite Score: 0.5057)
+  [fold_4 | Ep 02/12] Batch 050/354 | Avg Train Loss: 1.2784 | Elapsed: 13s (0.26s/batch)
+  [fold_4 | Ep 02/12] Batch 100/354 | Avg Train Loss: 1.2882 | Elapsed: 26s (0.26s/batch)
+  [fold_4 | Ep 02/12] Batch 150/354 | Avg Train Loss: 1.2925 | Elapsed: 39s (0.26s/batch)
+  [fold_4 | Ep 02/12] Batch 200/354 | Avg Train Loss: 1.2746 | Elapsed: 53s (0.26s/batch)
+  [fold_4 | Ep 02/12] Batch 250/354 | Avg Train Loss: 1.2678 | Elapsed: 66s (0.26s/batch)
+  [fold_4 | Ep 02/12] Batch 300/354 | Avg Train Loss: 1.2666 | Elapsed: 79s (0.26s/batch)
+  [fold_4 | Ep 02/12] Batch 350/354 | Avg Train Loss: 1.2593 | Elapsed: 92s (0.26s/batch)
+  [fold_4 | Ep 02/12] Batch 354/354 | Avg Train Loss: 1.2589 | Elapsed: 93s (0.26s/batch)
+  >> Epoch 02/12 (126s) | TrainLoss=1.2589 | ValLoss=1.5388 | ValMacroF1=0.4057 | ValAUROC=0.6785 | Score=0.5421 | Recall[H=69%, C=24%, P=67%, O=40%]
+  [fold_4 | Ep 03/12] Batch 050/354 | Avg Train Loss: 1.2589 | Elapsed: 13s (0.26s/batch)
+  [fold_4 | Ep 03/12] Batch 100/354 | Avg Train Loss: 1.2381 | Elapsed: 26s (0.26s/batch)
+  [fold_4 | Ep 03/12] Batch 150/354 | Avg Train Loss: 1.2270 | Elapsed: 40s (0.26s/batch)
+  [fold_4 | Ep 03/12] Batch 200/354 | Avg Train Loss: 1.2228 | Elapsed: 53s (0.26s/batch)
+  [fold_4 | Ep 03/12] Batch 250/354 | Avg Train Loss: 1.2212 | Elapsed: 66s (0.26s/batch)
+  [fold_4 | Ep 03/12] Batch 300/354 | Avg Train Loss: 1.2172 | Elapsed: 79s (0.26s/batch)
+  [fold_4 | Ep 03/12] Batch 350/354 | Avg Train Loss: 1.2103 | Elapsed: 92s (0.26s/batch)
+  [fold_4 | Ep 03/12] Batch 354/354 | Avg Train Loss: 1.2105 | Elapsed: 93s (0.26s/batch)
+  >> Epoch 03/12 (126s) | TrainLoss=1.2105 | ValLoss=1.6061 | ValMacroF1=0.4431 | ValAUROC=0.6782 | Score=0.5606 | Recall[H=69%, C=24%, P=67%, O=55%]
+  [fold_4 | Ep 04/12] Batch 050/354 | Avg Train Loss: 1.2381 | Elapsed: 13s (0.26s/batch)
+  [fold_4 | Ep 04/12] Batch 100/354 | Avg Train Loss: 1.2377 | Elapsed: 26s (0.26s/batch)
+  [fold_4 | Ep 04/12] Batch 150/354 | Avg Train Loss: 1.2259 | Elapsed: 39s (0.26s/batch)
+  [fold_4 | Ep 04/12] Batch 200/354 | Avg Train Loss: 1.2192 | Elapsed: 53s (0.26s/batch)
+  [fold_4 | Ep 04/12] Batch 250/354 | Avg Train Loss: 1.2066 | Elapsed: 66s (0.26s/batch)
+  [fold_4 | Ep 04/12] Batch 300/354 | Avg Train Loss: 1.2066 | Elapsed: 79s (0.26s/batch)
+  [fold_4 | Ep 04/12] Batch 350/354 | Avg Train Loss: 1.2024 | Elapsed: 92s (0.26s/batch)
+  [fold_4 | Ep 04/12] Batch 354/354 | Avg Train Loss: 1.2018 | Elapsed: 93s (0.26s/batch)
+  >> Epoch 04/12 (126s) | TrainLoss=1.2018 | ValLoss=1.4122 | ValMacroF1=0.4260 | ValAUROC=0.7040 | Score=0.5650 | Recall[H=69%, C=24%, P=67%, O=50%]
+  >>> [fold_4] Phase 2: Unfreezing Audio DASS Backbone (bb_lr=1.88e-05, head_lr=2.50e-04, MicroBS=16x2) <<<
+  [fold_4 | Ep 05/12] Batch 050/354 | Avg Train Loss: 1.1950 | Elapsed: 47s (0.94s/batch)
+  [fold_4 | Ep 05/12] Batch 100/354 | Avg Train Loss: 1.1605 | Elapsed: 94s (0.94s/batch)
+  [fold_4 | Ep 05/12] Batch 150/354 | Avg Train Loss: 1.1597 | Elapsed: 140s (0.94s/batch)
+  [fold_4 | Ep 05/12] Batch 200/354 | Avg Train Loss: 1.1598 | Elapsed: 187s (0.94s/batch)
+  [fold_4 | Ep 05/12] Batch 250/354 | Avg Train Loss: 1.1481 | Elapsed: 234s (0.94s/batch)
+  [fold_4 | Ep 05/12] Batch 300/354 | Avg Train Loss: 1.1426 | Elapsed: 281s (0.94s/batch)
+  [fold_4 | Ep 05/12] Batch 350/354 | Avg Train Loss: 1.1315 | Elapsed: 327s (0.94s/batch)
+  [fold_4 | Ep 05/12] Batch 354/354 | Avg Train Loss: 1.1310 | Elapsed: 331s (0.94s/batch)
+  >> Epoch 05/12 (364s) | TrainLoss=1.1310 | ValLoss=1.5070 | ValMacroF1=0.4662 | ValAUROC=0.7342 | Score=0.6002 | Recall[H=69%, C=32%, P=67%, O=55%]
+  [fold_4 | Ep 06/12] Batch 050/354 | Avg Train Loss: 1.0195 | Elapsed: 47s (0.94s/batch)
+  [fold_4 | Ep 06/12] Batch 100/354 | Avg Train Loss: 1.0102 | Elapsed: 94s (0.94s/batch)
+  [fold_4 | Ep 06/12] Batch 150/354 | Avg Train Loss: 1.0033 | Elapsed: 140s (0.94s/batch)
+  [fold_4 | Ep 06/12] Batch 200/354 | Avg Train Loss: 1.0125 | Elapsed: 187s (0.94s/batch)
+  [fold_4 | Ep 06/12] Batch 250/354 | Avg Train Loss: 1.0061 | Elapsed: 234s (0.94s/batch)
+  [fold_4 | Ep 06/12] Batch 300/354 | Avg Train Loss: 0.9961 | Elapsed: 281s (0.94s/batch)
+  [fold_4 | Ep 06/12] Batch 350/354 | Avg Train Loss: 0.9913 | Elapsed: 327s (0.94s/batch)
+  [fold_4 | Ep 06/12] Batch 354/354 | Avg Train Loss: 0.9925 | Elapsed: 331s (0.94s/batch)
+  >> Epoch 06/12 (364s) | TrainLoss=0.9925 | ValLoss=1.3729 | ValMacroF1=0.4798 | ValAUROC=0.7554 | Score=0.6176 | Recall[H=69%, C=40%, P=67%, O=50%]
+     [*] Saved NEW BEST Checkpoint -> fold_4 Epoch 06 (Composite Score: 0.6176)
+  [fold_4 | Ep 07/12] Batch 050/354 | Avg Train Loss: 0.9529 | Elapsed: 47s (0.94s/batch)
+  [fold_4 | Ep 07/12] Batch 100/354 | Avg Train Loss: 0.9462 | Elapsed: 94s (0.94s/batch)
+  [fold_4 | Ep 07/12] Batch 150/354 | Avg Train Loss: 0.9334 | Elapsed: 140s (0.94s/batch)
+  [fold_4 | Ep 07/12] Batch 200/354 | Avg Train Loss: 0.9169 | Elapsed: 187s (0.94s/batch)
+  [fold_4 | Ep 07/12] Batch 250/354 | Avg Train Loss: 0.8998 | Elapsed: 234s (0.94s/batch)
+  [fold_4 | Ep 07/12] Batch 300/354 | Avg Train Loss: 0.8939 | Elapsed: 281s (0.94s/batch)
+  [fold_4 | Ep 07/12] Batch 350/354 | Avg Train Loss: 0.8820 | Elapsed: 327s (0.94s/batch)
+  [fold_4 | Ep 07/12] Batch 354/354 | Avg Train Loss: 0.8827 | Elapsed: 331s (0.94s/batch)
+  >> Epoch 07/12 (364s) | TrainLoss=0.8827 | ValLoss=1.3607 | ValMacroF1=0.4755 | ValAUROC=0.7599 | Score=0.6177 | Recall[H=75%, C=48%, P=67%, O=35%]
+     [*] Saved NEW BEST Checkpoint -> fold_4 Epoch 07 (Composite Score: 0.6177)
+  [fold_4 | Ep 08/12] Batch 050/354 | Avg Train Loss: 0.8331 | Elapsed: 47s (0.94s/batch)
+  [fold_4 | Ep 08/12] Batch 100/354 | Avg Train Loss: 0.8265 | Elapsed: 94s (0.94s/batch)
+  [fold_4 | Ep 08/12] Batch 150/354 | Avg Train Loss: 0.8250 | Elapsed: 140s (0.94s/batch)
+  [fold_4 | Ep 08/12] Batch 200/354 | Avg Train Loss: 0.8279 | Elapsed: 187s (0.94s/batch)
+  [fold_4 | Ep 08/12] Batch 250/354 | Avg Train Loss: 0.8253 | Elapsed: 234s (0.94s/batch)
+  [fold_4 | Ep 08/12] Batch 300/354 | Avg Train Loss: 0.8223 | Elapsed: 280s (0.93s/batch)
+  [fold_4 | Ep 08/12] Batch 350/354 | Avg Train Loss: 0.8196 | Elapsed: 327s (0.93s/batch)
+  [fold_4 | Ep 08/12] Batch 354/354 | Avg Train Loss: 0.8197 | Elapsed: 331s (0.93s/batch)
+  >> Epoch 08/12 (364s) | TrainLoss=0.8197 | ValLoss=1.3105 | ValMacroF1=0.5116 | ValAUROC=0.7635 | Score=0.6376 | Recall[H=69%, C=64%, P=67%, O=35%]
+     [*] Saved NEW BEST Checkpoint -> fold_4 Epoch 08 (Composite Score: 0.6376)
+  [fold_4 | Ep 09/12] Batch 050/354 | Avg Train Loss: 0.7892 | Elapsed: 47s (0.94s/batch)
+  [fold_4 | Ep 09/12] Batch 100/354 | Avg Train Loss: 0.7822 | Elapsed: 94s (0.94s/batch)
+  [fold_4 | Ep 09/12] Batch 150/354 | Avg Train Loss: 0.7869 | Elapsed: 140s (0.94s/batch)
+  [fold_4 | Ep 09/12] Batch 200/354 | Avg Train Loss: 0.7794 | Elapsed: 187s (0.94s/batch)
+  [fold_4 | Ep 09/12] Batch 250/354 | Avg Train Loss: 0.7649 | Elapsed: 234s (0.94s/batch)
+  [fold_4 | Ep 09/12] Batch 300/354 | Avg Train Loss: 0.7623 | Elapsed: 280s (0.93s/batch)
+  [fold_4 | Ep 09/12] Batch 350/354 | Avg Train Loss: 0.7596 | Elapsed: 327s (0.93s/batch)
+  [fold_4 | Ep 09/12] Batch 354/354 | Avg Train Loss: 0.7591 | Elapsed: 331s (0.93s/batch)
+  >> Epoch 09/12 (364s) | TrainLoss=0.7591 | ValLoss=1.3879 | ValMacroF1=0.4914 | ValAUROC=0.7665 | Score=0.6289 | Recall[H=62%, C=44%, P=33%, O=65%]
+  [fold_4 | Ep 10/12] Batch 050/354 | Avg Train Loss: 0.7559 | Elapsed: 47s (0.94s/batch)
+  [fold_4 | Ep 10/12] Batch 100/354 | Avg Train Loss: 0.7480 | Elapsed: 94s (0.94s/batch)
+  [fold_4 | Ep 10/12] Batch 150/354 | Avg Train Loss: 0.7384 | Elapsed: 140s (0.94s/batch)
+  [fold_4 | Ep 10/12] Batch 200/354 | Avg Train Loss: 0.7313 | Elapsed: 187s (0.94s/batch)
+  [fold_4 | Ep 10/12] Batch 250/354 | Avg Train Loss: 0.7347 | Elapsed: 234s (0.94s/batch)
+  [fold_4 | Ep 10/12] Batch 300/354 | Avg Train Loss: 0.7323 | Elapsed: 281s (0.94s/batch)
+  [fold_4 | Ep 10/12] Batch 350/354 | Avg Train Loss: 0.7327 | Elapsed: 327s (0.94s/batch)
+  [fold_4 | Ep 10/12] Batch 354/354 | Avg Train Loss: 0.7326 | Elapsed: 331s (0.94s/batch)
+  >> Epoch 10/12 (364s) | TrainLoss=0.7326 | ValLoss=1.3926 | ValMacroF1=0.5096 | ValAUROC=0.7656 | Score=0.6376 | Recall[H=75%, C=48%, P=67%, O=45%]
+     [*] Saved NEW BEST Checkpoint -> fold_4 Epoch 10 (Composite Score: 0.6376)
+  [fold_4 | Ep 11/12] Batch 050/354 | Avg Train Loss: 0.7339 | Elapsed: 47s (0.94s/batch)
+  [fold_4 | Ep 11/12] Batch 100/354 | Avg Train Loss: 0.7268 | Elapsed: 93s (0.93s/batch)
+  [fold_4 | Ep 11/12] Batch 150/354 | Avg Train Loss: 0.7242 | Elapsed: 140s (0.93s/batch)
+  [fold_4 | Ep 11/12] Batch 200/354 | Avg Train Loss: 0.7057 | Elapsed: 187s (0.93s/batch)
+  [fold_4 | Ep 11/12] Batch 250/354 | Avg Train Loss: 0.6956 | Elapsed: 234s (0.93s/batch)
+  [fold_4 | Ep 11/12] Batch 300/354 | Avg Train Loss: 0.6974 | Elapsed: 281s (0.94s/batch)
+  [fold_4 | Ep 11/12] Batch 350/354 | Avg Train Loss: 0.6980 | Elapsed: 327s (0.94s/batch)
+  [fold_4 | Ep 11/12] Batch 354/354 | Avg Train Loss: 0.6975 | Elapsed: 331s (0.94s/batch)
+  >> Epoch 11/12 (364s) | TrainLoss=0.6975 | ValLoss=1.4649 | ValMacroF1=0.5247 | ValAUROC=0.7644 | Score=0.6446 | Recall[H=69%, C=44%, P=67%, O=60%]
+     [*] Saved NEW BEST Checkpoint -> fold_4 Epoch 11 (Composite Score: 0.6446)
+  [fold_4 | Ep 12/12] Batch 050/354 | Avg Train Loss: 0.6877 | Elapsed: 47s (0.94s/batch)
+  [fold_4 | Ep 12/12] Batch 100/354 | Avg Train Loss: 0.6879 | Elapsed: 94s (0.94s/batch)
+  [fold_4 | Ep 12/12] Batch 150/354 | Avg Train Loss: 0.6810 | Elapsed: 140s (0.94s/batch)
+  [fold_4 | Ep 12/12] Batch 200/354 | Avg Train Loss: 0.6871 | Elapsed: 187s (0.94s/batch)
+  [fold_4 | Ep 12/12] Batch 250/354 | Avg Train Loss: 0.6888 | Elapsed: 234s (0.94s/batch)
+  [fold_4 | Ep 12/12] Batch 300/354 | Avg Train Loss: 0.6896 | Elapsed: 281s (0.94s/batch)
+  [fold_4 | Ep 12/12] Batch 350/354 | Avg Train Loss: 0.6880 | Elapsed: 327s (0.94s/batch)
+  [fold_4 | Ep 12/12] Batch 354/354 | Avg Train Loss: 0.6891 | Elapsed: 331s (0.94s/batch)
+  >> Epoch 12/12 (364s) | TrainLoss=0.6891 | ValLoss=1.4428 | ValMacroF1=0.5247 | ValAUROC=0.7653 | Score=0.6450 | Recall[H=69%, C=44%, P=67%, O=60%]
+     [*] Saved NEW BEST Checkpoint -> fold_4 Epoch 12 (Composite Score: 0.6450)
+
+  === UNSEEN TEST RESULTS FOR [FOLD_4] (Best Ep 12, Val-Tuned tau*=0.36) ===
+    Standard Argmax  -> Macro-F1: 0.5123 | AUROC: 0.8453 | Acc: 64.06%
+      [Argmax] Healthy   : Sens= 64.7% | Spec= 89.4% | CM=[11, 0, 4, 2]
+      [Argmax] COPD      : Sens= 61.9% | Spec= 93.0% | CM=[1, 13, 1, 6]
+      [Argmax] Pneumonia : Sens=  0.0% | Spec= 90.3% | CM=[1, 0, 0, 1]
+      [Argmax] Other     : Sens= 70.8% | Spec= 77.5% | CM=[3, 3, 1, 17]
+    Val-Calib (tau*) -> Macro-F1: 0.5411 | AUROC: 0.8453 | Acc: 62.50%
+      [Calib ] Healthy   : Sens= 52.9% | Spec= 91.5% | CM=[9, 0, 6, 2]
+      [Calib ] COPD      : Sens= 61.9% | Spec= 93.0% | CM=[1, 13, 1, 6]
+      [Calib ] Pneumonia : Sens= 50.0% | Spec= 87.1% | CM=[0, 0, 1, 1]
+      [Calib ] Other     : Sens= 70.8% | Spec= 77.5% | CM=[3, 3, 1, 17]
+Loading weights:   0%|          | 0/276 [00:00<?, ?it/s]
+[PATCH] Routed 1 DASS SelectiveScan hooks -> differentiable GPU Parallel Scan.
+  [fold_5] Train Patient Priors: [0.213, 0.309, 0.059, 0.42] | LogitAdj Offset: [-0.5419999957084656, -0.41200000047683716, -0.9929999709129333, -0.30300000309944153]
+
+---------------------------------------------------------------------------
+RUNNING [FOLD_5] | Train: 6,016 chunks (376 batches) | Val: 1,892 | Test: 1,822
+---------------------------------------------------------------------------
+  [fold_5 | Ep 01/12] Batch 050/376 | Avg Train Loss: 1.5980 | Elapsed: 13s (0.27s/batch)
+  [fold_5 | Ep 01/12] Batch 100/376 | Avg Train Loss: 1.5355 | Elapsed: 27s (0.27s/batch)
+  [fold_5 | Ep 01/12] Batch 150/376 | Avg Train Loss: 1.4924 | Elapsed: 40s (0.27s/batch)
+  [fold_5 | Ep 01/12] Batch 200/376 | Avg Train Loss: 1.4692 | Elapsed: 53s (0.26s/batch)
+  [fold_5 | Ep 01/12] Batch 250/376 | Avg Train Loss: 1.4414 | Elapsed: 66s (0.26s/batch)
+  [fold_5 | Ep 01/12] Batch 300/376 | Avg Train Loss: 1.4243 | Elapsed: 79s (0.26s/batch)
+  [fold_5 | Ep 01/12] Batch 350/376 | Avg Train Loss: 1.4105 | Elapsed: 92s (0.26s/batch)
+  [fold_5 | Ep 01/12] Batch 376/376 | Avg Train Loss: 1.4014 | Elapsed: 99s (0.26s/batch)
+  >> Epoch 01/12 (134s) | TrainLoss=1.4014 | ValLoss=1.1754 | ValMacroF1=0.4126 | ValAUROC=0.7493 | Score=0.5810 | Recall[H=50%, C=50%, P=67%, O=29%]
+     [*] Saved NEW BEST Checkpoint -> fold_5 Epoch 01 (Composite Score: 0.5810)
+  [fold_5 | Ep 02/12] Batch 050/376 | Avg Train Loss: 1.3045 | Elapsed: 13s (0.26s/batch)
+  [fold_5 | Ep 02/12] Batch 100/376 | Avg Train Loss: 1.2979 | Elapsed: 26s (0.26s/batch)
+  [fold_5 | Ep 02/12] Batch 150/376 | Avg Train Loss: 1.2893 | Elapsed: 39s (0.26s/batch)
+  [fold_5 | Ep 02/12] Batch 200/376 | Avg Train Loss: 1.2785 | Elapsed: 53s (0.26s/batch)
+  [fold_5 | Ep 02/12] Batch 250/376 | Avg Train Loss: 1.2777 | Elapsed: 66s (0.26s/batch)
+  [fold_5 | Ep 02/12] Batch 300/376 | Avg Train Loss: 1.2696 | Elapsed: 79s (0.26s/batch)
+  [fold_5 | Ep 02/12] Batch 350/376 | Avg Train Loss: 1.2647 | Elapsed: 92s (0.26s/batch)
+  [fold_5 | Ep 02/12] Batch 376/376 | Avg Train Loss: 1.2605 | Elapsed: 99s (0.26s/batch)
+  >> Epoch 02/12 (133s) | TrainLoss=1.2605 | ValLoss=1.3253 | ValMacroF1=0.3736 | ValAUROC=0.7762 | Score=0.5749 | Recall[H=58%, C=36%, P=100%, O=17%]
+  [fold_5 | Ep 03/12] Batch 050/376 | Avg Train Loss: 1.2341 | Elapsed: 13s (0.26s/batch)
+  [fold_5 | Ep 03/12] Batch 100/376 | Avg Train Loss: 1.2468 | Elapsed: 26s (0.26s/batch)
+  [fold_5 | Ep 03/12] Batch 150/376 | Avg Train Loss: 1.2492 | Elapsed: 39s (0.26s/batch)
+  [fold_5 | Ep 03/12] Batch 200/376 | Avg Train Loss: 1.2502 | Elapsed: 53s (0.26s/batch)
+  [fold_5 | Ep 03/12] Batch 250/376 | Avg Train Loss: 1.2512 | Elapsed: 66s (0.26s/batch)
+  [fold_5 | Ep 03/12] Batch 300/376 | Avg Train Loss: 1.2482 | Elapsed: 79s (0.26s/batch)
+  [fold_5 | Ep 03/12] Batch 350/376 | Avg Train Loss: 1.2390 | Elapsed: 92s (0.26s/batch)
+  [fold_5 | Ep 03/12] Batch 376/376 | Avg Train Loss: 1.2414 | Elapsed: 99s (0.26s/batch)
+  >> Epoch 03/12 (133s) | TrainLoss=1.2414 | ValLoss=1.1687 | ValMacroF1=0.3659 | ValAUROC=0.7567 | Score=0.5613 | Recall[H=58%, C=50%, P=33%, O=17%]
+  [fold_5 | Ep 04/12] Batch 050/376 | Avg Train Loss: 1.2052 | Elapsed: 13s (0.26s/batch)
+  [fold_5 | Ep 04/12] Batch 100/376 | Avg Train Loss: 1.2204 | Elapsed: 26s (0.26s/batch)
+  [fold_5 | Ep 04/12] Batch 150/376 | Avg Train Loss: 1.2188 | Elapsed: 39s (0.26s/batch)
+  [fold_5 | Ep 04/12] Batch 200/376 | Avg Train Loss: 1.2214 | Elapsed: 53s (0.26s/batch)
+  [fold_5 | Ep 04/12] Batch 250/376 | Avg Train Loss: 1.2147 | Elapsed: 66s (0.26s/batch)
+  [fold_5 | Ep 04/12] Batch 300/376 | Avg Train Loss: 1.2169 | Elapsed: 79s (0.26s/batch)
+  [fold_5 | Ep 04/12] Batch 350/376 | Avg Train Loss: 1.2175 | Elapsed: 92s (0.26s/batch)
+  [fold_5 | Ep 04/12] Batch 376/376 | Avg Train Loss: 1.2132 | Elapsed: 99s (0.26s/batch)
+  >> Epoch 04/12 (133s) | TrainLoss=1.2132 | ValLoss=1.2171 | ValMacroF1=0.3513 | ValAUROC=0.7673 | Score=0.5593 | Recall[H=58%, C=41%, P=67%, O=12%]
+  >>> [fold_5] Phase 2: Unfreezing Audio DASS Backbone (bb_lr=1.88e-05, head_lr=2.50e-04, MicroBS=16x2) <<<
+  [fold_5 | Ep 05/12] Batch 050/376 | Avg Train Loss: 1.1921 | Elapsed: 47s (0.94s/batch)
+  [fold_5 | Ep 05/12] Batch 100/376 | Avg Train Loss: 1.1730 | Elapsed: 94s (0.94s/batch)
+  [fold_5 | Ep 05/12] Batch 150/376 | Avg Train Loss: 1.1742 | Elapsed: 140s (0.94s/batch)
+  [fold_5 | Ep 05/12] Batch 200/376 | Avg Train Loss: 1.1629 | Elapsed: 187s (0.93s/batch)
+  [fold_5 | Ep 05/12] Batch 250/376 | Avg Train Loss: 1.1513 | Elapsed: 234s (0.93s/batch)
+  [fold_5 | Ep 05/12] Batch 300/376 | Avg Train Loss: 1.1350 | Elapsed: 281s (0.94s/batch)
+  [fold_5 | Ep 05/12] Batch 350/376 | Avg Train Loss: 1.1289 | Elapsed: 327s (0.93s/batch)
+  [fold_5 | Ep 05/12] Batch 376/376 | Avg Train Loss: 1.1238 | Elapsed: 352s (0.93s/batch)
+  >> Epoch 05/12 (386s) | TrainLoss=1.1238 | ValLoss=1.0422 | ValMacroF1=0.4179 | ValAUROC=0.7938 | Score=0.6058 | Recall[H=50%, C=45%, P=33%, O=46%]
+  [fold_5 | Ep 06/12] Batch 050/376 | Avg Train Loss: 1.0095 | Elapsed: 47s (0.94s/batch)
+  [fold_5 | Ep 06/12] Batch 100/376 | Avg Train Loss: 1.0170 | Elapsed: 94s (0.94s/batch)
+  [fold_5 | Ep 06/12] Batch 150/376 | Avg Train Loss: 1.0116 | Elapsed: 140s (0.94s/batch)
+  [fold_5 | Ep 06/12] Batch 200/376 | Avg Train Loss: 1.0030 | Elapsed: 187s (0.93s/batch)
+  [fold_5 | Ep 06/12] Batch 250/376 | Avg Train Loss: 0.9950 | Elapsed: 234s (0.93s/batch)
+  [fold_5 | Ep 06/12] Batch 300/376 | Avg Train Loss: 0.9849 | Elapsed: 281s (0.94s/batch)
+  [fold_5 | Ep 06/12] Batch 350/376 | Avg Train Loss: 0.9779 | Elapsed: 327s (0.93s/batch)
+  [fold_5 | Ep 06/12] Batch 376/376 | Avg Train Loss: 0.9753 | Elapsed: 352s (0.93s/batch)
+  >> Epoch 06/12 (386s) | TrainLoss=0.9753 | ValLoss=1.0136 | ValMacroF1=0.5208 | ValAUROC=0.8128 | Score=0.6668 | Recall[H=83%, C=68%, P=33%, O=42%]
+     [*] Saved NEW BEST Checkpoint -> fold_5 Epoch 06 (Composite Score: 0.6668)
+  [fold_5 | Ep 07/12] Batch 050/376 | Avg Train Loss: 0.8803 | Elapsed: 47s (0.94s/batch)
+  [fold_5 | Ep 07/12] Batch 100/376 | Avg Train Loss: 0.8707 | Elapsed: 94s (0.94s/batch)
+  [fold_5 | Ep 07/12] Batch 150/376 | Avg Train Loss: 0.8715 | Elapsed: 140s (0.93s/batch)
+  [fold_5 | Ep 07/12] Batch 200/376 | Avg Train Loss: 0.8615 | Elapsed: 187s (0.93s/batch)
+  [fold_5 | Ep 07/12] Batch 250/376 | Avg Train Loss: 0.8534 | Elapsed: 234s (0.93s/batch)
+  [fold_5 | Ep 07/12] Batch 300/376 | Avg Train Loss: 0.8491 | Elapsed: 280s (0.93s/batch)
+  [fold_5 | Ep 07/12] Batch 350/376 | Avg Train Loss: 0.8478 | Elapsed: 327s (0.93s/batch)
+  [fold_5 | Ep 07/12] Batch 376/376 | Avg Train Loss: 0.8453 | Elapsed: 352s (0.93s/batch)
+  >> Epoch 07/12 (386s) | TrainLoss=0.8453 | ValLoss=1.0395 | ValMacroF1=0.4745 | ValAUROC=0.8221 | Score=0.6483 | Recall[H=50%, C=59%, P=67%, O=42%]
+  [fold_5 | Ep 08/12] Batch 050/376 | Avg Train Loss: 0.8174 | Elapsed: 47s (0.94s/batch)

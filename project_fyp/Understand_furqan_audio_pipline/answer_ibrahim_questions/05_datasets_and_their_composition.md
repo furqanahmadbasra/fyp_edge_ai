@@ -31,16 +31,18 @@ Every hospital used slightly different text labels; we mapped them into one unif
 *\*Transparent Dataset Note:* In **BRACETS**, the clinical `"Infection"` category maps to class `2` (`Pneumonia`) to align with our 3-class rural respiratory screening scope (`Healthy / COPD / Pneumonia`), and we document this explicitly.  
 *Bonus Supervision:* **ICBHI** recordings also include doctor-annotated `[has_crackle, has_wheeze]` labels, which we use as an auxiliary training concept signal (masked to `0` on KAUH and BRACETS so missing tags never hurt training).
 
-### Verified Final Clean `4 kHz` Proof (NOT `16 kHz`): Why We Excluded the 4th `Other` Class (`51.35%` vs. `72.11%` / `77.37%`)
-To prove empirically why `Other` (Asthma, URTI, Bronchiectasis, Heart Failure, ILD) should NOT be a 4th class, we trained the **exact same `Mamba v2` From-Scratch pipeline (Full Precision `32-Bit FP32`, `NO` Distillation)** on **4 classes (`3` folds, `185` unseen pts)** vs. **3 classes**:
+### Verified Final Clean `4 kHz` Proof (NOT `16 kHz`): Why We Excluded the 4th `Other` Class (Proven on BOTH Small Student AND Massive `29.5M` Teacher!)
+To prove empirically why `Other` (Asthma, URTI, Bronchiectasis, Heart Failure, ILD) should NOT be a 4th class, we tested **all 4 classes** on BOTH our **`1.21M` `Mamba v2` From-Scratch Student (`3` folds, `185` pts)** AND our **`29.5M` (`112.71 MB`) Pretrained `Audio DASS-Small` Teacher (`4` folds, `249` pts)** vs. our **3-Class** models:
 
 | Final Clean `4 kHz` Experiment (Patient-Disjoint, `0` Leakage) | Accuracy | Argmax Macro-F1 | Macro AUROC | ECE *(Confidence Error)* | Key Observation |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **4-Class `Mamba v2` Scratch** *(`H/C/P/Other`, `185` pts, Full Precision FP32, NO KD)* | `51.35%` | `0.4552` | `0.7596` | `0.1628` | **`43/79` (`54.4%`) `Other` pts scattered into H/C/P!** |
-| **3-Class `Mamba v2` Scratch** *(`H/C/P`, `190` pts, Full Precision FP32, NO KD)* | **`72.11%`** (`+20.76%`) | **`0.5693`** (`+0.1141`) | **`0.8448`** | **`0.0587`** | Clean acoustic boundaries! |
-| **3-Class `Stage 5B-2` FINAL** *(`H/C/P`, `190` pts, **1.58-Bit Ternary QAT + Distillation**)* | **`77.37%`** | **`0.6784`** | **`0.8625`** | **`0.0466`** | **`86.67%` Acc / `0.7452` F1** with `0.65` Referral Gate! |
+| **4-Class `Mamba v2` Scratch** *(`1.21M`, `H/C/P/Other`, 3F `185` pts, FP32, NO KD)* | `51.35%` | `0.4552` | `0.7596` | `0.1628` | **`43/79` (`54.4%`) `Other` pts scattered into H/C/P!** |
+| **4-Class `Audio DASS` Teacher** *(`29.5M`, `H/C/P/Other`, F1–F4 `249` pts, Pretrained FP32)* | `62.65%` (`-14.72%` vs 3-Class!) | `0.5584` (`-0.1132` vs 3-Class!) | `0.8251` *(Mean)* | — | **Even `112.7 MB` Teacher dropped COPD `-22.5%` (`20/80` → `Other`) & Pneu Prec to `13.9%` (`31` FP)!** |
+| **3-Class `Mamba v2` Scratch** *(`1.21M`, `H/C/P`, 5F `190` pts, FP32, NO KD)* | **`72.11%`** (`+20.76%`) | **`0.5693`** (`+0.1141`) | **`0.8448`** | **`0.0587`** | Clean acoustic boundaries! |
+| **3-Class `Audio DASS` Teacher** *(`29.5M`, `H/C/P`, 5F `190` pts, Pretrained FP32)* | **`77.37%`** | **`0.6716`** | **`0.8680`** | — | Strong 3-class Teacher (`83.8%` COPD recall)! |
+| **3-Class `Stage 5B-2` FINAL** *(`0.438 MB`, `H/C/P`, 5F `190` pts, **1.58-Bit QAT + KD**)* | **`77.37%`** | **`0.6784`** | **`0.8625`** | **`0.0466`** | **`86.67%` Acc / `0.7452` F1** with `0.65` Referral Gate! |
 
-Because `Other` mixes Asthma wheezes (like COPD), URTI normal breaths (like Healthy), and Heart-Failure crackles (like Pneumonia), keeping it as a 4th class collapses accuracy by **`-20.76%`** and ruins calibration (`ECE 0.1628`). Handling out-of-scope / ambiguous patients via our **`0.65` Confidence Referral Gate (`UNCERTAIN_REFER_TO_DOCTOR`)** is both cleaner and clinically safer!
+Because `Other` mixes Asthma wheezes (like COPD), URTI normal breaths (like Healthy), and Heart-Failure crackles (like Pneumonia), **even a massive `29.5M` AudioSet-pretrained Teacher drops `-14.72%` Accuracy and `-22.5%` COPD recall when forced to learn `Other`!** Handling out-of-scope / ambiguous patients via our **`0.65` Confidence Referral Gate (`UNCERTAIN_REFER_TO_DOCTOR`)** is both cleaner and clinically safer!
 
 ---
 
