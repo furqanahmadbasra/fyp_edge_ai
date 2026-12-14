@@ -334,7 +334,7 @@ MODELS_CATALOG: list[dict[str, Any]] = [
     },
     {
         "id": "stage4_opera",
-        "short_name": "Cambridge OPERA-CE (FP32, Pretrained CNN)",
+        "short_name": "Baseline: OPERA-CE (FP32, Pretrained CNN)",
         "plain_role": "Famous pretrained lung-sound CNN from University of Cambridge. Struggled across our 3 different hospital stethoscopes (53.2% Acc).",
         "name": "External Benchmark · Cambridge Lung CNN (OPERA-CE)",
         "badge": "CAMBRIDGE CNN",
@@ -376,7 +376,7 @@ MODELS_CATALOG: list[dict[str, Any]] = [
     },
     {
         "id": "transformer_v2",
-        "short_name": "Transformer 1.21M (FP32, Scratch, Log-Mel)",
+        "short_name": "Baseline: Transformer 1.21M (FP32, Scratch)",
         "plain_role": "A standard Transformer built with the exact same size (1.21M) and spectrogram as our Mamba, trained from scratch across 3 folds.",
         "name": "Comparison · Transformer (Same 1.21M Size, Spectrogram, From Scratch)",
         "badge": "TRANSFORMER",
@@ -422,7 +422,7 @@ MODELS_CATALOG: list[dict[str, Any]] = [
     },
     {
         "id": "mamba_v2_scratch_4class",
-        "short_name": "Our Mamba 4-Class (FP32, Scratch, +Other)",
+        "short_name": "Test: 4-Class + Other (FP32, Scratch)",
         "plain_role": "Test where we added a 4th mixed 'Other' class (Asthma, URTI, Heart Failure) — accuracy dropped -20.8%, proving 3 classes + Referral Gate is better.",
         "name": "4-Class Test · Mamba With 4th 'Other' Disease Class (From Scratch)",
         "badge": "4-CLASS TEST",
@@ -470,7 +470,8 @@ MODELS_CATALOG: list[dict[str, Any]] = [
     },
     {
         "id": "transformer_v3",
-        "short_name": "Transformer (FP32, Scratch, Raw SincNet)",
+        "short_name": "Test: Transformer Raw SincNet (FP32, Scratch)",
+        "hidden_in_sidebar": True,
         "plain_role": "Transformer fed raw audio waves directly (no spectrogram) on Fold 1 — missed nearly half of COPD patients (55% recall).",
         "name": "Comparison · Transformer on Raw Audio Waveform (Fold 1, From Scratch)",
         "badge": "RAW TRANSFORMER",
@@ -513,7 +514,8 @@ MODELS_CATALOG: list[dict[str, Any]] = [
     },
     {
         "id": "ablation_sincnet_mamba",
-        "short_name": "Our Mamba (FP32, Scratch, Raw SincNet)",
+        "short_name": "Test: Mamba Raw SincNet (FP32, Scratch)",
+        "hidden_in_sidebar": True,
         "plain_role": "Mamba fed raw audio waves directly (SincNet, no spectrogram) on Fold 1 — ran 3× slower on laptop CPU and scored lower than spectrogram.",
         "name": "Comparison · Mamba on Raw Audio Waveform (Fold 1, From Scratch)",
         "badge": "RAW ABLATION",
@@ -556,7 +558,8 @@ MODELS_CATALOG: list[dict[str, Any]] = [
     },
     {
         "id": "ablation_opt4_scratch",
-        "short_name": "Our Mamba (FP32, Scratch, Dual-STFT)",
+        "short_name": "Test: Dual-STFT Lossless (FP32, Scratch)",
+        "hidden_in_sidebar": True,
         "plain_role": "Lossless dual-window spectrogram (keeps all audio detail, no Mel filtering) trained from scratch — overfit stethoscope clicks (50% Healthy recall).",
         "name": "Comparison · Lossless Audio Spectrogram (Fold 1, From Scratch)",
         "badge": "LOSSLESS SCRATCH",
@@ -599,7 +602,7 @@ MODELS_CATALOG: list[dict[str, Any]] = [
     },
     {
         "id": "ablation_opt4_kd",
-        "short_name": "Our Mamba (FP32, KD, Dual-STFT)",
+        "short_name": "Test: Dual-STFT Lossless (FP32, KD)",
         "plain_role": "Lossless spectrogram even WITH Teacher guidance — still scored lower than our chosen spectrogram and ran 2.7× slower on laptop CPU.",
         "name": "Comparison · Lossless Audio Spectrogram With Teacher (Fold 1)",
         "badge": "LOSSLESS + KD",
@@ -694,7 +697,7 @@ PREBUILT_COMPARISONS: list[dict[str, Any]] = [
     },
     {
         "id": "three_class_vs_four_class",
-        "title": "3. (3-Class Mamba) vs (4-Class Mamba + Other)",
+        "title": "3. (3-Class) vs (4-Class + Other)",
         "subtitle": "3 Classes + Referral Gate vs Adding an 'Other' Class",
         "scope": "185–190 Patients",
         "question": "Why do we predict 3 diseases + a 'Refer to Doctor' gate instead of adding a 4th 'Other' disease class?",
@@ -711,53 +714,8 @@ PREBUILT_COMPARISONS: list[dict[str, Any]] = [
         ],
     },
     {
-        "id": "teacher_vs_opera",
-        "title": "4. (Our 1.58-Bit Mamba) vs (Cambridge OPERA-CE)",
-        "subtitle": "Our Final Mamba vs Cambridge OPERA-CE (15.32 MB)",
-        "scope": "190 Patients · 3 Hospitals",
-        "question": "How does our tiny offline model compare to University of Cambridge's respiratory AI (OPERA-CE)?",
-        "winner_id": "stage5b_ternary",
-        "model_ids": ["stage4_opera", "stage3_teacher", "stage5b_ternary"],
-        "verdict": (
-            "Our 0.44 MB Final Mamba beat Cambridge's 15.32 MB OPERA-CE by +24.21% Accuracy (77.37% vs 53.16%) "
-            "while being 35× smaller. OPERA-CE failed to adapt across 3 different hospital stethoscopes."
-        ),
-        "highlights": [
-            {"label": "Accuracy Advantage", "value": "+24.21% Higher", "tone": "green", "detail": "77.37% (Our Model) vs 53.16% (Cambridge OPERA-CE)"},
-            {"label": "Size Advantage", "value": "35× Smaller", "tone": "green", "detail": "0.438 MB vs 15.32 MB on disk"},
-            {"label": "Cambridge Hospital Drift", "value": "53.16% Accuracy", "tone": "red", "detail": "Struggled when mixing 3 different stethoscopes"},
-        ],
-    },
-    {
-        "id": "lossless_vs_logmel",
-        "title": "5. (Log-Mel) vs (Raw SincNet & Dual-STFT)",
-        "subtitle": "Which Audio Input Works Best on Fold 1 (37 Patients)?",
-        "scope": "Fold 1 · 37 Patients",
-        "question": "Should we feed the model our clean Lung Spectrogram, Raw Audio Waves, or Lossless Audio?",
-        "winner_id": "stage5a_fp32",
-        "model_ids": [
-            "ablation_opt4_scratch",
-            "ablation_sincnet_mamba",
-            "transformer_v3",
-            "transformer_v2",
-            "ablation_opt4_kd",
-            "stage5a_fp32",
-            "stage5b_ternary",
-        ],
-        "use_fold1_subset": True,
-        "verdict": (
-            "Our Lung Spectrogram (50–2,000 Hz Slaney Log-Mel) beat every raw and lossless option — reaching 86.49% Accuracy "
-            "while running 2.7× to 3.2× faster. Raw and lossless audio kept stethoscope rub noise that confused the model."
-        ),
-        "highlights": [
-            {"label": "Best Fold 1 Score", "value": "86.49% Acc / 0.8322 F1", "tone": "green", "detail": "Spectrogram + Mamba beat all raw & lossless tests"},
-            {"label": "CPU Speedup", "value": "2.7× – 3.2× Faster", "tone": "green", "detail": "34 ms vs 90 ms (Lossless) & 110 ms (Raw Audio)"},
-            {"label": "Lossless Overfitting", "value": "70.3% Acc (Scratch)", "tone": "red", "detail": "Overfit stethoscope clicks on Healthy patients"},
-        ],
-    },
-    {
         "id": "cross_hospital",
-        "title": "6. 3 Hospitals: (ICBHI) vs (KAUH) vs (BRACETS)",
+        "title": "4. 3 Hospitals: (ICBHI) vs (KAUH) vs (BRACETS)",
         "subtitle": "Results Across 3 Independent Hospitals & Countries",
         "scope": "3 Hospitals · 190 Patients",
         "question": "Does our 0.44 MB model work across different hospitals and stethoscope brands?",
@@ -912,6 +870,66 @@ PAPER_BENCHMARKS: list[dict[str, Any]] = [
             {"metric": "Hospitals Evaluated", "paper": "1 Dataset (ICBHI only)", "ours": "3 Hospitals (190 Unseen Patients)", "diff": "Multi-hospital", "win": True, "core": True},
             {"metric": "Backbone Complexity", "paper": "Transformer O(T²)", "ours": "Mamba SSM O(T)", "diff": "Linear time", "win": True, "core": False},
             {"metric": "Published Task (Different)", "paper": "ICBHI 4-class cycles (62.4% / 65.5%)", "ours": "3-class patients (77.37% · 190 pts)", "diff": "Different task", "win": True, "core": False},
+        ],
+    },
+]
+
+
+# ==============================================================================
+# DATASET-SPECIFIC SAME-TASK PAPERS (BRACETS · SEPARATE SECTION)
+# ==============================================================================
+
+DATASET_PAPER_BENCHMARKS: list[dict[str, Any]] = [
+    {
+        "id": "bracets_pessoa_2023",
+        "title": "1. (Our 1.58-Bit) vs (BRACETS '23)",
+        "we_win_acc": True,
+        "scope_badge": "BRACETS · Subject-Isolated",
+        "paper_short": "Pessoa et al. (CMPB, 2023) — BRACETS Original Baseline",
+        "paper_title": "BRACETS: Bimodal Repository of Auscultation Coupled with Electrical Impedance Thoracic Signals",
+        "venue_year": "Elsevier CMPB 2023",
+        "url": "https://doi.org/10.1016/j.cmpb.2023.107720",
+        "dataset_task": "BRACETS · Strict subject-isolated 5-fold CV, multi-class lung disease (Task A2).",
+        "what_they_did": "Built the BRACETS benchmark and evaluated traditional audio-only machine learning baselines on Task A2 (multi-class disease) and Task A3.",
+        "verdict_badge": "WE WIN (+17.97% Acc)",
+        "verdict_text": "On unseen BRACETS patients, our 0.438 MB 1.58-Bit Mamba achieved 69.57% accuracy vs Pessoa et al.'s 51.6% ± 9.7% audio-only baseline (+17.97% higher).",
+        "reasoning_title": "Why We Beat Pessoa et al. (2023)",
+        "reasoning_points": [
+            "Deep 50–2,000 Hz Slaney Log-Mel + Conv1d + Mamba captures subtle crackle and wheeze patterns far better than handcrafted tabular audio features used in the original ML baseline.",
+            "Knowledge Distillation from Audio DASS (pretrained on 2M+ AudioSet clips) + multi-hospital training (ICBHI + KAUH + BRACETS) prevented overfitting on BRACETS's small 46-patient cohort.",
+            "Our 100–1,950 Hz bandpass filter stripped heartbeat thumps and stethoscope rub before classification.",
+        ],
+        "rows": [
+            {"metric": "BRACETS Disease Accuracy (Task A2)", "paper": "51.6% ± 9.7% (Audio ML)", "ours": "69.57% (46 Unseen Pts)", "diff": "+17.97%", "win": True, "core": True},
+            {"metric": "Healthy / COPD Recall on BRACETS", "paper": "Not reported per-class", "ours": "75.0% Healthy · 75.0% COPD", "diff": "Balanced", "win": True, "core": True},
+            {"metric": "Model Size & Precision", "paper": "Desktop ML (FP32/FP64)", "ours": "0.438 MB (1.58-Bit Packed)", "diff": "Offline Edge", "win": True, "core": True},
+            {"metric": "BRACETS Task A3 (5-Class)", "paper": "38.6% ± 13.1%", "ours": "3-Class + Referral Gate", "diff": "Safer Design", "win": True, "core": False},
+        ],
+    },
+    {
+        "id": "bracets_evicard_2026",
+        "title": "2. (Our 1.58-Bit) vs (Evi-CARD '26)",
+        "we_win_acc": False,
+        "scope_badge": "BRACETS · Subject-Isolated",
+        "paper_short": "Yuan et al. (Frontiers in Medicine, 2026) — Evi-CARD",
+        "paper_title": "Structured auscultation evidence modeling for multi-protocol respiratory sound classification",
+        "venue_year": "Frontiers in Medicine 2026",
+        "url": "https://doi.org/10.3389/fmed.2026.1987793",
+        "dataset_task": "BRACETS · Subject-isolated 3-class disease classification (Task A2) & 5-class (Task A3).",
+        "what_they_did": "Extracted features using a frozen OPERA foundation model (31M+ FP32 parameters) and modeled structured clinical evidence (wheezes, crackles, inspiration/expiration).",
+        "verdict_badge": "HONEST SPLIT — They Win Acc · We Win Size",
+        "verdict_text": "Evi-CARD reached 77.8% balanced accuracy on BRACETS Task A2 vs our 69.57% (+8.2% higher accuracy), while our 0.438 MB 1.58-Bit Mamba is 70×+ smaller and runs offline on CPU.",
+        "reasoning_title": "Why They Beat Us on BRACETS Accuracy (and Why We Still Win on Edge Size)",
+        "reasoning_points": [
+            "Why Evi-CARD scored higher (+8.2%): It uses a massive 31M+ parameter frozen OPERA foundation encoder + explicit clinical evidence heads (wheeze/crackle/phase) trained directly for BRACETS protocols.",
+            "Why our BRACETS score is 69.57%: Our 0.438 MB model is trained across 3 different hospitals simultaneously (ICBHI + KAUH + BRACETS) without specializing in BRACETS-only protocol tuning.",
+            "Our Edge Advantage: Evi-CARD relies on heavy 32-bit foundation backbones (~120+ MB FP32), whereas our 0.438 MB 1.58-Bit Mamba is 70×+ smaller and runs offline in 47.7 ms on any clinic laptop.",
+        ],
+        "rows": [
+            {"metric": "BRACETS Disease Accuracy (Task A2)", "paper": "77.8% (Balanced Acc)", "ours": "69.57% (46 Unseen Pts)", "diff": "-8.23% (They Win)", "win": False, "core": True},
+            {"metric": "Model Size & Precision", "paper": "31M+ FP32 (~120+ MB)", "ours": "1.21M · 0.438 MB (1.58-Bit)", "diff": "70×+ smaller (We Win)", "win": True, "core": True},
+            {"metric": "Multi-Hospital Scope", "paper": "BRACETS Protocol Focused", "ours": "3 Hospitals (ICBHI+KAUH+BRACETS)", "diff": "84.38% on ICBHI", "win": True, "core": True},
+            {"metric": "BRACETS Task A3 (5-Class)", "paper": "70.2% (Balanced Acc)", "ours": "3-Class + Referral Gate", "diff": "Different scope", "win": False, "core": False},
         ],
     },
 ]

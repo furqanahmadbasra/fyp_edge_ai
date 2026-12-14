@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
 from results_backend.config import (
+    DATASET_PAPER_BENCHMARKS,
     MODELS_BY_ID,
     MODELS_CATALOG,
     PAPER_BENCHMARKS,
@@ -33,6 +34,7 @@ def api_results_overview() -> dict[str, Any]:
         "models": [serialize_model_summary(m) for m in MODELS_CATALOG],
         "comparisons": PREBUILT_COMPARISONS,
         "paper_benchmarks": PAPER_BENCHMARKS,
+        "dataset_paper_benchmarks": DATASET_PAPER_BENCHMARKS,
     }
 
 

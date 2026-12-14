@@ -25,6 +25,7 @@ const els = {
   navStandaloneHubBtn: document.getElementById('navStandaloneHubBtn'),
   navComparisonsList: document.getElementById('navComparisonsList'),
   navPaperBenchmarksList: document.getElementById('navPaperBenchmarksList'),
+  navDatasetPapersList: document.getElementById('navDatasetPapersList'),
   navCustomCompareBtn: document.getElementById('navCustomCompareBtn'),
   navCoreModelsList: document.getElementById('navCoreModelsList'),
   navCompModelsList: document.getElementById('navCompModelsList'),
@@ -121,8 +122,9 @@ function setActiveNav(navKey) {
 
 function buildSidebar() {
   const { comparisons, models } = state.overview;
-  const coreModels = models.filter((m) => m.category === 'core');
-  const compModels = models.filter((m) => m.category === 'comparison');
+  const visibleModels = models.filter((m) => !m.hidden_in_sidebar);
+  const coreModels = visibleModels.filter((m) => m.category === 'core');
+  const compModels = visibleModels.filter((m) => m.category === 'comparison');
 
   els.navCoreModelsList.innerHTML = coreModels
     .map(
@@ -169,6 +171,19 @@ function buildSidebar() {
       .join('');
   }
 
+  const dsPapers = state.overview.dataset_paper_benchmarks || [];
+  if (els.navDatasetPapersList) {
+    els.navDatasetPapersList.innerHTML = dsPapers
+      .map(
+        (d) => `
+        <button type="button" class="rv-nav-item" data-nav="dspaper:${d.id}" title="${escapeHtml(d.paper_title)}">
+          <span class="truncate">${escapeHtml(d.title)}</span>
+        </button>
+      `
+      )
+      .join('');
+  }
+
   document.querySelectorAll('[data-nav]').forEach((btn) => {
     btn.addEventListener('click', () => navigateTo(btn.dataset.nav));
   });
@@ -185,6 +200,8 @@ async function navigateTo(navKey) {
       renderStandaloneHub();
     } else if (navKey.startsWith('paper:')) {
       renderPaperComparison(navKey.slice('paper:'.length));
+    } else if (navKey.startsWith('dspaper:')) {
+      renderDatasetPaperComparison(navKey.slice('dspaper:'.length));
     } else if (navKey === 'custom_compare') {
       await renderCustomCompare();
     } else if (navKey.startsWith('comparison:')) {
@@ -339,12 +356,12 @@ function renderOverview() {
    VIEW 2: ALL 12 MODELS (PROGRESSIVE DISCLOSURE TABLE)
    ============================================================================ */
 function renderStandaloneHub() {
-  const { models } = state.overview;
-  const coreModels = models.filter((m) => m.category === 'core');
-  const compModels = models.filter((m) => m.category === 'comparison');
+  const visibleModels = state.overview.models.filter((m) => !m.hidden_in_sidebar);
+  const coreModels = visibleModels.filter((m) => m.category === 'core');
+  const compModels = visibleModels.filter((m) => m.category === 'comparison');
 
-  els.topHeaderTitle.textContent = 'All 12 Tested Models (Mamba, Transformer, Teachers & Ablations)';
-  els.topHeaderBadge.textContent = '5 Pipeline + 7 Tests';
+  els.topHeaderTitle.textContent = 'All 9 Key Models (5 Pipeline + 4 Baselines)';
+  els.topHeaderBadge.textContent = '5 Pipeline + 4 Baselines';
   els.topHeaderBadge.className = 'rv-pill-neutral hidden sm:inline-flex';
 
   els.viewRoot.innerHTML = `
@@ -366,7 +383,7 @@ function renderStandaloneHub() {
 
     <section class="rv-card p-5 space-y-3">
       <div class="flex items-center justify-between gap-2">
-        <h3 class="text-base font-bold text-zinc-950">2. Other Models Tested (7)</h3>
+        <h3 class="text-base font-bold text-zinc-950">2. Key Baselines &amp; Tests (4)</h3>
         <span class="rv-pill-neutral">Benchmarks &amp; Ablations</span>
       </div>
       ${renderStandaloneModelTable(compModels)}
@@ -485,7 +502,7 @@ function renderStandaloneModelTable(models) {
                     : ''
                 }
                 <td class="num">${metricCell(m.disk_mb, `${m.disk_mb.toFixed(m.disk_mb < 1 ? 3 : 2)} MB`, { best: Math.min(...mbs), worst: Math.max(...mbs), lowerIsBetter: true })}</td>
-                <td class="num">${metricCell(m.cpu_ms, `${m.cpu_ms.toFixed(1)} ms`, { best: Math.min(...ms), worst: Math.max(...ms), lowerIsBetter: true })}</td>
+                <td class="num">${metricCell(m.cpu_ms, `${m.cpu_ms.toFixed(1)} ms`, { forceGood: m.id === 'stage5b_ternary', forceBad: m.cpu_ms > 500 })}</td>
                 <td class="center">
                   <span class="${ready ? 'rv-pill-green' : 'rv-pill-red'}">${ready ? 'PASS' : 'FAIL'}</span>
                 </td>
@@ -609,6 +626,113 @@ function renderPaperComparison(paperId) {
 }
 
 /* ============================================================================
+   VIEW 2C: DATASET-SPECIFIC SAME-TASK PAPERS (BRACETS + REASONING)
+   ============================================================================ */
+function renderDatasetPaperComparison(paperId) {
+  const papers = state.overview.dataset_paper_benchmarks || [];
+  const p = papers.find((item) => item.id === paperId) || papers[0];
+  if (!p) {
+    els.viewRoot.innerHTML = '<div class="rv-card p-6 text-sm text-zinc-600">Dataset paper not found.</div>';
+    return;
+  }
+
+  const detailed = state.tableDetailLevel === 'detailed';
+  const visibleRows = detailed ? p.rows : p.rows.filter((r) => r.core);
+
+  els.topHeaderTitle.textContent = p.title;
+  els.topHeaderBadge.textContent = p.scope_badge;
+  els.topHeaderBadge.className = 'rv-pill-neutral hidden sm:inline-flex';
+
+  els.viewRoot.innerHTML = `
+    <!-- Verdict Banner -->
+    <section class="${p.we_win_acc ? 'rv-verdict-box' : 'rv-card'} p-5 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xl font-bold text-zinc-950">${escapeHtml(p.title)}</h2>
+        <div class="flex items-center gap-2">
+          <span class="rv-pill-neutral">${escapeHtml(p.scope_badge)}</span>
+          <span class="${p.we_win_acc ? 'rv-pill-green' : 'rv-pill-red'}">${escapeHtml(p.verdict_badge)}</span>
+        </div>
+      </div>
+      <p class="text-sm text-zinc-900 leading-relaxed font-medium">${escapeHtml(p.verdict_text)}</p>
+    </section>
+
+    <!-- Paper Info Card -->
+    <section class="rv-card p-5 space-y-2.5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1 max-w-3xl">
+          <div class="text-xs font-bold uppercase tracking-wider text-zinc-500">Dataset Benchmark Paper</div>
+          <div class="text-sm font-bold text-zinc-950">${escapeHtml(p.paper_short)}</div>
+          <div class="text-xs text-zinc-700">${escapeHtml(p.paper_title)}</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0 text-xs">
+          <span class="rv-pill-neutral font-mono">${escapeHtml(p.venue_year)}</span>
+          <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="h-7 px-3 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white font-semibold inline-flex items-center">
+            Open Paper (DOI) ↗
+          </a>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-zinc-200 text-xs">
+        <div>
+          <div class="font-bold text-zinc-900">Dataset &amp; Task</div>
+          <div class="text-zinc-700 mt-0.5">${escapeHtml(p.dataset_task)}</div>
+        </div>
+        <div>
+          <div class="font-bold text-zinc-900">What They Did</div>
+          <div class="text-zinc-700 mt-0.5">${escapeHtml(p.what_they_did)}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reasoning Card (Why We Won / Why They Beat Us) -->
+    <section class="rv-card p-5 space-y-2.5">
+      <h3 class="text-base font-bold text-zinc-950">${escapeHtml(p.reasoning_title)}</h3>
+      <ul class="space-y-1.5 text-sm text-zinc-800 list-disc pl-5">
+        ${p.reasoning_points.map((pt) => `<li>${escapeHtml(pt)}</li>`).join('')}
+      </ul>
+    </section>
+
+    <!-- Side-by-Side Table -->
+    <section class="rv-card p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-zinc-950">BRACETS Comparison Table</h3>
+          <p class="text-xs text-zinc-600 mt-0.5">Comparing published BRACETS subject-isolated results against our 46 unseen BRACETS test patients.</p>
+        </div>
+        ${renderMetricsDropdown('dsPaperDetailSelect')}
+      </div>
+      <div class="overflow-x-auto border border-zinc-200 rounded-xl bg-white">
+        <table class="rv-table">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>${escapeHtml(p.paper_short)}</th>
+              <th>★ Our Mamba (1.58-Bit QAT, KD)</th>
+              <th class="center">Comparison</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${visibleRows
+              .map(
+                (r) => `
+              <tr>
+                <td class="font-bold text-zinc-950">${escapeHtml(r.metric)}</td>
+                <td class="font-mono text-xs text-zinc-700">${escapeHtml(r.paper)}</td>
+                <td class="font-mono text-xs font-bold ${r.win ? 'text-emerald-700' : 'text-red-700'}">${escapeHtml(r.ours)}</td>
+                <td class="center"><span class="${r.win ? 'rv-pill-green' : 'rv-pill-red'} font-mono">${escapeHtml(r.diff)}</span></td>
+              </tr>
+            `
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  `;
+
+  bindMetricsDropdown('dsPaperDetailSelect', () => renderDatasetPaperComparison(paperId));
+}
+
+/* ============================================================================
    VIEW 3: CURATED COMPARISON (SIMPLE TITLES + EXPANDABLE TABLE)
    ============================================================================ */
 async function renderComparison(compId) {
@@ -658,7 +782,7 @@ async function renderComparison(compId) {
                 ${detailed ? `<td class="num">${metricCell(r.auroc, r.auroc.toFixed(4), { best: Math.max(...aurocs), worst: Math.min(...aurocs) })}</td>` : ''}
                 ${detailed ? `<td class="num">${metricCell(r.fold2_acc, `${r.fold2_acc.toFixed(1)}%`, { best: Math.max(...fold2s), worst: Math.min(...fold2s) })}</td>` : ''}
                 <td class="num">${metricCell(r.disk_mb, `${r.disk_mb.toFixed(r.disk_mb < 1 ? 3 : 2)} MB`, { best: Math.min(...mbs), worst: Math.max(...mbs), lowerIsBetter: true })}</td>
-                <td class="num">${metricCell(r.cpu_ms, `${r.cpu_ms.toFixed(1)} ms`, { best: Math.min(...ms), worst: Math.max(...ms), lowerIsBetter: true })}</td>
+                <td class="num">${metricCell(r.cpu_ms, `${r.cpu_ms.toFixed(1)} ms`, { forceGood: r.id === c.winner_id, forceBad: r.cpu_ms > 500 })}</td>
               </tr>
             `
               )
@@ -727,7 +851,7 @@ async function renderComparison(compId) {
                 ${detailed ? `<td class="num">${metricCell(auroc, auroc.toFixed(4), { best: Math.max(...aurocs), worst: Math.min(...aurocs) })}</td>` : ''}
                 ${detailed ? `<td class="num">${metricCell(pneu, `${pneu.toFixed(1)}%`, { best: Math.max(...pns), worst: Math.min(...pns) })}</td>` : ''}
                 <td class="num">${metricCell(m.disk_mb, `${m.disk_mb.toFixed(m.disk_mb < 1 ? 3 : 2)} MB`, { best: Math.min(...mbs), worst: Math.max(...mbs), lowerIsBetter: true })}</td>
-                <td class="num">${metricCell(m.cpu_ms, `${m.cpu_ms.toFixed(1)} ms`, { best: Math.min(...ms), worst: Math.max(...ms), lowerIsBetter: true })}</td>
+                <td class="num">${metricCell(m.cpu_ms, `${m.cpu_ms.toFixed(1)} ms`, { forceGood: m.id === 'stage5b_ternary', forceBad: m.cpu_ms > 500 })}</td>
               </tr>
             `
               )
@@ -845,30 +969,63 @@ async function renderComparison(compId) {
 /* ============================================================================
    VIEW 4: CUSTOM (A) VS (B)
    ============================================================================ */
+function getAlignedMetrics(model, targetFolds) {
+  if (model.per_fold?.length && targetFolds < model.folds_evaluated && targetFolds > 0) {
+    const sub = model.per_fold.slice(0, targetFolds);
+    const totalPts = sub.reduce((s, f) => s + (f.pts || 0), 0);
+    const wAcc = totalPts ? sub.reduce((s, f) => s + f.acc * f.pts, 0) / totalPts : model.accuracy;
+    const avgF1 = sub.reduce((s, f) => s + f.f1, 0) / sub.length;
+    const avgAuc = sub.reduce((s, f) => s + f.auroc, 0) / sub.length;
+    const avgPneu = sub.reduce((s, f) => s + f.pneu, 0) / sub.length;
+    return {
+      acc: wAcc,
+      f1: avgF1,
+      auroc: avgAuc,
+      pneu: avgPneu,
+      scope: `${targetFolds}F · ${totalPts} pts`,
+    };
+  }
+  return {
+    acc: model.accuracy,
+    f1: model.macro_f1,
+    auroc: model.auroc,
+    pneu: model.pneu_sens,
+    scope: `${model.folds_evaluated}F · ${model.patients} pts`,
+  };
+}
+
 async function renderCustomCompare() {
-  const { models } = state.overview;
+  const models = state.overview.models.filter((m) => !m.hidden_in_sidebar);
   const detailed = state.tableDetailLevel === 'detailed';
   const mA = models.find((m) => m.id === state.customA) || models[0];
   const mB = models.find((m) => m.id === state.customB) || models[1];
 
+  const canAlignFolds =
+    mA.folds_evaluated !== mB.folds_evaluated &&
+    mA.per_fold?.length >= Math.min(mA.folds_evaluated, mB.folds_evaluated) &&
+    mB.per_fold?.length >= Math.min(mA.folds_evaluated, mB.folds_evaluated);
+  const commonFolds = canAlignFolds ? Math.min(mA.folds_evaluated, mB.folds_evaluated) : null;
+  const sA = getAlignedMetrics(mA, commonFolds || mA.folds_evaluated);
+  const sB = getAlignedMetrics(mB, commonFolds || mB.folds_evaluated);
+
   els.topHeaderTitle.textContent = `${mA.short_name} vs ${mB.short_name}`;
-  els.topHeaderBadge.textContent = 'Custom Compare';
+  els.topHeaderBadge.textContent = commonFolds ? `Fair ${commonFolds}-Fold Compare` : 'Custom Compare';
   els.topHeaderBadge.className = 'rv-pill-neutral hidden sm:inline-flex';
 
-  const dAcc = mA.accuracy - mB.accuracy;
-  const dF1 = mA.macro_f1 - mB.macro_f1;
-  const dAuc = mA.auroc - mB.auroc;
-  const dPn = mA.pneu_sens - mB.pneu_sens;
+  const dAcc = sA.acc - sB.acc;
+  const dF1 = sA.f1 - sB.f1;
+  const dAuc = sA.auroc - sB.auroc;
+  const dPn = sA.pneu - sB.pneu;
   const dMb = mA.disk_mb - mB.disk_mb;
   const dMs = mA.cpu_ms - mB.cpu_ms;
 
   const summaryRows = [
-    { label: 'Accuracy (%)', a: `${mA.accuracy.toFixed(2)}%`, b: `${mB.accuracy.toFixed(2)}%`, delta: formatDelta(dAcc, '%'), aGood: dAcc > 0, bGood: dAcc < 0, core: true },
-    { label: 'Balanced Score (F1)', a: mA.macro_f1.toFixed(4), b: mB.macro_f1.toFixed(4), delta: formatDelta(dF1, ''), aGood: dF1 > 0, bGood: dF1 < 0, core: true },
-    { label: 'AUROC (Ranking)', a: mA.auroc.toFixed(4), b: mB.auroc.toFixed(4), delta: formatDelta(dAuc, ''), aGood: dAuc > 0, bGood: dAuc < 0, core: false },
-    { label: 'Pneumonia Caught', a: `${mA.pneu_sens.toFixed(1)}%`, b: `${mB.pneu_sens.toFixed(1)}%`, delta: formatDelta(dPn, '%'), aGood: dPn > 0, bGood: dPn < 0, core: false },
+    { label: `Accuracy (%) · ${sA.scope}`, a: `${sA.acc.toFixed(2)}%`, b: `${sB.acc.toFixed(2)}%`, delta: formatDelta(dAcc, '%'), aGood: dAcc > 0, bGood: dAcc < 0, core: true },
+    { label: `Balanced Score (F1) · ${sA.scope}`, a: sA.f1.toFixed(4), b: sB.f1.toFixed(4), delta: formatDelta(dF1, ''), aGood: dF1 > 0, bGood: dF1 < 0, core: true },
+    { label: 'AUROC (Ranking)', a: sA.auroc.toFixed(4), b: sB.auroc.toFixed(4), delta: formatDelta(dAuc, ''), aGood: dAuc > 0, bGood: dAuc < 0, core: false },
+    { label: 'Pneumonia Caught', a: `${sA.pneu.toFixed(1)}%`, b: `${sB.pneu.toFixed(1)}%`, delta: formatDelta(dPn, '%'), aGood: dPn > 0, bGood: dPn < 0, core: false },
     { label: 'Disk Size (Smaller = Better)', a: `${mA.disk_mb.toFixed(mA.disk_mb < 1 ? 3 : 2)} MB`, b: `${mB.disk_mb.toFixed(mB.disk_mb < 1 ? 3 : 2)} MB`, delta: formatDelta(dMb, ' MB', true), aGood: dMb < 0, bGood: dMb > 0, core: true },
-    { label: 'CPU Speed (Faster = Better)', a: `${mA.cpu_ms.toFixed(1)} ms`, b: `${mB.cpu_ms.toFixed(1)} ms`, delta: formatDelta(dMs, ' ms', true), aGood: dMs < 0, bGood: dMs > 0, core: true },
+    { label: 'CPU Speed (Under 500 ms = PASS)', a: `${mA.cpu_ms.toFixed(1)} ms`, b: `${mB.cpu_ms.toFixed(1)} ms`, delta: formatDelta(dMs, ' ms', true), aGood: mA.cpu_ms < 500 && dMs < 0, bGood: mB.cpu_ms < 500 && dMs > 0, core: true },
   ];
 
   const visibleRows = detailed ? summaryRows : summaryRows.filter((r) => r.core);
@@ -901,7 +1058,7 @@ async function renderCustomCompare() {
 
       <div class="rv-verdict-box p-4 flex flex-wrap items-center justify-between gap-2">
         <div class="text-sm font-bold text-zinc-950">Winner: ${escapeHtml(winner.short_name)}</div>
-        <div class="text-xs font-mono text-zinc-700">${escapeHtml(mA.folds_evaluated + 'F')} vs ${escapeHtml(mB.folds_evaluated + 'F')}</div>
+        <div class="text-xs font-mono text-zinc-700">${commonFolds ? `Matched on exact same ${sA.scope}` : `${sA.scope} vs ${sB.scope}`}</div>
       </div>
     </section>
 
@@ -936,21 +1093,21 @@ async function renderCustomCompare() {
 
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="rv-card p-5 space-y-3">
-        <div class="text-sm font-bold text-zinc-950">Accuracy (%)</div>
+        <div class="text-sm font-bold text-zinc-950">Accuracy (%) — ${escapeHtml(sA.scope)}</div>
         ${renderHorizontalBarChart(
           [
-            { label: mA.short_name, value: mA.accuracy, display: `${mA.accuracy.toFixed(2)}%`, tone: dAcc >= 0 ? 'green' : 'red' },
-            { label: mB.short_name, value: mB.accuracy, display: `${mB.accuracy.toFixed(2)}%`, tone: dAcc < 0 ? 'green' : 'red' },
+            { label: mA.short_name, value: sA.acc, display: `${sA.acc.toFixed(2)}%`, tone: dAcc >= 0 ? 'green' : 'red' },
+            { label: mB.short_name, value: sB.acc, display: `${sB.acc.toFixed(2)}%`, tone: dAcc < 0 ? 'green' : 'red' },
           ],
           { maxValue: 100 }
         )}
       </div>
       <div class="rv-card p-5 space-y-3">
-        <div class="text-sm font-bold text-zinc-950">Balanced Score (F1)</div>
+        <div class="text-sm font-bold text-zinc-950">Balanced Score (F1) — ${escapeHtml(sA.scope)}</div>
         ${renderHorizontalBarChart(
           [
-            { label: mA.short_name, value: mA.macro_f1, display: mA.macro_f1.toFixed(4), tone: dF1 >= 0 ? 'green' : 'red' },
-            { label: mB.short_name, value: mB.macro_f1, display: mB.macro_f1.toFixed(4), tone: dF1 < 0 ? 'green' : 'red' },
+            { label: mA.short_name, value: sA.f1, display: sA.f1.toFixed(4), tone: dF1 >= 0 ? 'green' : 'red' },
+            { label: mB.short_name, value: sB.f1, display: sB.f1.toFixed(4), tone: dF1 < 0 ? 'green' : 'red' },
           ],
           { maxValue: 1.0 }
         )}
