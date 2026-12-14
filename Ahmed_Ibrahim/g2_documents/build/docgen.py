@@ -1,6 +1,6 @@
 """Shared helpers for the Mid Defense documents (python-docx).
 
-Layout follows IEEE Std 830 / 1016 with a SEECS title page: NUST / SEECS / Department of Computing title page, version, team,
+Layout follows the SEECS FYP SRS template (Annex-B, FYP-SRS.pdf): NUST / SEECS / Department of Computing title page, version, team,
 advisor, date, then a table of contents and a revision history. Fields (contents, captions, page numbers) are updated
 afterwards by update_fields.ps1 through Microsoft Word.
 """

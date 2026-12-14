@@ -4,7 +4,7 @@ Version 1.3 checks the set against the department's document structure (the SDS 
 
 | Document | Pages | Covers |
 |---|---|---|
-| Ternary_Diagnostic_SRS_and_Literature_Review_v1.3 | 28 | SRS (IEEE Std 830 structure), use-case descriptions, SDG relevance, literature review, change log since the Proposal Defense, TBD list |
+| Ternary_Diagnostic_SRS_and_Literature_Review_v1.3 | 29 | SRS (SEECS Annex-B template, FYP-SRS.pdf), use-case descriptions, SDG relevance, literature review, change log since the Proposal Defense, TBD list |
 | Ternary_Diagnostic_SDS_v1.3 | 31 | Methodology and process model, architecture, class/data/sequence/deployment design, activity, state and data-flow models, UI design with screens, design decisions against alternatives, requirement-to-component matrix |
 | Ternary_Diagnostic_Test_Plan_v1.3 | 22 | Strategy, test cases linked to FR/NFR ids, executed results (233 tests; interface test TC-S01; audio, text and radiograph results), coverage matrix, defect log |
 | Ternary_Diagnostic_Baseline_MVS_Report_v1.3 | 13 | Baseline verification, initial modules, MVS and fallbacks, milestones, individual contributions |

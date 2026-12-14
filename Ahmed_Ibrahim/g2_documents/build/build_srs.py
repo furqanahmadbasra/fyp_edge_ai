@@ -1,4 +1,4 @@
-"""Software Requirements Specification with Literature Review (IEEE Std 830 structure)."""
+"""Software Requirements Specification with Literature Review (SEECS Annex-B FYP SRS template, FYP-SRS.pdf)."""
 
 from __future__ import annotations
 
@@ -62,8 +62,8 @@ doc.p("Objectives (from the proposal [60]): build three ternary encoders; align 
       "unpaired public datasets; fuse any of the seven input combinations; deliver an offline application and evaluate it "
       "against the baselines and targets of Section 5.")
 doc.h2("1.5 References")
-doc.p("This SRS follows the structure of IEEE Std 830 [56]; the FYDP Student Guide asks for SEECS documentation "
-      "standards with the current templates obtained from the Advisor, who confirms the format before submission. It refers to the FYP-1 "
+doc.p("This SRS follows the SEECS FYP SRS Document Template (Annex-B), which is based on IEEE Std 830 [56]: every "
+      "section of the template is kept in its order, and Sections 6.1 to 6.4, 7 and Appendices C and D are added. It refers to the FYP-1 "
       "proposal [60], the FYDP Policy and SOP v1.5 [59], the companion System Design Specification and Test Plan (version "
       "1.3, December 2026) and the public datasets [5], [6], [12], [13], [23]. The project repository is "
       "github.com/furqanahmadbasra/fyp_edge_ai (branch Ahmed-ibrahim for the integrated implementation). The full "
@@ -239,24 +239,37 @@ features = [
       "A radiograph is converted to grey scale, enhanced with CLAHE and letterboxed.",
       "A triage record is cleaned; implausible values and diagnosis words are dropped."]),
     ("4.3 Branch analysis", ["FR-08"],
-     "High. Each modality has its own ternary encoder and classifier, so any single input already gives a prediction.", []),
+     "High. Each modality has its own ternary encoder and classifier, so any single input already gives a prediction.",
+     ["The engine passes each prepared input to the branch of its modality.",
+      "The ternary encoder returns a 256-value embedding and the branch head returns class probabilities.",
+      "The probabilities and the branch's fusion weight appear in the evidence table."]),
     ("4.4 Evidence fusion and safety output", ["FR-09", "FR-10", "FR-11"],
      "High. Combines the available branches and flags disagreement.",
      ["Missing inputs get weight zero; the others are weighted by reliability.",
       "If two confident branches disagree, the result carries a conflict warning."]),
-    ("4.5 Model packaging", ["FR-15"], "High. Produces the deployable model.", []),
+    ("4.5 Model packaging", ["FR-15"], "High. Produces the deployable model.",
+     ["The developer runs the export phase on the final model.",
+      "The system packs ternary weights at 2 bits and other matrices at INT8, removes training-only heads and writes "
+      "the package.",
+      "The package is reloaded into the integer path and the largest probability difference to the trained model is "
+      "reported."]),
     ("4.6 Training, evaluation and baselines (developer features)",
      ["FR-16", "FR-17", "FR-18", "FR-19", "FR-20", "FR-21", "FR-22", "FR-23", "FR-24"],
      "High. These features produce the evidence for every claim: patient-level splits, one label ontology, baselines on the "
-     "same splits, intervals and checks against dataset shortcuts.", []),
+     "same splits, intervals and checks against dataset shortcuts.",
+     ["The developer runs a training phase with one command and a configuration file.",
+      "The system reads the split files (written once), trains, and writes a checkpoint and a JSON report.",
+      "Evaluation reports metrics with intervals, per class and per dataset; baselines run on the same splits."]),
 ]
 for title, ids, description, sequence in features:
     doc.h2(title)
-    doc.p(description, bold_lead="Description and priority. ")
-    if sequence:
-        doc.p("", bold_lead="Stimulus / response sequence.")
-        doc.numbered(sequence)
-    doc.p("", bold_lead="Functional requirements.")
+    num = title.split()[0]
+    doc.h3(f"{num}.1 Description and Priority")
+    doc.p(description)
+    doc.h3(f"{num}.2 Stimulus/Response Sequences")
+    for k, step in enumerate(sequence, start=1):  # explicit numbers: Word would continue one list across features
+        doc.p(f"{k}. {step}", align_left=True)
+    doc.h3(f"{num}.3 Functional Requirements")
     rows = [r for r in FR if r[0] in ids]
     doc.bullets([f"**{r[0]}** ({r[3]}): {r[2]}" for r in rows])
 
