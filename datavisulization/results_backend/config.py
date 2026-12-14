@@ -27,7 +27,7 @@ COMP_OUTPUTS_DIR = OUTPUTS_ROOT / "outputs_comparison_pipline"
 MODELS_CATALOG: list[dict[str, Any]] = [
     {
         "id": "stage5b_ternary",
-        "short_name": "★ Final Model (1.58-Bit, 0.44 MB)",
+        "short_name": "★ Our Mamba (1.58-Bit QAT, KD, Log-Mel)",
         "plain_role": "Our final offline model. Trained with Teacher guidance and compressed to tiny 1.58-bit weights — fits easily on any rural clinic laptop.",
         "name": "Final Model · 1.58-Bit Ternary Mamba (Healthy / COPD / Pneumonia)",
         "badge": "FINAL MODEL",
@@ -35,6 +35,18 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         "classes": 3,
         "ece": 0.0466,
         "referral_gate": {"cutoff": 0.65, "coverage": 71.0, "acc": 86.67, "macro_f1": 0.7452, "referred_pts": 55},
+        "compression": {
+            "bits": "1.58-bit",
+            "ratio_vs_fp32": 10.63,
+            "ratio_vs_teacher": 257.3,
+            "size_saved_fp32_pct": 90.6,
+            "size_saved_teacher_pct": 99.6,
+            "speedup_vs_teacher": 32.5,
+            "delta_acc_vs_fp32": 2.11,
+            "delta_f1_vs_fp32": 0.0214,
+            "pneu_drop_vs_fp32": 0.0,
+            "ternary_split": {"neg": 34, "zero": 31, "pos": 35},
+        },
         "precision": "1.58-Bit Ternary (Real 2-Bit Packed)",
         "method": "Warm-Start QAT + Audio DASS KD",
         "frontend": "50–2,000 Hz Slaney Log-Mel (64×251) + Conv1d Stem",
@@ -75,19 +87,29 @@ MODELS_CATALOG: list[dict[str, Any]] = [
             {"name": "BRACETS", "pts": 46, "acc": 69.57, "healthy": 75.0, "copd": 75.0, "pneumonia": 33.3},
         ],
         "summary_note": (
-            "Our final deployed edge model. Packed into a real 0.438 MB 2-bit file (257.3× smaller than "
-            "the Teacher, 10.63× smaller than FP32) with ~34% (-1) / 31% (0) / 35% (+1) balanced ternary weights. "
-            "Matches the 112.71 MB Teacher's accuracy (77.37%) and beats its Macro-F1 (0.6784 vs 0.6716) in 47.7 ms on CPU."
+            "Our final 0.44 MB offline model (257× smaller than the Big Teacher). "
+            "Matches the Big Teacher's accuracy (77.37%) and beats its balanced score (0.6784 vs 0.6716) in 47.7 ms on a normal laptop."
         ),
     },
     {
         "id": "stage5a_fp32",
-        "short_name": "Full-Size Student (32-Bit, Distilled)",
+        "short_name": "Our Mamba (FP32, KD, Log-Mel)",
         "plain_role": "The normal 32-bit version of our small model (trained with our Teacher) BEFORE we compressed it down to 1.58-bit.",
         "name": "Full-Size Student · 32-Bit Mamba With Teacher Guidance",
         "badge": "32-BIT STUDENT",
         "category": "core",
         "classes": 3,
+        "compression": {
+            "bits": "32-bit",
+            "ratio_vs_fp32": 1.0,
+            "ratio_vs_teacher": 24.2,
+            "size_saved_fp32_pct": 0.0,
+            "size_saved_teacher_pct": 95.9,
+            "speedup_vs_teacher": 45.6,
+            "delta_acc_vs_fp32": 0.0,
+            "delta_f1_vs_fp32": 0.0,
+            "pneu_drop_vs_fp32": 0.0,
+        },
         "precision": "Full Precision (32-Bit FP32)",
         "method": "Audio DASS Knowledge Distillation",
         "frontend": "50–2,000 Hz Slaney Log-Mel (64×251) + Conv1d Stem",
@@ -128,18 +150,29 @@ MODELS_CATALOG: list[dict[str, Any]] = [
             {"name": "BRACETS", "pts": 46, "acc": 69.57, "healthy": 62.5, "copd": 71.9, "pneumonia": 66.7},
         ],
         "summary_note": (
-            "Full-precision distilled student baseline (24.2× smaller than Teacher). Fastest CPU latency (34.0 ms), "
-            "strong 0.6570 Macro-F1 and 52.9% Pneumonia recall, serving as the clean warm-start for Stage 5B quantization."
+            "Normal 32-bit version trained with Teacher guidance (24× smaller than the Teacher). "
+            "Fastest on CPU (34.0 ms) with strong accuracy (75.26%) before 1.58-bit shrinking."
         ),
     },
     {
         "id": "stage5b_int8",
-        "short_name": "8-Bit Student (No Retraining)",
+        "short_name": "Our Mamba (INT8 PTQ, KD, Log-Mel)",
         "plain_role": "A quick 8-bit shrunk version without retraining — accuracy dropped to 70%, proving we needed proper retraining (1.58-bit QAT).",
         "name": "8-Bit Compressed Student (Quick Shrinking Without Retraining)",
         "badge": "8-BIT TEST",
         "category": "core",
         "classes": 3,
+        "compression": {
+            "bits": "8-bit",
+            "ratio_vs_fp32": 2.66,
+            "ratio_vs_teacher": 64.4,
+            "size_saved_fp32_pct": 62.4,
+            "size_saved_teacher_pct": 98.4,
+            "speedup_vs_teacher": 47.1,
+            "delta_acc_vs_fp32": -5.26,
+            "delta_f1_vs_fp32": -0.0362,
+            "pneu_drop_vs_fp32": 11.8,
+        },
         "precision": "8-Bit INT8 (No Retraining)",
         "method": "PyTorch Dynamic INT8 PTQ (No Retraining)",
         "frontend": "50–2,000 Hz Slaney Log-Mel (64×251) + Conv1d Stem",
@@ -176,20 +209,30 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         ],
         "hospitals": [],
         "summary_note": (
-            "Blind Post-Training Quantization (no retraining). Shrank model to 1.75 MB (32.9 ms CPU) and raised "
-            "Pneumonia recall to 64.7%, but caused a -5.26% accuracy drop (70.00%) and -3.62% Macro-F1 drop (0.6208) "
-            "due to false alarms — proving why Quantization-Aware Training (Stage 5B-2) was essential."
+            "Shrunk directly to 8-bit without retraining. Size dropped to 1.75 MB, "
+            "but accuracy fell to 70.00% due to false alarms — proving retraining (1.58-bit) was needed."
         ),
     },
     {
         "id": "mamba_v2_scratch_3class",
-        "short_name": "Trained From Scratch (No Teacher)",
+        "short_name": "Our Mamba (FP32, Scratch, No KD)",
         "plain_role": "Our exact same small Mamba trained alone on our lung data with NO Teacher — proves why Teacher guidance was needed.",
         "name": "Trained From Scratch · 32-Bit Mamba Alone (No Teacher, 3 Classes)",
         "badge": "FROM SCRATCH",
         "category": "core",
         "classes": 3,
         "ece": 0.0587,
+        "compression": {
+            "bits": "32-bit",
+            "ratio_vs_fp32": 1.0,
+            "ratio_vs_teacher": 24.2,
+            "size_saved_fp32_pct": 0.0,
+            "size_saved_teacher_pct": 95.9,
+            "speedup_vs_teacher": 67.1,
+            "delta_acc_vs_fp32": -3.15,
+            "delta_f1_vs_fp32": -0.0877,
+            "pneu_drop_vs_fp32": -35.3,
+        },
         "precision": "Full Precision (32-Bit FP32, NO KD)",
         "method": "Pure From-Scratch Training (5 Folds, 25 Epochs, No Teacher)",
         "frontend": "50–2,000 Hz Slaney Log-Mel (64×157) + GroupNorm Conv1d Stem",
@@ -226,19 +269,29 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         ],
         "hospitals": [],
         "summary_note": (
-            "Our exact 1.21M Mamba trained from scratch with ZERO Teacher guidance. Strong AUROC (0.8448) and fast CPU (23.1 ms), "
-            "but rare Pneumonia Argmax recall stalled at 17.6% (3/17) and Macro-F1 at 0.5693 — proving why Audio DASS Distillation "
-            "and 1.58-Bit QAT were essential (+5.26% Acc, +0.1091 Macro-F1, 3× Pneumonia recall, 10.6× smaller)."
+            "Same small Mamba trained alone with zero Teacher help. Fast (23.1 ms), "
+            "but caught only 17.6% of Pneumonia cases (3 of 17) — proving Teacher guidance was essential."
         ),
     },
     {
         "id": "stage3_teacher",
-        "short_name": "Big Teacher Model (112.7 MB, Cloud)",
+        "short_name": "Audio DASS Teacher (FP32, Pretrained)",
         "plain_role": "Large pretrained audio model (Audio DASS, 29.5M params) used ONLY to teach our small model during training — too big & slow for rural laptops.",
         "name": "Big Teacher Model · Pretrained Audio DASS Mamba (Cloud Only)",
         "badge": "BIG TEACHER",
         "category": "core",
         "classes": 3,
+        "compression": {
+            "bits": "32-bit",
+            "ratio_vs_fp32": 0.04,
+            "ratio_vs_teacher": 1.0,
+            "size_saved_fp32_pct": 0.0,
+            "size_saved_teacher_pct": 0.0,
+            "speedup_vs_teacher": 1.0,
+            "delta_acc_vs_fp32": 2.11,
+            "delta_f1_vs_fp32": 0.0146,
+            "pneu_drop_vs_fp32": -5.8,
+        },
         "precision": "Full Precision (32-Bit FP32, Pretrained)",
         "method": "AudioSet Pretrained + 5-Fold Fine-Tuning",
         "frontend": "Audio DASS 128-Mel Spectrogram",
@@ -275,13 +328,13 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         ],
         "hospitals": [],
         "summary_note": (
-            "Our fold-locked AudioSet-pretrained Teacher (29.5M params). Delivers strong 0.8680 AUROC and 77.37% Acc, "
-            "but FAILS edge deployment due to 112.71 MB disk size (28× over budget) and >1,500 ms CPU latency."
+            "Large pretrained Teacher model (29.5M params, 112.71 MB). Strong accuracy (77.37%), "
+            "but 28× too large and too slow (>1,500 ms) for offline clinic laptops."
         ),
     },
     {
         "id": "stage4_opera",
-        "short_name": "Cambridge Lung CNN (OPERA-CE)",
+        "short_name": "Cambridge OPERA-CE (FP32, Pretrained CNN)",
         "plain_role": "Famous pretrained lung-sound CNN from University of Cambridge. Struggled across our 3 different hospital stethoscopes (53.2% Acc).",
         "name": "External Benchmark · Cambridge Lung CNN (OPERA-CE)",
         "badge": "CAMBRIDGE CNN",
@@ -317,13 +370,13 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         "per_fold": [],
         "hospitals": [],
         "summary_note": (
-            "Cambridge NeurIPS 2024 respiratory foundation model (pretrained on 136K clips). Collapsed to 53.16% Acc / "
-            "0.4700 Macro-F1 across our 3 hospitals due to BatchNorm domain shift across different stethoscopes."
+            "External Cambridge respiratory model (15.32 MB). Struggled across our 3 hospitals (53.16% accuracy) "
+            "due to differences between hospital stethoscopes."
         ),
     },
     {
         "id": "transformer_v2",
-        "short_name": "Transformer (Same Size, Spectrogram)",
+        "short_name": "Transformer 1.21M (FP32, Scratch, Log-Mel)",
         "plain_role": "A standard Transformer built with the exact same size (1.21M) and spectrogram as our Mamba, trained from scratch across 3 folds.",
         "name": "Comparison · Transformer (Same 1.21M Size, Spectrogram, From Scratch)",
         "badge": "TRANSFORMER",
@@ -363,14 +416,13 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         ],
         "hospitals": [],
         "summary_note": (
-            "Exact 1.21M parameter-matched Transformer on identical clean 4 kHz Slaney Log-Mel. Fast (18.1 ms), "
-            "but suffered cross-fold instability (Fold 2 crashed to 60.0% Acc) and 19 Pneumonia false positives "
-            "(26.9% precision) — trailing our 1.58-Bit Mamba by -8.04% Acc on the exact same 112 patients."
+            "Same-size Transformer (1.21M) on identical spectrogram audio. Fast (18.1 ms), "
+            "but unstable across folds (60.0% on Fold 2) with 19 false Pneumonia alarms."
         ),
     },
     {
         "id": "mamba_v2_scratch_4class",
-        "short_name": "4-Class Test (Added 'Other' Disease)",
+        "short_name": "Our Mamba 4-Class (FP32, Scratch, +Other)",
         "plain_role": "Test where we added a 4th mixed 'Other' class (Asthma, URTI, Heart Failure) — accuracy dropped -20.8%, proving 3 classes + Referral Gate is better.",
         "name": "4-Class Test · Mamba With 4th 'Other' Disease Class (From Scratch)",
         "badge": "4-CLASS TEST",
@@ -412,14 +464,13 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         ],
         "hospitals": [],
         "summary_note": (
-            "Adding a 4th 'Other' bucket (mixing Asthma wheezes, URTI normal breaths, and Heart-Failure crackles) dropped Accuracy "
-            "by -20.76% (72.11% -> 51.35%), scattered 43/79 Other patients into H/C/P, and tripled confidence error (ECE 0.1628). "
-            "Proves 3 clean clinical classes + our 0.65 Confidence Referral Gate (86.67% Acc / 0.7452 F1) is strictly safer."
+            "Adding a 4th 'Other' class mixed Asthma, colds, and Heart Failure together. "
+            "Accuracy dropped by -20.76% (72.11% to 51.35%), proving 3 classes + Referral Gate is safer."
         ),
     },
     {
         "id": "transformer_v3",
-        "short_name": "Transformer (Raw Audio Waveform)",
+        "short_name": "Transformer (FP32, Scratch, Raw SincNet)",
         "plain_role": "Transformer fed raw audio waves directly (no spectrogram) on Fold 1 — missed nearly half of COPD patients (55% recall).",
         "name": "Comparison · Transformer on Raw Audio Waveform (Fold 1, From Scratch)",
         "badge": "RAW TRANSFORMER",
@@ -456,13 +507,13 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         ],
         "hospitals": [],
         "summary_note": (
-            "Raw waveform SincNet + Transformer ablation on Fold 1. Achieved high AUROC (0.9061) and 100% Healthy recall, "
-            "but collapsed on COPD (only 55.0% recall, 11/20) — dragging accuracy down to 72.97% (-13.52% below our Mamba)."
+            "Transformer fed raw audio waves directly (Fold 1). Good ranking (0.9061), "
+            "but missed nearly half of COPD patients (55.0% recall)."
         ),
     },
     {
         "id": "ablation_sincnet_mamba",
-        "short_name": "Mamba (Raw Audio Waveform)",
+        "short_name": "Our Mamba (FP32, Scratch, Raw SincNet)",
         "plain_role": "Mamba fed raw audio waves directly (SincNet, no spectrogram) on Fold 1 — ran 3× slower on laptop CPU and scored lower than spectrogram.",
         "name": "Comparison · Mamba on Raw Audio Waveform (Fold 1, From Scratch)",
         "badge": "RAW ABLATION",
@@ -499,13 +550,13 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         ],
         "hospitals": [],
         "summary_note": (
-            "Fixed all 16 kHz SincNet bugs (4 kHz Nyquist, k=101, strict FP32, GroupNorm, cutoffs moved ~24 Hz). "
-            "Still missed 2/3 Pneumonia patients (33.3% sens, 0.6518 F1) and ran 3.2× slower on CPU (110.3 ms vs 34.0 ms)."
+            "Mamba fed raw audio waves directly (Fold 1). Missed 2 of 3 Pneumonia cases (33.3%) "
+            "and ran 3.2× slower on CPU (110.3 ms vs 34.0 ms)."
         ),
     },
     {
         "id": "ablation_opt4_scratch",
-        "short_name": "Lossless Audio (From Scratch)",
+        "short_name": "Our Mamba (FP32, Scratch, Dual-STFT)",
         "plain_role": "Lossless dual-window spectrogram (keeps all audio detail, no Mel filtering) trained from scratch — overfit stethoscope clicks (50% Healthy recall).",
         "name": "Comparison · Lossless Audio Spectrogram (Fold 1, From Scratch)",
         "badge": "LOSSLESS SCRATCH",
@@ -542,13 +593,13 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         ],
         "hospitals": [],
         "summary_note": (
-            "Lossless dual-window STFT (zero Mel warping) from scratch. High AUROC (0.9082) proves signal is present, "
-            "but small clinical dataset caused severe overfitting (50.0% Healthy sens, 33.3% Pneu sens, 0.5709 Macro-F1)."
+            "Lossless spectrogram trained from scratch (Fold 1). Overfit stethoscope clicks "
+            "and scored only 50.0% Healthy recall and 70.27% accuracy."
         ),
     },
     {
         "id": "ablation_opt4_kd",
-        "short_name": "Lossless Audio (With Teacher)",
+        "short_name": "Our Mamba (FP32, KD, Dual-STFT)",
         "plain_role": "Lossless spectrogram even WITH Teacher guidance — still scored lower than our chosen spectrogram and ran 2.7× slower on laptop CPU.",
         "name": "Comparison · Lossless Audio Spectrogram With Teacher (Fold 1)",
         "badge": "LOSSLESS + KD",
@@ -585,8 +636,8 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         ],
         "hospitals": [],
         "summary_note": (
-            "Even WITH identical Audio DASS Teacher Distillation, lossless Dual-Window STFT STILL trailed our Slaney Log-Mel "
-            "(83.78% vs 86.49% Acc, 0.8142 vs 0.8322 Arg F1, 0.7093 vs 0.8598 Cal F1) and ran 2.66× slower on CPU (90.4 ms vs 34.0 ms)."
+            "Even with Teacher guidance, lossless audio still scored lower than our spectrogram "
+            "(83.78% vs 86.49%) and ran 2.7× slower on CPU (90.4 ms vs 34.0 ms)."
         ),
     },
 ]
@@ -600,94 +651,89 @@ MODELS_BY_ID: dict[str, dict[str, Any]] = {m["id"]: m for m in MODELS_CATALOG}
 PREBUILT_COMPARISONS: list[dict[str, Any]] = [
     {
         "id": "compression_ladder",
-        "title": "1. Why Our Final 1.58-Bit Model Won",
-        "subtitle": "From Scratch → Big Teacher → 32-Bit → 8-Bit → Final 1.58-Bit (190 Patients)",
-        "scope": "All 190 Unseen Patients · 3 Diseases (Healthy, COPD, Pneumonia)",
-        "question": "Why did we compress our model to 1.58-bit with a Teacher instead of training from scratch, using the Big Teacher, or using 8-bit?",
+        "title": "1. Our Mamba: (FP32 Scratch) vs (1.58-Bit QAT + KD)",
+        "subtitle": "All 5 Pipeline Steps Across 190 Patients",
+        "scope": "190 Patients · 3 Diseases",
+        "question": "Why did we use a Teacher and 1.58-bit compression instead of training alone, keeping the Big Teacher, or using 8-bit?",
         "winner_id": "stage5b_ternary",
         "model_ids": ["mamba_v2_scratch_3class", "stage3_teacher", "stage5a_fp32", "stage5b_int8", "stage5b_ternary"],
         "verdict": (
-            "Our Final 1.58-Bit Model (0.44 MB) is the clear #1 winner. Compared to training alone from scratch, Teacher guidance + "
-            "1.58-bit retraining raised Accuracy by +5.26% (72.11% → 77.37%), raised Balanced Score by +0.1091, and tripled Pneumonia "
-            "detection (17.6% → 52.9%) — while shrinking 257× smaller than the Big Teacher so it runs in 47.7 ms on any rural laptop."
+            "Our Final 1.58-Bit Model (0.44 MB) wins overall. It raised Accuracy by +5.26% over training from scratch "
+            "and tripled Pneumonia detection (17.6% → 52.9%), while shrinking 257× smaller than the Big Teacher."
         ),
         "highlights": [
-            {"label": "Jump Over Training From Scratch", "value": "+0.1091 Score", "tone": "green", "detail": "Balanced Score jumped 0.5693 → 0.6784 & caught 3× more Pneumonia"},
-            {"label": "Tiny File Size for Rural Laptops", "value": "0.438 MB (257× smaller)", "tone": "green", "detail": "Shrank from 112.71 MB Big Teacher down to 0.438 MB"},
-            {"label": "Why Quick 8-Bit Failed", "value": "Dropped to 70.0% Acc", "tone": "red", "detail": "Shrinking to 8-bit without retraining hurt accuracy by -5.26%"},
+            {"label": "Gain Over Scratch", "value": "+0.1091 F1", "tone": "green", "detail": "Balanced Score rose 0.5693 → 0.6784; 3× Pneumonia recall"},
+            {"label": "Final File Size", "value": "0.438 MB (257× Smaller)", "tone": "green", "detail": "Fits easily on any offline laptop (vs 112.71 MB Teacher)"},
+            {"label": "Quick 8-Bit Test", "value": "Dropped to 70.0% Acc", "tone": "red", "detail": "Shrinking without retraining lost -5.26% accuracy"},
         ],
     },
     {
         "id": "mamba_vs_transformer",
-        "title": "2. Mamba vs. Transformer (Same Size)",
-        "subtitle": "Exact Same Size (1.21M), Same Audio & Same 112 Unseen Patients",
-        "scope": "Folds 1–3 · Exact Same 112 Unseen Patients",
+        "title": "2. (Mamba) vs (Transformer) — Same 1.21M Size",
+        "subtitle": "Same 1.21M Size & Log-Mel Audio · Same 112 Patients",
+        "scope": "Folds 1–3 · 112 Patients",
         "question": "Why did we choose Mamba instead of a standard Transformer of the exact same size?",
         "winner_id": "stage5b_ternary",
         "model_ids": ["transformer_v2", "mamba_v2_scratch_3class", "stage5a_fp32", "stage5b_ternary"],
         "use_3fold_subset": True,
         "subset_metrics": [
-            {"id": "transformer_v2", "label": "Transformer (From Scratch, 32-Bit)", "acc": 72.32, "f1": 0.6467, "auroc": 0.8144, "cpu_ms": 18.1, "disk_mb": 4.65, "fold2_acc": 60.00},
-            {"id": "mamba_v2_scratch_3class", "label": "Mamba (From Scratch, 32-Bit)", "acc": 72.32, "f1": 0.5465, "auroc": 0.8348, "cpu_ms": 23.1, "disk_mb": 4.66, "fold2_acc": 80.00},
-            {"id": "stage5a_fp32", "label": "Mamba Student (32-Bit + Teacher)", "acc": 79.46, "f1": 0.7184, "auroc": 0.8465, "cpu_ms": 34.0, "disk_mb": 4.66, "fold2_acc": 77.50},
-            {"id": "stage5b_ternary", "label": "★ Final 1.58-Bit Mamba (0.44 MB)", "acc": 80.36, "f1": 0.7072, "auroc": 0.8600, "cpu_ms": 47.7, "disk_mb": 0.438, "fold2_acc": 85.00},
+            {"id": "transformer_v2", "label": "Transformer 1.21M (FP32, Scratch)", "acc": 72.32, "f1": 0.6467, "auroc": 0.8144, "cpu_ms": 18.1, "disk_mb": 4.65, "fold2_acc": 60.00},
+            {"id": "mamba_v2_scratch_3class", "label": "Our Mamba 1.21M (FP32, Scratch)", "acc": 72.32, "f1": 0.5465, "auroc": 0.8348, "cpu_ms": 23.1, "disk_mb": 4.66, "fold2_acc": 80.00},
+            {"id": "stage5a_fp32", "label": "Our Mamba (FP32, KD)", "acc": 79.46, "f1": 0.7184, "auroc": 0.8465, "cpu_ms": 34.0, "disk_mb": 4.66, "fold2_acc": 77.50},
+            {"id": "stage5b_ternary", "label": "★ Our Mamba (1.58-Bit QAT, KD)", "acc": 80.36, "f1": 0.7072, "auroc": 0.8600, "cpu_ms": 47.7, "disk_mb": 0.438, "fold2_acc": 85.00},
         ],
         "verdict": (
-            "Our 0.44 MB Final Mamba beat the same-size Transformer by +8.04% Accuracy (80.36% vs 72.32%) and +0.0605 Balanced Score "
-            "on the exact same 112 patients, while being 10.5× smaller. The Transformer was unstable (crashing to 60.0% on Fold 2 with "
-            "19 false Pneumonia alarms), whereas Mamba stayed rock-solid (80–85% on Fold 2)."
+            "Our 0.44 MB Final Mamba beat the same-size Transformer by +8.04% Accuracy (80.36% vs 72.32%) "
+            "while being 10.5× smaller. The Transformer crashed to 60.0% on Fold 2, whereas Mamba stayed at 85.0%."
         ),
         "highlights": [
-            {"label": "Accuracy Win Over Transformer", "value": "+8.04% Higher", "tone": "green", "detail": "80.36% (Final Mamba) vs 72.32% (Transformer)"},
-            {"label": "Much Better Stability (Fold 2)", "value": "85.0% vs 60.0%", "tone": "green", "detail": "Transformer crashed on Fold 2; Mamba stayed strong"},
-            {"label": "Transformer False Alarms", "value": "19 False Pneumonia", "tone": "red", "detail": "Only 26.9% of Transformer's Pneumonia alerts were real"},
+            {"label": "Accuracy Advantage", "value": "+8.04% Higher", "tone": "green", "detail": "80.36% (Final Mamba) vs 72.32% (Transformer)"},
+            {"label": "Fold 2 Stability", "value": "85.0% vs 60.0%", "tone": "green", "detail": "Mamba stayed steady while Transformer dropped"},
+            {"label": "Transformer False Alarms", "value": "19 False Pneumonia", "tone": "red", "detail": "Only 26.9% of Transformer Pneumonia alerts were real"},
         ],
     },
     {
         "id": "three_class_vs_four_class",
-        "title": "3. Why 3 Diseases Beat 4 Diseases",
-        "subtitle": "3 Clean Classes + 'Refer to Doctor' Gate vs. Adding an 'Other' Class",
-        "scope": "4-Class Test (185 Patients) vs. 3-Class Pipeline (190 Patients)",
-        "question": "Why did we predict 3 diseases (Healthy, COPD, Pneumonia) + a 'Not Sure → Refer to Doctor' button instead of adding a 4th 'Other' class?",
+        "title": "3. (3-Class Mamba) vs (4-Class Mamba + Other)",
+        "subtitle": "3 Classes + Referral Gate vs Adding an 'Other' Class",
+        "scope": "185–190 Patients",
+        "question": "Why do we predict 3 diseases + a 'Refer to Doctor' gate instead of adding a 4th 'Other' disease class?",
         "winner_id": "stage5b_ternary",
         "model_ids": ["mamba_v2_scratch_4class", "mamba_v2_scratch_3class", "stage5b_ternary"],
         "verdict": (
-            "Adding a 4th 'Other' class mixed completely different lung sounds together (Asthma sounds like COPD; mild colds sound "
-            "Healthy; Heart Failure sounds like Pneumonia). That caused Accuracy to drop by -20.76% (72.11% → 51.35%) and scattered "
-            "more than half of 'Other' patients into wrong diseases. Using 3 clean classes + referring uncertain cases (<65% confidence) "
-            "to a doctor raises accuracy to 86.67% safely!"
+            "Adding a 4th 'Other' class mixed unrelated conditions together (Asthma, colds, Heart Failure). "
+            "Accuracy dropped by -20.76% (72.11% → 51.35%). Keeping 3 clean classes + referring unsure cases (<65%) reaches 86.67%."
         ),
         "highlights": [
-            {"label": "3 Classes vs 4 Classes", "value": "+20.76% Accuracy", "tone": "green", "detail": "72.11% (3 classes) vs 51.35% (4 classes) on same model"},
-            {"label": "With 'Refer to Doctor' Gate", "value": "86.67% Accuracy", "tone": "green", "detail": "Uncertain cases (<65% confidence) safely sent to a doctor"},
-            {"label": "4-Class 'Other' Confusion", "value": "43 of 79 Misplaced", "tone": "red", "detail": "Over half of 'Other' patients got mislabeled as H / C / P"},
+            {"label": "3 Classes vs 4 Classes", "value": "+20.76% Accuracy", "tone": "green", "detail": "72.11% (3 classes) vs 51.35% (4 classes)"},
+            {"label": "With Referral Gate", "value": "86.67% Accuracy", "tone": "green", "detail": "Unsure cases (<65% confidence) referred to a doctor"},
+            {"label": "4-Class 'Other' Error", "value": "43 of 79 Misplaced", "tone": "red", "detail": "Over half of 'Other' patients got wrong labels"},
         ],
     },
     {
         "id": "teacher_vs_opera",
-        "title": "4. Our Model vs. Cambridge Lung CNN",
-        "subtitle": "Our 0.44 MB Mamba vs. University of Cambridge's 15.3 MB OPERA-CE",
-        "scope": "All 190 Unseen Patients · 3 Different Hospitals",
-        "question": "How does our tiny offline model compare to University of Cambridge's famous pretrained lung-sound AI (OPERA-CE)?",
+        "title": "4. (Our 1.58-Bit Mamba) vs (Cambridge OPERA-CE)",
+        "subtitle": "Our Final Mamba vs Cambridge OPERA-CE (15.32 MB)",
+        "scope": "190 Patients · 3 Hospitals",
+        "question": "How does our tiny offline model compare to University of Cambridge's respiratory AI (OPERA-CE)?",
         "winner_id": "stage5b_ternary",
         "model_ids": ["stage4_opera", "stage3_teacher", "stage5b_ternary"],
         "verdict": (
-            "Our tiny 0.44 MB Final Mamba beat Cambridge's 15.3 MB OPERA-CE by +24.21% Accuracy (77.37% vs 53.16%) and +0.2084 "
-            "Balanced Score — while being 35× smaller! OPERA-CE struggled because its normalization layers broke when mixing recordings "
-            "from 3 different hospital stethoscopes, whereas our Mamba handled all 3 hospitals cleanly."
+            "Our 0.44 MB Final Mamba beat Cambridge's 15.32 MB OPERA-CE by +24.21% Accuracy (77.37% vs 53.16%) "
+            "while being 35× smaller. OPERA-CE failed to adapt across 3 different hospital stethoscopes."
         ),
         "highlights": [
-            {"label": "Accuracy Win Over Cambridge CNN", "value": "+24.21% Higher", "tone": "green", "detail": "77.37% (Our 0.44 MB Model) vs 53.16% (15.3 MB OPERA-CE)"},
-            {"label": "Model Size Advantage", "value": "35× Smaller", "tone": "green", "detail": "0.438 MB vs 15.32 MB on disk"},
-            {"label": "Cambridge CNN Hospital Drift", "value": "53.16% Accuracy", "tone": "red", "detail": "Failed to transfer cleanly across 3 different stethoscopes"},
+            {"label": "Accuracy Advantage", "value": "+24.21% Higher", "tone": "green", "detail": "77.37% (Our Model) vs 53.16% (Cambridge OPERA-CE)"},
+            {"label": "Size Advantage", "value": "35× Smaller", "tone": "green", "detail": "0.438 MB vs 15.32 MB on disk"},
+            {"label": "Cambridge Hospital Drift", "value": "53.16% Accuracy", "tone": "red", "detail": "Struggled when mixing 3 different stethoscopes"},
         ],
     },
     {
         "id": "lossless_vs_logmel",
-        "title": "5. Spectrogram vs. Raw & Lossless Audio",
-        "subtitle": "Same 37 Unseen Patients (Fold 1) — Which Audio Input Works Best?",
-        "scope": "Fold 1 · Exact Same 37 Unseen Patients",
-        "question": "Should we feed the AI a clean Lung Spectrogram (Slaney Log-Mel), Raw Audio Waves, or Lossless Audio?",
+        "title": "5. (Log-Mel) vs (Raw SincNet & Dual-STFT)",
+        "subtitle": "Which Audio Input Works Best on Fold 1 (37 Patients)?",
+        "scope": "Fold 1 · 37 Patients",
+        "question": "Should we feed the model our clean Lung Spectrogram, Raw Audio Waves, or Lossless Audio?",
         "winner_id": "stage5a_fp32",
         "model_ids": [
             "ablation_opt4_scratch",
@@ -700,72 +746,172 @@ PREBUILT_COMPARISONS: list[dict[str, Any]] = [
         ],
         "use_fold1_subset": True,
         "verdict": (
-            "Our clean Lung Spectrogram (50–2,000 Hz Slaney Log-Mel) beat EVERY raw-audio and lossless alternative — hitting 86.49% "
-            "Accuracy and 0.8322 Balanced Score on Fold 1 while running 2.7× to 3.2× faster on CPU. On small medical datasets, raw and "
-            "lossless audio keep stethoscope hand-rub noise and clicks that trick the AI, whereas our spectrogram cleans them naturally."
+            "Our Lung Spectrogram (50–2,000 Hz Slaney Log-Mel) beat every raw and lossless option — reaching 86.49% Accuracy "
+            "while running 2.7× to 3.2× faster. Raw and lossless audio kept stethoscope rub noise that confused the model."
         ),
         "highlights": [
-            {"label": "Best Fold 1 Result", "value": "86.49% Acc / 0.8322 F1", "tone": "green", "detail": "Lung Spectrogram + Mamba beat all raw & lossless tests"},
-            {"label": "Much Faster on Laptop CPU", "value": "2.7× – 3.2× Faster", "tone": "green", "detail": "34 ms vs 90 ms (Lossless) & 110 ms (Raw Audio)"},
-            {"label": "Lossless Audio Overfit", "value": "70.3% Acc (Scratch)", "tone": "red", "detail": "Picked up stethoscope skin-rub clicks on Healthy patients"},
+            {"label": "Best Fold 1 Score", "value": "86.49% Acc / 0.8322 F1", "tone": "green", "detail": "Spectrogram + Mamba beat all raw & lossless tests"},
+            {"label": "CPU Speedup", "value": "2.7× – 3.2× Faster", "tone": "green", "detail": "34 ms vs 90 ms (Lossless) & 110 ms (Raw Audio)"},
+            {"label": "Lossless Overfitting", "value": "70.3% Acc (Scratch)", "tone": "red", "detail": "Overfit stethoscope clicks on Healthy patients"},
         ],
     },
     {
         "id": "cross_hospital",
-        "title": "6. How It Works Across 3 Hospitals",
-        "subtitle": "ICBHI (Portugal/Greece) vs. KAUH (Jordan) vs. BRACETS (Portugal)",
-        "scope": "3 Countries · 190 Completely Unseen Patients",
-        "question": "Does our 0.44 MB model actually work across different countries and stethoscope brands — not just one hospital?",
+        "title": "6. 3 Hospitals: (ICBHI) vs (KAUH) vs (BRACETS)",
+        "subtitle": "Results Across 3 Independent Hospitals & Countries",
+        "scope": "3 Hospitals · 190 Patients",
+        "question": "Does our 0.44 MB model work across different hospitals and stethoscope brands?",
         "winner_id": "stage5b_ternary",
         "model_ids": ["stage5a_fp32", "stage5b_ternary"],
         "verdict": (
-            "Yes! Our 0.44 MB Final Model scores 84.38% accuracy on ICBHI (and 87.03% Healthy-vs-Sick screening), 70.83% on KAUH "
-            "Jordan (catching 4 out of 5 Pneumonia patients!), and 69.57% on BRACETS Portugal. The only honest weak spot is KAUH COPD "
-            "(1/9), simply because KAUH only has 9 COPD patients in the entire dataset."
+            "Yes. Our 0.44 MB Final Model scores 84.38% on ICBHI, 70.83% on KAUH Jordan (catching 4/5 Pneumonia cases), "
+            "and 69.57% on BRACETS Portugal. KAUH COPD is lower (1/9) only because KAUH has just 9 COPD patients total."
         ),
         "highlights": [
-            {"label": "ICBHI Hospital Accuracy", "value": "84.38% (81 / 96)", "tone": "green", "detail": "90.6% COPD caught & 87.03% Healthy-vs-Sick screening"},
-            {"label": "KAUH Jordan Pneumonia", "value": "80.0% Caught (4 / 5)", "tone": "green", "detail": "Strong Pneumonia detection on an independent country's clinic"},
-            {"label": "Honest Rare-Group Limit", "value": "1 / 9 KAUH COPD", "tone": "red", "detail": "Only 9 KAUH COPD patients exist in the whole dataset"},
+            {"label": "ICBHI Hospital", "value": "84.38% (81 / 96)", "tone": "green", "detail": "90.6% COPD recall & 87.03% Healthy-vs-Sick screening"},
+            {"label": "KAUH Jordan Pneumonia", "value": "80.0% Caught (4 / 5)", "tone": "green", "detail": "Strong Pneumonia detection on an independent clinic"},
+            {"label": "Small-Sample Limit", "value": "1 / 9 KAUH COPD", "tone": "red", "detail": "KAUH dataset only contains 9 COPD patients"},
         ],
     },
 ]
 
 PROPOSAL_GATES: list[dict[str, Any]] = [
     {
-        "gate": "Audio Model Disk Size",
-        "target": "< 1.0 MB (System < 4 MB)",
-        "achieved": "0.438 MB (Real 2-Bit Packed)",
+        "gate": "Model File Size",
+        "target": "< 1.0 MB",
+        "achieved": "0.438 MB",
         "status": "PASS",
     },
     {
-        "gate": "Compression vs. FP32 Student",
-        "target": ">= 10.0× Compression",
-        "achieved": "10.63× vs FP32 (257.3× vs Teacher)",
+        "gate": "Size Reduction vs 32-Bit",
+        "target": ">= 10.0×",
+        "achieved": "10.63× (257× vs Teacher)",
         "status": "PASS",
     },
     {
-        "gate": "CPU Inference Latency (5s Clip)",
-        "target": "< 500 ms (Laptop CPU, No GPU)",
-        "achieved": "47.7 ms (10.5× Faster Than Budget)",
+        "gate": "Laptop CPU Speed (5s Clip)",
+        "target": "< 500 ms",
+        "achieved": "47.7 ms (10.5× Faster)",
         "status": "PASS",
     },
     {
-        "gate": "Macro-F1 Drop vs. FP32 Student",
-        "target": "<= 5.0% Drop Allowed",
-        "achieved": "+2.14% GAIN (0.6570 → 0.6784)",
+        "gate": "Balanced Score vs 32-Bit",
+        "target": "<= 5% Drop",
+        "achieved": "+2.14% Gain (0.6784)",
         "status": "PASS",
     },
     {
-        "gate": "Pneumonia Recall Drop vs. FP32",
-        "target": "<= 3.0% Drop Allowed",
-        "achieved": "0.0% Drop (52.9% Arg / 58.8% Cal)",
+        "gate": "Pneumonia Recall vs 32-Bit",
+        "target": "<= 3% Drop",
+        "achieved": "0% Drop (52.9% / 58.8%)",
         "status": "PASS",
     },
     {
-        "gate": "Zero Patient Leakage Audit",
-        "target": "0 Shared Patients Across Folds",
-        "achieved": "PASS (190 / 190 Unique Unseen Pts)",
+        "gate": "Patient-Disjoint Split",
+        "target": "0 Shared Patients",
+        "achieved": "190 / 190 Unique",
         "status": "PASS",
+    },
+]
+
+
+# ==============================================================================
+# FOCUSED PAPER COMPARISONS (4 DEDICATED PAGES — 100% CONSISTENT NUMBERS)
+# Every page compares against our exact 5-Fold Final Model:
+#   77.37% Acc · 0.6784 F1 · 0.438 MB · 47.7 ms CPU (190 unseen patients)
+# ==============================================================================
+
+PAPER_BENCHMARKS: list[dict[str, Any]] = [
+    {
+        "id": "paper_opera",
+        "title": "1. (Our 1.58-Bit) vs (OPERA-CE '24)",
+        "same_task": True,
+        "scope_badge": "Same Task · 190 Patients",
+        "paper_short": "OPERA-CE (Zhang et al., NeurIPS 2024)",
+        "paper_title": "Towards Open Respiratory Acoustic Foundation Models: Pretraining and Benchmarking",
+        "venue_year": "NeurIPS 2024",
+        "url": "https://arxiv.org/abs/2406.16148",
+        "pdf_ref": "PDF p. 7 (Tables 3–4), p. 25 (Table 9), p. 30 (Table 11)",
+        "what_they_did": "University of Cambridge pretrained EfficientNet-B0 (4.02M FP32) on 136,000 respiratory audio clips.",
+        "comparing": "Exact same 190 unseen patients (3-class: Healthy / COPD / Pneumonia) across 3 hospitals.",
+        "verdict_badge": "WIN — All Metrics",
+        "verdict_text": "Our 0.438 MB 1.58-Bit Mamba beat Cambridge's 15.32 MB OPERA-CE by +24.21% Accuracy and +0.2084 Balanced Score on the exact same 190 patients, while being 35× smaller and 2× faster.",
+        "rows": [
+            {"metric": "3-Class Accuracy (190 pts)", "paper": "53.16%", "ours": "77.37%", "diff": "+24.21%", "win": True, "core": True},
+            {"metric": "Balanced Score (Macro-F1)", "paper": "0.4700", "ours": "0.6784", "diff": "+0.2084", "win": True, "core": True},
+            {"metric": "Model Disk Size", "paper": "15.32 MB (32-bit)", "ours": "0.438 MB (1.58-bit)", "diff": "35× smaller", "win": True, "core": True},
+            {"metric": "Laptop CPU Speed", "paper": "95.0 ms", "ours": "47.7 ms", "diff": "2.0× faster", "win": True, "core": True},
+            {"metric": "AUROC (Ranking)", "paper": "0.6886", "ours": "0.8625", "diff": "+0.1739", "win": True, "core": False},
+            {"metric": "Pneumonia Caught (Recall)", "paper": "41.2%", "ours": "52.9% (58.8% cal)", "diff": "+11.7%", "win": True, "core": False},
+        ],
+    },
+    {
+        "id": "paper_dass",
+        "title": "2. (Our 1.58-Bit) vs (Audio DASS '24)",
+        "same_task": True,
+        "scope_badge": "Same Task · 190 Patients",
+        "paper_short": "Audio DASS-Small (Bhati et al., 2024)",
+        "paper_title": "DASS: Distilled Audio State Space Models Are Stronger and More Duration-Scalable Learners",
+        "venue_year": "arXiv 2024",
+        "url": "https://arxiv.org/abs/2407.04082",
+        "pdf_ref": "PDF p. 4 (Tables 1–3)",
+        "what_they_did": "AudioSet-pretrained 29.5M FP32 Mamba/SSM (our Stage 3 Teacher, 112.71 MB).",
+        "comparing": "Exact same 190 unseen patients (3-class: Healthy / COPD / Pneumonia) across 3 hospitals.",
+        "verdict_badge": "WIN — 257× Smaller",
+        "verdict_text": "Our 0.438 MB 1.58-Bit Mamba matched the 112.71 MB Audio DASS Teacher's Accuracy (77.37%) and beat its Balanced Score (0.6784 vs 0.6716) while being 257.3× smaller and 32.5× faster on CPU.",
+        "rows": [
+            {"metric": "3-Class Accuracy (190 pts)", "paper": "77.37%", "ours": "77.37%", "diff": "Exact Tie", "win": True, "core": True},
+            {"metric": "Balanced Score (Macro-F1)", "paper": "0.6716", "ours": "0.6784", "diff": "+0.0068", "win": True, "core": True},
+            {"metric": "Model Disk Size", "paper": "112.71 MB (32-bit)", "ours": "0.438 MB (1.58-bit)", "diff": "257.3× smaller", "win": True, "core": True},
+            {"metric": "Laptop CPU Speed", "paper": "1,550 ms", "ours": "47.7 ms", "diff": "32.5× faster", "win": True, "core": True},
+            {"metric": "Pneumonia Caught (Recall)", "paper": "47.1%", "ours": "52.9% (58.8% cal)", "diff": "+5.8%", "win": True, "core": False},
+            {"metric": "AUROC (Ranking)", "paper": "0.8680", "ours": "0.8625", "diff": "-0.0055", "win": False, "core": False},
+        ],
+    },
+    {
+        "id": "paper_toikkanen",
+        "title": "3. (Our 1.58-Bit) vs (Toikkanen '25)",
+        "same_task": False,
+        "scope_badge": "Edge Size & Bits Only",
+        "paper_short": "Edge Respiratory KD (Toikkanen & Kim, INTERSPEECH 2025)",
+        "paper_title": "Improving Respiratory Sound Classification with Architecture-Agnostic Knowledge Distillation from Ensembles",
+        "venue_year": "INTERSPEECH 2025",
+        "url": "https://arxiv.org/abs/2505.22027",
+        "pdf_ref": "PDF p. 3 (Table 1), p. 4 (Tables 2–3)",
+        "what_they_did": "Distilled heavy teacher ensembles into smaller students on ICBHI 4-class breath cycles (58.17%–64.39%), but left every student in 32-bit FP32.",
+        "comparing": "Model Size, Bit-Width & Edge Readiness ONLY (different task: 4-class breath cycles vs our 3-class patients — do not compare raw accuracy).",
+        "verdict_badge": "WIN — Fills 32-Bit Gap",
+        "verdict_text": "Even this 2025 edge respiratory KD paper stops at 32-bit FP32 (4.8M–153M params, ~19–612 MB). We fill that exact gap with a real 1.58-bit packed Mamba (0.438 MB — 43× smaller than their smallest student).",
+        "rows": [
+            {"metric": "Weight Precision", "paper": "32-Bit FP32 (No Quantization)", "ours": "1.58-Bit Ternary (2-Bit Packed)", "diff": "Sub-2-Bit Edge", "win": True, "core": True},
+            {"metric": "Model Size on Disk", "paper": "~19.2 MB (CNN6) to ~612 MB (BTS)", "ours": "0.438 MB", "diff": "43× to 1,397× smaller", "win": True, "core": True},
+            {"metric": "Parameters", "paper": "4.8M (smallest) – 153M (best)", "ours": "1.21M", "diff": "4× to 126× fewer", "win": True, "core": True},
+            {"metric": "Hospitals Evaluated", "paper": "1 Dataset (ICBHI only)", "ours": "3 Hospitals (ICBHI + KAUH + BRACETS)", "diff": "Multi-hospital", "win": True, "core": True},
+            {"metric": "Backbone Type", "paper": "CNN / Audio-CLAP Transformer", "ours": "Linear-Time Mamba SSM", "diff": "O(T) SSM", "win": True, "core": False},
+            {"metric": "Published Task (Different)", "paper": "ICBHI 4-class cycles (58.2%–64.4%)", "ours": "3-class patients (77.37% · 190 pts)", "diff": "Different task", "win": True, "core": False},
+        ],
+    },
+    {
+        "id": "paper_cloud_ast",
+        "title": "4. (Our 1.58-Bit) vs (Cloud AST '23–'25)",
+        "same_task": False,
+        "scope_badge": "Offline Deployment Only",
+        "paper_short": "Patch-Mix AST (Bae '23) & ADD-RSC (Dong '25)",
+        "paper_title": "Patch-Mix AST (INTERSPEECH 2023) & Adaptive Differential Denoising ADD-RSC (INTERSPEECH 2025)",
+        "venue_year": "INTERSPEECH 2023 & 2025",
+        "url": "https://arxiv.org/abs/2506.02505",
+        "pdf_ref": "Patch-Mix PDF p. 4 (Table 3) · ADD-RSC PDF p. 4 (Table 1)",
+        "what_they_did": "Used 50–2,000 Hz Log-Mel + ~86M FP32 Cloud AST Transformers on ICBHI 4-class breath cycles (62.37% and 65.53%).",
+        "comparing": "Offline Rural Laptop Deployment & Size ONLY (different task: 4-class breath cycles vs our 3-class patients — do not compare raw accuracy).",
+        "verdict_badge": "WIN — ~775× Smaller",
+        "verdict_text": "Top 2023–2025 lung-sound papers still rely on ~86M (~340 MB) cloud GPU Transformers on 1 dataset. Our 0.438 MB 1.58-Bit Mamba is ~775× smaller and runs 100% offline in 47.7 ms on a basic clinic laptop.",
+        "rows": [
+            {"metric": "Model Size on Disk", "paper": "~340 MB (32-Bit FP32)", "ours": "0.438 MB (1.58-Bit Packed)", "diff": "~775× smaller", "win": True, "core": True},
+            {"metric": "Parameters", "paper": "~86M", "ours": "1.21M", "diff": "71× fewer", "win": True, "core": True},
+            {"metric": "Hardware Required", "paper": "Cloud GPU", "ours": "Basic Offline Laptop CPU (47.7 ms)", "diff": "100% Offline", "win": True, "core": True},
+            {"metric": "Hospitals Evaluated", "paper": "1 Dataset (ICBHI only)", "ours": "3 Hospitals (190 Unseen Patients)", "diff": "Multi-hospital", "win": True, "core": True},
+            {"metric": "Backbone Complexity", "paper": "Transformer O(T²)", "ours": "Mamba SSM O(T)", "diff": "Linear time", "win": True, "core": False},
+            {"metric": "Published Task (Different)", "paper": "ICBHI 4-class cycles (62.4% / 65.5%)", "ours": "3-class patients (77.37% · 190 pts)", "diff": "Different task", "win": True, "core": False},
+        ],
     },
 ]

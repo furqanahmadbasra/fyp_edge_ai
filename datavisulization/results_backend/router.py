@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from results_backend.config import (
     MODELS_BY_ID,
     MODELS_CATALOG,
+    PAPER_BENCHMARKS,
     PREBUILT_COMPARISONS,
     PROPOSAL_GATES,
 )
@@ -31,6 +32,7 @@ def api_results_overview() -> dict[str, Any]:
         "proposal_gates": PROPOSAL_GATES,
         "models": [serialize_model_summary(m) for m in MODELS_CATALOG],
         "comparisons": PREBUILT_COMPARISONS,
+        "paper_benchmarks": PAPER_BENCHMARKS,
     }
 
 

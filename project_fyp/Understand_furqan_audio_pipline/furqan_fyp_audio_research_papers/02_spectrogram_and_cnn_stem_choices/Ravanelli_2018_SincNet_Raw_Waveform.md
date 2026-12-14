@@ -21,3 +21,31 @@
    - **Fixed `4 kHz` `SincNet` + `Transformer v3`:** `72.97%` Acc | `0.6601` F1 | **`55.0%` COPD recall** (missed 9 of 20 COPD patients!).
    - **OUR `4 kHz` Slaney Log-Mel (`50–2,000 Hz`, strictly linear `< 1 kHz`) + Distilled Mamba (`Stage 5A` / `Stage 5B-2`):** **`86.49%` Acc | `0.8322` F1 | `0.9443` AUROC | `100%` Pneumonia | `34.0–47.7 ms` CPU!**
 3. **Scientific Takeaway:** On `190` noisy multi-hospital patients, raw waveform phase is mostly hospital/stethoscope noise — smart denoising via **`50–2,000 Hz` Slaney Log-Mel** beats raw `SincNet` on accuracy, speed (`3×` faster), and edge exportability!
+
+
+---
+
+## 5. Original Paper Benchmarks & Exact PDF Page Numbers
+
+> **Source PDF:** `Ravanelli_2018_SincNet_Raw_Waveform.pdf` (`8` pages)  
+> *Note: SincNet was originally evaluated on clean speech corpora (TIMIT & LibriSpeech), not clinical stethoscope lung audio.*
+
+### Table 1 — Speaker Identification Classification Error Rate (CER %, Lower is Better) (**PDF Page 6**)
+
+| Model | TIMIT (462 spks) CER (%) ↓ | LibriSpeech (2,484 spks) CER (%) ↓ |
+|---|---:|---:|
+| DNN-MFCC | 0.99 | 2.02 |
+| CNN-FBANK | 0.86 | 1.55 |
+| CNN-Raw | 1.65 | 1.00 |
+| **SincNet (Raw Waveform)** | **0.85** | **0.96** |
+
+*Frame Error Rate (FER%) on TIMIT (PDF Page 6, Section 5.2): SincNet `33.0%` vs. Standard CNN `37.7%`.*
+
+### Table 2 — Speaker Verification Equal Error Rate (EER %, Lower is Better) on LibriSpeech (**PDF Page 6**)
+
+| Model | d-vector EER (%) ↓ | DNN-class EER (%) ↓ |
+|---|---:|---:|
+| DNN-MFCC | 0.88 | 0.72 |
+| CNN-FBANK | 0.60 | 0.37 |
+| CNN-Raw | 0.58 | 0.36 |
+| **SincNet** | **0.51** | **0.32** |

@@ -40,3 +40,36 @@ When we ran a **strict apples-to-apples clean `4 kHz` comparison** between our `
 | **Final 1.58-Bit Ternary Mamba (Stage 5B-2, `0.438 MB`)** | **`80.36%`** | **`0.7072`** | **`0.8600`** | **Best overall (`77.37%` Acc / `0.6784` F1 across all `190` patients in `47.7 ms` CPU!)** |
 
 **Defense Soundbite:** *"We chose Mamba over a Transformer because lung sounds are continuous temporal signals on a small `190`-patient clinical cohort. Mamba gives $O(T)$ linear scaling, strong built-in temporal inductive bias, better multi-hospital stability than a matched Transformer, and compresses cleanly down to `0.438 MB` in `1.58-bit` ternary precision."*
+
+
+---
+
+## 5. Original Paper Benchmarks & Exact PDF Page Numbers
+
+> **Source PDF:** `Gu_Dao_2023_Mamba_Linear_Time_SSM.pdf` (`36` pages)  
+> *Additional tables: **Page 11** (Tables 1–2: Selective Copying & Induction Heads), **Page 12** (Table 3: Zero-Shot Language Benchmarks), **Pages 16–17** (Tables 6–10: SSM Architecture Ablations).*
+
+### Table 4 — SC09 Audio Waveform Generation Benchmark (**PDF Page 15**)
+
+| Model | Params | NLL ↓ | FID ↓ | IS ↑ | mIS ↑ | AM ↓ |
+|---|---:|---:|---:|---:|---:|---:|
+| SampleRNN | 35.0M | 2.042 | 8.96 | 1.71 | 3.02 | 1.76 |
+| WaveNet | 4.2M | 1.925 | 5.08 | 2.27 | 5.80 | 1.47 |
+| SaShiMi | 5.8M | 1.873 | 1.99 | 5.13 | 42.57 | 0.74 |
+| WaveGAN | 19.1M | — | 2.03 | 4.90 | 36.10 | 0.80 |
+| DiffWave | 24.1M | — | 1.92 | 5.26 | 51.21 | 0.68 |
+| DiffWave + SaShiMi | 23.0M | — | 1.42 | 5.94 | 69.17 | 0.59 |
+| **Mamba (Small)** | **6.1M** | **1.852** | **0.94** | **6.26** | **88.54** | **0.52** |
+| **Mamba (Large)** | **24.3M** | **1.860** | **0.67** | **7.33** | **144.9** | **0.36** |
+
+### Table 5 — SC09 Audio Backbone Ablation at 6M Parameters (**PDF Page 15**)
+*Note: Transformers (`MHA+MLP`) could not even be run on the outer 16,000-step audio blocks due to quadratic $O(T^2)$ memory/compute limits.*
+
+| Outer Block | Center Block | NLL ↓ | FID ↓ | IS ↑ | mIS ↑ | AM ↓ |
+|---|---|---:|---:|---:|---:|---:|
+| S4+MLP | MHA+MLP (Transformer) | 1.859 | 1.45 | 5.06 | 47.03 | 0.70 |
+| S4+MLP | S4+MLP | 1.867 | 1.43 | 5.42 | 53.54 | 0.65 |
+| S4+MLP | Mamba | 1.859 | 1.42 | 5.71 | 56.51 | 0.64 |
+| Mamba | MHA+MLP (Transformer) | 1.850 | 1.37 | 5.63 | 58.23 | 0.62 |
+| Mamba | S4+MLP | 1.853 | 1.07 | 6.05 | 73.34 | 0.55 |
+| **Mamba** | **Mamba** | **1.852** | **0.94** | **6.26** | **88.54** | **0.52** |

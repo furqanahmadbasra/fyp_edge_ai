@@ -41,3 +41,51 @@ We therefore chose **`DASS-Small` (`saurabhati/DASS_small_AudioSet_50.1`)** as o
 | **Our Final 1.58-Bit Ternary Student Mamba (Stage 5B-2)** | **`1.21M`** | **`0.438 MB`** | **`47.7 ms`** | **`77.37%`** | **`0.6784`** | `0.8625` | **`52.9%` (`58.8%` Cal)** |
 
 **Defense Soundbite:** *"Bhati et al. (2024) proved that Audio State Space Models (`DASS`) beat heavy Transformers (`AST`) on AudioSet with one-third the parameters. By using fine-tuned `DASS-Small` as a fold-locked Teacher, our `0.438 MB` `1.58-bit` Ternary Student actually matches the Teacher's accuracy (`77.37%`) and beats its Macro-F1 (`0.6784` vs `0.6716`) while being **257× smaller** and **>30× faster** on CPU!"*
+
+
+---
+
+## 5. Original Paper Benchmarks & Exact PDF Page Numbers
+
+> **Source PDF:** `Bhati_2024_DASS_Distilled_Audio_State_Space.pdf` (`8` pages)
+
+### Table 1 — DASS vs. AST on AudioSet-20K (mAP ↑) (**PDF Page 4**)
+
+| Model | Params | ImageNet Pretrain | KD | mAP ↑ |
+|---|---:|:---:|:---:|---:|
+| AST-Small | 23M | False | False | 10.6 |
+| AST-Base | 86M | False | False | 14.8 |
+| DASS-Small | 30M | False | False | 12.0 |
+| DASS-Small | 30M | False | True | 20.2 |
+| AST-Small | 23M | True | False | 31.0 |
+| AST-Base | 86M | True | False | 34.7 |
+| DASS-Small | 30M | True | False | 34.6 |
+| **DASS-Small (KD)** | **30M** | **True** | **True** | **38.4** |
+
+### Table 2 — Teacher-Student Combinations on AudioSet-2M (5 Epochs, mAP ↑) (**PDF Page 4**)
+
+| Student | Teacher | Teacher mAP | Student mAP |
+|---|---|---:|---:|
+| DASS-Small | AST-Base | 45.9 | **47.1** |
+| DASS-Medium | AST-Base | 45.9 | **47.1** |
+| DASS-Small | DASS-Small | 47.1 | 46.9 |
+| DASS-Small | DASS-Medium | 47.1 | 46.7 |
+| DASS-Medium | DASS-Small | 47.1 | 47.1 |
+| DASS-Medium | DASS-Medium | 47.1 | 46.9 |
+
+### Table 3 — Full AudioSet-2M Comparison: Transformers vs. Audio SSMs (**PDF Page 4**)
+
+| Category | Model | Params | Pretrain | mAP ↑ |
+|---|---|---:|---|---:|
+| Transformer | AST [10] | 87M | IN SL | 45.9 |
+| Transformer | HTS-AT [11] | 31M | IN SL | 47.1 |
+| Transformer | PaSST [12] | — | IN SL | 47.1 |
+| Transformer | Audio-MAE [13] | 86M | SSL | 47.3 |
+| Transformer | BEATs (iter3) [24] | 90M | SSL | 48.6 |
+| Transformer | EAT [25] | 88M | SSL | 48.6 |
+| Concurrent SSM | AuM [16] | 26M | IN SL | 39.7 |
+| Concurrent SSM | Audio Mamba [17] | 40M | IN SL | 44.0 |
+| **SSM (Single Teacher)** | **DASS-Small** | **30M** | **IN SL** | **47.2** |
+| **SSM (Single Teacher)** | **DASS-Medium** | **49M** | **IN SL** | **47.6** |
+| **SSM (AST + HTS-AT Ensemble)** | **DASS-Small** | **30M** | **IN SL** | **48.6** |
+| **SSM (AST + HTS-AT Ensemble)** | **DASS-Medium** | **49M** | **IN SL** | **48.9** |

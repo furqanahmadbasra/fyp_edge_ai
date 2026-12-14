@@ -42,3 +42,49 @@ Microsoft Research showed that you can constrain **every weight in a neural netw
 | **FINAL Student 1.58-Bit Ternary QAT (Stage 5B-2)** | **`0.438 MB`** | **`257.3×`** | **`77.37%`** | **`0.6784`** | **`0.8625`** | **`52.9%` (`58.8%` Cal)** |
 
 **Defense Soundbite:** *"Post-training INT8 quantization dropped our Student's Macro-F1 by `-3.62%` (`0.6570 → 0.6208`). By switching to Microsoft's `BitNet b1.58` Quantization-Aware Training with Knowledge Distillation, our model shrank to a real **`0.438 MB`** packed file (`257×` smaller than the Teacher) AND actually **improved** Macro-F1 to **`0.6784`** — proving that `1.58-bit` ternary weights act as a powerful anti-overfitting regularizer on clinical lung audio!"*
+
+
+---
+
+## 5. Original Paper Benchmarks & Exact PDF Page Numbers
+
+> **Source PDF:** `Ma_2024_BitNet_b1_58_Ternary_LLM.pdf` (`8` pages)  
+> *Additional figures: **Page 4** (Figure 2: Latency/Memory scaling up to 70B — up to `4.10×` faster & `7.16×` less memory), **Page 5** (Figure 3: `71.4×` lower arithmetic energy / `18.6×–41.2×` lower end-to-end energy at 7nm).*
+
+### Table 1 — Perplexity, Memory & Latency: LLaMA FP16 vs. BitNet b1.58 (**PDF Page 3**)
+
+| Model | Size | Memory (GB) ↓ | Latency (ms) ↓ | Perplexity (PPL) ↓ |
+|---|---:|---:|---:|---:|
+| LLaMA LLM (FP16) | 700M | 2.08 (1.00×) | 1.18 (1.00×) | 12.33 |
+| **BitNet b1.58** | **700M** | **0.80 (2.60×)** | **0.96 (1.23×)** | 12.87 |
+| LLaMA LLM (FP16) | 1.3B | 3.34 (1.00×) | 1.62 (1.00×) | 11.25 |
+| **BitNet b1.58** | **1.3B** | **1.14 (2.93×)** | **0.97 (1.67×)** | 11.29 |
+| LLaMA LLM (FP16) | 3B | 7.89 (1.00×) | 5.07 (1.00×) | 10.04 |
+| **BitNet b1.58** | **3B** | **2.22 (3.55×)** | **1.87 (2.71×)** | **9.91** |
+| **BitNet b1.58** | **3.9B** | **2.38 (3.32×)** | **2.11 (2.40×)** | **9.62** |
+
+### Table 2 — Zero-Shot End-Task Accuracy (%) (**PDF Page 3**)
+
+| Model | Size | ARCe | ARCc | HS | BQ | OQ | PQ | WGe | **Avg. ↑** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| LLaMA LLM (FP16) | 700M | 54.7 | 23.0 | 37.0 | 60.0 | 20.2 | 68.9 | 54.8 | 45.5 |
+| BitNet b1.58 | 700M | 51.8 | 21.4 | 35.1 | 58.2 | 20.0 | 68.1 | 55.2 | 44.3 |
+| LLaMA LLM (FP16) | 1.3B | 56.9 | 23.5 | 38.5 | 59.1 | 21.6 | 70.0 | 53.9 | 46.2 |
+| BitNet b1.58 | 1.3B | 54.9 | 24.2 | 37.7 | 56.7 | 19.6 | 68.8 | 55.8 | 45.4 |
+| LLaMA LLM (FP16) | 3B | 62.1 | 25.6 | 43.3 | 61.8 | 24.6 | 72.1 | 58.2 | 49.7 |
+| **BitNet b1.58** | **3B** | 61.4 | 28.3 | 42.9 | 61.5 | 26.6 | 71.5 | 59.3 | **50.2** |
+| **BitNet b1.58** | **3.9B** | 64.2 | 28.7 | 44.2 | 63.5 | 24.2 | 73.2 | 60.5 | **51.2** |
+
+### Table 3 — 70B Throughput Comparison (**PDF Page 4**)
+
+| Model | Size | Max Batch Size ↑ | Throughput (tokens/s) ↑ |
+|---|---:|---:|---:|
+| LLaMA LLM (FP16) | 70B | 16 (1.0×) | 333 (1.0×) |
+| **BitNet b1.58** | **70B** | **176 (11.0×)** | **2,977 (8.9×)** |
+
+### Table 4 — 2-Trillion Token Training Comparison (**PDF Page 5**)
+
+| Model | Tokens | Winogrande | PIQA | SciQ | LAMBADA | ARC-easy | **Avg. ↑** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| StableLM-3B (FP16) | 2T | 64.56 | 76.93 | 90.75 | 66.09 | 67.78 | 73.22 |
+| **BitNet b1.58 3B** | **2T** | **66.37** | **78.40** | **91.20** | **67.63** | **68.12** | **74.34** |

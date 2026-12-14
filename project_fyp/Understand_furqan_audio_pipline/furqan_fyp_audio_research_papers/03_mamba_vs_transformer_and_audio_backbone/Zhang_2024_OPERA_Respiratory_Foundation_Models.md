@@ -41,3 +41,51 @@ We did **not** just read OPERA — we **rigorously tested it head-to-head** in *
 | **Our Final 1.58-Bit Ternary Mamba (Stage 5B-2)** | **`1.21M`** | **`0.438 MB`** | **`77.37%`** | **`0.6784`** | **`0.8625`** | **`52.9%` (`58.8%` Cal)** |
 
 **Defense Soundbite:** *"Even though `OPERA-CE` (NeurIPS 2024) was specifically pretrained on `136,000` respiratory clips, testing it on our 3-hospital stethoscope benchmark revealed a sharp `BatchNorm` domain-shift drop (`0.4700` Macro-F1). Our `0.438 MB` `1.58-bit` Ternary Mamba — using `GroupNorm`/`RMSNorm` and distilled from an AudioSet-pretrained `DASS` Teacher — beat `OPERA-CE` by **`+24.21%` Accuracy and `+0.2084` Macro-F1** while being **35× smaller**!"*
+
+
+---
+
+## 5. Original Paper Benchmarks & Exact PDF Page Numbers
+
+> **Source PDF:** `Zhang_2024_OPERA_Respiratory_Foundation_Models.pdf` (`32` pages)  
+> *Additional tables: **Page 8** (Table 5: Lung function MAE), **Page 10** (Table 6: T4 fine-tuning), **Page 31** (Tables 14–16: Average AUROC & hybrid models).*
+
+### Table 9 — Model Parameter Counts & Feature Dimensions (**PDF Page 25**)
+
+| Model | Opensmile | VGGish | AudioMAE | CLAP | OPERA-CT | **OPERA-CE** | OPERA-GT |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Parameters (M)** | — | 62M | 86M | 80M | 31M | **4M** | 21M |
+| **Input Length (s)** | — | 1 | 10 | 5 | <32 | >1.5 | <8.18 |
+| **Feature Dim.** | 988 | 128 | 768 | 1024 | 768 | 1280 | 384 |
+
+### Table 3 — Mean Reciprocal Ranks Across All 19 Tasks (**PDF Page 7**)
+
+| Task Group | # Tasks | Opensmile | VGGish | AudioMAE | CLAP | OPERA-CT | OPERA-CE | OPERA-GT |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **All Tasks** | 19 | 0.2912 | 0.2289 | 0.2489 | 0.3435 | **0.5632** | 0.4412 | 0.5298 |
+| Health Condition Inference | 12 | 0.2190 | 0.1714 | 0.2058 | 0.4319 | **0.6944** | 0.4153 | 0.4569 |
+| Lung Function Estimation | 7 | 0.4150 | 0.3276 | 0.3228 | 0.1918 | 0.3381 | 0.4857 | **0.6548** |
+
+### Table 4 — AUROC on Health Condition Inference Tasks (Linear Probe) (**PDF Page 7**)
+
+| Task | Opensmile | VGGish | AudioMAE | CLAP | OPERA-CT | OPERA-CE | OPERA-GT |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| T1 Covid (Exhale) | 0.550 | 0.580 | 0.549 | 0.565 | 0.586 | 0.551 | **0.605** |
+| T2 Covid (Cough) | 0.649 | 0.557 | 0.616 | 0.648 | **0.701** | 0.629 | 0.677 |
+| T3 Symptom (Breath) | 0.571 | 0.571 | 0.583 | 0.611 | 0.603 | 0.610 | **0.613** |
+| T4 Symptom (Cough) | 0.633 | 0.605 | 0.659 | 0.669 | **0.680** | 0.665 | 0.673 |
+| T5 Covid (Cough) | 0.537 | 0.538 | 0.554 | **0.599** | 0.578 | 0.566 | 0.552 |
+| **T7 COPD (Lung)** | 0.579 | 0.605 | 0.886 | **0.933** | 0.855 | 0.872 | 0.741 |
+| T8 Smoker (Cough) | 0.534 | 0.507 | 0.549 | 0.680 | **0.685** | 0.674 | 0.650 |
+| T9 Gender (Cough) | 0.753 | 0.606 | 0.724 | 0.742 | **0.874** | 0.801 | 0.825 |
+| **T10 Obstructive (Lung)** | 0.636 | 0.605 | 0.616 | 0.697 | 0.722 | **0.741** | 0.703 |
+| **T11 COPD Severity (Lung)** | 0.494 | 0.590 | 0.510 | 0.636 | 0.625 | **0.683** | 0.606 |
+| T12 Position (Snoring) | 0.772 | 0.657 | 0.649 | 0.702 | **0.781** | 0.769 | 0.742 |
+
+### Table 11 — Linear Probing vs. Fine-Tuning AUROC on T7 (COPD Detection) (**PDF Page 30**)
+*Note: Notice that even inside the authors' own paper, fine-tuning `OPERA-CE` (`4M`) dropped from `0.872` to `0.808` due to small-model overfitting/forgetting — matching our Stage 4 multi-hospital finding!*
+
+| Method | # Train | AudioMAE | CLAP | OPERA-CT | **OPERA-CE** | OPERA-GT |
+|---|---:|---:|---:|---:|---:|---:|
+| Linear Probe | 828 | 0.886±0.017 | **0.933±0.005** | 0.855±0.012 | 0.872±0.011 | 0.741±0.011 |
+| Fine-Tune | 828 | 0.984±0.012 | 0.980±0.007 | 0.957±0.024 | **0.808±0.032** | **0.986±0.006** |

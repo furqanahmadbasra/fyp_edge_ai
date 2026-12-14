@@ -28,26 +28,26 @@ export function renderHorizontalBarChart(items, { maxValue = null, unit = '' } =
           const pct = Math.max(2, Math.min(100, ((Number(item.value) || 0) / computedMax) * 100));
           const barClass =
             item.tone === 'green'
-              ? 'bg-emerald-600'
+              ? 'bg-emerald-500'
               : item.tone === 'red'
-              ? 'bg-red-500'
-              : 'bg-slate-600';
+              ? 'bg-red-400'
+              : 'bg-zinc-900';
           const textClass =
             item.tone === 'green'
               ? 'text-emerald-700 font-bold'
               : item.tone === 'red'
               ? 'text-red-700 font-bold'
-              : 'text-slate-700 font-semibold';
+              : 'text-zinc-900 font-semibold';
           return `
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2 text-xs">
-                <div class="truncate font-medium text-slate-800">
+                <div class="truncate font-medium text-zinc-900">
                   ${escapeHtml(item.label)}
-                  ${item.sub ? `<span class="text-[11px] text-slate-400 font-normal ml-1">${escapeHtml(item.sub)}</span>` : ''}
+                  ${item.sub ? `<span class="text-[11px] text-zinc-500 font-normal ml-1">${escapeHtml(item.sub)}</span>` : ''}
                 </div>
                 <span class="font-mono ${textClass} shrink-0">${escapeHtml(item.display)}${unit}</span>
               </div>
-              <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden border border-slate-200/70">
+              <div class="w-full h-2.5 rounded-full bg-zinc-100 overflow-hidden border border-zinc-200">
                 <div class="h-full rounded-full ${barClass} transition-all duration-300" style="width:${pct.toFixed(1)}%"></div>
               </div>
             </div>
@@ -209,18 +209,16 @@ export function renderConfusionMatrix(cm, classNames = null) {
                   const isDiag = rIdx === cIdx;
                   let bg, text, border;
                   if (isDiag) {
-                    const alpha = Math.max(0.14, Math.min(0.92, val / rSum));
-                    bg = `rgba(22, 163, 74, ${alpha.toFixed(2)})`;
-                    text = alpha > 0.55 ? '#ffffff' : '#14532d';
+                    bg = '#dcfce7';
+                    text = '#15803d';
                     border = '#86efac';
                   } else if (val === 0) {
-                    bg = '#f8fafc';
-                    text = '#94a3b8';
-                    border = '#e2e8f0';
+                    bg = '#fafafa';
+                    text = '#71717a';
+                    border = '#e4e4e7';
                   } else {
-                    const alpha = Math.max(0.12, Math.min(0.85, (val / rSum) * 1.4));
-                    bg = `rgba(220, 38, 38, ${alpha.toFixed(2)})`;
-                    text = alpha > 0.5 ? '#ffffff' : '#991b1b';
+                    bg = '#fee2e2';
+                    text = '#b91c1c';
                     border = '#fca5a5';
                   }
                   return `
@@ -262,18 +260,18 @@ export function renderPerFoldChart(perFold, metricKey = 'acc') {
           const val = Number(f[metricKey] ?? 0);
           const pct = Math.max(4, Math.min(100, (val / maxV) * 100));
           const good = isPct ? val >= 75 : val >= 0.65;
-          const barBg = good ? 'bg-emerald-600' : 'bg-red-500';
+          const barBg = good ? 'bg-emerald-400' : 'bg-red-400';
           const textCol = good ? 'text-emerald-700' : 'text-red-700';
           const disp = isPct ? `${val.toFixed(1)}%` : val.toFixed(4);
           return `
             <div class="flex flex-col items-center h-full justify-end gap-1.5">
               <div class="text-[11px] font-mono font-bold ${textCol}">${disp}</div>
-              <div class="w-full max-w-[54px] flex-1 bg-slate-100 rounded-t-lg border border-slate-200 flex items-end overflow-hidden">
+              <div class="w-full max-w-[54px] flex-1 bg-zinc-100 rounded-t-lg border border-zinc-200 flex items-end overflow-hidden">
                 <div class="w-full ${barBg} rounded-t-md transition-all duration-300" style="height:${pct.toFixed(1)}%"></div>
               </div>
               <div class="text-center leading-tight">
-                <div class="text-[11px] font-semibold text-slate-700">${escapeHtml(f.fold)}</div>
-                <div class="text-[10px] font-mono text-slate-400">${f.pts} pts</div>
+                <div class="text-[11px] font-semibold text-zinc-900">${escapeHtml(f.fold)}</div>
+                <div class="text-[10px] font-mono text-zinc-500">${f.pts} pts</div>
               </div>
             </div>
           `;
