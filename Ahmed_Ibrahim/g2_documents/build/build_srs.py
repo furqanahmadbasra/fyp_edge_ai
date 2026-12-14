@@ -16,7 +16,10 @@ doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-13", "Data requirements as built (TBX11K, three-class audio cohort of 190 "
      "patients); literature review states the trained audio design; NFR measurements of 9-13 December; TBD-2, TBD-5 "
      "updated, TBD-6 and TBD-7 added; change log extended to 13 December.", "1.2"],
+    ["Team Ternary-Diagnostic", "2026-12-14", "Use-case descriptions UC-1 to UC-9 (Section 2.2); relevance to the UN "
+     "Sustainable Development Goals (Section 6.4); FR-13 verified by demonstration (TC-S01); Reviewed By table.", "1.3"],
 ])
+doc.review_table()
 doc.start_body()
 
 # ================================================================ 1
@@ -61,7 +64,7 @@ doc.p("Objectives (from the proposal [60]): build three ternary encoders; align 
 doc.h2("1.5 References")
 doc.p("This SRS follows the SEECS FYP SRS template (Annex-B), which is based on IEEE Std 830 [56]. It refers to the FYP-1 "
       "proposal [60], the FYDP Policy and SOP v1.5 [59], the companion System Design Specification and Test Plan (version "
-      "1.0, December 2026) and the public datasets [5], [6], [12], [13], [23]. The project repository is "
+      "1.3, December 2026) and the public datasets [5], [6], [12], [13], [23]. The project repository is "
       "github.com/furqanahmadbasra/fyp_edge_ai (branch Ahmed-ibrahim for the integrated implementation). The full "
       "bibliography is at the end of the document.")
 
@@ -86,6 +89,37 @@ doc.bullets([
     "splits and intervals, and export a compact package.",
 ])
 doc.figure("fig_use_cases.png", "Use cases of the two user classes", 15.0)
+doc.p("Table 1 describes each use case of Figure 2. UC-1 to UC-3 are optional steps; UC-4 needs at least one of them. "
+      "The flows are those of the implemented system; the SDS gives the matching activity diagram (SDS Figure 8).")
+doc.table(["Use case", "Actor", "Pre-condition", "Main flow", "Alternative flows and exceptions", "Post-condition",
+           "Req."], [
+    ["UC-1 Record or load a lung-sound recording", "Health worker", "Interface open; stethoscope recording or WAV file",
+     "Record from the microphone or upload a WAV; play it back", "No recording: the case continues without audio",
+     "Recording attached to the case", "FR-02, FR-03"],
+    ["UC-2 Load a chest radiograph", "Health worker", "Interface open; PNG or JPEG file", "Upload, paste or capture "
+     "the image; view it", "Blank or very small image: flagged by the quality check (the radiograph pipeline refers it "
+     "for review); no image: case continues without it", "Radiograph attached", "FR-04, FR-07"],
+    ["UC-3 Enter a triage record", "Health worker", "Interface open", "Type age, sex and vital signs; tick complaints; "
+     "optionally type the chief complaint", "Empty or implausible values are treated as missing; diagnosis words in "
+     "the free text are removed", "Record attached", "FR-05, FR-06"],
+    ["UC-4 Request a diagnosis", "Health worker", "At least one of UC-1 to UC-3 done", "Press Diagnose; each present "
+     "input is prepared and analysed; branches are fused", "No input: plain-language message, no result (FR-01); two "
+     "confident branches disagree: conflict warning", "Result report shown", "FR-01, FR-08 to FR-12"],
+    ["UC-5 Review evidence, confidence and warnings", "Health worker; referral clinician", "UC-4 finished",
+     "Read the class probabilities, each input's prediction, confidence and weight, and the summary", "Conflict "
+     "warning or low confidence: refer the case", "Decision taken by the health worker", "FR-12, FR-21, NFR-09"],
+    ["UC-6 Train branch models", "Developer", "Datasets and configuration on Colab", "Run the phases (teacher, "
+     "students, alignment, calibration, fusion) with one command each", "Session ends: resume from the last "
+     "checkpoint; student below target: fallback (SDS Section 11)", "Checkpoints and JSON reports on Drive",
+     "FR-16 to FR-19, FR-24"],
+    ["UC-7 Evaluate and report", "Developer", "Trained checkpoints; split files", "Run evaluation on the test patients",
+     "-", "Report with intervals, per class and per dataset", "FR-20, FR-21, FR-23"],
+    ["UC-8 Export a model package", "Developer", "Final students", "Export the 2-bit package and reload it",
+     "Export report gives the largest probability difference after reload; "
+     "above 0.05 the package is not released", "Package copied to the clinic laptop", "FR-15"],
+    ["UC-9 Run baselines", "Developer", "Same split files as UC-6", "Train and evaluate each baseline", "-",
+     "Baseline rows in the report", "FR-22"],
+], widths=[2.6, 1.8, 2.2, 3.2, 3.2, 2.0, 1.6], caption="Use-case descriptions", size=7.5)
 doc.h2("2.3 User Classes and Characteristics")
 doc.table(["User class", "Characteristics", "Functions used", "Importance"], [
     ["Frontline health worker (medical officer, lady health worker)", "Clinical training; limited computer experience; "
@@ -96,7 +130,7 @@ doc.table(["User class", "Characteristics", "Functions used", "Importance"], [
      "UC-6 to UC-9", "Secondary (not in the clinic)"],
     ["Evaluator / advisor", "Checks claims, reports and reproducibility", "Reports, tests, repository", "Secondary"],
 ], widths=[4.0, 6.0, 3.3, 2.7], caption="User classes")
-doc.p("Table 2 shows where each stakeholder's needs came from and which requirements they produced. Every requirement "
+doc.p("Table 3 shows where each stakeholder's needs came from and which requirements they produced. Every requirement "
          "in Sections 4 and 5 also names its source in its own row.")
 doc.table(["Stakeholder", "What they need", "How their input was obtained", "Requirements derived"], [
     ["Frontline health worker", "A result from whatever evidence is at hand, fast, offline, on an ordinary laptop, in plain "
@@ -109,7 +143,7 @@ doc.table(["Stakeholder", "What they need", "How their input was obtained", "Req
     ["Supervisor and evaluation panel", "Honest evaluation against baselines, on patient-disjoint data, with every change "
      "recorded", "Proposal Defense and the monthly progress reviews", "FR-17, FR-20, FR-22, FR-23, Appendix C"],
     ["Dataset providers", "Use within the published terms, with attribution and no re-identification", "Terms of each "
-     "dataset (Table 9)", "FR-19, Section 6.2"],
+     "dataset (Table 10)", "FR-19, Section 6.2"],
     ["Developers and maintainers", "One command per training phase, repeatable runs, a regression suite", "Team "
      "retrospectives after each training run", "FR-16, NFR-12, NFR-13"],
 ], widths=[3.0, 4.4, 5.4, 3.2], caption="Stakeholders and the input behind the requirements", size=8.5)
@@ -188,7 +222,7 @@ doc.p("At inference the only communication is HTTP between the browser and the l
 
 # ================================================================ 4
 doc.h1("4. System Features")
-doc.p("Requirements are grouped by feature. Table 4 lists every functional requirement with its priority, origin, status "
+doc.p("Requirements are grouped by feature. Table 5 lists every functional requirement with its priority, origin, status "
       "and verification; the number of automated tests that verify it, all of which passed on 13 December 2026, is given in "
       "the last column. The Test Plan maps each requirement to its test cases.")
 features = [
@@ -298,7 +332,7 @@ doc.bullets([
     "Pakistani patients, differ.",
 ])
 doc.p("The project-specific constraints are not only stated; each one is checked, mostly by an automated test that "
-         "runs with the suite (Test Plan, Section 6). Table 10 lists the check behind each constraint and its result.")
+         "runs with the suite (Test Plan, Section 6). Table 11 lists the check behind each constraint and its result.")
 _T = load_tests()
 def _res(names):
     got = [t for t in _T if any(t["name"].startswith(n) for n in names)]
@@ -319,8 +353,8 @@ _CROWS = [
     ["No patient appears in two splits", "Research integrity", "Automated test of the split builder",
      "test_group_split_is_patient_disjoint_stratified_and_deterministic",
      _res(["test_group_split_is_patient_disjoint_stratified_and_deterministic"])],
-    ["Dataset terms are respected", "Legal", "Manual review of each dataset's terms (Table 9); only de-identified public "
-     "data; NHAMCS used for statistics only, without linkage", "Table 9; data/nhamcs/README.md", "Reviewed"],
+    ["Dataset terms are respected", "Legal", "Manual review of each dataset's terms (Table 10); only de-identified public "
+     "data; NHAMCS used for statistics only, without linkage", "Table 10; data/nhamcs/README.md", "Reviewed"],
     ["Runs on a CPU-only laptop within 4 MB", "Hardware", "Automated size test and CPU measurement",
      "test_default_model_meets_the_size_targets; 3.44 MB, 462 ms (NFR-01, NFR-02)",
      _res(["test_default_model_meets_the_size_targets"])],
@@ -334,6 +368,21 @@ doc.table(["Objective (proposal 4.1)", "Requirements"], [
     ["3. Valid prediction for all seven input combinations", "FR-01, FR-09 to FR-11, NFR-05"],
     ["4. Offline CPU application, evaluated against baselines", "FR-12 to FR-14, FR-20 to FR-23, NFR-02, NFR-04, NFR-06 to NFR-10"],
 ], widths=[7.0, 9.0], caption="Objectives and the requirements that serve them")
+doc.h2("6.4 Relevance to the UN Sustainable Development Goals")
+doc.table(["Goal and target", "How the project contributes", "Requirements"], [
+    ["SDG 3 Good health and well-being; target 3.2 (end preventable deaths of children under five) and 3.8 (universal "
+     "health coverage)", "Pneumonia is a leading infectious cause of death in children under five [1]; the system gives "
+     "first-contact staff an evidence-based triage aid where no radiologist or pulmonologist is available, and flags cases "
+     "for referral", "FR-01, FR-11, FR-21, NFR-04"],
+    ["SDG 9 Industry, innovation and infrastructure; target 9.5 (research and technological capability)",
+     "Shows that 1.58-bit multimodal models run on an ordinary CPU laptop without a network, and releases the code, "
+     "notebooks and evaluation protocol for reuse", "NFR-01, NFR-02, NFR-11, NFR-12"],
+    ["SDG 10 Reduced inequalities; target 10.2 (inclusion irrespective of location)", "Targets rural Basic Health "
+     "Units, where about 61 percent of Pakistanis live [3]; works offline with whatever inputs a clinic has, without "
+     "paid cloud services", "FR-01, FR-09, NFR-07"],
+], widths=[4.6, 8.4, 3.0], caption="Contribution to the Sustainable Development Goals", size=9)
+doc.p("These are intended contributions. The system has not been validated on Pakistani patients (Section 6.2), so no "
+      "health outcome is claimed.", italic=True)
 
 # ================================================================ 7 Literature review
 doc.h1("7. Literature Review")
@@ -475,4 +524,4 @@ doc.ai_disclosure("Appendix D:")
 used = cite_only_used(doc.d, REFS)
 doc.h1("References")
 doc.references(used)
-print(doc.save("Ternary_Diagnostic_SRS_and_Literature_Review_v1.2.docx"))
+print(doc.save("Ternary_Diagnostic_SRS_and_Literature_Review_v1.3.docx"))

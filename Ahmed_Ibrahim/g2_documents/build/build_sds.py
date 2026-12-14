@@ -8,20 +8,25 @@ from spec import FR, N_TESTS, NFR, REF_BRACETS, REF_DASS, REF_LOGIT_ADJ, REF_TBX
 doc = Doc("SDS", "System Design Specification")
 doc.contents()
 doc.revision_history([
-    ["Team Ternary-Diagnostic", "2026-10-01", "High-level architecture in the FYP-1 proposal (Figure 1).", "0.9"],
+    ["Team Ternary-Diagnostic", "2026-10-01", "High-level architecture in the FYP-1 proposal (proposal Figure 1).", "0.9"],
     ["Team Ternary-Diagnostic", "2026-12-04", "Complete design for the Mid Defense: components, detailed design, "
      "interfaces, decisions and alternatives, traceability to the SRS.", "1.0"],
     ["Team Ternary-Diagnostic", "2026-12-10", "Aligned with SRS 1.1; list of tables corrected.", "1.1"],
     ["Team Ternary-Diagnostic", "2026-12-13", "Audio and radiograph branches described as built and trained (Section "
      "5.3, components C12 and C13, decisions, MVS table); engine encoders marked as untrained reference encoders.", "1.2"],
+    ["Team Ternary-Diagnostic", "2026-12-14", "Checked against the department's SDS structure: design methodology and "
+     "process model (1.5), assumptions and apportioning of requirements (2.2, 2.3), activity, state-transition and "
+     "data-flow models (5.8 to 5.10), user interface design with screens and screen objects (6.4, 6.5); figure "
+     "numbers updated; Reviewed By table added.", "1.3"],
 ])
+doc.review_table()
 doc.start_body()
 
 # ================================================================ 1
 doc.h1("1. Introduction")
 doc.h2("1.1 Purpose")
 doc.p("This document describes how Ternary-Diagnostic is built to meet the requirements in the Software Requirements "
-      "Specification (SRS) version 1.0. It gives the architecture, the detailed design of each component, the interfaces "
+      "Specification (SRS) version 1.3. It gives the architecture, the detailed design of each component, the interfaces "
       "between them and the reasons for the main design decisions. Requirement identifiers (FR-nn, NFR-nn) are those of the "
       "SRS; the Test Plan uses the same identifiers.")
 doc.h2("1.2 Scope")
@@ -44,9 +49,28 @@ doc.p("Each member develops their branch in their own pipeline, and the branch i
       "contains a SincNet audio encoder (C2) and a DeiT-initialised radiograph encoder (C3); they implement the proposal's "
       "original branch designs, are fully tested, and have not been trained. The trained branch models join the "
       "integration layer through the interface of Section 6.1.")
+doc.h2("1.5 Design Methodology and Software Process Model")
+doc.p("The software is designed with object-oriented methods. Every model part is a class with one "
+      "responsibility (an encoder, a quantized layer, a fusion module, a tokenizer), built from PyTorch modules, and the "
+      "classes meet through small, typed interfaces: the branch interface contract of Section 6.1, the DiagnosisResult "
+      "record and the model-package format. Encapsulation lets a branch be retrained or replaced without changing its "
+      "callers; inheritance is used only where behaviour is shared (BitLinear and BitConv1d share the quantizer; the three "
+      "encoders expose the same embed() method). Section 4.1 gives the class diagram.", bold_lead="Design methodology.")
+doc.p("Development follows an iterative and incremental model (Figure 1). The proposal's seven milestones (M1 to M7) "
+      "fix what each semester delivers; inside a milestone, each member repeats a short cycle on their own branch: plan "
+      "the increment, implement it with unit tests, train on Colab, evaluate into a JSON report, then review and re-plan. "
+      "The three branches meet at the interface contract rather than through shared code; when they were merged into "
+      "one integration branch on 13 December 2026, the full automated suite was run on the merged code (" + str(N_TESTS) +
+      " tests, 0 failures). The model was chosen over a sequential (waterfall) process because training results decide "
+      "the next step: the audio branch moved from the proposal's 16 kHz SincNet to a 4 kHz log-Mel front end after "
+      "fold-1 ablations (Section 8), the text cohort was rebuilt after a label shortcut was found (14 October), and the "
+      "class scope of each branch was fixed after the three- and four-class audio comparison (13 December). Every such "
+      "change is dated in the SRS change log (Appendix C).", bold_lead="Software process model.")
+doc.figure("fig_process_model.png", "Process model: milestones and the increment cycle run on each branch")
 
 # ================================================================ 2
 doc.h1("2. Design Goals and Constraints")
+doc.h2("2.1 Design Goals")
 doc.table(["Goal", "Driving requirements", "How the design meets it"], [
     ["Small model", "NFR-01", "Ternary weights packed at 2 bits; only 1-D parameters and the small integration layer at "
      "higher precision (Section 5.2)"],
@@ -61,6 +85,38 @@ doc.table(["Goal", "Driving requirements", "How the design meets it"], [
     ["Offline and private", "NFR-07, NFR-08", "Local server on 127.0.0.1; no storage of inputs (Section 7)"],
     ["Portable", "NFR-11", "Plain PyTorch implementation of the state-space scan; no custom CUDA kernels"],
 ], widths=[3.2, 3.2, 9.6], caption="Design goals", size=9)
+doc.h2("2.2 Constraints, Assumptions and Dependencies")
+doc.bullets([
+    "**Hardware:** the clinic laptop has a CPU only and 8 GB of memory; training runs on a free or paid Colab T4 GPU "
+    "with sessions that can end at any time, so every phase must be restartable (Section 3.4).",
+    "**Data:** only public datasets are used; no dataset pairs the three modalities for the same patient, so fusion is "
+    "trained on class-consistent pseudo-sets (FR-24) and its results carry that caveat. Credentialed MIMIC-IV-ED access "
+    "was not available, so the text branch uses NHAMCS (SRS change log, 6 October).",
+    "**Populations:** the datasets come from different countries and age groups (Kermany is paediatric; NHAMCS is "
+    "from the United States), so field accuracy in Pakistan is unknown until local validation (Section 11).",
+    "**Regulatory and ethical:** the system is decision support only and never prescribes treatment (NFR-09); no "
+    "patient data leave the laptop (NFR-07, NFR-08).",
+    "**Dependencies:** Python 3.10 or later, PyTorch, NumPy, SciPy, pandas, Pillow and PyYAML at inference; Gradio for the interface; "
+    "transformers, timm and scikit-learn for training only. The members' pipelines (C12, C13) depend on the shared "
+    "class order and interface contract (Section 6.1).",
+])
+doc.h2("2.3 Apportioning of Requirements")
+doc.p("Requirements are assigned to increments by priority and by what the Mid Defense must show. All 24 functional "
+      "requirements are implemented in code; what remains is training, packaging and evaluation with real data.")
+doc.table(["Increment", "Requirements", "Content", "State on 14 Dec 2026"], [
+    ["1. Minimum viable solution (FYDP-I, Mid Defense)", "FR-01 to FR-08, FR-11 to FR-20, FR-22, FR-23; NFR-01, "
+     "NFR-02, NFR-07 to NFR-13", "Input preparation, three ternary branches, averaging fusion, local interface, command "
+     "line, package, splits, evaluation with intervals, baselines", "Implemented and tested; trained text and audio "
+     "students; first radiograph model; interface demonstration TC-S01 passed"],
+    ["2. Learned fusion (FYDP-II, M4)", "FR-09, FR-10, FR-24; NFR-05, NFR-06", "Alignment, calibration, reliability "
+     "heads, set fusion trained on pseudo-sets", "Implemented and tested with random and partly trained weights; "
+     "training after the three branches are final"],
+    ["3. Evaluation and safety (FYDP-II, M5, M6)", "FR-21; NFR-03, NFR-04 with trained radiograph teacher", "Selective "
+     "prediction on every branch, CPU benchmark with trained weights, industrial evaluation", "Selective prediction "
+     "done for text (FR-21 partial); rest planned"],
+    ["Future (outside FYDP)", "-", "Local clinical validation, MIMIC-IV-ED if access is granted, paired multimodal data",
+     "Not planned within the project"],
+], widths=[3.6, 3.8, 4.8, 3.8], caption="Apportioning of requirements to increments", size=8.5)
 
 # ================================================================ 3
 doc.h1("3. Architectural Design")
@@ -69,7 +125,7 @@ doc.p("The inference system follows a pipe-and-filter style inside each branch (
       "style overall: input preparation, encoders, integration, presentation. Branches are plug-in components behind one "
       "interface (Section 6.1), so a branch can be retrained or replaced without touching the others. The training system "
       "is a sequence of phases that communicate only through files (checkpoints, split files and reports), which makes "
-      "every phase restartable and auditable.")
+      "every phase restartable and auditable. Figure 2 shows the inference path.")
 doc.figure("fig_architecture.png", "Architecture of the inference path")
 doc.h2("3.2 Components")
 doc.table(["ID", "Component", "Responsibility", "Code (ternary_diagnostic/)"], [
@@ -93,12 +149,12 @@ doc.table(["ID", "Component", "Responsibility", "Code (ternary_diagnostic/)"], [
      "decision rule with referral, output", "Malik_Hassaan/image_pipeline"],
 ], widths=[1.0, 3.2, 7.0, 4.8], caption="Components (C1 to C11 in Ahmed_Ibrahim/implementation/ternary_diagnostic)", size=8.5)
 doc.h2("3.3 Deployment View")
-doc.p("Two nodes are involved (Figure 2). Training runs on Google Colab with a T4 GPU; checkpoints, split files and reports "
+doc.p("Two nodes are involved (Figure 3). Training runs on Google Colab with a T4 GPU; checkpoints, split files and reports "
       "are kept on Google Drive. The clinic laptop receives one file, the model package, and runs the engine and the "
       "interface locally. The two nodes are never connected during clinical use.")
 doc.figure("fig_deployment.png", "Deployment view")
 doc.h2("3.4 Training Workflow")
-doc.p("Figure 3 shows the phases. Each phase is started with python -m ternary_diagnostic train --phase <name>, reads the "
+doc.p("Figure 4 shows the phases. Each phase is started with python -m ternary_diagnostic train --phase <name>, reads the "
       "previous phase's checkpoint and writes its own checkpoint and a JSON report. Baselines and the audio "
       "cross-validation use the same split files as the main workflow.")
 doc.figure("fig_training_workflow.png", "Training and evaluation workflow")
@@ -106,13 +162,13 @@ doc.figure("fig_training_workflow.png", "Training and evaluation workflow")
 # ================================================================ 4
 doc.h1("4. Detailed Design: Structure and Data")
 doc.h2("4.1 Class Design")
-doc.p("Figure 4 shows the main classes. UnimodalModel joins an encoder with its classifier head (and, for audio, the "
+doc.p("Figure 5 shows the main classes. UnimodalModel joins an encoder with its classifier head (and, for audio, the "
       "breathing-cycle head used for the ICBHI score and a training-only dataset head). TernaryDiagnostic owns the three "
       "branches and the integration layer. DiagnosisEngine wraps a loaded TernaryDiagnostic for one-patient use. Every "
       "ternary layer is a BitLinear or BitConv1d.")
 doc.figure("fig_class_diagram.png", "Class diagram of the main components")
 doc.h2("4.2 Data Model")
-doc.p("Figure 5 shows the records the system works with. Every record carries a patient (or group) identifier, which is "
+doc.p("Figure 6 shows the records the system works with. Every record carries a patient (or group) identifier, which is "
       "the unit of every split, and a label in the system-wide class order.")
 doc.figure("fig_data_model.png", "Data model")
 doc.h2("4.3 Data Dictionary")
@@ -148,7 +204,7 @@ doc.p("Multi-label radiographs take the highest-priority class (pneumonia, then 
 # ================================================================ 5
 doc.h1("5. Detailed Design: Behaviour and Algorithms")
 doc.h2("5.1 Diagnosis Sequence")
-doc.p("Figure 6 shows one diagnosis. The engine prepares each available input, runs only the encoders whose input is "
+doc.p("Figure 7 shows one diagnosis. The engine prepares each available input, runs only the encoders whose input is "
       "present, and passes the embeddings, the availability mask and the quality features to the integration layer. A "
       "missing input receives a zero embedding and availability 0, so its fusion weight is exactly zero.")
 doc.figure("fig_sequence_diagnosis.png", "Sequence of one diagnosis")
@@ -160,7 +216,7 @@ doc.equation("gamma = (1 / nm) * sum |W_ij| ;   W_q = RoundClip(W / (gamma + eps
 doc.equation("x_q = Clip(Round(127 * x / max|x|), -128, 127)", "2")
 doc.equation("y = (W_q . x_q) * (max|x| / 127) * gamma", "3")
 doc.p("Equation (3) is the frozen integer path used after export: the product of a ternary matrix and an 8-bit vector "
-      "needs only additions and subtractions, followed by one rescaling. Table 5 lists the storage precision of each kind "
+      "needs only additions and subtractions, followed by one rescaling. Table 6 lists the storage precision of each kind "
       "of parameter; the size report and the exporter read the same rules, so the reported size equals the file content.")
 doc.table(["Parameter kind", "Precision", "Examples"], [
     ["Weights of BitLinear / BitConv1d", "Ternary, 2 bits", "Attention and MLP projections, ternary CNN, SSM in/out projections"],
@@ -267,6 +323,36 @@ doc.p("Split files are written once per run and reused by every phase and baseli
       "cross-validation (patients of each class dealt round-robin to five folds) and by leave-one-dataset-out, following "
       "the leakage-free protocol of [51]; a linear probe on the embeddings measures how well the dataset can be recognised. "
       "Reports give macro-F1 with patient-level bootstrap intervals and per-class recall with exact intervals [55].")
+doc.h2("5.8 Activity Models")
+doc.p("Figure 8 is the activity diagram of the core use case (SRS UC-1 to UC-5). After the request is checked, the "
+      "three branches run as parallel flows between a fork and a join bar; a branch whose input is absent takes the "
+      "dashed path and contributes a zero embedding with availability 0, which is how FR-09 is met without imputation. "
+      "The decision after integration implements the conflict rule of FR-11; both outcomes end in the same result "
+      "report (FR-12), the conflicting one with a referral warning. The empty-request path implements the rejection of "
+      "FR-01.")
+doc.figure("fig_activity_diagnosis.png", "Activity diagram: diagnosis of one patient", 15.0)
+doc.p("Figure 9 is the activity diagram of training one branch (UC-6 to UC-8). The decision node applies the accuracy "
+      "retention target of NFR-03 (macro-F1 within 5 points of the FP32 teacher); a student below the target takes the "
+      "tested fallback of Section 11 and is trained again, and the shortfall is recorded in the Test Plan's defect log.")
+doc.figure("fig_activity_training.png", "Activity diagram: training, evaluating and exporting one branch")
+doc.h2("5.9 State-Transition Models")
+doc.p("Figure 10 gives the states of the inference system as the health worker sees it. The engine is usable only "
+      "after the package passes its reload check (FR-15); a missing or mismatched file leaves it in 'Load failed' "
+      "and no result can be produced. 'Validating' is where an empty request is rejected (FR-01); 'Analysing' is "
+      "stateless with respect to patients, so nothing about one patient survives into the next (NFR-08).")
+doc.figure("fig_state_session.png", "State-transition diagram of a diagnosis session")
+doc.p("Figure 11 gives the states of a branch model from initialisation to deployment. Only the last two states "
+      "leave the training node; 'Frozen integer path' is the state in which Equation (3) is used and in which the "
+      "export check of FR-15 compares probabilities with the trained model.")
+doc.figure("fig_state_model.png", "State-transition diagram of a branch model's life cycle")
+doc.h2("5.10 Data-Flow Models")
+doc.p("The context diagram of the SRS (Figure 1 there) is the Level-0 data-flow diagram: one process, the health worker, "
+      "the input devices, the referral pathway and the development team. Figures 12 and 13 refine it to Level 1. In the "
+      "inference system (Figure 12) the only data store is the read-only model package D1, and no flow writes to disk, "
+      "which is the design-level form of NFR-08. In the training system (Figure 13) the split files D2 are written once "
+      "by process 5.0 and only read afterwards (FR-17), and every result reaches the reports D4 through process 7.0.")
+doc.figure("fig_dfd_inference.png", "Level-1 data-flow diagram of the inference system")
+doc.figure("fig_dfd_training.png", "Level-1 data-flow diagram of the training and evaluation system")
 
 # ================================================================ 6
 doc.h1("6. Interface Design")
@@ -300,6 +386,52 @@ doc.p("The package is a PyTorch-serialised dictionary: format version, package v
       "(four values per byte), the shape and an FP16 scale; an INT8 entry stores values and per-channel FP16 scales; other "
       "parameters are FP16. Training-only heads are removed. After export the package is reloaded into the integer path and "
       "its probabilities are compared with the trained model (FR-15).")
+doc.h2("6.4 User Interface Design")
+doc.p("The system has two screens for two audiences. The clinic interface (FR-13) is a single-page Gradio application "
+      "served on 127.0.0.1:7860 with sharing disabled; it is the screen a health worker uses. The Pipeline Explorer is a "
+      "static web page for the defense and for teaching; it runs offline in a browser and is not part of the clinical "
+      "system.")
+doc.p("The clinic interface follows the order of a consultation: inputs on top (recording and radiograph on the "
+      "left, the triage form on the right), one 'Diagnose' button, then the answer from general to detailed: class "
+      "probabilities, the evidence of each input with its fusion weight, and a summary that repeats the prediction, the "
+      "inputs used, the processing time and the disclaimer. Every input is optional, so the health worker enters only "
+      "what the clinic has. The disclaimer is shown above the form and again in every summary (NFR-09). Plain-language "
+      "messages replace errors: Figure 15 shows the answer to an empty request (FR-01). Numeric fields left empty, or "
+      "holding values outside physiological ranges (for example SpO2 below 50 %), are treated as missing rather than "
+      "rejected (FR-05).", bold_lead="Clinic interface.")
+doc.p("Figures 14 and 15 were captured on 14 December 2026 while running test case TC-S01. The package held the "
+      "trained text student and the untrained reference audio and radiograph encoders, and the recording and radiograph "
+      "were synthetic test files, so only the text branch's output has clinical meaning in these screenshots; they show "
+      "the layout and the behaviour, not accuracy.", italic=True)
+doc.figure("fig_ui_app_result.png", "Clinic interface after a diagnosis with all three inputs (TC-S01)", 13.5)
+doc.figure("fig_ui_app_empty.png", "Clinic interface: plain-language answer to an empty request (FR-01)", 14.0)
+doc.p("The explorer has six tabs: a guided film, the pipeline (Figure 16: every component, coloured by whether it is "
+      "trained on real data, implemented and tested, or measured), a patient run (Figure 17), the inside of a 1.58-bit "
+      "layer, results and engineering evidence. In the patient run the triage record is read by the real trained ternary "
+      "text student, exported from PyTorch and checked against it; the audio and radiograph outputs are simulated and "
+      "labelled 'Simulated, editable' on screen, because the trained models of those branches are not yet loaded into "
+      "the engine. The run tab names the checkpoint file its text weights come from.", bold_lead="Pipeline Explorer.")
+doc.figure("fig_ui_explorer_pipeline.png", "Pipeline Explorer: the pipeline tab", 15.0)
+doc.figure("fig_ui_explorer_run.png", "Pipeline Explorer: running one patient (text branch: real ternary model)", 15.0)
+doc.h2("6.5 Screen Objects and Actions")
+doc.table(["Screen object", "Type", "Description", "Actions"], [
+    ["Lung sound recording", "Audio upload / recorder", "WAV recording from a digital stethoscope; optional",
+     "Upload a file or record from a microphone; play, trim, remove"],
+    ["Chest radiograph", "Image upload", "PNG or JPEG radiograph, read as grey scale; optional", "Upload, paste or "
+     "capture from a webcam; remove"],
+    ["Age, sex, respiratory rate, SpO2, temperature, heart rate, systolic BP", "Number fields, radio buttons",
+     "Triage vital signs; empty or implausible values count as missing", "Type values; choose sex"],
+    ["Complaints and danger signs", "Check boxes (9)", "Cough, shortness of breath, fever, chest pain, wheeze, sputum, "
+     "haemoptysis, sore throat, confusion", "Tick any number"],
+    ["Chief complaint", "Text field", "Optional free text; diagnosis words are removed before the model reads it (FR-06)",
+     "Type"],
+    ["Diagnose", "Button", "Starts one diagnosis with the inputs present", "Click"],
+    ["Class probabilities", "Label chart", "The four classes, most likely first, with percentages", "Read"],
+    ["Evidence from each input", "Table", "Per input: branch prediction, confidence and fusion weight", "Read; copy; "
+     "full screen"],
+    ["Summary", "Text box", "Prediction, confidence, inputs used, time, conflict warning when raised, disclaimer",
+     "Read; copy"],
+], widths=[3.8, 2.8, 5.6, 3.8], caption="Screen objects and actions of the clinic interface", size=8.5)
 
 # ================================================================ 7
 doc.h1("7. Design for Non-Functional Requirements")
@@ -372,7 +504,7 @@ trace = {
 }
 rows = [[rid] + ["x" if c in trace[rid] else "" for c in comps] for rid in [r[0] for r in FR] + [r[0] for r in NFR]]
 doc.table(["Req."] + comps, rows, widths=[1.6] + [1.1] * 13, caption="Requirements (rows) realised by components "
-          "(columns, see Table 2)", size=8)
+          "(columns, see Table 3)", size=8)
 
 # ================================================================ 10
 doc.h1("10. Correspondence between Design and the Minimum Viable Solution")
@@ -389,7 +521,7 @@ doc.table(["Part", "Implemented", "Trained / measured", "Plan"], [
     ["Radiograph branch (C13)", "Yes", "First model trained from scratch (12 Dec); evaluation re-run pending (D-10)",
      "DeiT-initialised training (C3) to remove the dataset shortcut (D-11)"],
     ["Integration, fusion, engine, interface (C6, C7)", "Yes", "Runs end to end with any input combination (random and "
-     "partly trained weights)", "Fusion training after the three branches"],
+     "partly trained weights); interface test TC-S01 passed on 14 Dec (8 of 8 cases)", "Fusion training after the three branches"],
     ["Package, size, latency (C5, C8)", "Yes", "3.44 MB; 462 ms; 425 MB memory", "Repeat with trained weights"],
 ], widths=[3.8, 2.2, 5.6, 4.4], caption="Design and the minimum viable solution", size=8.5)
 
@@ -415,4 +547,4 @@ doc.ai_disclosure("Appendix A:")
 used = cite_only_used(doc.d, REFS)
 doc.h1("References")
 doc.references(used)
-print(doc.save("Ternary_Diagnostic_SDS_v1.2.docx"))
+print(doc.save("Ternary_Diagnostic_SDS_v1.3.docx"))

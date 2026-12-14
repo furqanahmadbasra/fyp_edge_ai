@@ -21,7 +21,10 @@ doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-13", "Results of 9-13 December (text reproduced, pneumonia experiments, audio "
      "intervals, first radiograph model); baselines, modules, milestones and contributions updated; one repository "
      "branch with a folder per member.", "1.2"],
+    ["Team Ternary-Diagnostic", "2026-12-14", "Local interface demonstrated with the trained text student (TC-S01, 8 of "
+     "8 cases); demonstration steps and milestone M3 updated; Reviewed By table.", "1.3"],
 ])
+doc.review_table()
 doc.start_body()
 
 # ================================================================ 1
@@ -156,6 +159,9 @@ doc.bullets([
     "branches: the 1.58-bit audio student is level with its 112.7 MB teacher on 190 patients (0.678 vs 0.672, McNemar "
     "p = 1.00) at 0.438 MB, and the ternary text student is within 1.1 macro-F1 points of Bio_ClinicalBERT.",
     "The trained text student runs in the browser demonstration (pipeline_explorer), checked against PyTorch.",
+    "The local interface (FR-13) was started from an exported package holding the trained text student and driven "
+    "through all seven input combinations and an empty request on 14 December 2026 (TC-S01, 8 of 8 cases passed; "
+    "screenshots in SDS Section 6.4).",
     "The radiograph branch runs end to end with a first trained model (Section 2.3).",
     "The MVS assembly tool (tools/build_mvs_package.py) joins three separately trained student checkpoints into one "
     "package with equal fusion weights, i.e. averaging, and is covered by an automated test.",
@@ -203,8 +209,9 @@ doc.table(["Milestone (proposal Table 8)", "Planned", "State on 13 Dec 2026", "E
     ["M2 FP32 teachers and baselines; ternary encoders", "Sem 7, Weeks 5-12", "Text done (reproduced 13 Dec); audio teacher, FP32, "
      "INT8 and ternary done (9 Dec); radiograph first model (12 Dec), FP32 teacher pending", "runs_clean_2026_12_13/, "
      "runs_pneumonia_2026_12_13/, audio pipeline outputs, image results; tests"],
-    ["M3 MVS; SRS, SDS, test plan; repository", "Sem 7, Weeks 13-17", "Documents done; repository on GitHub; MVS demo "
-     "steps 1-5 of Table 9 in progress", "This document set; commits; MVS tool"],
+    ["M3 MVS; SRS, SDS, test plan; repository", "Sem 7, Weeks 13-17", "Documents done; repository on GitHub; interface "
+     "tested with the trained text package (14 Dec); one package with all three trained branches waits for the "
+     "adapters that load the audio (C12) and radiograph (C13) models into the engine", "This document set; commits; MVS tool"],
     ["M4 Alignment, reliability heads, fusion", "Sem 8, Weeks 1-8", "Implemented and tested; training pending", "Tests"],
     ["M5 Evaluation, CPU benchmarking, application", "Sem 8, Weeks 9-11", "Benchmark and interface implemented", "Tables "
      "11-12"],
@@ -276,4 +283,4 @@ def cite_only_used(document) -> list[str]:
 used = cite_only_used(doc.d)
 doc.h1("References")
 doc.references(used)
-print(doc.save("Ternary_Diagnostic_Baseline_MVS_Report_v1.2.docx"))
+print(doc.save("Ternary_Diagnostic_Baseline_MVS_Report_v1.3.docx"))

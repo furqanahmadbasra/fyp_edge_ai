@@ -1,9 +1,9 @@
-# Updates every field (contents, list of figures, list of tables, captions, page numbers) and exports each v1.2 document
+# Updates every field (contents, list of figures, list of tables, captions, page numbers) and exports each v1.3 document
 # to PDF with Microsoft Word. Lists are updated by index: a PowerShell foreach over Word's COM collections skips them.
 $dir = Split-Path -Parent $PSScriptRoot
 $word = New-Object -ComObject Word.Application; $word.Visible = $false; $word.DisplayAlerts = 0
 try {
-  Get-ChildItem $dir -Filter "Ternary_Diagnostic_*_v1.2.docx" | ForEach-Object {
+  Get-ChildItem $dir -Filter "Ternary_Diagnostic_*_v1.3.docx" | ForEach-Object {
     $doc = $word.Documents.Open($_.FullName)
     for ($k = 0; $k -lt 2; $k++) {
       $doc.Fields.Update() | Out-Null

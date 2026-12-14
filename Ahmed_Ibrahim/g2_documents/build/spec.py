@@ -365,6 +365,11 @@ DEFECTS = [
      "audio and radiograph models.", "Major", "SDS 1.2 describes each branch as built (Section 5.3).", "Fixed"],
     ["D-13", "2026-12-13", "An audio ablation report printed '190 patients' for a one-fold (37-patient) run.", "Minor",
      "Correction note beside the report.", "Fixed"],
+    ["D-14", "2026-12-14", "TC-S01 automation (test script, not product): after the audio upload changed the page, the "
+     "radiograph went to the evidence table's CSV input, so 'audio + radiograph' cases ran without the radiograph; the "
+     "first pass check was too loose to notice.", "Minor",
+     "Inputs selected by accepted file type; a case now passes only if 'Inputs used' equals the inputs given. Re-run: "
+     "8 of 8 pass.", "Fixed"],
 ]
 
 # ---------------------------------------------------------------------------------------------------------------

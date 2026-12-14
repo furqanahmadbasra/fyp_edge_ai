@@ -1,0 +1,71 @@
+[
+ {
+  "inputs": [
+   "none"
+  ],
+  "inputs_used": "",
+  "summary": "at least one input (audio, image or triage record) is required",
+  "pass": true
+ },
+ {
+  "inputs": [
+   "audio"
+  ],
+  "inputs_used": "audio",
+  "summary": "Prediction: Normal (confidence 0.31).\nInputs used: audio. Time: 438 ms.\nDecision support for triage only. Every result must be reviewed by a health worker; the system does not prescribe treatment.",
+  "pass": true
+ },
+ {
+  "inputs": [
+   "image"
+  ],
+  "inputs_used": "image",
+  "summary": "Prediction: Pneumonia (confidence 0.28).\nInputs used: image. Time: 37 ms.\nDecision support for triage only. Every result must be reviewed by a health worker; the system does not prescribe treatment.",
+  "pass": true
+ },
+ {
+  "inputs": [
+   "text"
+  ],
+  "inputs_used": "text",
+  "summary": "Prediction: Pneumonia (confidence 0.78).\nInputs used: text. Time: 11 ms.\nDecision support for triage only. Every result must be reviewed by a health worker; the system does not prescribe treatment.",
+  "pass": true
+ },
+ {
+  "inputs": [
+   "audio",
+   "image"
+  ],
+  "inputs_used": "audio, image",
+  "summary": "Prediction: Normal (confidence 0.28).\nInputs used: audio, image. Time: 427 ms.\nDecision support for triage only. Every result must be reviewed by a health worker; the system does not prescribe treatment.",
+  "pass": true
+ },
+ {
+  "inputs": [
+   "audio",
+   "text"
+  ],
+  "inputs_used": "audio, text",
+  "summary": "Prediction: Pneumonia (confidence 0.52).\nInputs used: audio, text. Time: 384 ms.\nDecision support for triage only. Every result must be reviewed by a health worker; the system does not prescribe treatment.",
+  "pass": true
+ },
+ {
+  "inputs": [
+   "image",
+   "text"
+  ],
+  "inputs_used": "image, text",
+  "summary": "Prediction: Pneumonia (confidence 0.55).\nInputs used: image, text. Time: 48 ms.\nDecision support for triage only. Every result must be reviewed by a health worker; the system does not prescribe treatment.",
+  "pass": true
+ },
+ {
+  "inputs": [
+   "audio",
+   "image",
+   "text"
+  ],
+  "inputs_used": "audio, image, text",
+  "summary": "Prediction: Pneumonia (confidence 0.44).\nInputs used: audio, image, text. Time: 428 ms.\nDecision support for triage only. Every result must be reviewed by a health worker; the system does not prescribe treatment.",
+  "pass": true
+ }
+]

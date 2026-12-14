@@ -310,9 +310,9 @@ dec_html = "".join(f"""<div class="abs card reveal" style="left:{100 + (i % 2) *
 add("cream", f"""
 {head("Design decisions", "Each design choice answers one part of the gap, against a named alternative")}
 {dec_html}
-{src("Thirteen decisions with alternatives and reasons: SDS Section 8.")}
+{src("Fifteen decisions with alternatives and reasons: SDS Section 8.")}
 {foot(9, [0, 1, 2])}
-""", "Presenter: Ahmed. Four of the thirteen recorded design decisions. Each names the alternative we rejected and keeps "
+""", "Presenter: Ahmed. Four of the fifteen recorded design decisions. Each names the alternative we rejected and keeps "
      "it as a baseline where possible, so the comparison is measured rather than taken on trust.")
 
 # ================================================================ 10 RQ1 result
@@ -476,7 +476,7 @@ add("cream", f"""
 <table class="abs grid" style="left:100px;top:340px;width:1720px">
 <thead><tr><th style="width:600px">Risk</th><th>Fallback</th><th style="width:470px">Fallback tested by</th></tr></thead>
 <tbody>{rk}</tbody></table>
-{src("Full risk register with owners: SDS Section 10; Baseline Verification and MVS Report, Section 4.4.")}
+{src("Design risks and responses: SDS Section 11; remaining risks with tested fallbacks: Baseline Verification and MVS Report, Section 4.4.")}
 {foot(15, [1, 2])}
 """, "Presenter: Furqan. The riskiest component is the ternary audio state-space model, because published work shows "
      "that state-space scans are sensitive to low precision. Every risk has a fallback that is already implemented and "

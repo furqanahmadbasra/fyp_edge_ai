@@ -1,13 +1,13 @@
-# Mid Defense document set (version 1.2, 13 December 2026)
+# Mid Defense document set (version 1.3, 14 December 2026)
 
-Version 1.2 describes every branch as built and trained (audio: log-Mel Mamba distilled from Audio DASS, 1.58-bit; radiograph: first model trained from scratch; text: clean cohort reproduced), adds the 9-13 December results (pneumonia experiments, audio intervals and paired tests, first radiograph results), defects D-10 to D-13, TBD-6 and TBD-7, and the change log to 13 December. The v1.1 files (10 December) are kept for reference only; present and submit v1.2.
+Version 1.3 checks the set against the department's document structure (the SDS and report layouts of earlier SEECS projects) and the Mid Defense rubric. It adds to the SDS the design methodology and process model, assumptions and apportioning of requirements, activity, state-transition and Level-1 data-flow diagrams, and a user interface section with real screenshots and a screen-objects table; to the SRS, written use-case descriptions (UC-1 to UC-9) and the relevance to the UN Sustainable Development Goals; to the Test Plan, the executed interface test TC-S01 (8 of 8 cases, evidence in `evidence/tc_s01/`) and defect D-14; and a Reviewed By table to every document. Versions 1.1 and 1.2 are kept for reference only; present and submit v1.3.
 
 | Document | Pages | Covers |
 |---|---|---|
-| Ternary_Diagnostic_SRS_and_Literature_Review_v1.2 | 28 | SRS (SEECS Annex-B layout), literature review, change log since the Proposal Defense, TBD list |
-| Ternary_Diagnostic_SDS_v1.2 | 22 | Architecture, class/data/sequence/deployment design, design decisions against alternatives, requirement-to-component matrix |
-| Ternary_Diagnostic_Test_Plan_v1.2 | 24 | Strategy, test cases linked to FR/NFR ids, executed results (227 tests; audio ternary results), coverage matrix, defect log |
-| Ternary_Diagnostic_Baseline_MVS_Report_v1.2 | 12 | Baseline verification, initial modules, MVS and fallbacks, milestones, individual contributions |
+| Ternary_Diagnostic_SRS_and_Literature_Review_v1.3 | 28 | SRS (SEECS Annex-B layout), use-case descriptions, SDG relevance, literature review, change log since the Proposal Defense, TBD list |
+| Ternary_Diagnostic_SDS_v1.3 | 31 | Methodology and process model, architecture, class/data/sequence/deployment design, activity, state and data-flow models, UI design with screens, design decisions against alternatives, requirement-to-component matrix |
+| Ternary_Diagnostic_Test_Plan_v1.3 | 22 | Strategy, test cases linked to FR/NFR ids, executed results (233 tests; interface test TC-S01; audio, text and radiograph results), coverage matrix, defect log |
+| Ternary_Diagnostic_Baseline_MVS_Report_v1.3 | 13 | Baseline verification, initial modules, MVS and fallbacks, milestones, individual contributions |
 | Ternary_Diagnostic_Mid_Defense (.html, .pdf, .pptx) | 25 slides | Main presentation ("Daylight clinic" design), built around the one research gap, with three slides on the breadth and evolution of the literature review and how it set the milestones. The HTML is the one to present: it works offline because the fonts are embedded. The PDF is a backup. The PPTX has one picture per slide plus speaker notes naming each presenter |
 | Ternary_Diagnostic_Mid_Defense_Coral.html | 21 slides | Earlier "Coral poster" design. **Superseded:** not updated after 4 December (old commit counts and defect wording); do not present it |
 | Ternary_Diagnostic_Mid_Defense_Slides (.pptx, .pdf) | 20 slides | Earlier editable PowerPoint version (older design). **Superseded** for the same reason |
@@ -16,9 +16,9 @@ Version 1.2 describes every branch as built and trained (audio: log-Mel Mamba di
 
 | Criterion | Where |
 |---|---|
-| Requirements | SRS 2.3 (stakeholder input, Table 2), SRS 4 and 5 (priority, source, measurable target), SRS 6.2 (constraint validation, Table 10), SRS Appendix C (change log) |
-| Architecture and design | SDS 2 to 7, decisions table, requirement-to-component matrix, design vs MVS |
-| Test strategy and traceability | Test Plan 3 to 8, coverage matrix, defect log, Appendix A inventory |
+| Requirements | SRS 2.2 (use cases, Table 1), SRS 2.3 (stakeholder input, Table 3), SRS 4 and 5 (priority, source, measurable target), SRS 6.2 (constraint validation, Table 11), SRS 6.4 (SDG relevance), SRS Appendix C (change log) |
+| Architecture and design | SDS 1.5 (methodology, process model), SDS 2 to 7 (including activity, state and data-flow models in 5.8 to 5.10 and UI design in 6.4 to 6.5), decisions table, requirement-to-component matrix, design vs MVS |
+| Test strategy and traceability | Test Plan 3 to 8 (interface test executed: 6.4), coverage matrix, defect log, Appendix A inventory |
 | MVS and technical feasibility | Baseline/MVS report 4 and 5, Test Plan system and performance cases |
 | Progress and individual contribution | Baseline/MVS report 6 |
 | Documentation quality | All: shared terminology, captioned figures and tables, IEEE references, revision history, AI-use disclosure |

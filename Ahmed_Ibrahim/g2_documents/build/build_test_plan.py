@@ -42,7 +42,7 @@ PROC = {
               "Every phase writes its checkpoint and report; losses decrease; switches happen once."),
     "FR-17": ("Split synthetic patients; scan subsets; build folds; reuse split files.",
               "No patient in two splits; same assignment from any subset; every patient tested once per repeat."),
-    "FR-18": ("Map every source label of every dataset.", "Each maps to the class of Table 4 of the SDS; COPD and pneumonia "
+    "FR-18": ("Map every source label of every dataset.", "Each maps to the class of Table 5 of the SDS; COPD and pneumonia "
               "never swapped by the chunk adapter."),
     "FR-19": ("Read miniature copies of every dataset format.", "Records, labels, patients and cycles parsed correctly; "
               "duplicates skipped; cohort policy applied."),
@@ -68,7 +68,10 @@ doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-10", "Aligned with SRS 1.1 (constraint checks reference their test cases); list of tables corrected.", "1.1"],
     ["Team Ternary-Diagnostic", "2026-12-13", "Results of 9-13 December: clean text run reproduced, pneumonia experiments, "
      "audio intervals and paired tests, first radiograph run; defects D-10 to D-13; evaluation states updated.", "1.2"],
+    ["Team Ternary-Diagnostic", "2026-12-14", "TC-S01 executed (interface, 8 of 8 cases; Section 6.4); defect D-14; "
+     "FR-13 verified; Reviewed By table.", "1.3"],
 ])
+doc.review_table()
 doc.start_body()
 
 # ================================================================ 1
@@ -167,7 +170,7 @@ doc.h2("5.2 System and Non-Functional Test Cases")
 nfr_tc = [
     ["TC-S01", "FR-13, NFR-09", "Start the interface with a package; diagnose all seven input combinations and an empty "
      "request in the browser.", "Results, evidence table and disclaimer shown; plain-language message for an empty "
-     "request; server on 127.0.0.1 only.", "Planned (before demonstration)"],
+     "request; server on 127.0.0.1 only.", "Pass (14 Dec, 8 of 8; Section 6.4)"],
     ["TC-S02", "NFR-07", "Block all socket connections and run a full diagnosis (automated); repeat with Wi-Fi off "
      "(manual).", "No connection attempt; diagnosis completes.", "Pass (automated); manual planned"],
     ["TC-S03", "NFR-08", "Watch file writes during a diagnosis.", "No file opened for writing; folder unchanged.", "Pass"],
@@ -268,6 +271,38 @@ doc.table(["Radiograph result (image pipeline, 12 Dec)", "Macro-F1", "Referral",
 doc.p("The saved test summaries were produced with the placeholder thresholds (D-10), so only the per-dataset pattern is "
       "quoted from them: pneumonia is recognised on the paediatric Kermany images but not on adult ChestX-ray14 images "
       "(D-11), and COPD is not yet learned. The evaluation is being re-run with the tuned thresholds.")
+doc.h2("6.4 Interface System Test (TC-S01)")
+import json as _json  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+_S01 = _json.loads((_Path(__file__).resolve().parents[1] / "evidence" / "tc_s01" / "tc_s01_log.json").read_text(encoding="utf-8"))
+_NAMES = {"audio": "recording", "image": "radiograph", "text": "triage record"}
+
+
+def _time(summary: str) -> str:
+    for part in summary.split(". "):
+        if part.startswith("Time:"):
+            return part.split(":")[1].strip().rstrip(".")
+    return "-"
+
+
+doc.p("TC-S01 was executed on 14 December 2026 on the development laptop. The interface was started with "
+      "python -m ternary_diagnostic app on 127.0.0.1:7860 and driven by a browser script (tools/interface_test.py, "
+      "Playwright with Microsoft Edge; package from tools/build_demo_package.py) "
+      "that fills the form and presses Diagnose, once for an empty request and once for each of the seven input "
+      "combinations. A case passes only if the 'Inputs used' line names exactly the inputs given, a prediction is shown "
+      "and the disclaimer is present; the empty request passes if the plain-language message is shown and no result is "
+      "produced. The package held the trained text student and untrained reference audio and radiograph encoders, and the "
+      "recording (10 s) and radiograph were synthetic files, so the test verifies the interface and the engine, not "
+      "accuracy. Times are single runs measured by the engine.")
+doc.table(["Inputs given", "Inputs used (shown)", "Engine time", "Result"],
+          [[" + ".join(_NAMES[m] for m in e["inputs"] if m in _NAMES) or "none (empty request)",
+            ", ".join(_NAMES[m.strip()] for m in e["inputs_used"].split(",") if m.strip()) or "message: at least one "
+            "input is required", _time(e["summary"]), "Pass" if e["pass"] else "Fail"] for e in _S01],
+          widths=[5.0, 5.4, 2.6, 2.0], caption="Results of TC-S01 (log: g2_documents/evidence/tc_s01/)", size=9)
+doc.p(f"{sum(e['pass'] for e in _S01)} of {len(_S01)} cases passed. The first run of the script reported a false pass "
+      "for the combinations with both a recording and a radiograph; the cause was the test script, not the product, "
+      "and is logged as D-14. The screenshots are in SDS Section 6.4. TC-S01 will be repeated with the trained package "
+      "at the demonstration.")
 
 # ================================================================ 7
 doc.h1("7. Requirement-to-Test Coverage Matrix")
@@ -279,7 +314,7 @@ extra = {"FR-01": ["TC-S01"], "FR-03": ["TC-P02"], "FR-13": ["TC-S01"], "FR-15":
          "NFR-08": ["TC-S03"], "NFR-09": ["TC-S01", "TC-S04"], "NFR-10": ["TC-P03"], "NFR-11": ["TC-S05"],
          "NFR-12": ["TC-F17"], "NFR-13": ["TC-P04"]}
 state = {r[0]: ("Pass" if r[7] else "Planned") for r in FR}
-state.update({"FR-13": "Planned"})
+state.update({"FR-13": "Pass (TC-S01, 14 Dec)"})
 state.update({r[0]: r[7] for r in NFR})
 matrix = []
 for rid in [r[0] for r in FR] + [r[0] for r in NFR]:
@@ -290,8 +325,8 @@ doc.table(["Requirement", "Test cases", "Automated tests", "Current state"], mat
           caption="Coverage of every requirement by test cases", size=8.5)
 covered = sum(1 for row in matrix if row[1])
 doc.p(f"All {len(matrix)} requirements have at least one test case ({covered} of {len(matrix)}). The functional "
-      "requirements are executed by automated tests, except FR-13 (the interface), whose demonstration is scheduled before "
-      "the Mid Defense. The open non-functional items depend on the real-data training runs of TC-E01 to TC-E04.")
+      "requirements are executed by automated tests, except FR-13 (the interface), which was verified by the "
+      "browser-driven demonstration TC-S01 on 14 December 2026. The open non-functional items depend on the real-data training runs of TC-E01 to TC-E04.")
 
 # ================================================================ 8
 doc.h1("8. Defect Log")
@@ -307,7 +342,7 @@ doc.table(["Activity", "Owner", "When"], [
      "probe before the final defense"],
     ["TC-E03 radiograph re-evaluation with tuned thresholds", "Malik Muhammad Hassaan", "Before the Mid Defense "
      "demonstration"],
-    ["TC-S01 interface demonstration, TC-P02 with trained weights", "All members", "Mid Defense, Weeks 14-15"],
+    ["TC-S01 interface test (done 14 Dec, 8 of 8) repeated with the trained package; TC-P02 with trained weights", "All members", "Mid Defense, Weeks 14-15"],
     ["TC-E04 fusion, TC-E06 export, TC-S05 Linux run", "All members", "Semester 8, Weeks 1-8"],
 ], widths=[7.4, 4.6, 4.0], caption="Test schedule and responsibilities", size=9)
 doc.table(["Risk", "Contingency"], [
@@ -337,4 +372,4 @@ doc.ai_disclosure("Appendix B:")
 used = cite_only_used(doc.d, REFS)
 doc.h1("References")
 doc.references(used)
-print(doc.save("Ternary_Diagnostic_Test_Plan_v1.2.docx"))
+print(doc.save("Ternary_Diagnostic_Test_Plan_v1.3.docx"))

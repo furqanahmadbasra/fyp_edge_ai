@@ -466,9 +466,9 @@ dec = "".join(f"""<div class="abs card reveal" style="left:{120 + (i % 2) * 860}
 add(f"""
 {head("Design decisions", "Each design choice answers one part of the gap, <em>against a named alternative</em>", size=74)}
 {dec}
-{src("Thirteen decisions with alternatives and reasons: SDS Section 8.")}
+{src("Fifteen decisions with alternatives and reasons: SDS Section 8.")}
 {foot(9, [0, 1, 2])}
-""", "Presenter: Ahmed. Four of the thirteen recorded design decisions. Each names the alternative we rejected and keeps "
+""", "Presenter: Ahmed. Four of the fifteen recorded design decisions. Each names the alternative we rejected and keeps "
      "it as a baseline where possible, so the comparison is measured rather than taken on trust.")
 
 
@@ -574,7 +574,7 @@ ch = "".join(f"""<div class="abs card reveal" style="left:0;top:{i * 146}px;widt
 <span class="dot {k}">{i + 1}</span><div><div class="lab">{a}</div><div style="font-size:26px;margin-top:6px;font-weight:700">{b}</div></div></div>"""
              for i, (a, b, k) in enumerate(chain))
 ch += "".join(f'<div class="vline" style="left:52px;top:{116 + i * 146}px"></div>' for i in range(3))
-squares = "".join(f'<i class="{c}">{t}</i>' for c, t in [("fx", "✓")] * 10 + [("mi", "~"), ("mi", "~"), ("op", "!")])
+squares = "".join(f'<i class="{c}">{t}</i>' for c, t in [("fx", "✓")] * 11 + [("mi", "~"), ("mi", "~"), ("op", "!")])
 add(f"""
 <div class="abs dark" style="left:120px;top:80px;width:440px;height:860px;padding:56px 50px">
   <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 13 Dec 2026</div>
@@ -584,16 +584,16 @@ add(f"""
 {head("Test strategy and traceability", "Every requirement traces to a <em>test case, a test and a result</em>", x=640, w=1160, size=72)}
 <div class="abs" style="left:640px;top:350px;width:740px;height:560px">{ch}</div>
 <div class="abs reveal" style="left:1440px;top:350px;width:360px">
-  <div class="lab">13 defects logged</div><div class="sq">{squares}</div>
-  <p class="cx" style="font-size:23px;margin-top:18px"><b class="mint-t">10 fixed</b> (D-10: re-run pending).
+  <div class="lab">14 defects logged</div><div class="sq">{squares}</div>
+  <p class="cx" style="font-size:23px;margin-top:18px"><b class="mint-t">11 fixed</b> (D-10: re-run pending).
   <b style="color:var(--sun-d)">2 mitigated:</b> D-01 audio latency; D-07 pneumonia, not significant.
   <b class="pers-t">1 open:</b> D-11, X-ray dataset shortcut.</p>
   <p class="cx" style="font-size:21px;margin-top:20px">All 37 requirements map to test cases. Levels: unit, integration, system, evaluation.</p></div>
 {foot(13, [0, 1, 2])}
 """, "Presenter: Ahmed. Traceability is automated: each test is mapped to a requirement ID, and the Test Plan tables are "
      "generated from the JUnit report, so they cannot drift from the code. The chain in the middle is one example: the "
-     "offline requirement, its test case, the test that blocks every socket during a diagnosis, and the result. Thirteen "
-     "defects are logged: ten are fixed (the X-ray threshold fix still needs its re-run), D-01 (audio latency) is mitigated "
+     "offline requirement, its test case, the test that blocks every socket during a diagnosis, and the result. Fourteen "
+     "defects are logged: eleven are fixed (the X-ray threshold fix still needs its re-run), D-01 (audio latency) is mitigated "
      "by capping the audio at two windows, D-07 (text pneumonia) is investigated and not significant, and D-11, the X-ray "
      "model recognising pneumonia only on children's images, is open.")
 
@@ -604,11 +604,11 @@ works = ["All 7 input combinations, from WAV, PNG, JPEG and typed vital signs to
          "Size, latency, memory and offline targets met"]
 wk_html = "".join(f'<div class="reveal" style="display:flex;gap:22px;margin-bottom:30px;align-items:flex-start"><span class="dot M">✓</span>'
                   f'<p style="font-size:27px;line-height:1.4;color:var(--ink)">{w}</p></div>' for w in works)
-steps = [("Audio done (9 Dec); re-run text, run the X-ray notebook", "Running", "S"),
+steps = [("Text (13 Dec) and audio (9 Dec) trained; X-ray re-evaluation (D-10)", "Running", "S"),
          ("Download the three student checkpoints", "Next", "wt"),
          ("build_mvs_package.py: join, average, reload", "Ready", "M"),
-         ("Launch the local interface on 127.0.0.1", "Ready", "M"),
-         ("Demo all 7 combinations with Wi-Fi off", "Planned", "wt")]
+         ("Local interface on 127.0.0.1, tested with the text package", "Done", "M"),
+         ("All 7 combinations + empty request: 8/8 (14 Dec); repeat with Wi-Fi off", "Tested", "M")]
 stp = "".join(f"""<div class="reveal" style="display:flex;align-items:center;gap:22px;padding:20px 0;border-top:{'0' if i == 0 else '1px solid rgba(255,255,255,.12)'}">
 <div class="big sun-l" style="font-size:52px;width:44px;font-style:italic">{i + 1}</div><p style="flex:1;font-size:25px;line-height:1.35">{t}</p>
 {pill(s, k, "font-size:16px;padding:6px 14px")}</div>""" for i, (t, s, k) in enumerate(steps))
@@ -641,7 +641,7 @@ add(f"""
 <div class="abs tcard reveal" style="left:120px;top:330px;width:1680px">
 <table class="grid" style="font-size:23px"><thead><tr><th style="width:620px">Risk</th><th>Fallback</th><th style="width:440px">Fallback tested by</th></tr></thead>
 <tbody>{rk}</tbody></table></div>
-{src("Full risk register with owners: SDS Section 10; Baseline Verification and MVS Report, Section 4.4.")}
+{src("Design risks and responses: SDS Section 11; remaining risks with tested fallbacks: Baseline Verification and MVS Report, Section 4.4.")}
 {foot(15, [1, 2])}
 """, "Presenter: Furqan. The riskiest component is the ternary audio state-space model, because published work shows "
      "that state-space scans are sensitive to low precision. Every risk has a fallback that is already implemented and "

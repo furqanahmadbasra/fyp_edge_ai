@@ -78,7 +78,7 @@ def _no_split(row) -> None:
 # ----- document -----
 
 class Doc:
-    def __init__(self, title: str, kind: str, version: str = "1.2") -> None:
+    def __init__(self, title: str, kind: str, version: str = "1.3") -> None:
         self.title, self.kind, self.version = title, kind, version
         self.d = Document()
         self._styles()
@@ -174,6 +174,13 @@ class Doc:
     def revision_history(self, rows: list[tuple[str, str, str, str]]) -> None:
         self.heading_plain("Revision History")
         self.table(["Name", "Date", "Reason for changes", "Version"], rows, widths=[4.2, 2.6, 7.6, 1.6], caption=None)
+
+    def review_table(self) -> None:
+        """Reviewed By: filled in by hand by the advisors when they review this version."""
+        self.heading_plain("Reviewed By")
+        self.table(["Reviewer", "Role", "Date", "Comments", "Signature"],
+                   [[ADVISOR, "Advisor", "", "", ""], [CO_ADVISOR, "Co-Advisor", "", "", ""]],
+                   widths=[4.2, 2.4, 2.2, 5.0, 2.2], caption=None)
 
     def heading_plain(self, text: str) -> None:
         p = self.d.add_paragraph()

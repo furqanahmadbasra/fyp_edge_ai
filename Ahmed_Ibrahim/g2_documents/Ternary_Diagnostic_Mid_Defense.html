@@ -523,7 +523,7 @@ background:var(--mint)"><span>8</span></div></div><div class="gl">2026</div></di
 <div class="foot"><div class="tracker"><b><i></i>The gap</b><span class="gt p">3 inputs</span><span class="gt s">1.58-bit, offline</span><span class="gt m">any subset</span></div><div class="count">11<span> / 25</span></div></div>
 </section>
 <!-- ======================= SLIDE 12 ======================= -->
-<section class="slide bg2" data-notes="Presenter: Ahmed. Four of the thirteen recorded design decisions. Each names the alternative we rejected and keeps it as a baseline where possible, so the comparison is measured rather than taken on trust." aria-label="Slide 12">
+<section class="slide bg2" data-notes="Presenter: Ahmed. Four of the fifteen recorded design decisions. Each names the alternative we rejected and keeps it as a baseline where possible, so the comparison is measured rather than taken on trust." aria-label="Slide 12">
 <div class="abs" style="left:120px;top:80px;width:1680px"><div class="kicker reveal"><i></i>Design decisions</div><h2 class="title reveal" style="font-size:74px">Each design choice answers one part of the gap, <em>against a named alternative</em></h2></div>
 <div class="abs card reveal" style="left:120px;top:290px;width:820px;height:290px;padding:36px 40px">
 <div style="display:flex;gap:24px;align-items:flex-start"><span class="dot S lg">T</span><div style="flex:1">
@@ -538,7 +538,7 @@ background:var(--mint)"><span>8</span></div></div><div class="gl">2026</div></di
 <div style="display:flex;gap:24px;align-items:flex-start"><span class="dot P lg">P</span><div style="flex:1">
 <div class="ct">Pseudo-sets from separate datasets</div><div class="alt">instead of paired data, which does not exist</div></div><span class="pill p" style="font-size:16px;padding:6px 14px">3 inputs</span></div>
 <p class="cx" style="margin-top:22px;font-size:25px;color:var(--body)">Same-class samples from different patients; a product of experts checks the assumption.</p></div>
-<div class="src" style="left:120px;width:1680px">Thirteen decisions with alternatives and reasons: SDS Section 8.</div>
+<div class="src" style="left:120px;width:1680px">Fifteen decisions with alternatives and reasons: SDS Section 8.</div>
 <div class="foot"><div class="tracker"><b><i></i>The gap</b><span class="gt p">3 inputs</span><span class="gt s">1.58-bit, offline</span><span class="gt m">any subset</span></div><div class="count">12<span> / 25</span></div></div>
 </section>
 <!-- ======================= SLIDE 13 ======================= -->
@@ -591,7 +591,7 @@ background:var(--mint)"><span>8</span></div></div><div class="gl">2026</div></di
 <div class="foot"><div class="tracker"><b><i></i>The gap</b><span class="gt p">3 inputs</span><span class="gt s">1.58-bit, offline</span><span class="gt off">any subset</span></div><div class="count">15<span> / 25</span></div></div>
 </section>
 <!-- ======================= SLIDE 16 ======================= -->
-<section class="slide bg0" data-notes="Presenter: Ahmed. Traceability is automated: each test is mapped to a requirement ID, and the Test Plan tables are generated from the JUnit report, so they cannot drift from the code. The chain in the middle is one example: the offline requirement, its test case, the test that blocks every socket during a diagnosis, and the result. Thirteen defects are logged: ten are fixed (the X-ray threshold fix still needs its re-run), D-01 (audio latency) is mitigated by capping the audio at two windows, D-07 (text pneumonia) is investigated and not significant, and D-11, the X-ray model recognising pneumonia only on children&#x27;s images, is open." aria-label="Slide 16">
+<section class="slide bg0" data-notes="Presenter: Ahmed. Traceability is automated: each test is mapped to a requirement ID, and the Test Plan tables are generated from the JUnit report, so they cannot drift from the code. The chain in the middle is one example: the offline requirement, its test case, the test that blocks every socket during a diagnosis, and the result. Fourteen defects are logged: eleven are fixed (the X-ray threshold fix still needs its re-run), D-01 (audio latency) is mitigated by capping the audio at two windows, D-07 (text pneumonia) is investigated and not significant, and D-11, the X-ray model recognising pneumonia only on children&#x27;s images, is open." aria-label="Slide 16">
 <div class="abs dark" style="left:120px;top:80px;width:440px;height:860px;padding:56px 50px">
   <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 13 Dec 2026</div>
   <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">233</div><div class="lab soft-t">automated tests</div></div>
@@ -604,8 +604,8 @@ background:var(--mint)"><span>8</span></div></div><div class="gl">2026</div></di
 <span class="dot M">3</span><div><div class="lab">Automated test</div><div style="font-size:26px;margin-top:6px;font-weight:700">test_inference_makes_no_network_connection</div></div></div><div class="abs card reveal" style="left:0;top:438px;width:740px;height:116px;padding:18px 28px;display:flex;gap:22px;align-items:center">
 <span class="dot K">4</span><div><div class="lab">Result</div><div style="font-size:26px;margin-top:6px;font-weight:700">Pass · JUnit report, 4 Dec 2026</div></div></div><div class="vline" style="left:52px;top:116px"></div><div class="vline" style="left:52px;top:262px"></div><div class="vline" style="left:52px;top:408px"></div></div>
 <div class="abs reveal" style="left:1440px;top:350px;width:360px">
-  <div class="lab">13 defects logged</div><div class="sq"><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="mi">~</i><i class="mi">~</i><i class="op">!</i></div>
-  <p class="cx" style="font-size:23px;margin-top:18px"><b class="mint-t">10 fixed</b> (D-10: re-run pending).
+  <div class="lab">14 defects logged</div><div class="sq"><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="mi">~</i><i class="mi">~</i><i class="op">!</i></div>
+  <p class="cx" style="font-size:23px;margin-top:18px"><b class="mint-t">11 fixed</b> (D-10: re-run pending).
   <b style="color:var(--sun-d)">2 mitigated:</b> D-01 audio latency; D-07 pneumonia, not significant.
   <b class="pers-t">1 open:</b> D-11, X-ray dataset shortcut.</p>
   <p class="cx" style="font-size:21px;margin-top:20px">All 37 requirements map to test cases. Levels: unit, integration, system, evaluation.</p></div>
@@ -618,16 +618,16 @@ background:var(--mint)"><span>8</span></div></div><div class="gl">2026</div></di
 <div class="abs dark" style="left:1000px;top:80px;width:800px;height:860px;padding:56px 60px">
   <div class="kicker reveal" style="color:var(--soft)"><i></i>Path to the live demonstration</div>
   <div class="serif reveal" style="font-size:62px;margin:18px 0 26px;line-height:1.05">Five steps, <em class="sun-l">three done in code</em></div><div class="reveal" style="display:flex;align-items:center;gap:22px;padding:20px 0;border-top:0">
-<div class="big sun-l" style="font-size:52px;width:44px;font-style:italic">1</div><p style="flex:1;font-size:25px;line-height:1.35">Audio done (9 Dec); re-run text, run the X-ray notebook</p>
+<div class="big sun-l" style="font-size:52px;width:44px;font-style:italic">1</div><p style="flex:1;font-size:25px;line-height:1.35">Text (13 Dec) and audio (9 Dec) trained; X-ray re-evaluation (D-10)</p>
 <span class="pill S" style="font-size:16px;padding:6px 14px">Running</span></div><div class="reveal" style="display:flex;align-items:center;gap:22px;padding:20px 0;border-top:1px solid rgba(255,255,255,.12)">
 <div class="big sun-l" style="font-size:52px;width:44px;font-style:italic">2</div><p style="flex:1;font-size:25px;line-height:1.35">Download the three student checkpoints</p>
 <span class="pill wt" style="font-size:16px;padding:6px 14px">Next</span></div><div class="reveal" style="display:flex;align-items:center;gap:22px;padding:20px 0;border-top:1px solid rgba(255,255,255,.12)">
 <div class="big sun-l" style="font-size:52px;width:44px;font-style:italic">3</div><p style="flex:1;font-size:25px;line-height:1.35">build_mvs_package.py: join, average, reload</p>
 <span class="pill M" style="font-size:16px;padding:6px 14px">Ready</span></div><div class="reveal" style="display:flex;align-items:center;gap:22px;padding:20px 0;border-top:1px solid rgba(255,255,255,.12)">
-<div class="big sun-l" style="font-size:52px;width:44px;font-style:italic">4</div><p style="flex:1;font-size:25px;line-height:1.35">Launch the local interface on 127.0.0.1</p>
-<span class="pill M" style="font-size:16px;padding:6px 14px">Ready</span></div><div class="reveal" style="display:flex;align-items:center;gap:22px;padding:20px 0;border-top:1px solid rgba(255,255,255,.12)">
-<div class="big sun-l" style="font-size:52px;width:44px;font-style:italic">5</div><p style="flex:1;font-size:25px;line-height:1.35">Demo all 7 combinations with Wi-Fi off</p>
-<span class="pill wt" style="font-size:16px;padding:6px 14px">Planned</span></div></div>
+<div class="big sun-l" style="font-size:52px;width:44px;font-style:italic">4</div><p style="flex:1;font-size:25px;line-height:1.35">Local interface on 127.0.0.1, tested with the text package</p>
+<span class="pill M" style="font-size:16px;padding:6px 14px">Done</span></div><div class="reveal" style="display:flex;align-items:center;gap:22px;padding:20px 0;border-top:1px solid rgba(255,255,255,.12)">
+<div class="big sun-l" style="font-size:52px;width:44px;font-style:italic">5</div><p style="flex:1;font-size:25px;line-height:1.35">All 7 combinations + empty request: 8/8 (14 Dec); repeat with Wi-Fi off</p>
+<span class="pill M" style="font-size:16px;padding:6px 14px">Tested</span></div></div>
 <div class="src" style="left:120px;width:820px">MVS as defined in the proposal: three quantized encoders, each giving its own diagnosis, combined by averaging, offline in a local interface.</div>
 <div class="foot"><div class="tracker"><b><i></i>The gap</b><span class="gt p">3 inputs</span><span class="gt s">1.58-bit, offline</span><span class="gt m">any subset</span></div><div class="count">17<span> / 25</span></div></div>
 </section>
@@ -637,7 +637,7 @@ background:var(--mint)"><span>8</span></div></div><div class="gl">2026</div></di
 <div class="abs tcard reveal" style="left:120px;top:330px;width:1680px">
 <table class="grid" style="font-size:23px"><thead><tr><th style="width:620px">Risk</th><th>Fallback</th><th style="width:440px">Fallback tested by</th></tr></thead>
 <tbody><tr class='top'><td class='w'><span class="pill P" style="font-size:14px;padding:4px 10px;margin-right:10px">Top risk</span>Ternary audio state-space model loses accuracy</td><td>8-bit step-size and state projections; plain Mamba scan; full precision [34]</td><td class='why'>Projection and scan option tests</td></tr><tr class=''><td class='w'>Learned fusion not ready in time</td><td>Plain averaging of the branches (the MVS rule)</td><td class='why'>MVS package test</td></tr><tr class=''><td class='w'>Latency above 500 ms</td><td>Cap audio at 2 windows, or 1 on slow laptops</td><td class='why'>Window-cap test; TC-P02</td></tr><tr class=''><td class='w'>Ternary model below its target</td><td>INT8 post-training quantization of the teacher</td><td class='why'>INT8 tests; baseline run</td></tr><tr class=''><td class='w'>Audio learns the dataset, not the disease</td><td>Leave-one-dataset-out as headline; adversarial head</td><td class='why'>Cross-validation and adversarial tests</td></tr></tbody></table></div>
-<div class="src" style="left:120px;width:1680px">Full risk register with owners: SDS Section 10; Baseline Verification and MVS Report, Section 4.4.</div>
+<div class="src" style="left:120px;width:1680px">Design risks and responses: SDS Section 11; remaining risks with tested fallbacks: Baseline Verification and MVS Report, Section 4.4.</div>
 <div class="foot"><div class="tracker"><b><i></i>The gap</b><span class="gt off">3 inputs</span><span class="gt s">1.58-bit, offline</span><span class="gt m">any subset</span></div><div class="count">18<span> / 25</span></div></div>
 </section>
 <!-- ======================= SLIDE 19 ======================= -->
@@ -648,8 +648,8 @@ background:var(--mint)"><span>8</span></div></div><div class="gl">2026</div></di
 <div class="abs lab" style="left:1265px;top:334px;width:495px;text-align:center">Semester 8</div>
 <div class="abs" style="left:1265px;top:330px;width:2px;height:510px;background:var(--line)"></div>
 <div class="abs gname reveal" style="left:150px;top:380px;width:580px">M1 Proposal, data access, ontology</div><div class="abs gbar done reveal" style="left:740px;top:384px;width:124px"></div><div class="abs gname reveal" style="left:150px;top:448px;width:580px">M2 Teachers, baselines, ternary encoders</div><div class="abs gbar prog reveal" style="left:864px;top:452px;width:247px"></div><div class="abs gname reveal" style="left:150px;top:516px;width:580px">M3 MVS, SRS, SDS, test plan, repository</div><div class="abs gbar prog reveal" style="left:1111px;top:520px;width:155px"></div><div class="abs gname reveal" style="left:150px;top:584px;width:580px">M4 Alignment, reliability, fusion</div><div class="abs gbar plan reveal" style="left:1265px;top:588px;width:247px"></div><div class="abs gname reveal" style="left:150px;top:652px;width:580px">M5 Evaluation, CPU benchmark, app</div><div class="abs gbar plan reveal" style="left:1513px;top:656px;width:93px"></div><div class="abs gname reveal" style="left:150px;top:720px;width:580px">M6 Industrial evaluation</div><div class="abs gbar plan reveal" style="left:1605px;top:724px;width:31px"></div><div class="abs gname reveal" style="left:150px;top:788px;width:580px">M7 Final report, reproducibility guide</div><div class="abs gbar plan reveal" style="left:1636px;top:792px;width:124px"></div>
-<div class="abs today" style="left:1168px;top:366px;height:490px"></div>
-<div class="abs lab pers-t" style="left:1182px;top:826px;width:300px">Today · week 14</div>
+<div class="abs today" style="left:1173px;top:366px;height:490px"></div>
+<div class="abs lab pers-t" style="left:1187px;top:826px;width:300px">Today · week 15</div>
 <div class="abs gleg" style="left:150px;top:880px"><span><i class="gbar done"></i>Done</span><span><i class="gbar prog"></i>In progress</span>
 <span><i class="gbar plan"></i>Planned (code for M4 and M5 already written and tested)</span></div>
 <div class="foot"><div class="tracker"><b><i></i>The gap</b><span class="gt p">3 inputs</span><span class="gt s">1.58-bit, offline</span><span class="gt m">any subset</span></div><div class="count">19<span> / 25</span></div></div>
