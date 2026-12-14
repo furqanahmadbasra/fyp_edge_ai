@@ -53,9 +53,9 @@ If you are reading this project for the first time, here is every keyword you wi
 
 ---
 
-## Complete Numbered Reading Order (`01` → `14` — Top Level of This Folder)
+## Complete Numbered Reading Order (`01` → `15` — Top Level of This Folder)
 
-Read these **14 numbered chapters in order** from start to finish:
+Read these **15 numbered chapters in order** from start to finish:
 
 | # | Phase | Chapter File (`.md`) | What You Will Learn |
 | :-: | :--- | :--- | :--- |
@@ -73,6 +73,7 @@ Read these **14 numbered chapters in order** from start to finish:
 | **12** | **Stage 5B (1.58-Bit QAT)** | [12_how_our_1_58bit_ternary_qat_and_deployment_works.md](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/12_how_our_1_58bit_ternary_qat_and_deployment_works.md) | Dynamic INT8 PTQ baseline vs. `BitNet b1.58` Ternary QAT (`{-1, 0, +1}`), real `0.438 MB` 2-bit packing & `47.7 ms` CPU deployment. |
 | **13** | **Final Results Summary** | [13_final_results_summary_and_qat_distillation_guide.md](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/13_final_results_summary_and_qat_distillation_guide.md) | Master comparison table (`OPERA-CE`, `Teacher`, `FP32`, `INT8`, `FINAL 1.58-Bit 0.438 MB`) + plain-English reading guide. |
 | **14** | **Dropped Experiments** | [14_what_did_not_work_and_why_we_dropped_it.md](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/14_what_did_not_work_and_why_we_dropped_it.md) | Honest engineering log of everything we tested and dropped (`16 kHz`, `BatchNorm`, naive `INT8 PTQ`, raw `SincNet`, etc.). |
+| **15** | **Why 1.58-Bit Beat FP32** | [15_why_1_58bit_ternary_did_not_collapse_and_beat_fp32.md](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/15_why_1_58bit_ternary_did_not_collapse_and_beat_fp32.md) | Step-by-step breakdown of the 6 exact reasons our `0.438 MB` 1.58-bit Ternary Mamba avoided collapse and beat FP32 (`+2.14%` F1). |
 
 ---
 
