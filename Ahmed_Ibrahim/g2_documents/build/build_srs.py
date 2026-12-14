@@ -1,4 +1,4 @@
-"""Software Requirements Specification with Literature Review (SEECS Annex-B template structure)."""
+"""Software Requirements Specification with Literature Review (IEEE Std 830 structure)."""
 
 from __future__ import annotations
 
@@ -62,7 +62,8 @@ doc.p("Objectives (from the proposal [60]): build three ternary encoders; align 
       "unpaired public datasets; fuse any of the seven input combinations; deliver an offline application and evaluate it "
       "against the baselines and targets of Section 5.")
 doc.h2("1.5 References")
-doc.p("This SRS follows the SEECS FYP SRS template (Annex-B), which is based on IEEE Std 830 [56]. It refers to the FYP-1 "
+doc.p("This SRS follows the structure of IEEE Std 830 [56]; the FYDP Student Guide asks for SEECS documentation "
+      "standards with the current templates obtained from the Advisor, who confirms the format before submission. It refers to the FYP-1 "
       "proposal [60], the FYDP Policy and SOP v1.5 [59], the companion System Design Specification and Test Plan (version "
       "1.3, December 2026) and the public datasets [5], [6], [12], [13], [23]. The project repository is "
       "github.com/furqanahmadbasra/fyp_edge_ai (branch Ahmed-ibrahim for the integrated implementation). The full "
