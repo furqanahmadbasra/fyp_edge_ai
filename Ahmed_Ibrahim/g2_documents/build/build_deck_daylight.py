@@ -20,7 +20,9 @@ import math
 import random
 from pathlib import Path
 
-from spec import REFS
+from spec import CHANGES, REFS
+
+N_CHANGES = len(CHANGES)
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "Ternary_Diagnostic_Mid_Defense.html"
@@ -91,7 +93,7 @@ slides: list[tuple[str, str]] = []   # (inner html, speaker notes)
 
 def add(inner: str, notes: str) -> None:
     inner = re.sub(r"\[(\d+)\]", lambda m: f"[§{LEGACY[int(m.group(1)) - 1]}]", inner)
-    slides.append((inner.replace("@@N@@", f"{len(slides) + 1:02d}"), notes))
+    slides.append((inner, notes))   # slide numbers are set when the deck order is assembled (see ORDER below)
 
 
 def c(*nums: int) -> str:
@@ -364,7 +366,7 @@ req_rows = [("NFR-01 Size", "< 4 MB, ≥ 10× smaller", "3.44 MB, 11.6×", tag("
 rtr = "".join(f"<tr><td class='w'>{esc(a)}</td><td>{esc(b)}</td><td>{esc(c)}</td><td>{d}</td></tr>" for a, b, c, d in req_rows)
 bigs = [("24", "functional requirements", "23 implemented, 1 partial", "pers-t"),
         ("13", "non-functional", "each with a numeric target", "sun-t"),
-        ("15", "dated changes since the PD", "with reasons, SRS App. C", "mint-t")]
+        (str(N_CHANGES), "changes since the PD", "with reasons, SRS App. C", "mint-t")]
 big6 = "".join(f"""<div class="abs card reveal" style="left:0;top:{i * 200}px;width:460px;height:176px;padding:26px 32px;display:flex;gap:26px;align-items:center">
 <div class="big {c}" style="font-size:110px;width:110px;text-align:center">{n}</div>
 <div><div class="ct" style="font-size:34px">{a}</div><p class="cx" style="margin-top:6px;font-size:21px">{b}</p></div></div>"""
@@ -375,7 +377,7 @@ add(f"""
 <div class="abs tcard reveal" style="left:620px;top:330px;width:1180px">
 <table class="grid"><thead><tr><th>Requirement</th><th>Target</th><th>Measured, 4–13 Dec</th><th style="width:170px">Status</th></tr></thead>
 <tbody>{rtr}</tbody></table></div>
-{src("Every requirement has an ID, priority, stakeholder source (SRS Table 2) and verification method; privacy, safety, legal and ethical constraints are each checked by a test (SRS Table 10).", x=620, w=1180)}
+{src("Every requirement has an ID, priority, stakeholder source (SRS Table 2) and verification method; privacy, safety, legal and ethical constraints are each checked by a test (SRS Table 10). Size, latency and memory here: integration package (TC-P01 to P03); members' own pipelines: TC-P05.", x=620, w=1180)}
 {foot(6, [0, 1, 2])}
 """, "Presenter: Ahmed. Every requirement has an ID, a priority, a source and a verification method. The table shows "
      "the measurable ones that map onto the gap. We report the failing one openly: the ternary text student loses 7 "
@@ -399,10 +401,10 @@ for i, (d, t, why, k) in enumerate(events):
     ev += (f'<div class="abs card reveal" style="left:{cx - 220}px;top:{318 if up else 732}px;width:440px;height:212px;padding:26px 30px">'
            f'<div class="ct" style="font-size:34px">{t}</div><p class="cx" style="font-size:22px;margin-top:10px">{why}</p></div>')
 add(f"""
-{head("Changes since the Proposal Defense", "Fifteen dated changes since the Proposal Defense, each <em>forced by evidence</em>")}
+{head("Changes since the Proposal Defense", f"{N_CHANGES} dated changes since the Proposal Defense, each <em>forced by evidence</em>")}
 <div class="tline" style="left:120px;top:644px;width:1680px"></div>
 {ev}
-{src("Six of the fifteen shown; all fifteen with reasons: SRS Appendix C.")}
+{src(f"Six of the {N_CHANGES} shown; the full change log, each entry with date, reason and affected requirements: SRS Appendix C.")}
 {foot(7, [0, 2])}
 """, "Presenter: Ahmed. The rubric asks for changes since the Proposal Defense. These six are the main ones; all fifteen, "
      "with reasons, are in SRS Appendix C. Each was forced by evidence: data access, a label leak, a defect found by a "
@@ -410,7 +412,7 @@ add(f"""
 
 # ================================================================ 8 architecture
 lanes = [("Lung sound", "WAV · 4 kHz · 5 s windows", "log-Mel → Conv1d stem → bidirectional Mamba, 1.58-bit", "1.21 M params · 0.438 MB", "♪", "P"),
-         ("Chest X-ray", "PNG or JPEG", "Ternary vision transformer (first model trained from scratch)", "3.70 M params · about 1.1 MB", "◐", "S"),
+         ("Chest X-ray", "PNG or JPEG", "Ternary vision transformer (first model trained from scratch)", "3.70 M params · 1.20 MB (computed)", "◐", "S"),
          ("Triage record", "≤ 16 tokens", "6-layer ternary transformer, distilled from Bio_ClinicalBERT",
           "3.17 M params · 0.81 MB", "✎", "M")]
 ln = ""
@@ -444,6 +446,7 @@ add(f"""
   <p style="font-size:20px;line-height:1.4;margin-top:6px;color:var(--soft)">4 classes, confidence, each branch's view, conflict warning</p></div>
 <div class="abs reveal" style="left:120px;top:890px;width:1320px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
   {pill("Total 3.44 MB", "P")}{pill("ternary weights, 8-bit activations in the encoders", "g")}{pill("fusion and heads 0.82 MB", "g")}{pill("CPU only", "g")}</div>
+{src("Detailed design in the SDS: class diagram, sequence of one diagnosis, state and data-flow diagrams, each branch step by step (Section 5.11); every requirement mapped to a component (Section 9).", w=1320)}
 {foot(8, [0, 1, 2])}
 """, "Presenters: Furqan (audio lane), Hassaan (X-ray lane), Ahmed (text lane and fusion). Each input has its own "
      "ternary encoder. A projector maps each one to a shared space and a small head scores how reliable that branch is "
@@ -466,7 +469,7 @@ dec = "".join(f"""<div class="abs card reveal" style="left:{120 + (i % 2) * 860}
 add(f"""
 {head("Design decisions", "Each design choice answers one part of the gap, <em>against a named alternative</em>", size=74)}
 {dec}
-{src("Fifteen decisions with alternatives and reasons: SDS Section 8.")}
+{src("Fifteen decisions, each with alternatives, reasons and the requirements it serves: SDS Section 8. Requirements mapped to components: SDS Section 9.")}
 {foot(9, [0, 1, 2])}
 """, "Presenter: Ahmed. Four of the fifteen recorded design decisions. Each names the alternative we rejected and keeps "
      "it as a baseline where possible, so the comparison is measured rather than taken on trust.")
@@ -507,33 +510,49 @@ add(f"""
      "macro-F1 of about 0.45 shows that a triage record alone carries limited information, which is why the other two "
      "inputs matter.")
 
-# ================================================================ 11 size and latency
-st11 = [("3.44 MB", "deployed model", "pers-t"), ("11.6×", "smaller than FP32", "ink-t"),
-        ("462 ms", "median, 2 audio windows", "mint-t"), ("425 MB", "peak memory", "ink-t")]
+# ================================================================ 11 edge footprint (members' pipelines, TC-P05)
+from spec import EDGE, EDGE_BASELINE_MB, EDGE_SYSTEM_MS  # noqa: E402
+
+_eb = EDGE["branches"]
+_peak = max(v["process_peak_mb"] for v in _eb.values())
+_packed = EDGE["system"]["packed_mb_three_branches"]
+_fp32 = EDGE["system"]["fp32_mb_three_branches"]
+_lo, _hi = min(EDGE["system"]["session_values_ms"]), max(EDGE["system"]["session_values_ms"])
+st11 = [(f"{EDGE_SYSTEM_MS:.0f} ms", "one patient, all 3 inputs", "mint-t"),
+        (f"{_packed:.2f} MB", f"3 branches, {_fp32 / _packed:.0f}× smaller than FP32", "pers-t"),
+        (f"{_peak:.0f} MB", f"peak memory ({EDGE_BASELINE_MB:.0f} MB is PyTorch)", "ink-t"),
+        ("0", "network calls, no GPU", "ink-t")]
 st11h = "".join(f'<div class="abs card reveal" style="left:{i * 430}px;top:0;width:400px;height:150px;padding:22px 32px">'
                 f'<div class="big {c}" style="font-size:78px">{n}</div><div class="lab" style="margin-top:4px">{l}</div></div>'
                 for i, (n, l, c) in enumerate(st11))
-size_chart = bars([("Audio", (9.11, 0.74)), ("X-ray", (14.78, 1.06)), ("Text", (12.66, 0.81)), ("Fusion, heads", (3.26, 0.82))],
-                  ["FP32 (MB)", "Deployed (MB)"], 15.5, h=200, fmt="{:.2f}", colors=("#cfc6b8", "var(--pers)"), bw=60)
-lat = [("1 window", 275), ("2 windows", 462), ("4 windows", 1176), ("7 windows", 1862)]
-lat_bars = "".join(f'<div class="grp"><div class="bars" style="height:200px"><div class="bar" style="height:{v / 1900 * 200:.0f}px;'
-                   f'width:110px;background:{"var(--mint)" if v < 500 else "var(--pers)"}"><span>{v:,}</span></div></div>'
+_packed_of = lambda k: _eb[k]["measured_packed_file_mb"] or _eb[k]["packed_2bit_mb"]  # noqa: E731
+size_chart = bars([("Lung sound", (_eb["audio"]["fp32_mb"], _packed_of("audio"))),
+                   ("Chest X-ray", (_eb["image"]["fp32_mb"], _packed_of("image"))),
+                   ("Triage record", (_eb["text"]["fp32_mb"], _packed_of("text")))],
+                  ["FP32 (MB)", "1.58-bit (MB)"], 15.5, h=200, fmt="{:.2f}", colors=("#cfc6b8", "var(--pers)"), bw=70)
+lat = [("Lung sound", _eb["audio"]["latency_end_to_end_ms"]["median_ms"]),
+       ("Chest X-ray", _eb["image"]["latency_end_to_end_ms"]["median_ms"]),
+       ("Triage record", _eb["text"]["latency_end_to_end_ms"]["median_ms"]), ("One patient", EDGE_SYSTEM_MS)]
+lat_bars = "".join(f'<div class="grp"><div class="bars" style="height:200px"><div class="bar" style="height:{v / 560 * 200:.0f}px;'
+                   f'width:110px;background:{"var(--ink)" if l == "One patient" else "var(--mint)"}"><span>{v:,.0f}</span></div></div>'
                    f'<div class="gl">{l}</div></div>' for l, v in lat)
-lat_chart = ('<div class="legend"><span><i style="background:var(--mint)"></i>within target</span><span><i style="background:'
-             'var(--pers)"></i>above 500 ms</span><span><i class="dash"></i>500 ms target</span></div>'
-             f'<div class="chart" style="position:relative">{lat_bars}<div class="target" style="top:{200 - 500 / 1900 * 200:.0f}px"></div></div>')
+lat_chart = ('<div class="legend"><span><i style="background:var(--mint)"></i>one branch, end to end</span><span><i style="background:'
+             'var(--ink)"></i>all three in sequence</span><span><i class="dash"></i>500 ms target</span></div>'
+             f'<div class="chart" style="position:relative">{lat_bars}<div class="target" style="top:{200 - 500 / 560 * 200:.0f}px"></div></div>')
 add(f"""
-{head("Result · deployment constraints", "The integration package is <em>3.44 MB</em> and answers in <em>462 ms</em> on a laptop CPU", size=72)}
+{head("Result · edge AI on a team laptop", f"One patient in <em>{EDGE_SYSTEM_MS:.0f} ms</em> on a laptop CPU, from <em>{_packed:.2f} MB</em> of 1.58-bit models", size=68)}
 <div class="abs" style="left:120px;top:290px;width:1680px;height:150px">{st11h}</div>
-<div class="abs card reveal" style="left:120px;top:470px;width:820px;height:450px;padding:28px 36px"><div class="lab">Model size per component</div>{size_chart}</div>
-<div class="abs card reveal" style="left:980px;top:470px;width:820px;height:450px;padding:28px 36px"><div class="lab">Median latency (ms), full diagnosis, 6 threads</div>{lat_chart}</div>
-{src("Measured 4 Dec 2026 on the team laptop: integration package with the reference audio (SincNet, 0.74 MB) and X-ray encoders, untrained weights (timing does not depend on weight values). The trained audio model is 0.438 MB and 47.7 ms per window, so the trained system will be smaller (about 3.1 MB). Audio capped at 2 windows (D-01).")}
+<div class="abs card reveal" style="left:120px;top:470px;width:820px;height:450px;padding:28px 36px"><div class="lab">Model size per branch</div>{size_chart}</div>
+<div class="abs card reveal" style="left:980px;top:470px;width:820px;height:450px;padding:28px 36px"><div class="lab">Median latency (ms) on the laptop CPU</div>{lat_chart}</div>
+{src(f"Measured {EDGE['date'][:10]}, Intel Core i7-9850H laptop, 16 GB, no GPU, 6 threads (Test Plan TC-P05, tools/edge_benchmark.py): each member's own preprocessing and model, 3 sessions × 150 runs, one patient {_lo:.0f}–{_hi:.0f} ms across sessions; lung sound = 20 s recording, all 4 chunks. X-ray size computed (no packed file yet). 1.58-bit saves size today; speed-up needs a ternary kernel (Semester 8).")}
 {foot(11, [1])}
-""", "Presenter: Ahmed. The deployment constraints are met with the deployment setting. The integration package, measured "
-     "with the reference encoders, is 3.44 MB; with Furqan's trained 0.438 MB audio model it will be about 3.1 MB. It is "
-     "11.6 times smaller than the same model in FP32. A full diagnosis with two audio windows takes 462 ms median. With "
-     "four windows it took 1,176 ms, so we logged defect D-01 and capped the audio at two windows. Peak memory is 425 MB "
-     "against a 2 GB budget.")
+""", "Presenter: Ahmed. Our laptops are the edge devices: CPU only, offline, ordinary hardware. We measured each member's "
+     f"own pipeline on one of them. One patient with all three inputs takes {EDGE_SYSTEM_MS:.0f} milliseconds, under "
+     f"the 500 ms target, with every chunk of a 20-second recording. The three 1.58-bit branches take {_packed:.2f} MB "
+     f"against {_fp32:.0f} MB in full precision. Peak memory is {_peak:.0f} MB, and {EDGE_BASELINE_MB:.0f} MB of that is "
+     "Python and PyTorch before any model is loaded, so the next saving is a lighter runtime. One honest limit: PyTorch "
+     "has no ternary kernel, so today the 2-bit weights save storage and memory, not time; the speed-up is Semester 8 "
+     "work.")
 
 # ================================================================ 12 evaluation design
 add(f"""
@@ -580,15 +599,16 @@ add(f"""
   <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 15 Dec 2026</div>
   <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">258</div><div class="lab soft-t">automated tests</div></div>
   <div class="reveal" style="margin-top:40px"><div class="big mint-l" style="font-size:150px">0</div><div class="lab soft-t">failures</div></div>
-  <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">83 s</div><div class="lab soft-t">full run on a laptop</div></div></div>
+  <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">83 s</div><div class="lab soft-t">full run on a laptop</div></div>
+  <div class="reveal" style="margin-top:34px;font-size:20px;line-height:1.45;color:var(--cream);font-weight:600">Four levels: unit, integration, system, evaluation</div></div>
 {head("Test strategy and traceability", "Every requirement traces to a <em>test case, a test and a result</em>", x=640, w=1160, size=72)}
 <div class="abs" style="left:640px;top:350px;width:740px;height:560px">{ch}</div>
 <div class="abs reveal" style="left:1440px;top:350px;width:360px">
   <div class="lab">17 defects logged</div><div class="sq">{squares}</div>
-  <p class="cx" style="font-size:23px;margin-top:18px"><b class="mint-t">12 fixed</b> (D-10: re-run pending).
+  <p class="cx" style="font-size:20px;margin-top:16px;line-height:1.4"><b class="mint-t">12 fixed</b> (D-10: re-run pending).
   <b style="color:var(--sun-d)">2 mitigated:</b> D-01 audio latency; D-07 pneumonia, not significant.
   <b class="pers-t">3 open:</b> D-11 X-ray dataset shortcut; D-16 audio train/serve mismatch; D-17 audio cut-offs read on test patients.</p>
-  <p class="cx" style="font-size:21px;margin-top:20px">All 37 requirements map to test cases. Levels: unit, integration, system, evaluation.</p></div>
+  <p class="cx" style="font-size:20px;margin-top:14px">37 of 37 requirements map to test cases with pass/fail criteria (matrix: Test Plan §7).</p></div>
 {foot(13, [0, 1, 2])}
 """, "Presenter: Ahmed. Traceability is automated: each test is mapped to a requirement ID, and the Test Plan tables are "
      "generated from the JUnit report, so they cannot drift from the code. The chain in the middle is one example: the "
@@ -674,6 +694,7 @@ add(f"""
 <div class="abs lab pers-t" style="left:{today + 14:.0f}px;top:826px;width:300px">Today · week {int(week_off) + 1}</div>
 <div class="abs gleg" style="left:150px;top:880px"><span><i class="gbar done"></i>Done</span><span><i class="gbar prog"></i>In progress</span>
 <span><i class="gbar plan"></i>Planned (code for M4 and M5 already written and tested)</span></div>
+{src("Re-planned since the PD: training moved to Colab with results saved to Drive after every phase; X-ray re-run about one week late; averaging is the fallback fusion. Milestones tracked in the monthly progress reports and on GitHub.")}
 {foot(16, [0, 1, 2])}
 """, "Presenter: Hassaan. Planned against done, from proposal Table 8. M1 is complete. M2 is done for text and for audio, "
      "where the 1.58-bit student finished on 9 December; the X-ray branch has a first trained model (12 December) whose "
@@ -683,13 +704,13 @@ add(f"""
      "run PyTorch, and results are saved to Drive after every phase.")
 
 # ================================================================ 17 contributions
-team = [("FB", "Furqan Ahmad Basra", "Audio branch", "44 commits · 4 Oct to 13 Dec", "P",
+team = [("FB", "Furqan Ahmad Basra", "Audio branch", "54 commits · 4 Oct to 15 Dec", "P",
          ["4 kHz preprocessing for ICBHI, KAUH and BRACETS", "DASS teacher, FP32 and INT8 students, 1.58-bit student at 0.44 MB",
           "Patient-grouped cross-validation, ablations, data requests"]),
         ("MH", "Malik Muhammad Hassaan", "Chest X-ray branch", "4 commits · 29 Nov to 12 Dec", "S",
          ["Six-step pipeline: quality check, CLAHE, ternary ViT", "Manifests with patient-level splits: ChestX-ray14, Kermany, TBX11K",
           "GPU training, first trained model, tuned thresholds"]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "54 commits · 24 Nov to 13 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "74 commits · 24 Nov to 15 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student", "Quantization, fusion, export, engine, evaluation",
           "Colab notebooks and Mid Defense documents"])]
 tm = "".join(f"""<div class="abs card reveal" style="left:{120 + i * 570}px;top:300px;width:540px;height:610px;padding:40px 42px">
@@ -700,7 +721,7 @@ tm = "".join(f"""<div class="abs card reveal" style="left:{120 + i * 570}px;top:
 add(f"""
 {head("Individual contribution", "Each member owns one branch, and all three meet in <em>one integration package</em>", size=74)}
 {tm}
-{src("Git history of the shared repository: branches main, image-pipeline and Ahmed-ibrahim. Shared class order and branch interface: SDS Section 6.1.")}
+{src("Coordination: one class order and one branch interface (SDS Section 6.1); cross-member reviews found D-11, D-16 and D-17; every member's pipeline re-measured on a team laptop (TC-P05). Commits from the shared GitHub repository (main, image-pipeline, Ahmed-ibrahim, integration branch), as of 15 Dec.")}
 {foot(17, [0])}
 """, "Each member speaks for 20 seconds about their own card. The branches meet at two agreed points: one class order "
      "(0 normal, 1 pneumonia, 2 COPD, 3 other) and the branch interface contract in the SDS. Commit counts differ "
@@ -731,13 +752,13 @@ add(f"""
 
 # ================================================================ 19 conclusions
 concl = [("01", "One gap", "No compact model diagnoses from whichever of lung sound, X-ray and triage record a clinic has, offline.", "pers-t"),
-         ("02", "RQ1, first answer", "On triage records the ternary student stays within 1.1 macro-F1 points of its FP32 teacher.", "sun-d"),
+         ("02", "RQ1, first answer", "Ternary students keep their teachers' accuracy: triage records within 1.1 macro-F1 points, lung sounds 0.678 against 0.672.", "sun-d"),
          ("03", "A working system", "3.44 MB, 462 ms, 425 MB, no network; 258 tests pass; RQ2 code is ready for Semester 8.", "mint-t")]
 cc = "".join(f"""<div class="reveal" style="display:flex;gap:28px;margin-bottom:34px"><div class="big {c}" style="font-size:78px;width:96px;font-style:italic">{n}</div>
 <div><div class="ct" style="font-size:44px">{t}</div><p class="cx" style="font-size:25px;margin-top:6px;color:var(--body)">{b}</p></div></div>"""
              for n, t, b, c in concl)
-docs = ["SRS and Literature Review", "System Design Specification", "Test Plan", "Baseline Verification and MVS Report",
-        "Version-controlled repository"]
+docs = ["SRS and Literature Review v1.4", "System Design Specification v1.4", "Test Plan v1.4", "Baseline Verification and MVS Report v1.4",
+        "GitHub repository, 258 tests"]
 add(f"""
 {head("Conclusions", "One gap, two questions, and a <em>working system</em> on the way to answering both", w=1020, size=72)}
 <div class="abs" style="left:120px;top:400px;width:1000px">{cc}</div>
@@ -782,20 +803,214 @@ add(f"""
      "divided by it and rounded to -1, 0 or +1. Activations use 8 bits per token. The straight-through estimator lets "
      "gradients pass the rounding during training.")
 
+# ================================================================ 22 problem and gap (main deck: slides 2 and 3 above, merged)
+gap_rows = "".join(f"""<div class="abs card reveal" style="left:760px;top:{296 + i * 186}px;width:1040px;height:168px;padding:24px 34px">
+<div style="display:flex;gap:18px;align-items:center">{pill(p, GKS[i])}<div class="ct" style="font-size:36px">{t}</div></div>
+<p class="cx" style="margin-top:10px;font-size:22px">{b}</p></div>""" for i, (p, t, b) in enumerate(cols))
+add(f"""
+{head("The problem and the research gap", "A rural clinic has <em>whichever</em> inputs it has, offline, and no compact model diagnoses from that", size=66)}
+<div class="abs" style="left:120px;top:282px;width:580px">{st3}</div>
+{gap_rows}
+{src("In a study of 185 physicians and students, only pulmonologists recognised recorded lung sounds markedly better [4].", w=580)}
+<div class="abs dark reveal" style="left:760px;top:868px;width:1040px;height:86px;display:flex;align-items:center;gap:18px;padding:0 34px">
+  <div class="serif" style="font-size:36px;font-style:italic;color:var(--sun);white-space:nowrap">Ternary-Diagnostic</div>
+  <span style="font-size:22px;color:var(--soft)">is built for all three at once</span>
+  <div class="chips" style="margin-left:auto">{pill("3 inputs", "P", "font-size:16px;padding:6px 14px")}{pill("1.58-bit, offline", "S", "font-size:16px;padding:6px 14px")}{pill("any subset", "M", "font-size:16px;padding:6px 14px")}</div></div>
+{foot(2, [0, 1, 2])}
+""", "")
+
+# ================================================================ 23 RQ1 evidence on all three branches
+def rcard(x, k, g, name, owner, body):
+    return (f'<div class="abs card reveal" style="left:{x}px;top:286px;width:540px;height:630px;padding:34px 38px">'
+            f'<div style="display:flex;gap:16px;align-items:center"><span class="dot {k}">{g}</span>'
+            f'<div class="ct" style="font-size:38px">{name}</div>{pill(owner, "g", "margin-left:auto;font-size:15px;padding:5px 12px")}</div>'
+            f'{body}</div>')
+
+
+r_audio = rcard(120, "P", "♪", "Lung sound", "Furqan", f"""
+<div class="lab" style="margin-top:26px">1.58-bit student · macro-F1</div>
+<div class="big pers-t" style="font-size:120px;margin-top:6px">0.678</div>
+<p class="cx" style="margin-top:6px;font-size:21px">FP32 teacher <b style="color:var(--ink)">0.672</b> (112.7 MB) · FP32 student 0.657</p>
+<div style="display:flex;gap:34px;margin-top:20px"><div><div class="big" style="font-size:58px">0.44<span style="font-size:28px"> MB</span></div>
+<div class="lab">on disk</div></div><div><div class="big" style="font-size:58px">257×</div><div class="lab">smaller than teacher</div></div></div>
+<p class="cx" style="margin-top:18px;font-size:19px">190 patients, patient-grouped 5-fold cross-validation. Splitting by breathing cycle would turn 0.50 into 0.98 [18].</p>
+<div style="position:absolute;left:38px;bottom:30px">{pill("RQ1 met · no loss", "M", "font-size:16px;padding:6px 14px")}</div>""")
+r_xray = rcard(690, "S", "◐", "Chest X-ray", "Hassaan", f"""
+<div class="lab" style="margin-top:26px">Pneumonia caught, per test dataset</div>
+<div style="display:flex;gap:30px;margin-top:10px"><div><div class="big sun-d" style="font-size:96px">94.8%</div>
+<div class="lab">children<br>Kermany</div></div><div><div class="big pers-t" style="font-size:96px">1/261</div>
+<div class="lab">adults<br>ChestX-ray14</div></div></div>
+<p class="cx" style="margin-top:20px;font-size:21px">The model learned which dataset an image came from, not the disease: a shortcut our per-dataset test caught (defect D-11).</p>
+<p class="cx" style="margin-top:12px;font-size:19px">First ternary ViT trained 12 Dec: 3.70 M parameters, 1.20 MB. Committed summaries with placeholder thresholds; re-run pending (D-10).</p>
+<div style="position:absolute;left:38px;bottom:30px">{pill("Open · pre-training in Semester 8", "p", "font-size:16px;padding:6px 14px")}</div>""")
+r_text = rcard(1260, "M", "✎", "Triage record", "Ahmed", f"""
+<div class="lab" style="margin-top:26px">Macro-F1 change against 110 M teacher</div>
+<div class="big mint-t" style="font-size:120px;margin-top:6px">−1.1</div>
+<p class="cx" style="margin-top:6px;font-size:21px">points: student <b style="color:var(--ink)">0.447</b>, Bio_ClinicalBERT 0.458</p>
+<div style="display:flex;gap:34px;margin-top:20px"><div><div class="big" style="font-size:58px">0.81<span style="font-size:28px"> MB</span></div>
+<div class="lab">on disk</div></div><div><div class="big" style="font-size:58px">35×</div><div class="lab">fewer parameters</div></div></div>
+<p class="cx" style="margin-top:18px;font-size:19px">1,416 held-out NHAMCS visits. Pneumonia recall −7.0 points, not significant (p = 0.078, defect D-07).</p>
+<div style="position:absolute;left:38px;bottom:30px">{pill("RQ1 met · within 5 points", "M", "font-size:16px;padding:6px 14px")}</div>""")
+add(f"""
+{head("Result · RQ1 on all three branches", "Ternary students keep their teachers' accuracy on <em>lung sounds and triage records</em>; X-ray testing exposed a shortcut", size=62)}
+{r_audio}{r_xray}{r_text}
+{src("RQ1 pass mark: macro-F1 drop ≤ 5 points (NFR-03). Text detail and evaluation design: backup slides. X-ray has no FP32 teacher yet, so its drop cannot be measured.")}
+{foot(10, [1])}
+""", "")
+
+# ================================================================ 24 backup: what 1.58-bit gives today, and the speed plan
+from spec import EDGE as _E  # noqa: E402
+_s = _E["system"]
+gives = [("↓", f"13× smaller: three branches {_s['packed_mb_three_branches']:.2f} MB against {_s['fp32_mb_three_branches']:.1f} MB in FP32", "P"),
+         ("=", "accuracy kept on lung sounds (0.678 vs 0.672) and triage records (−1.1 points)", "M"),
+         ("✓", "exact integer maths: tests check the integer path against the training maths, and pack/unpack round trips", "S"),
+         ("×", "not yet faster: PyTorch has no ternary kernel, so −1/0/+1 weights are still multiplied as floats", "K")]
+plan = [("01", "Integer kernels", "ONNX Runtime integer matrix multiply on the laptop CPU (AVX2)"),
+        ("02", "Ternary kernel", f"2-bit lookup-table kernel for the ternary layers, the bitnet.cpp method [§27]"),
+        ("03", "Audio scan", "Fuse the sequential Mamba scan, which is plain FP32 work, not ternary"),
+        ("04", "Energy", "Report additions instead of multiplications from the operation counts already in evaluation/benchmark.py")]
+add(f"""
+{head("Backup · 1.58-bit today", "1.58-bit already buys <em>size and accuracy</em>; speed needs a ternary kernel, planned for Semester 8", size=66)}
+<div class="abs" style="left:120px;top:300px;width:820px">
+{''.join(f'<div class="reveal" style="display:flex;gap:22px;margin-bottom:30px;align-items:flex-start"><span class="dot {k} lg">{g}</span><p style="font-size:26px;line-height:1.42;color:var(--ink)">{t}</p></div>' for g, t, k in gives)}</div>
+<div class="abs dark reveal" style="left:1000px;top:290px;width:800px;height:640px;padding:44px 50px">
+  <div class="lab soft-t">Semester 8 speed plan</div>
+  {''.join(f'<div style="display:flex;gap:22px;align-items:flex-start;padding:18px 0;border-top:{"0" if i == 0 else "1px solid rgba(255,255,255,.12)"}"><div class="big sun-l" style="font-size:50px;width:60px;font-style:italic">{n}</div><div><div class="serif" style="font-size:36px">{t}</div><p style="font-size:21px;line-height:1.4;color:var(--soft);margin-top:4px">{b}</p></div></div>' for i, (n, t, b) in enumerate(plan))}</div>
+{src("Measured on the team laptop (TC-P05). BitNet b1.58 shows the same pattern: its CPU speed comes from dedicated kernels, not from the training framework.")}
+{foot(0, [1])}
+""", "Backup for the question 'what does 1.58-bit give you if it is not faster?'. Today it gives a 13 times smaller model "
+     "with the same accuracy on lung sounds and triage records, and the integer maths is exact and tested. Speed needs a "
+     "kernel that adds and subtracts instead of multiplying; PyTorch has none. Semester 8: integer kernels in ONNX "
+     "Runtime, a ternary lookup-table kernel as in bitnet.cpp, a fused audio scan, and an energy estimate from the "
+     "operation counts the benchmark code already records.")
+
+# ================================================================ 25 backup index (after the conclusions slide)
+add("@@BACKUP_INDEX@@", "Backup slides for questions. Jump to one by its number in the browser address (#number) or with "
+    "the arrow keys.")
+
+# ---------------------------------------------------------------- deck order
+# Creation order above: 0 cover, 1 gap, 2 why, 3 gap evidence, 4 review breadth, 5 review evolution, 6 milestones,
+# 7 RQs, 8 requirements, 9 change log, 10 architecture, 11 decisions, 12 text RQ1, 13 edge, 14 evaluation design,
+# 15 testing, 16 MVS, 17 risks, 18 progress, 19 contribution, 20 Semester 8, 21 conclusions, 22-23 references,
+# 24 how 1.58-bit works, 25 problem and gap, 26 RQ1 on three branches, 27 1.58-bit today, 28 backup index.
+# Main deck: 15 slides for a 15-minute talk, one per rubric point; the rest are backup for questions.
+MAIN = [0, 25, 7, 8, 9, 10, 11, 26, 13, 15, 16, 17, 18, 19, 21]
+BACKUP = [28, 3, 4, 5, 6, 12, 14, 20, 24, 27, 22, 23]
+assert len(slides) == 29 and not set(MAIN) & set(BACKUP)
+
+# Speaker notes for the main deck: about 14.5 minutes in total, seconds per slide in brackets.
+MAIN_NOTES = {
+    0: "[20 s] Introduce the team and the one-line idea: a small offline model for respiratory triage that uses whichever "
+       "inputs a rural clinic has. Every weight in our encoders is -1, 0 or +1, which is why it is called 1.58-bit.",
+    25: "[75 s] The problem. Pneumonia and COPD are the two big respiratory killers, and 61 percent of Pakistan lives in "
+        "rural areas where the first contact is a Basic Health Unit: no radiologist, no pulmonologist, weak internet. "
+        "Which inputs exist changes per visit: a stethoscope recording, sometimes an X-ray, nearly always a triage "
+        "record. The gap has three parts, each with a colour used on every slide: all three inputs together, small "
+        "enough to run offline at 1.58 bits, and working with any subset. Each part exists in the literature; no system "
+        "has all three. The full comparison table is a backup slide.",
+    7: "[55 s] Two research questions, one per hard part of the gap. RQ1: do 1.58-bit encoders keep the accuracy of "
+       "their FP32 teachers? Pass mark: macro-F1 drop of at most 5 points. RQ2: how to fuse encoders trained on separate "
+       "datasets when inputs are missing? It must beat zero-imputation concatenation. The dark bar holds the constraints "
+       "set by the clinic: under 4 MB, under 500 ms on a laptop CPU, no network, under 2 GB of memory.",
+    8: "[70 s] Requirements: 24 functional and 13 non-functional, each with an ID, a priority, the stakeholder it came "
+       "from and a verification method. The table shows the measurable ones with their measured values. We report the "
+       "weak one openly: text pneumonia recall drops 7 points against a target of 3, defect D-07, not significant at "
+       "p = 0.078. Privacy, safety, legal and ethical constraints, such as no network, nothing stored, a disclaimer and "
+       "patient-disjoint splits, are each validated by an automated test (SRS Table 10).",
+    9: f"[45 s] The change log since the Proposal Defense has {N_CHANGES} dated entries, each with its reason and the "
+       "requirements it touched (SRS Appendix C). Six main ones are shown: open NHAMCS data instead of credentialed "
+       "MIMIC, a label leak removed, one class order after a swap bug, the latency requirement stated for two audio "
+       "windows, a better audio front end, and three classes for audio and X-ray.",
+    10: "[75 s] Architecture. Each input has its own ternary encoder: lung sound through log-Mel and a bidirectional "
+        "Mamba, chest X-ray through a ternary vision transformer, the triage record through a six-layer ternary "
+        "transformer. A projector maps each into one shared space, and a reliability head scores each branch for this "
+        "patient. Set fusion weights the branches that are present and skips a missing one rather than filling it with "
+        "zeros. The detailed design, class and sequence diagrams, and the requirement-to-component map are in the SDS.",
+    11: "[50 s] Four of the fifteen design decisions, each against a named alternative that we keep as a baseline where "
+        "possible: ternary training with distillation instead of INT8 quantization; log-Mel plus Mamba instead of "
+        "SincNet or a large transformer, chosen on the same patients; set fusion instead of zero-filled concatenation; "
+        "pseudo-sets because paired data does not exist, checked by a product-of-experts baseline.",
+    26: "[90 s] First evidence for RQ1 on all three branches. Lung sound: the 1.58-bit audio student reaches 0.678 "
+        "macro-F1 against 0.672 for its 112.7 MB teacher, at 0.44 MB, evaluated by patient, which matters because "
+        "splitting by breathing cycle inflates the same model from 0.50 to 0.98. Chest X-ray: the first ternary model "
+        "caught pneumonia in 94.8 percent of children but 1 of 261 adults; it learned the dataset, not the disease. Our "
+        "per-dataset test found this, and the fix is pre-training in Semester 8. Triage record: the ternary student is "
+        "1.1 points below its 110 M parameter teacher with 35 times fewer parameters.",
+    13: "[60 s] Our laptops are the edge devices: CPU only, offline. We measured each member's own pipeline on one of "
+        f"them. One patient with all three inputs takes {EDGE_SYSTEM_MS:.0f} ms, under the 500 ms target. The three "
+        f"1.58-bit branches take {_packed:.2f} MB against {_fp32:.0f} MB in full precision. Peak memory is {_peak:.0f} MB, "
+        f"{EDGE_BASELINE_MB:.0f} MB of which is Python and PyTorch. Honest limit: without a ternary kernel, 1.58-bit "
+        "saves size, not time; the speed-up is Semester 8 work (backup slide).",
+    15: "[65 s] Test strategy: four levels, unit, integration, system and evaluation. 258 automated tests, 0 failures, 83 "
+        "seconds on a laptop. Every test is mapped to a requirement ID and the Test Plan tables are generated from the "
+        "JUnit report, so they cannot drift from the code. The chain shows one example, the offline requirement. All 37 "
+        "requirements map to test cases with pass/fail criteria; the coverage matrix is Test Plan Section 7. Seventeen "
+        "defects are tracked: 12 fixed, 2 mitigated, 3 open, and we name the open ones.",
+    16: "[70 s] The minimum viable solution, as defined in the proposal: three quantized encoders, each giving its own "
+        "diagnosis, combined by averaging, offline in a local interface. It runs end to end today on real file formats, "
+        "WAV, PNG, JPEG and typed vital signs, for all seven input combinations. The riskiest idea, a ternary encoder "
+        "that keeps its teacher's accuracy, is shown on text and audio. Live demo here if time allows.",
+    17: "[45 s] The riskiest component is the ternary audio state-space model, because low-precision scans are fragile in "
+        "the literature. Every remaining risk has a fallback that is already implemented and covered by a test, so no "
+        "single risk stops the demonstration.",
+    18: "[55 s] Planned against done, from the proposal timeline. M1 is complete; M2 is done for text and audio and the "
+        "X-ray re-run is about a week late; M3 is this defense. The fusion and benchmark code for Semester 8 is already "
+        "written and tested. Re-planning: training moved to Colab after the laptop could not run PyTorch for a time, "
+        "with results saved to Drive after every phase, and averaging is the fallback fusion.",
+    19: "[60 s] Each member speaks for 20 seconds about their own card. The branches meet at one class order and one "
+        "interface contract. Coordination is visible in the defect log: reviews across members found the X-ray "
+        "shortcut, the audio train/serve mismatch and the audio cut-off issue.",
+    21: "[30 s] Three conclusions: the gap, the first answer to RQ1, and a working system. All four documents are at "
+        "version 1.4 with version histories. This slide stays on screen during questions.",
+}
+for k, v in MAIN_NOTES.items():
+    assert k in MAIN, k
+
+
+def strip_presenter(note: str) -> str:
+    return re.sub(r"^Presenters?: [^.]*\.\s*", "", note)
+
+
+picked = [(k, True) for k in MAIN] + [(k, False) for k in BACKUP]
+
 # ---- renumber citations in order of first appearance and fill the reference slides
 order: list[int] = []
-for inner, _ in slides:
-    for n in re.findall(r"\[§(\d+)\]", inner):
+for k, _ in picked:
+    for n in re.findall(r"\[§(\d+)\]", slides[k][0]):
         if int(n) not in order:
             order.append(int(n))
 num = {n: i for i, n in enumerate(order, 1)}
 half = (len(order) + 1) // 2
 lists = ["".join(f'<li><b>[{num[n]}]</b> {esc(REFS[n - 1])}</li>' for n in chunk) for chunk in (order[:half], order[half:])]
-TOTAL = len(slides)
-slides = [(re.sub(r"\[§(\d+)\]", lambda m: f"[{num[int(m.group(1))]}]", inner)
-           .replace("@@REFS1@@", lists[0]).replace("@@REFS2@@", lists[1]).replace("@@T@@", str(TOTAL)), nt)
-          for inner, nt in slides]
-print(len(order), "references cited on slides")
+
+titles = {k: re.sub(r"<[^>]+>", "", (re.search(r'<h2 class="title[^>]*>(.*?)</h2>', slides[k][0], re.S) or [None, ""])[1])
+          for k in BACKUP}
+index_rows = "".join(
+    f'<div class="reveal" style="display:flex;gap:26px;align-items:baseline;padding:13px 0;border-top:{"0" if i == 0 else "2px solid var(--line)"}">'
+    f'<div class="big pers-t" style="font-size:44px;width:80px;font-style:italic">B{i}</div>'
+    f'<div style="font-size:24px;font-weight:600;color:var(--ink);flex:1">{esc(titles[k])}</div>'
+    f'<div class="lab" style="white-space:nowrap">slide {len(MAIN) + i + 1}</div></div>'
+    for i, k in enumerate(BACKUP[1:], 1))
+slides[28] = (f"""
+{head("Backup", "Backup slides for <em>questions</em>", y=60, size=64)}
+<div class="abs" style="left:120px;top:210px;width:1680px">{index_rows}</div>
+{foot(0, [])}""", slides[28][1])
+
+out = []
+for pos, (k, main) in enumerate(picked, 1):
+    inner, nt = slides[k]
+    if main:
+        inner = inner.replace("@@N@@", f"{pos:02d}").replace("@@T@@", str(len(MAIN)))
+        nt = MAIN_NOTES.get(k, strip_presenter(nt))
+    else:
+        b = pos - len(MAIN) - 1
+        inner = inner.replace("@@N@@<span> / @@T@@</span>", f"{'B' + str(b) if b else 'B'}<span> · backup</span>")
+        nt = "Backup. " + strip_presenter(nt)
+    inner = (re.sub(r"\[§(\d+)\]", lambda m: f"[{num[int(m.group(1))]}]", inner)
+             .replace("@@REFS1@@", lists[0]).replace("@@REFS2@@", lists[1]))
+    out.append((inner, nt))
+slides = out
+print(len(order), "references cited on slides;", len(MAIN), "main +", len(BACKUP), "backup slides")
 
 # ================================================================ CSS
 F = {n: base64.b64encode((HERE / "fonts" / f"{n}.woff2").read_bytes()).decode()
