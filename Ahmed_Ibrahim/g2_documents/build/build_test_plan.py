@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import pipeline_figures
 import tp_figures
 from docgen import Doc, cite_only_used
-from spec import (AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_PAIRED, AUDIO_STATS, DEFECTS, IMAGE_RESULTS, TEXT_BASELINES, TEXT_PNEUMONIA, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
+from spec import (AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_PAIRED, AUDIO_STATS, DEFECTS, IMAGE_RESULTS, TEXT_BASELINES, TEXT_PNEUMONIA, EDGE, EDGE_BASELINE_MB, EDGE_DEVICE, EDGE_HEADERS, EDGE_ROWS, EDGE_SYSTEM_MS, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
                   suite_summary, tests_for)
 
 tp_figures.v_model()
@@ -79,7 +80,7 @@ doc.revision_history([
      "FR-13 verified; Reviewed By table.", "1.3"],
     ["Team Ternary-Diagnostic", "2026-12-15", "Section 1.4 (what this plan is and how it meets the rubric); V-model, "
      "traceability heat map, results and status charts; input-quality and referral tests (258 tests); TC-S01 repeated; "
-     "defects D-15 to D-17.", "1.4"],
+     "defects D-15 to D-17; TC-P05 edge footprint of the members' pipelines on the team laptop (Section 6.2).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -209,6 +210,12 @@ nfr_tc = [
      "6 threads, after 2 warm-up runs.", "Median < 500 ms with at most 2 windows.", "Pass (462 ms); 4 windows fail (D-01)"],
     ["TC-P03", "NFR-10", "Peak process memory during a full diagnosis.", "< 2 GB.", "Pass (425 MB)"],
     ["TC-P04", "NFR-13", "Run time of the automated suite.", "< 5 minutes.", f"Pass ({T:.0f} s)"],
+    ["TC-P05", "NFR-01, NFR-02, NFR-10", "Edge footprint of the members' own branch pipelines on a team laptop, CPU "
+     "only (tools/edge_benchmark.py): size, end-to-end time for one input of each kind, peak memory; "
+     f"{EDGE['method']['sessions']} sessions x {EDGE['method']['runs_per_session']} runs.", "Three 1.58-bit branches "
+     "< 4 MB together; one patient < 500 ms; peak < 2 GB.",
+     f"Pass ({EDGE['system']['packed_mb_three_branches']:.2f} MB; {EDGE_SYSTEM_MS:.0f} ms; "
+     f"{max(b['process_peak_mb'] for b in EDGE['branches'].values()):.0f} MB)"],
 ]
 doc.table(["TC", "Req.", "Procedure", "Expected result", "Result"], nfr_tc, widths=[1.5, 2.2, 5.4, 4.3, 3.2],
           caption="System, performance and other non-functional test cases", size=8)
@@ -241,7 +248,7 @@ doc.table(["TC", "Req.", "Data and protocol", "Pass criterion", "Status"], [
 # ================================================================ 6
 doc.h1("6. Test Execution Results")
 doc.h2("6.1 Automated Suite")
-doc.p(f"The suite was run on {summary['timestamp'][:10]} at {summary['timestamp'][11:16]} in the environment of Table 4: "
+doc.p(f"The suite was run on {summary['timestamp'][:10]} at {summary['timestamp'][11:16]} in the environment of Table 5: "
       f"{N} tests, {FAILED} failures or errors, {summary['skipped']} skipped, {T:.1f} seconds.")
 files = by_file(tests)
 doc.table(["Test file", "Tests", "Passed", "Time (s)"],
@@ -255,6 +262,39 @@ doc.table(["Component", "Parameters", "Ternary share", "FP32 (MB)", "Deployed (M
           widths=[5.0, 2.8, 2.6, 2.6, 3.0], caption="Model size (TC-P01)", size=9)
 doc.table(["Scenario (6 threads)", "Median (ms)", "95th percentile (ms)"], LATENCY_ROWS, widths=[10.0, 3.0, 3.0],
           caption="Latency (TC-P02)", size=9)
+_e = EDGE["branches"]
+_peak = max(b["process_peak_mb"] for b in _e.values())
+doc.p("Tables 10 and 11 were measured on 4 December with the integration package, whose audio and radiograph "
+      "encoders are the untrained reference designs. TC-P05 measures what the members actually built: each member's "
+      "own preprocessing and model, in the form in which it is deployed, on a team laptop. The laptop is the target "
+      "device class of the project: a CPU-only consumer computer that works offline. Latency and memory depend on the "
+      "architecture and the input size, not on the weight values, so the audio and radiograph models were timed with "
+      "random weights (their trained checkpoints are on Google Drive); the text branch used the trained student.",
+      bold_lead="Edge footprint of the members' pipelines (TC-P05).")
+doc.table(EDGE_HEADERS, EDGE_ROWS, widths=[3.4, 1.9, 1.4, 1.4, 1.9, 2.2, 2.2, 1.6],
+          caption=f"Edge footprint on the team laptop ({EDGE_DEVICE}; TC-P05)", size=7.5)
+doc.figure(pipeline_figures.edge_budget(), "Edge budget of the three branch pipelines on the team laptop (TC-P05)", 16.0)
+doc.bullets([
+    f"One patient with all three inputs takes {EDGE_SYSTEM_MS:.0f} ms (sessions: "
+    f"{', '.join(f'{v:.0f}' for v in EDGE['system']['session_values_ms'])} ms), under the 500 ms target, with every "
+    "chunk of a 20 s recording analysed. The two-window cap of D-01 was needed for the reference SincNet encoder, not "
+    "for Furqan's log-Mel model.",
+    f"Furqan's model takes {_e['audio']['latency_model_one_chunk_ms']['median_ms']:.0f} ms per 5 s chunk on this "
+    "laptop (sessions " + ", ".join(f"{v:.0f}" for v in _e['audio']['latency_model_one_chunk_ms']['session_medians_ms'])
+    + " ms); his 47.7 ms was measured on a Colab CPU. The README's '< 50 ms on a laptop CPU' is therefore not "
+    "confirmed on our laptop; both values are far inside the budget.",
+    f"Hassaan's layers re-quantize their weights on every call. Quantizing them once gives identical outputs "
+    f"(largest logit difference {_e['image']['deployment_vs_as_written_max_logit_diff']:.0f}) and reduces the X-ray "
+    f"branch from {_e['image']['as_written_latency']['end_to_end_ms']['median_ms']:.0f} to "
+    f"{_e['image']['latency_end_to_end_ms']['median_ms']:.0f} ms; a deployment loader should do this.",
+    f"Memory: Python with PyTorch and the libraries takes {EDGE_BASELINE_MB:.0f} MB before any model is loaded; the "
+    f"highest process peak with a model running is {_peak:.0f} MB, so the models and their data add at most "
+    f"{max(b['process_peak_mb'] - EDGE_BASELINE_MB for b in _e.values()):.0f} MB. The next memory saving is a smaller "
+    "runtime (for example ONNX Runtime), not a smaller model.",
+    "Speed: the 1.58-bit weights are stored in 2 bits but multiplied as floating-point numbers, because PyTorch has "
+    "no ternary kernel. The gain today is size (11x to 16x smaller) and memory; a speed-up needs a ternary or integer "
+    "kernel (for example the bitnet.cpp approach), planned for Semester 8.",
+])
 doc.h2("6.3 Evaluation Results to Date")
 doc.table(["Cohort", "Model", "Macro-F1", "Accuracy", "AUROC", "Pneumonia recall"], TEXT_RESULTS,
           widths=[4.6, 4.4, 1.7, 1.8, 1.6, 1.9], caption="Text branch on the NHAMCS held-out test split (earlier cohort: 1,916 test visits; clean "
@@ -337,9 +377,9 @@ doc.h1("7. Requirement-to-Test Coverage Matrix")
 tc_of = {r[0]: [f"TC-F{r[0][3:]}"] for r in FR if r[7]}
 extra = {"FR-01": ["TC-S01"], "FR-03": ["TC-P02"], "FR-13": ["TC-S01"], "FR-15": ["TC-E06"], "FR-20": ["TC-E02"],
          "FR-21": ["TC-E07"], "FR-22": ["TC-E05"], "FR-23": ["TC-E02"],
-         "NFR-01": ["TC-P01"], "NFR-02": ["TC-P02"], "NFR-03": ["TC-E01", "TC-E02", "TC-E03"],
+         "NFR-01": ["TC-P01", "TC-P05"], "NFR-02": ["TC-P02", "TC-P05"], "NFR-03": ["TC-E01", "TC-E02", "TC-E03"],
          "NFR-04": ["TC-E01", "TC-E02", "TC-E03"], "NFR-05": ["TC-E04"], "NFR-06": ["TC-E01"], "NFR-07": ["TC-S02"],
-         "NFR-08": ["TC-S03"], "NFR-09": ["TC-S01", "TC-S04"], "NFR-10": ["TC-P03"], "NFR-11": ["TC-S05"],
+         "NFR-08": ["TC-S03"], "NFR-09": ["TC-S01", "TC-S04"], "NFR-10": ["TC-P03", "TC-P05"], "NFR-11": ["TC-S05"],
          "NFR-12": ["TC-F17"], "NFR-13": ["TC-P04"]}
 state = {r[0]: ("Pass" if r[7] else "Planned") for r in FR}
 state.update({"FR-13": "Pass (TC-S01, 14 and 15 Dec)"})

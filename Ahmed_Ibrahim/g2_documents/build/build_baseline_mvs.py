@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from docgen import Doc
-from spec import AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_STATS, CHANGES, IMAGE_RESULTS, TEXT_PNEUMONIA, LATENCY_ROWS, N_TESTS, REFS, SIZE_ROWS, SUITE_SECONDS, TEXT_RESULTS, by_file, load_tests
+from spec import EDGE, EDGE_BASELINE_MB, EDGE_DEVICE, EDGE_HEADERS, EDGE_ROWS, EDGE_SYSTEM_MS, AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_STATS, CHANGES, IMAGE_RESULTS, TEXT_PNEUMONIA, LATENCY_ROWS, N_TESTS, REFS, SIZE_ROWS, SUITE_SECONDS, TEXT_RESULTS, by_file, load_tests
 
 tests = load_tests()
 files = by_file(tests)
@@ -24,7 +24,8 @@ doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-14", "Local interface demonstrated with the trained text student (TC-S01, 8 of "
      "8 cases); demonstration steps and milestone M3 updated; Reviewed By table.", "1.3"],
     ["Team Ternary-Diagnostic", "2026-12-15", "MVS reports an answer-or-refer decision and the quality of each input; "
-     "258 automated tests; audio results of 13-15 Dec (calibration, referral gate).", "1.4"],
+     "258 automated tests; audio results of 13-15 Dec (calibration, referral gate); edge footprint of the members' "
+     "pipelines on the team laptop (Section 5).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -199,8 +200,20 @@ doc.table(["Component", "Parameters", "Ternary share", "FP32 (MB)", "Deployed (M
           widths=[5.0, 2.8, 2.6, 2.6, 3.0], caption="Model size, deployment configuration", size=9)
 doc.table(["Scenario (6 threads)", "Median (ms)", "95th percentile (ms)"], LATENCY_ROWS, widths=[10.0, 3.0, 3.0],
           caption="Latency", size=9)
-doc.p("Peak memory of the inference process during a full diagnosis was 425 MB. All measurements were taken on 4 "
-      "December 2026 with a package of random weights; they will be repeated with the trained package at the demonstration.")
+doc.p("Peak memory of the inference process during a full diagnosis was 425 MB. These measurements were taken on 4 "
+      "December 2026 with the integration package, whose audio and radiograph encoders are the untrained reference "
+      "designs.")
+doc.p(f"On {EDGE['date'][:10]} the members' own pipelines were measured on a team laptop, the edge device the system "
+      f"targets ({EDGE_DEVICE}), each with its own preprocessing and in deployment form (Test Plan TC-P05). One patient "
+      f"with all three inputs takes {EDGE_SYSTEM_MS:.0f} ms, every chunk of a 20 s recording included; the three "
+      f"1.58-bit branches take {EDGE['system']['packed_mb_three_branches']:.2f} MB against "
+      f"{EDGE['system']['fp32_mb_three_branches']:.1f} MB in FP32; the highest process peak is "
+      f"{max(v['process_peak_mb'] for v in EDGE['branches'].values()):.0f} MB, of which {EDGE_BASELINE_MB:.0f} MB is "
+      "Python and PyTorch. The 1.58-bit weights save size and memory today; a speed-up needs a ternary kernel "
+      "(Semester 8).", bold_lead="Members' pipelines on the edge device.")
+doc.table(EDGE_HEADERS, EDGE_ROWS, widths=[3.4, 1.9, 1.4, 1.4, 1.9, 2.2, 2.2, 1.6],
+          caption="Edge footprint of the members' pipelines on the team laptop (TC-P05)", size=7.5)
+doc.figure("pipe_edge_budget.png", "Edge budget of the three branch pipelines on the team laptop", 16.0)
 
 # ================================================================ 6
 doc.h1("6. Project Execution")
@@ -239,7 +252,7 @@ doc.p("Every member can run the whole system from the repository and the noteboo
       "SDS Section 6.1 and the class-order adapter (FR-18) are the points where the members' pipelines meet; agreeing on "
       "them is item TBD-5 of the SRS.")
 doc.h2("6.3 Re-planning and Coordination")
-doc.p("The plan was revised several times since the Proposal Defense; every change is dated in SRS Appendix C. Table 15 "
+doc.p("The plan was revised several times since the Proposal Defense; every change is dated in SRS Appendix C. Table 16 "
       "lists the main ones and what they cost.")
 doc.table(["Date", "Change", "Reason"], [[c[0], c[1], c[2]] for c in CHANGES[:6]], widths=[2.0, 7.6, 6.4],
           caption="Main re-planning decisions", size=8)

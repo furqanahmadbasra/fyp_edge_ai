@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from docgen import Doc, cite_only_used
 from pipelines import AUDIO as PIPE_AUDIO, ENGINE as PIPE_ENGINE_ROOT, ENGINE_STEPS as PIPE_ENGINE_STEPS, IMAGE as PIPE_IMAGE, TEXT as PIPE_TEXT
-from spec import FR, N_TESTS, NFR, REF_BRACETS, REF_DASS, REF_LOGIT_ADJ, REF_TBX11K, REFS, SIZE_ROWS
+from spec import EDGE, EDGE_BASELINE_MB, EDGE_DEVICE, EDGE_HEADERS, EDGE_ROWS, EDGE_SYSTEM_MS, FR, N_TESTS, NFR, REF_BRACETS, REF_DASS, REF_LOGIT_ADJ, REF_TBX11K, REFS, SIZE_ROWS
 
 doc = Doc("SDS", "System Design Specification")
 doc.contents()
@@ -21,7 +21,8 @@ doc.revision_history([
      "numbers updated; Reviewed By table added.", "1.3"],
     ["Team Ternary-Diagnostic", "2026-12-15", "Section 5.11 added: the three branch pipelines and the engine step by step as built, "
      "with step diagrams; run-time input-quality checks and referral decision (5.11.5); architecture figure shows "
-     "the trained branch designs.", "1.4"],
+     "the trained branch designs; Section 5.6 rewritten as performance and edge design with the members' pipelines "
+     "measured on the team laptop (Table and Figure 8).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -313,12 +314,32 @@ doc.equation("e = sum_m alpha_m * e_m ;   logits = beta * C(e) + (1 - beta) * su
 doc.p("C is the shared classifier and beta is chosen on validation data. A conflict is raised when at least two available "
       "branches have a top probability of at least 0.7 for different classes. Because a missing modality has a_m = 0, "
       "its weight is exactly zero; no imputed value enters the result (FR-09).")
-doc.h2("5.6 Performance Design")
-doc.p("Profiling on the development laptop showed that the audio branch costs about 230 ms per 5 s window, the "
-      "radiograph branch 70 ms and the text branch 13 ms, including preparation. The engine therefore analyses at most two "
-      "evenly spaced windows of a recording (462 ms per patient with all three inputs, against 1,176 ms with four). Encoders "
-      "run only on the rows whose input is present. A remaining optimisation is to run the two directions of each "
-      "state-space layer as one batch.")
+doc.h2("5.6 Performance and Edge Design")
+doc.p("The system is designed for edge devices: the CPU-only laptops and desktops found in rural clinics, working "
+      "offline. Four design choices serve this. (1) 1.58-bit weights stored in 2 bits, so every branch is 11 to 16 "
+      "times smaller than in FP32 and the whole package stays under 4 MB (NFR-01). (2) Small inputs chosen per "
+      "modality: 4 kHz audio (a quarter of the samples of 16 kHz), 224 x 224 radiographs and at most 16 text tokens. "
+      "(3) Encoders run only for the inputs that are present. (4) No GPU, network or disk writes at inference time "
+      "(NFR-07, NFR-08).")
+doc.p("Profiling of the integration package on 4 December showed that its reference audio encoder (raw-waveform "
+      "SincNet at 16 kHz) cost about 230 ms per 5 s window, so the engine analyses at most two evenly spaced windows "
+      "(462 ms per patient with all three inputs, against 1,176 ms with four; D-01).")
+doc.p(f"The members' own pipelines were measured on a team laptop on {EDGE['date'][:10]} ({EDGE_DEVICE}) with "
+      "tools/edge_benchmark.py, each in its deployment form (table and Figure "
+      "8 below). One patient with all three inputs takes {ms:.0f} ms with every chunk of a 20 s recording "
+      "analysed, so Furqan's log-Mel model does not need the two-window cap. Python with PyTorch takes {base:.0f} MB "
+      "before any model is loaded and the highest process peak is {peak:.0f} MB, so the runtime, not the models, "
+      "dominates memory.".format(ms=EDGE_SYSTEM_MS, base=EDGE_BASELINE_MB,
+                                 peak=max(v["process_peak_mb"] for v in EDGE["branches"].values())),
+      bold_lead="Measured on the edge device.")
+doc.table(EDGE_HEADERS, EDGE_ROWS, widths=[3.4, 1.9, 1.4, 1.4, 1.9, 2.2, 2.2, 1.6],
+          caption="Edge footprint of the members' pipelines on the team laptop (Test Plan TC-P05)", size=7.5)
+doc.figure("pipe_edge_budget.png", "Edge budget of the three branch pipelines on the team laptop", 16.0)
+doc.p("The 2-bit weights are unpacked to floating point when the package is loaded and multiplied with ordinary "
+      "PyTorch kernels, because PyTorch has no ternary kernel. The design therefore saves storage and download size "
+      "now; the speed-up that 1.58-bit weights allow (additions instead of multiplications, Section 5.2) needs a "
+      "ternary or integer kernel and is planned for Semester 8, together with a smaller runtime (for example ONNX "
+      "Runtime) to cut the memory of the runtime itself.", bold_lead="Limit stated openly.")
 doc.h2("5.7 Evaluation Design")
 doc.p("Split files are written once per run and reused by every phase and baseline. ICBHI and ChestX-ray14 keep their "
       "official test patients; ChestX-ray14 assigns the remaining patients by a hash of the patient identifier, so the "
@@ -328,32 +349,32 @@ doc.p("Split files are written once per run and reused by every phase and baseli
       "the leakage-free protocol of [51]; a linear probe on the embeddings measures how well the dataset can be recognised. "
       "Reports give macro-F1 with patient-level bootstrap intervals and per-class recall with exact intervals [55].")
 doc.h2("5.8 Activity Models")
-doc.p("Figure 8 is the activity diagram of the core use case (SRS UC-1 to UC-5). After the request is checked, the "
+doc.p("Figure 9 is the activity diagram of the core use case (SRS UC-1 to UC-5). After the request is checked, the "
       "three branches run as parallel flows between a fork and a join bar; a branch whose input is absent takes the "
       "dashed path and contributes a zero embedding with availability 0, which is how FR-09 is met without imputation. "
       "The decision after integration implements the conflict rule of FR-11; both outcomes end in the same result "
       "report (FR-12), the conflicting one with a referral warning. The empty-request path implements the rejection of "
       "FR-01.")
 doc.figure("fig_activity_diagnosis.png", "Activity diagram: diagnosis of one patient", 15.0)
-doc.p("Figure 9 is the activity diagram of training one branch (UC-6 to UC-8). The decision node applies the accuracy "
+doc.p("Figure 10 is the activity diagram of training one branch (UC-6 to UC-8). The decision node applies the accuracy "
       "retention target of NFR-03 (macro-F1 within 5 points of the FP32 teacher); a student below the target takes the "
       "tested fallback of Section 11 and is trained again, and the shortfall is recorded in the Test Plan's defect log.")
 doc.figure("fig_activity_training.png", "Activity diagram: training, evaluating and exporting one branch")
 doc.h2("5.9 State-Transition Models")
-doc.p("Figure 10 gives the states of the inference system as the health worker sees it. The engine is usable only "
+doc.p("Figure 11 gives the states of the inference system as the health worker sees it. The engine is usable only "
       "after the package passes its reload check (FR-15); a missing or mismatched file leaves it in 'Load failed' "
       "and no result can be produced. 'Validating' is where an empty request is rejected (FR-01); 'Analysing' is "
       "stateless with respect to patients, so nothing about one patient survives into the next (NFR-08).")
 doc.figure("fig_state_session.png", "State-transition diagram of a diagnosis session")
-doc.p("Figure 11 gives the states of a branch model from initialisation to deployment. Only the last two states "
+doc.p("Figure 12 gives the states of a branch model from initialisation to deployment. Only the last two states "
       "leave the training node; 'Frozen integer path' is the state in which Equation (3) is used and in which the "
       "export check of FR-15 compares probabilities with the trained model.")
 doc.figure("fig_state_model.png", "State-transition diagram of a branch model's life cycle")
 doc.h2("5.10 Data-Flow Models")
 doc.p("The context diagram of the SRS (Figure 1 there) is the Level-0 data-flow diagram: one process, the health worker, "
-      "the input devices, the referral pathway and the development team. Figures 12 and 13 refine it to Level 1. In the "
-      "inference system (Figure 12) the only data store is the read-only model package D1, and no flow writes to disk, "
-      "which is the design-level form of NFR-08. In the training system (Figure 13) the split files D2 are written once "
+      "the input devices, the referral pathway and the development team. Figures 13 and 14 refine it to Level 1. In the "
+      "inference system (Figure 13) the only data store is the read-only model package D1, and no flow writes to disk, "
+      "which is the design-level form of NFR-08. In the training system (Figure 14) the split files D2 are written once "
       "by process 5.0 and only read afterwards (FR-17), and every result reaches the reports D4 through process 7.0.")
 doc.figure("fig_dfd_inference.png", "Level-1 data-flow diagram of the inference system")
 doc.figure("fig_dfd_training.png", "Level-1 data-flow diagram of the training and evaluation system")
@@ -374,7 +395,7 @@ for _sub, _pipe, _fig in [("5.11.1", PIPE_AUDIO, "pipe_audio_inference.png"),
               widths=[0.7, 2.8, 2.0, 7.5, 3.0], caption=f"{_pipe['title']}: steps, stages and outputs", size=8)
 doc.h3("5.11.4 Integration engine at run time")
 doc.p("The engine receives whatever inputs the clinic has and runs the seven steps of Figure "
-      "17 in order. Steps 4 and 5 use the untrained reliability heads with equal weights until the members' trained "
+      "18 in order. Steps 4 and 5 use the untrained reliability heads with equal weights until the members' trained "
       "encoders are loaded into the package (Section 10).")
 doc.figure("pipe_engine_runtime.png", "Integration engine: run-time steps from inputs to the answer or referral", 16.0)
 doc.table(["#", "Step", "What happens", "Code"],
@@ -443,17 +464,17 @@ doc.p("The clinic interface follows the order of a consultation: inputs on top (
       "probabilities, the evidence of each input with its fusion weight, and a summary that repeats the prediction, the "
       "inputs used, the processing time and the disclaimer. Every input is optional, so the health worker enters only "
       "what the clinic has. The disclaimer is shown above the form and again in every summary (NFR-09). Plain-language "
-      "messages replace errors: Figure 19 shows the answer to an empty request (FR-01). Numeric fields left empty, or "
+      "messages replace errors: Figure 20 shows the answer to an empty request (FR-01). Numeric fields left empty, or "
       "holding values outside physiological ranges (for example SpO2 below 50 %), are treated as missing rather than "
       "rejected (FR-05).", bold_lead="Clinic interface.")
-doc.p("Figures 18 and 19 were captured on 14 December 2026 while running test case TC-S01. The package held the "
+doc.p("Figures 19 and 20 were captured on 14 December 2026 while running test case TC-S01. The package held the "
       "trained text student and the untrained reference audio and radiograph encoders, and the recording and radiograph "
       "were synthetic test files, so only the text branch's output has clinical meaning in these screenshots; they show "
       "the layout and the behaviour, not accuracy.", italic=True)
 doc.figure("fig_ui_app_result.png", "Clinic interface after a diagnosis with all three inputs (TC-S01)", 13.5)
 doc.figure("fig_ui_app_empty.png", "Clinic interface: plain-language answer to an empty request (FR-01)", 14.0)
-doc.p("The explorer has six tabs: a guided film, the pipeline (Figure 20: every component, coloured by whether it is "
-      "trained on real data, implemented and tested, or measured), a patient run (Figure 21), the inside of a 1.58-bit "
+doc.p("The explorer has six tabs: a guided film, the pipeline (Figure 21: every component, coloured by whether it is "
+      "trained on real data, implemented and tested, or measured), a patient run (Figure 22), the inside of a 1.58-bit "
       "layer, results and engineering evidence. In the patient run the triage record is read by the real trained ternary "
       "text student, exported from PyTorch and checked against it; the audio and radiograph outputs are simulated and "
       "labelled 'Simulated, editable' on screen, because the trained models of those branches are not yet loaded into "

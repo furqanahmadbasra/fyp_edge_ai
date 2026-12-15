@@ -14,6 +14,7 @@ from docx.shared import Cm, Pt, RGBColor
 
 import docgen
 import pipelines as P
+from spec import EDGE, EDGE_BASELINE_MB, EDGE_DEVICE, EDGE_SYSTEM_MS
 from docgen import Doc, _no_split, _shade
 
 REPO = Path(__file__).resolve().parents[3]
@@ -208,6 +209,51 @@ COMMON_GLOSSARY = [
 
 
 # ============================================================================================ audio (Furqan)
+def edge_section(doc, key: str, number: str) -> None:
+    """Edge footprint of this branch on the team laptop (Test Plan TC-P05), from the shared measurement file."""
+    b = EDGE["branches"][key]
+    m, e = b["latency_model_one_chunk_ms"], b["latency_end_to_end_ms"]
+    packed = b["measured_packed_file_mb"]
+    unit = " per 5-second chunk" if key == "audio" else ""
+    doc.h2(f"{number} Edge footprint on the team laptop")
+    doc.p(f"Our laptops are the edge devices this system targets: CPU only, offline, ordinary hardware. This branch "
+          f"was measured on one of them ({EDGE_DEVICE}) with tools/edge_benchmark.py, using the member's own "
+          f"preprocessing and model in the form in which it is deployed: {EDGE['method']['sessions']} separate "
+          f"sessions of {EDGE['method']['runs_per_session']} runs each, after a warm-up. The weights do not change "
+          "the time or memory, only the architecture and the input size do.")
+    rows = [
+        ("Input timed", b["input"]),
+        ("Parameters", f"{b['parameters']:,}, of which {b['ternary_share_pct']} % ternary"),
+        ("Size", (f"{packed:.3f} MB packed (measured file)" if packed else
+                  f"{b['packed_2bit_mb']:.2f} MB packed (computed: no packed file exported yet)")
+                 + f" against {b['fp32_mb']:.2f} MB in FP32 (parameters x 4 bytes)"),
+        ("Model alone", f"{m['median_ms']:.0f} ms median{unit}, {m['p95_ms']:.0f} ms 95th percentile (sessions: "
+                        + ", ".join(f"{v:.0f}" for v in m["session_medians_ms"]) + " ms)"),
+        ("End to end", f"{e['median_ms']:.0f} ms median, {e['p95_ms']:.0f} ms 95th percentile, preprocessing included"),
+        ("Peak memory", f"{b['process_peak_mb']:.0f} MB for a process running only this branch, of which "
+                        f"{EDGE_BASELINE_MB:.0f} MB is Python and PyTorch before any model is loaded"),
+        ("One patient", f"{EDGE_SYSTEM_MS:.0f} ms for all three branches in sequence (target 500 ms)"),
+        ("Form timed", b["form"]),
+    ]
+    doc.keypoints(rows, "Edge footprint of this branch (Test Plan TC-P05)")
+    doc.figure("pipe_edge_budget.png", "Edge budget of the three branch pipelines on the team laptop", 16)
+    notes = {
+        "audio": lambda: "Furqan's report gives 47.7 ms per chunk, measured on a Colab CPU; on our laptop the model takes "
+                 f"{m['median_ms']:.0f} ms per chunk. The README's '< 50 ms on a laptop CPU' is therefore not confirmed "
+                 "on our laptop. Both are far inside the 500 ms budget, and a whole 20-second recording (four chunks, "
+                 "resampling and filtering included) fits in it with every chunk analysed.",
+        "image": lambda: "Hassaan's BitLinear re-quantizes its weights on every call, as in training. Quantizing them once "
+                 "gives identical outputs (largest logit difference "
+                 f"{b['deployment_vs_as_written_max_logit_diff']:.0f}) and lowers this branch from "
+                 f"{b['as_written_latency']['end_to_end_ms']['median_ms']:.0f} to {e['median_ms']:.0f} ms; a deployment "
+                 "loader should do this once at start-up.",
+        "text": lambda: "Timed with the trained student through the engine's integer path (load_ternary). The 1.58-bit "
+                "weights save size and memory today; PyTorch has no ternary kernel, so they are still multiplied as "
+                "floating-point numbers. A speed-up needs a ternary or integer kernel (Semester 8).",
+    }
+    doc.note(notes[key](), "What this shows.")
+
+
 def build_audio() -> Path:
     A = P.AUDIO
     doc = DeepDive("Pipeline Deep Dive: Lung-Sound (Audio) Branch", A)
@@ -235,7 +281,8 @@ def build_audio() -> Path:
                        f"{pr['other']:,} in 16-bit"),
         ("Size on disk", f"{pr['packed_mb']} MB (2-bit packed) against 4.66 MB for the same model in FP32 (10.6x) "
                          "and 112.71 MB for the teacher (257x)"),
-        ("Speed", f"{pr['cpu_ms']} ms per 5-second chunk on a CPU (single measurement)"),
+        ("Speed", f"{EDGE['branches']['audio']['latency_model_one_chunk_ms']['median_ms']:.0f} ms per 5-second chunk "
+                  f"on the team laptop (Section 7.1); {pr['cpu_ms']} ms on a Colab CPU (Furqan's measurement)"),
         ("Accuracy", "77.37 % (147 of 190 patients), macro-F1 0.6784, AUROC 0.8625, out-of-fold over 5 folds"),
         ("Referral", "Answers when confidence >= 0.60: 152 of 190 patients answered, 82.89 % correct"),
         ("Status", "Trained and packaged as a CPU module; not yet loaded into the integration engine"),
@@ -354,6 +401,7 @@ def build_audio() -> Path:
           "185 patients) reached 51.35 % accuracy and macro-F1 0.4552 (ECE 0.1628). The 4-class teacher log in the "
           "repository stops in fold 5 and has no final result.", bold_lead="")
 
+    edge_section(doc, "audio", "7.1")
     doc.h1("8 Confidence and referral")
     doc.table(["Measure", "Raw softmax (T = 1.0)", "Temperature-scaled"], [
         ["ECE, 10 bins", "0.0466", "0.0565"], ["ECE, 15 bins", "0.0731", "not reported"],
@@ -516,6 +564,7 @@ def build_image() -> Path:
              "0.70, not the tuned ones, so they show about 90 % referral. They must be re-run before any overall "
              "test accuracy is quoted (defect D-10; commands in results/README.md).", "Do not quote yet.")
 
+    edge_section(doc, "image", "7.1")
     doc.h1("8 Confidence and referral")
     doc.figure("pipe_image_thresholds.png", "Per-class acceptance thresholds", 13)
     doc.p("The top class is accepted only if its probability reaches that class's threshold; otherwise the image "
@@ -672,6 +721,7 @@ def build_text() -> Path:
           "more training data adds little (0.418, 0.439, 0.454, 0.459 with 25-100 % of the data). The limit is "
           "what a triage record contains, not the size of the model.", bold_lead="")
 
+    edge_section(doc, "text", "7.1")
     doc.h1("8 Confidence and referral")
     doc.figure("pipe_selective.png", "Accuracy against the share answered", 14)
     doc.table(["Answered", "Accuracy", "Macro-F1", "Pneumonia recall"], [

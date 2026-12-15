@@ -233,7 +233,8 @@ NFR = [
 # ---------------------------------------------------------------------------------------------------------------
 # Measurements (all taken on 4 December 2026 unless stated)
 # ---------------------------------------------------------------------------------------------------------------
-ENV = ("Windows 11 Pro, Python 3.12, PyTorch 2.14 (CPU), 12 logical CPUs, 6 threads for timing; Microsoft Word 2016 for "
+ENV = ("Team laptop (edge device): Intel Core i7-9850H, 6 cores / 12 logical CPUs, 16 GB RAM, no GPU used; Windows 11 "
+       "Pro, Python 3.12, PyTorch 2.14 (CPU), 6 threads for timing; Microsoft Word 2016 for "
        "document fields. Package built with random weights in the deployment configuration.")
 
 SIZE_ROWS = [
@@ -252,6 +253,40 @@ LATENCY_ROWS = [
     ["Engine, no cap (7 windows)", "1,862", "n/a"],
     ["Audio only, 4 windows / image only / record only", "945 / 70 / 13", "n/a"],
 ]
+
+# ---- edge footprint of the members' own branch pipelines (TC-P05), one laptop, read from the measurement file
+import json as _json  # noqa: E402
+
+EDGE_FILE = Path(__file__).resolve().parents[1] / "evidence" / "edge" / "edge_benchmark.json"
+EDGE = _json.loads(EDGE_FILE.read_text(encoding="utf-8"))
+EDGE_DEVICE = (f"{EDGE['device']['cpu'].replace('(R)', '').replace('(TM)', '')}, {EDGE['device']['logical_cpus']} "
+               f"logical CPUs, {EDGE['device']['ram_gb']:.0f} GB RAM, no GPU; {EDGE['device']['threads']} threads, "
+               f"PyTorch {EDGE['device']['torch'].split('+')[0]}")
+EDGE_NAMES = {"audio": "Lung sound (Furqan)", "image": "Chest X-ray (Hassaan)", "text": "Triage record (Ahmed)"}
+
+
+def _edge_rows() -> list[list[str]]:
+    rows = []
+    for key, b in EDGE["branches"].items():
+        packed = b["measured_packed_file_mb"]
+        packed_txt = f"{packed:.3f}" if packed else f"{b['packed_2bit_mb']:.2f} (computed)"
+        m, e = b["latency_model_one_chunk_ms"], b["latency_end_to_end_ms"]
+        unit = " per 5 s chunk" if key == "audio" else ""
+        rows.append([EDGE_NAMES[key], f"{b['parameters']:,}", f"{b['ternary_share_pct']:.1f} %", f"{b['fp32_mb']:.2f}",
+                     packed_txt, f"{m['median_ms']:.0f} / {m['p95_ms']:.0f}{unit}",
+                     f"{e['median_ms']:.0f} / {e['p95_ms']:.0f}", f"{b['memory_peak_increase_mb']:.0f}"])
+    s = EDGE["system"]
+    rows.append(["Three branches, one patient", f"{sum(b['parameters'] for b in EDGE['branches'].values()):,}", "",
+                 f"{s['fp32_mb_three_branches']:.2f}", f"{s['packed_mb_three_branches']:.2f}", "",
+                 f"{s['sequential_end_to_end_median_ms']:.0f}", ""])
+    return rows
+
+
+EDGE_ROWS = _edge_rows()
+EDGE_HEADERS = ["Branch (member's own code)", "Parameters", "Ternary", "FP32 (MB)", "1.58-bit (MB)",
+                "Model (ms, median / p95)", "End to end (ms, median / p95)", "Memory above runtime (MB)"]
+EDGE_SYSTEM_MS = EDGE["system"]["sequential_end_to_end_median_ms"]
+EDGE_BASELINE_MB = EDGE["runtime_baseline_mb"]
 
 TEXT_RESULTS = [
     ["Earlier cohort, 18,274 visits (label shortcut present)", "Bio_ClinicalBERT FP32 teacher", "0.489", "54.2 %", "0.793", "42.7 %"],
@@ -357,6 +392,12 @@ CHANGES = [
      "FR-21, NFR-06"],
     ["2026-12-15", "Pipeline explorer and member deep dives rewritten from the members' code, component by component.",
      "Defect D-15.", "FR-08"],
+    ["2026-12-15", "Edge footprint of the members' own pipelines measured on a team laptop (tools/edge_benchmark.py, "
+     f"3 sessions x 150 runs): one patient {EDGE_SYSTEM_MS:.0f} ms, three 1.58-bit branches "
+     f"{EDGE['system']['packed_mb_three_branches']:.2f} MB, process peak "
+     f"{max(v['process_peak_mb'] for v in EDGE['branches'].values()):.0f} MB.",
+     "The 4 Dec figures used the engine's reference encoders; the laptop is the target edge device.",
+     "NFR-01, NFR-02, NFR-10"],
 ]
 
 # ---------------------------------------------------------------------------------------------------------------

@@ -420,8 +420,96 @@ def tensor_strip(pipe: dict, stages: list[tuple[str, str]], name: str) -> str:
     return name
 
 
+def edge_budget() -> str:
+    """Edge footprint of the members' branch pipelines on one team laptop (TC-P05), from the measurement file."""
+    from spec import EDGE, EDGE_DEVICE
+
+    b = EDGE["branches"]
+    keys = ["audio", "image", "text"]
+    names = {"audio": "Lung sound", "image": "Chest X-ray", "text": "Triage record"}
+    col = {"audio": P.AUDIO["colour"], "image": P.IMAGE["colour"], "text": P.TEXT["colour"]}
+    fig, axes = plt.subplots(1, 3, figsize=(13.2, 4.4), gridspec_kw={"width_ratios": [1.25, 1.2, 1.0], "wspace": 0.38})
+    for ax in axes:
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.spines[["left", "bottom"]].set_color(NEUTRAL)
+        ax.tick_params(colors=MUTED, labelsize=8.5)
+        ax.yaxis.grid(True, color=GRID, lw=0.8)
+        ax.set_axisbelow(True)
+
+    # (a) size: FP32 against 1.58-bit, per branch
+    ax = axes[0]
+    w = 0.36
+    for i, k in enumerate(keys):
+        fp32 = b[k]["fp32_mb"]
+        packed = b[k]["measured_packed_file_mb"] or b[k]["packed_2bit_mb"]
+        ax.bar(i - w / 2 - 0.02, fp32, w, color=NEUTRAL, edgecolor="white", lw=0)
+        ax.bar(i + w / 2 + 0.02, packed, w, color=col[k], edgecolor="white", lw=0)
+        ax.text(i - w / 2 - 0.02, fp32 + 0.3, f"{fp32:.1f}", ha="center", fontsize=8.5, color=INK)
+        star = "" if b[k]["measured_packed_file_mb"] else "*"
+        ax.text(i + w / 2 + 0.02, packed + 0.3, f"{packed:.2f}{star}", ha="center", fontsize=8.5, color=INK,
+                fontweight="bold")
+        ax.text(i, -2.2, f"{fp32 / packed:.0f}x smaller", ha="center", fontsize=8, color=MUTED)
+    ax.set_xticks(range(3), [names[k] for k in keys], fontsize=8.5, color=INK)
+    ax.set_ylabel("MB on disk", color=MUTED, fontsize=9)
+    ax.set_ylim(0, 17)
+    ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=NEUTRAL), plt.Rectangle((0, 0), 1, 1, color=INK)],
+              labels=["FP32", "1.58-bit (in the branch colour)"], frameon=False, fontsize=8, ncol=2,
+              loc="lower left", bbox_to_anchor=(0.0, 1.0), borderaxespad=0.2, handlelength=1.2)
+    ax.set_title("Model size", loc="left", fontsize=11, fontweight="bold", color=INK, pad=22)
+
+    # (b) latency: each branch end to end, then one patient (all three, stacked) against the 500 ms target
+    ax = axes[1]
+    e2e = {k: b[k]["latency_end_to_end_ms"]["median_ms"] for k in keys}
+    for i, k in enumerate(keys):
+        ax.bar(i, e2e[k], 0.6, color=col[k])
+        ax.text(i, e2e[k] + 12, f"{e2e[k]:.0f}", ha="center", fontsize=8.5, color=INK, fontweight="bold")
+    bottom = 0
+    for k in keys:
+        ax.bar(3.3, e2e[k], 0.7, bottom=bottom, color=col[k], edgecolor="white", lw=1.5)
+        bottom += e2e[k]
+    total = EDGE["system"]["sequential_end_to_end_median_ms"]
+    lo, hi = min(EDGE["system"]["session_values_ms"]), max(EDGE["system"]["session_values_ms"])
+    ax.text(3.3, bottom + 12, f"{total:.0f}\n({lo:.0f}-{hi:.0f})", ha="center", fontsize=8.5, color=INK,
+            fontweight="bold")
+    ax.axhline(500, color="#c0392b", lw=1.2, ls="--")
+    ax.text(-0.35, 507, "NFR-02 target 500 ms", ha="left", va="bottom", fontsize=8, color="#c0392b")
+    ax.set_xticks([0, 1, 2, 3.3], ["Lung\nsound", "Chest\nX-ray", "Triage\nrecord", "One patient\n(all three)"],
+                  fontsize=8, color=INK)
+    ax.set_xlim(-0.5, 3.8)
+    ax.set_ylim(0, 560)
+    ax.set_ylabel("milliseconds, median end to end", color=MUTED, fontsize=9)
+    ax.set_title("Latency on the laptop CPU", loc="left", fontsize=11, fontweight="bold", color=INK, pad=22)
+
+    # (c) memory: peak of a process running one branch = runtime (grey) + that branch (colour)
+    ax = axes[2]
+    base = EDGE["runtime_baseline_mb"]
+    for i, k in enumerate(keys):
+        inc = b[k]["process_peak_mb"] - base
+        ax.bar(i, base, 0.6, color=NEUTRAL)
+        ax.bar(i, inc, 0.6, bottom=base, color=col[k], edgecolor="white", lw=1.5)
+        ax.text(i, base + inc + 8, f"{b[k]['process_peak_mb']:.0f}", ha="center", fontsize=8.5, color=INK,
+                fontweight="bold")
+        ax.text(i, base / 2, f"{base:.0f}", ha="center", va="center", fontsize=8, color=INK)
+    ax.set_xticks(range(3), ["Lung\nsound", "Chest\nX-ray", "Triage\nrecord"], fontsize=8, color=INK)
+    ax.set_ylim(0, 400)
+    ax.set_ylabel("MB, peak working set of the process", color=MUTED, fontsize=9)
+    ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=NEUTRAL), plt.Rectangle((0, 0), 1, 1, color=INK)],
+              labels=["Python + PyTorch", "model + data"], frameon=False, fontsize=8, ncol=2, loc="lower left",
+              bbox_to_anchor=(0.0, 1.0), borderaxespad=0.2, handlelength=1.2)
+    ax.set_title("Peak memory (target < 2 GB)", loc="left", fontsize=11, fontweight="bold", color=INK, pad=22)
+
+    m = EDGE["method"]
+    fig.text(0.01, -0.07, f"Measured {EDGE['date'][:10]} on a team laptop: {EDGE_DEVICE}. Each member's own "
+             f"preprocessing and model in deployment form; lung sound = a 20 s recording (4 chunks), X-ray = a "
+             f"1024 x 1024 PNG. Median of {m['sessions']} sessions x {m['runs_per_session']} runs; brackets: range "
+             "over sessions. FP32 size = parameters x 4 bytes. * X-ray: no packed file exported yet; size computed by the packing rule (2-bit ternary, "
+             "FP16 rest).", fontsize=7.5, color=MUTED, wrap=True)
+    _save(fig, "pipe_edge_budget.png")
+    return "pipe_edge_budget.png"
+
+
 def build_all() -> list[str]:
-    made = []
+    made = [edge_budget()]
     for pipe in P.PIPELINES:
         made.append(inference_sequence(pipe))
         made.append(training_flow(pipe))

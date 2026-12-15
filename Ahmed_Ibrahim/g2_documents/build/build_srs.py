@@ -94,7 +94,7 @@ doc.bullets([
 ])
 doc.figure("fig_use_cases.png", "Use cases of the two user classes", 15.0)
 doc.p("Table 1 describes each use case of Figure 2. UC-1 to UC-3 are optional steps; UC-4 needs at least one of them. "
-      "The flows are those of the implemented system; the SDS gives the matching activity diagram (SDS Figure 8).")
+      "The flows are those of the implemented system; the SDS gives the matching activity diagram (SDS Figure 9).")
 doc.table(["Use case", "Actor", "Pre-condition", "Main flow", "Alternative flows and exceptions", "Post-condition",
            "Req."], [
     ["UC-1 Record or load a lung-sound recording", "Health worker", "Interface open; stethoscope recording or WAV file",
