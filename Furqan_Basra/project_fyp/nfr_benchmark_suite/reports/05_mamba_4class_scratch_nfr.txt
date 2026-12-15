@@ -1,0 +1,19 @@
+==============================================================================
+NFR BENCHMARK REPORT: Test: 4-Class + Other (FP32, Scratch)
+==============================================================================
+Environment       : Windows 11 | CPU: Intel64 Family 6 Model 186 Stepping 2, GenuineIntel | PyTorch 2.11.0+cu128 (threads=4)
+Checkpoint File   : D:\0_fyp\project_fyp\audio_pipeline\final_organized_ipynb_pipelines\outputs_of_those_ipynb_files\outputs_comparison_pipline\mamba_v2_4class_4khz_scratch_results_2026_12_13_13_15\best_mamba_v2_4class_scratch.pth
+Dataset Tested    : data_processed_combined_4khz_clean.zip (30 real 5s clips: 10 ICBHI + 10 KAUH + 10 BRACETS)
+------------------------------------------------------------------------------
+Disk File Size    : 4.659 MB  (Target < 1.000 MB -> FAIL)
+Compression Ratio : 1.00x vs 32-bit Student | 24.19x vs 112.7 MB Teacher
+Parameter Count   : 1,207,172
+Model Load Time   : 24.78 ms
+CPU Mean Latency  : 23.62 ms / 5s clip  (Target < 500 ms -> PASS)
+CPU Median (P50)  : 22.08 ms
+CPU P95 Latency   : 30.34 ms  (Min: 19.70 ms | Max: 39.96 ms)
+CPU Throughput    : 42.33 clips/sec
+Peak Py Alloc RAM : 0.17 MB (tracemalloc during load + inference)
+Offline Ready     : YES (100% local CPU execution, zero network calls)
+Overall NFR Gate  : FAIL
+==============================================================================

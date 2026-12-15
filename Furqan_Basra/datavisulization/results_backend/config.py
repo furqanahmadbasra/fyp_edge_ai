@@ -56,6 +56,12 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         "params_m": 1.21,
         "disk_mb": 0.438,
         "cpu_ms": 47.7,
+        "laptop_nfr": {
+            "laptop_ms": 105.33,
+            "p95_ms": 125.71,
+            "peak_ram_mb": 0.26,
+            "nfr_reason": "PASS: Only model under 1.0 MB (0.438 MB, 10.62× smaller) with 105.3 ms live laptop CPU latency (<500 ms) and 0.26 MB peak alloc RAM.",
+        },
         "accuracy": 77.37,
         "macro_f1": 0.6784,
         "macro_f1_cal": 0.6594,
@@ -87,8 +93,8 @@ MODELS_CATALOG: list[dict[str, Any]] = [
             {"name": "BRACETS", "pts": 46, "acc": 69.57, "healthy": 75.0, "copd": 75.0, "pneumonia": 33.3},
         ],
         "summary_note": (
-            "Our final 0.44 MB offline model (257× smaller than the Big Teacher). "
-            "Matches the Big Teacher's accuracy (77.37%) and beats its balanced score (0.6784 vs 0.6716) in 47.7 ms on a normal laptop."
+            "Our final 0.438 MB offline model (257.3× smaller than the Big Teacher). "
+            "Matches the Big Teacher's accuracy (77.37%) and beats its balanced score (0.6784 vs 0.6716) in 47.7 ms on CPU."
         ),
     },
     {
@@ -119,6 +125,12 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         "params_m": 1.21,
         "disk_mb": 4.66,
         "cpu_ms": 34.0,
+        "laptop_nfr": {
+            "laptop_ms": 109.26,
+            "p95_ms": 117.03,
+            "peak_ram_mb": 0.20,
+            "nfr_reason": "FAIL (Size): Passes CPU speed (109.3 ms < 500 ms) and RAM (0.20 MB), but fails the <1.0 MB edge audio disk budget (4.66 MB weights / 5.41 MB ckpt).",
+        },
         "accuracy": 75.26,
         "macro_f1": 0.6570,
         "macro_f1_cal": 0.6343,
@@ -182,6 +194,12 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         "params_m": 1.21,
         "disk_mb": 1.75,
         "cpu_ms": 32.9,
+        "laptop_nfr": {
+            "laptop_ms": 137.38,
+            "p95_ms": 251.15,
+            "peak_ram_mb": 0.61,
+            "nfr_reason": "FAIL (Size & Accuracy): 1.75 MB exceeds the <1.0 MB budget, slower on laptop CPU (137.4 ms), and blind PTQ dropped accuracy by -5.26%.",
+        },
         "accuracy": 70.00,
         "macro_f1": 0.6208,
         "macro_f1_cal": 0.6012,
@@ -242,6 +260,12 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         "params_m": 1.21,
         "disk_mb": 4.66,
         "cpu_ms": 23.1,
+        "laptop_nfr": {
+            "laptop_ms": 77.52,
+            "p95_ms": 120.22,
+            "peak_ram_mb": 0.17,
+            "nfr_reason": "FAIL (Size & Recall): 4.66 MB exceeds the <1.0 MB disk budget and catches only 17.6% of rare Pneumonia cases without Teacher KD.",
+        },
         "accuracy": 72.11,
         "macro_f1": 0.5693,
         "macro_f1_cal": 0.6242,
@@ -301,6 +325,12 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         "params_m": 29.5,
         "disk_mb": 112.71,
         "cpu_ms": 1550.0,
+        "laptop_nfr": {
+            "laptop_ms": None,
+            "p95_ms": None,
+            "peak_ram_mb": None,
+            "nfr_reason": "FAIL (Size & Speed): 112.71 MB (112× over <1.0 MB audio budget) and >1,550 ms CPU latency — cloud Teacher only, deleted before deployment.",
+        },
         "accuracy": 77.37,
         "macro_f1": 0.6716,
         "macro_f1_cal": 0.6716,
@@ -349,6 +379,12 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         "params_m": 4.02,
         "disk_mb": 15.32,
         "cpu_ms": 95.0,
+        "laptop_nfr": {
+            "laptop_ms": None,
+            "p95_ms": None,
+            "peak_ram_mb": None,
+            "nfr_reason": "FAIL (Size & Portability): 15.32 MB exceeds <1.0 MB budget and BatchNorm layers failed across 3 hospital stethoscopes (53.16% Acc).",
+        },
         "accuracy": 53.16,
         "macro_f1": 0.4700,
         "macro_f1_cal": 0.4700,
@@ -391,6 +427,12 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         "params_m": 1.21,
         "disk_mb": 4.65,
         "cpu_ms": 18.1,
+        "laptop_nfr": {
+            "laptop_ms": 3.53,
+            "p95_ms": 4.25,
+            "peak_ram_mb": 0.23,
+            "nfr_reason": "FAIL (Size & Stability): Fast in C++ attention (3.53 ms), but 4.65 MB exceeds <1.0 MB budget and Fold 2 crashed to 60.0% accuracy.",
+        },
         "accuracy": 72.32,
         "macro_f1": 0.6467,
         "macro_f1_cal": 0.6196,
@@ -438,6 +480,12 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         "params_m": 1.21,
         "disk_mb": 4.66,
         "cpu_ms": 63.2,
+        "laptop_nfr": {
+            "laptop_ms": 23.62,
+            "p95_ms": 30.34,
+            "peak_ram_mb": 0.17,
+            "nfr_reason": "FAIL (Size & Safety): 4.66 MB exceeds <1.0 MB budget, and 4th 'Other' class dropped accuracy to 51.35% with 0.1628 ECE.",
+        },
         "accuracy": 51.35,
         "macro_f1": 0.4552,
         "macro_f1_cal": 0.4648,
@@ -616,6 +664,12 @@ MODELS_CATALOG: list[dict[str, Any]] = [
         "params_m": 1.23,
         "disk_mb": 4.67,
         "cpu_ms": 90.4,
+        "laptop_nfr": {
+            "laptop_ms": None,
+            "p95_ms": None,
+            "peak_ram_mb": None,
+            "nfr_reason": "FAIL (Size): 4.67 MB exceeds <1.0 MB budget and Dual-STFT ran 2.7× slower (90.4 ms) with lower Fold-1 score than Log-Mel.",
+        },
         "accuracy": 83.78,
         "macro_f1": 0.8142,
         "macro_f1_cal": 0.7093,
@@ -648,6 +702,56 @@ MODELS_CATALOG: list[dict[str, Any]] = [
 MODELS_BY_ID: dict[str, dict[str, Any]] = {m["id"]: m for m in MODELS_CATALOG}
 
 # ==============================================================================
+# SINGLE SOURCE OF TRUTH SYNC (DERIVE ALL RATIOS & DELTAS FROM MODELS_BY_ID)
+# ==============================================================================
+_FM = MODELS_BY_ID["stage5b_ternary"]
+_FP32 = MODELS_BY_ID["stage5a_fp32"]
+_INT8 = MODELS_BY_ID["stage5b_int8"]
+_SCRATCH = MODELS_BY_ID["mamba_v2_scratch_3class"]
+_TEACHER = MODELS_BY_ID["stage3_teacher"]
+_OPERA = MODELS_BY_ID["stage4_opera"]
+_TRANS = MODELS_BY_ID["transformer_v2"]
+_BRACETS = next(h for h in _FM["hospitals"] if h["name"] == "BRACETS")
+
+for _m in MODELS_CATALOG:
+    if "compression" in _m:
+        _c = _m["compression"]
+        _c["ratio_vs_fp32"] = round(_FP32["disk_mb"] / _m["disk_mb"], 2)
+        _c["ratio_vs_teacher"] = round(_TEACHER["disk_mb"] / _m["disk_mb"], 1)
+        _c["size_saved_fp32_pct"] = round(max(0.0, (1.0 - _m["disk_mb"] / _FP32["disk_mb"]) * 100.0), 1)
+        _c["size_saved_teacher_pct"] = round(max(0.0, (1.0 - _m["disk_mb"] / _TEACHER["disk_mb"]) * 100.0), 1)
+        _c["speedup_vs_teacher"] = round(_TEACHER["cpu_ms"] / _m["cpu_ms"], 1)
+        _c["delta_acc_vs_fp32"] = round(_m["accuracy"] - _FP32["accuracy"], 2)
+        _c["delta_f1_vs_fp32"] = round(_m["macro_f1"] - _FP32["macro_f1"], 4)
+
+_FM_RATIO_FP32 = _FM["compression"]["ratio_vs_fp32"]
+_FM_RATIO_TEACHER = _FM["compression"]["ratio_vs_teacher"]
+_FM_SPEEDUP_TEACHER = _FM["compression"]["speedup_vs_teacher"]
+_FM_DACC_SCRATCH = round(_FM["accuracy"] - _SCRATCH["accuracy"], 2)
+_FM_DF1_SCRATCH = round(_FM["macro_f1"] - _SCRATCH["macro_f1"], 4)
+_FM_DF1_FP32_PCT = round((_FM["macro_f1"] - _FP32["macro_f1"]) * 100.0, 2)
+_FM["laptop_nfr"]["nfr_reason"] = (
+    f"PASS: Only model under 1.0 MB ({_FM['disk_mb']:.3f} MB, {_FM_RATIO_FP32:.2f}× smaller) with "
+    f"{_FM['laptop_nfr']['laptop_ms']:.1f} ms live Windows CPU latency (<500 ms) and "
+    f"{_FM['laptop_nfr']['peak_ram_mb']:.2f} MB peak alloc RAM."
+)
+
+
+def _subset_row(model_id: str, acc: float, f1: float, auroc: float) -> dict[str, Any]:
+    m = MODELS_BY_ID[model_id]
+    fold2 = next((f["acc"] for f in m.get("per_fold", []) if f["fold"] == "Fold 2"), m["accuracy"])
+    return {
+        "id": model_id,
+        "label": m["short_name"],
+        "acc": acc,
+        "f1": f1,
+        "auroc": auroc,
+        "cpu_ms": m["cpu_ms"],
+        "disk_mb": m["disk_mb"],
+        "fold2_acc": fold2,
+    }
+
+# ==============================================================================
 # PRE-BUILT CURATED COMPARISONS (LEFT SIDEBAR SHORTCUTS)
 # ==============================================================================
 
@@ -661,8 +765,8 @@ PREBUILT_COMPARISONS: list[dict[str, Any]] = [
         "winner_id": "stage5b_ternary",
         "model_ids": ["mamba_v2_scratch_3class", "stage3_teacher", "stage5a_fp32", "stage5b_int8", "stage5b_ternary"],
         "verdict": (
-            "Our Final 1.58-Bit Model (0.44 MB) wins overall. It raised Accuracy by +5.26% over training from scratch "
-            "and tripled Pneumonia detection (17.6% → 52.9%), while shrinking 257× smaller than the Big Teacher."
+            "Our Final 1.58-Bit Model (0.438 MB) wins overall. It raised Accuracy by +5.26% over training from scratch "
+            "and tripled Pneumonia detection (17.6% → 52.9%), while shrinking 257.3× smaller than the Big Teacher."
         ),
         "highlights": [
             {"label": "Gain Over Scratch", "value": "+0.1091 F1", "tone": "green", "detail": "Balanced Score rose 0.5693 → 0.6784; 3× Pneumonia recall"},
@@ -680,14 +784,14 @@ PREBUILT_COMPARISONS: list[dict[str, Any]] = [
         "model_ids": ["transformer_v2", "mamba_v2_scratch_3class", "stage5a_fp32", "stage5b_ternary"],
         "use_3fold_subset": True,
         "subset_metrics": [
-            {"id": "transformer_v2", "label": "Transformer 1.21M (FP32, Scratch)", "acc": 72.32, "f1": 0.6467, "auroc": 0.8144, "cpu_ms": 18.1, "disk_mb": 4.65, "fold2_acc": 60.00},
-            {"id": "mamba_v2_scratch_3class", "label": "Our Mamba 1.21M (FP32, Scratch)", "acc": 72.32, "f1": 0.5465, "auroc": 0.8348, "cpu_ms": 23.1, "disk_mb": 4.66, "fold2_acc": 80.00},
-            {"id": "stage5a_fp32", "label": "Our Mamba (FP32, KD)", "acc": 79.46, "f1": 0.7184, "auroc": 0.8465, "cpu_ms": 34.0, "disk_mb": 4.66, "fold2_acc": 77.50},
-            {"id": "stage5b_ternary", "label": "★ Our Mamba (1.58-Bit QAT, KD)", "acc": 80.36, "f1": 0.7072, "auroc": 0.8600, "cpu_ms": 47.7, "disk_mb": 0.438, "fold2_acc": 85.00},
+            _subset_row("transformer_v2", 72.32, 0.6467, 0.8144),
+            _subset_row("mamba_v2_scratch_3class", 72.32, 0.5465, 0.8348),
+            _subset_row("stage5a_fp32", 79.46, 0.7184, 0.8465),
+            _subset_row("stage5b_ternary", 80.36, 0.7072, 0.8600),
         ],
         "verdict": (
-            "Our 0.44 MB Final Mamba beat the same-size Transformer by +8.04% Accuracy (80.36% vs 72.32%) "
-            "while being 10.5× smaller. The Transformer crashed to 60.0% on Fold 2, whereas Mamba stayed at 85.0%."
+            "Our 0.438 MB Final Mamba beat the same-size Transformer by +8.04% Accuracy (80.36% vs 72.32%) "
+            "while being 10.6× smaller. The Transformer crashed to 60.0% on Fold 2, whereas Mamba stayed at 85.0%."
         ),
         "highlights": [
             {"label": "Accuracy Advantage", "value": "+8.04% Higher", "tone": "green", "detail": "80.36% (Final Mamba) vs 72.32% (Transformer)"},
@@ -718,11 +822,11 @@ PREBUILT_COMPARISONS: list[dict[str, Any]] = [
         "title": "4. 3 Hospitals: (ICBHI) vs (KAUH) vs (BRACETS)",
         "subtitle": "Results Across 3 Independent Hospitals & Countries",
         "scope": "3 Hospitals · 190 Patients",
-        "question": "Does our 0.44 MB model work across different hospitals and stethoscope brands?",
+        "question": "Does our 0.438 MB model work across different hospitals and stethoscope brands?",
         "winner_id": "stage5b_ternary",
         "model_ids": ["stage5a_fp32", "stage5b_ternary"],
         "verdict": (
-            "Yes. Our 0.44 MB Final Model scores 84.38% on ICBHI, 70.83% on KAUH Jordan (catching 4/5 Pneumonia cases), "
+            "Yes. Our 0.438 MB Final Model scores 84.38% on ICBHI, 70.83% on KAUH Jordan (catching 4/5 Pneumonia cases), "
             "and 69.57% on BRACETS Portugal. KAUH COPD is lower (1/9) only because KAUH has just 9 COPD patients total."
         ),
         "highlights": [
@@ -735,39 +839,59 @@ PREBUILT_COMPARISONS: list[dict[str, Any]] = [
 
 PROPOSAL_GATES: list[dict[str, Any]] = [
     {
-        "gate": "Model File Size",
+        "gate": "1. Edge Disk Size",
         "target": "< 1.0 MB",
-        "achieved": "0.438 MB",
+        "achieved": f"{_FM['disk_mb']:.3f} MB (Real 2-Bit Packed)",
+        "reason": "Fits alongside Vision & Tabular models on low-end rural clinic laptops.",
         "status": "PASS",
     },
     {
-        "gate": "Size Reduction vs 32-Bit",
-        "target": ">= 10.0×",
-        "achieved": "10.63× (257× vs Teacher)",
+        "gate": "2. Compression Ratio",
+        "target": ">= 10.0× vs 32-Bit",
+        "achieved": f"{_FM_RATIO_FP32:.2f}× ({_FM_RATIO_TEACHER:.1f}× vs Teacher)",
+        "reason": "Packs 93.7% of Mamba weights into {-1, 0, +1} ternary without collapsing.",
         "status": "PASS",
     },
     {
-        "gate": "Laptop CPU Speed (5s Clip)",
-        "target": "< 500 ms",
-        "achieved": "47.7 ms (10.5× Faster)",
+        "gate": "3. Laptop CPU Speed (5s Clip)",
+        "target": "< 500 ms (No GPU)",
+        "achieved": f"{_FM['cpu_ms']:.1f} ms Colab · {_FM['laptop_nfr']['laptop_ms']:.1f} ms Windows",
+        "reason": "Measured across 30 real 4 kHz clips on Windows Intel CPU (~4.7× under budget).",
         "status": "PASS",
     },
     {
-        "gate": "Balanced Score vs 32-Bit",
-        "target": "<= 5% Drop",
-        "achieved": "+2.14% Gain (0.6784)",
+        "gate": "4. Peak Inference RAM",
+        "target": "Minimal Memory",
+        "achieved": f"{_FM['laptop_nfr']['peak_ram_mb']:.2f} MB Python Alloc RAM",
+        "reason": "Verified via tracemalloc on laptop CPU; leaves RAM free for CXR & Tabular.",
         "status": "PASS",
     },
     {
-        "gate": "Pneumonia Recall vs 32-Bit",
-        "target": "<= 3% Drop",
-        "achieved": "0% Drop (52.9% / 58.8%)",
+        "gate": "5. Quality Retention (F1 & Pneu)",
+        "target": "<= 5% F1 / <= 3% Pneu Drop",
+        "achieved": f"+{_FM_DF1_FP32_PCT:.2f}% F1 Gain · 0% Pneu Drop",
+        "reason": f"Warm-start QAT + Teacher KD improved Balanced Score ({_FP32['macro_f1']:.4f} → {_FM['macro_f1']:.4f}).",
         "status": "PASS",
     },
     {
-        "gate": "Patient-Disjoint Split",
-        "target": "0 Shared Patients",
-        "achieved": "190 / 190 Unique",
+        "gate": "6. Clinical Safety & Calibration",
+        "target": "Honest Uncertainty Flag",
+        "achieved": f"{_FM['referral_gate']['cutoff']:.2f} Gate ({_FM['referral_gate']['acc']:.2f}% Acc) · {_FM['ece']:.4f} ECE",
+        "reason": "Uncertain or out-of-scope cases are safely referred to a doctor instead of guessing.",
+        "status": "PASS",
+    },
+    {
+        "gate": "7. Offline Privacy & Zero Leakage",
+        "target": "100% Local · 0 Shared Pts",
+        "achieved": f"Offline CPU · {_FM['patients']} / {_FM['patients']} Unique",
+        "reason": "Audio never leaves the clinic; strict patient-disjoint 5-fold evaluation.",
+        "status": "PASS",
+    },
+    {
+        "gate": "8. Multi-Hospital Portability",
+        "target": "Cross-Stethoscope Generalization",
+        "achieved": "3 Hospitals (ICBHI · KAUH · BRACETS)",
+        "reason": "GroupNorm/LayerNorm Mamba avoids the BatchNorm stethoscope drift that hit OPERA-CE.",
         "status": "PASS",
     },
 ]
@@ -795,12 +919,12 @@ PAPER_BENCHMARKS: list[dict[str, Any]] = [
         "verdict_badge": "WIN — All Metrics",
         "verdict_text": "Our 0.438 MB 1.58-Bit Mamba beat Cambridge's 15.32 MB OPERA-CE by +24.21% Accuracy and +0.2084 Balanced Score on the exact same 190 patients, while being 35× smaller and 2× faster.",
         "rows": [
-            {"metric": "3-Class Accuracy (190 pts)", "paper": "53.16%", "ours": "77.37%", "diff": "+24.21%", "win": True, "core": True},
-            {"metric": "Balanced Score (Macro-F1)", "paper": "0.4700", "ours": "0.6784", "diff": "+0.2084", "win": True, "core": True},
-            {"metric": "Model Disk Size", "paper": "15.32 MB (32-bit)", "ours": "0.438 MB (1.58-bit)", "diff": "35× smaller", "win": True, "core": True},
-            {"metric": "Laptop CPU Speed", "paper": "95.0 ms", "ours": "47.7 ms", "diff": "2.0× faster", "win": True, "core": True},
-            {"metric": "AUROC (Ranking)", "paper": "0.6886", "ours": "0.8625", "diff": "+0.1739", "win": True, "core": False},
-            {"metric": "Pneumonia Caught (Recall)", "paper": "41.2%", "ours": "52.9% (58.8% cal)", "diff": "+11.7%", "win": True, "core": False},
+            {"metric": f"3-Class Accuracy ({_FM['patients']} pts)", "paper": f"{_OPERA['accuracy']:.2f}%", "ours": f"{_FM['accuracy']:.2f}%", "diff": f"+{_FM['accuracy'] - _OPERA['accuracy']:.2f}%", "win": True, "core": True},
+            {"metric": "Balanced Score (Macro-F1)", "paper": f"{_OPERA['macro_f1']:.4f}", "ours": f"{_FM['macro_f1']:.4f}", "diff": f"+{_FM['macro_f1'] - _OPERA['macro_f1']:.4f}", "win": True, "core": True},
+            {"metric": "Model Disk Size", "paper": f"{_OPERA['disk_mb']:.2f} MB (32-bit)", "ours": f"{_FM['disk_mb']:.3f} MB (1.58-bit)", "diff": f"{_OPERA['disk_mb'] / _FM['disk_mb']:.0f}× smaller", "win": True, "core": True},
+            {"metric": "CPU Speed (5s Clip)", "paper": f"{_OPERA['cpu_ms']:.1f} ms", "ours": f"{_FM['cpu_ms']:.1f} ms", "diff": f"{_OPERA['cpu_ms'] / _FM['cpu_ms']:.1f}× faster", "win": True, "core": True},
+            {"metric": "AUROC (Ranking)", "paper": f"{_OPERA['auroc']:.4f}", "ours": f"{_FM['auroc']:.4f}", "diff": f"+{_FM['auroc'] - _OPERA['auroc']:.4f}", "win": True, "core": False},
+            {"metric": "Pneumonia Caught (Recall)", "paper": f"{_OPERA['pneu_sens']:.1f}%", "ours": f"{_FM['pneu_sens']:.1f}% ({_FM['pneu_sens_cal']:.1f}% cal)", "diff": f"+{_FM['pneu_sens'] - _OPERA['pneu_sens']:.1f}%", "win": True, "core": False},
         ],
     },
     {
@@ -818,12 +942,12 @@ PAPER_BENCHMARKS: list[dict[str, Any]] = [
         "verdict_badge": "WIN — 257× Smaller",
         "verdict_text": "Our 0.438 MB 1.58-Bit Mamba matched the 112.71 MB Audio DASS Teacher's Accuracy (77.37%) and beat its Balanced Score (0.6784 vs 0.6716) while being 257.3× smaller and 32.5× faster on CPU.",
         "rows": [
-            {"metric": "3-Class Accuracy (190 pts)", "paper": "77.37%", "ours": "77.37%", "diff": "Exact Tie", "win": True, "core": True},
-            {"metric": "Balanced Score (Macro-F1)", "paper": "0.6716", "ours": "0.6784", "diff": "+0.0068", "win": True, "core": True},
-            {"metric": "Model Disk Size", "paper": "112.71 MB (32-bit)", "ours": "0.438 MB (1.58-bit)", "diff": "257.3× smaller", "win": True, "core": True},
-            {"metric": "Laptop CPU Speed", "paper": "1,550 ms", "ours": "47.7 ms", "diff": "32.5× faster", "win": True, "core": True},
-            {"metric": "Pneumonia Caught (Recall)", "paper": "47.1%", "ours": "52.9% (58.8% cal)", "diff": "+5.8%", "win": True, "core": False},
-            {"metric": "AUROC (Ranking)", "paper": "0.8680", "ours": "0.8625", "diff": "-0.0055", "win": False, "core": False},
+            {"metric": f"3-Class Accuracy ({_FM['patients']} pts)", "paper": f"{_TEACHER['accuracy']:.2f}%", "ours": f"{_FM['accuracy']:.2f}%", "diff": "Exact Tie", "win": True, "core": True},
+            {"metric": "Balanced Score (Macro-F1)", "paper": f"{_TEACHER['macro_f1']:.4f}", "ours": f"{_FM['macro_f1']:.4f}", "diff": f"+{_FM['macro_f1'] - _TEACHER['macro_f1']:.4f}", "win": True, "core": True},
+            {"metric": "Model Disk Size", "paper": f"{_TEACHER['disk_mb']:.2f} MB (32-bit)", "ours": f"{_FM['disk_mb']:.3f} MB (1.58-bit)", "diff": f"{_FM_RATIO_TEACHER:.1f}× smaller", "win": True, "core": True},
+            {"metric": "CPU Speed (5s Clip)", "paper": f"{_TEACHER['cpu_ms']:.0f} ms", "ours": f"{_FM['cpu_ms']:.1f} ms", "diff": f"{_FM_SPEEDUP_TEACHER:.1f}× faster", "win": True, "core": True},
+            {"metric": "Pneumonia Caught (Recall)", "paper": f"{_TEACHER['pneu_sens']:.1f}%", "ours": f"{_FM['pneu_sens']:.1f}% ({_FM['pneu_sens_cal']:.1f}% cal)", "diff": f"+{_FM['pneu_sens'] - _TEACHER['pneu_sens']:.1f}%", "win": True, "core": False},
+            {"metric": "AUROC (Ranking)", "paper": f"{_TEACHER['auroc']:.4f}", "ours": f"{_FM['auroc']:.4f}", "diff": f"{_FM['auroc'] - _TEACHER['auroc']:.4f}", "win": False, "core": False},
         ],
     },
     {

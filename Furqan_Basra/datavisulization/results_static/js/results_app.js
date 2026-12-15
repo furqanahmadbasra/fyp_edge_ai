@@ -131,7 +131,7 @@ function buildSidebar() {
       (m) => `
       <button type="button" class="rv-nav-item" data-nav="model:${m.id}" title="${escapeHtml(m.plain_role || m.name)}">
         <span class="truncate">${escapeHtml(m.short_name)}</span>
-        <span class="font-mono text-[10.5px] opacity-80 shrink-0">${m.accuracy.toFixed(1)}%</span>
+        <span class="font-mono text-[10.5px] opacity-80 shrink-0">${m.accuracy.toFixed(2)}%</span>
       </button>
     `
     )
@@ -142,7 +142,7 @@ function buildSidebar() {
       (m) => `
       <button type="button" class="rv-nav-item" data-nav="model:${m.id}" title="${escapeHtml(m.plain_role || m.name)}">
         <span class="truncate">${escapeHtml(m.short_name)}</span>
-        <span class="font-mono text-[10.5px] opacity-80 shrink-0">${m.accuracy.toFixed(1)}%</span>
+        <span class="font-mono text-[10.5px] opacity-80 shrink-0">${m.accuracy.toFixed(2)}%</span>
       </button>
     `
     )
@@ -218,10 +218,14 @@ async function navigateTo(navKey) {
    VIEW 1: OVERVIEW (SIMPLE 5-SECOND SUMMARY)
    ============================================================================ */
 function renderOverview() {
-  const { final_model: fm, proposal_gates: gates, models, comparisons } = state.overview;
+  const { final_model: fm, teacher_model: tm, proposal_gates: gates, models, comparisons } = state.overview;
+  const scratch = models.find((m) => m.id === 'mamba_v2_scratch_3class');
+  const df1Scratch = scratch ? (fm.macro_f1 - scratch.macro_f1).toFixed(4) : '0.1091';
+  const winMs = fm.laptop_nfr?.laptop_ms != null ? `${fm.laptop_nfr.laptop_ms.toFixed(1)} ms` : `${fm.cpu_ms.toFixed(1)} ms`;
+  const peakRam = fm.laptop_nfr?.peak_ram_mb != null ? `${fm.laptop_nfr.peak_ram_mb.toFixed(2)} MB` : '0.26 MB';
 
-  els.topHeaderTitle.textContent = 'Overview — Our Mamba (1.58-Bit QAT, KD, Log-Mel)';
-  els.topHeaderBadge.textContent = '6 / 6 Goals Passed';
+  els.topHeaderTitle.textContent = `Overview — ${fm.short_name}`;
+  els.topHeaderBadge.textContent = `${gates.length} / ${gates.length} NFRs PASS`;
   els.topHeaderBadge.className = 'rv-pill-green hidden sm:inline-flex';
 
   const core5Fold = models.filter((m) => m.folds_evaluated === 5);
@@ -233,13 +237,13 @@ function renderOverview() {
         <div class="max-w-2xl space-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <span class="rv-pill-green">FINAL MODEL · PASS</span>
-            <span class="rv-pill-neutral font-mono">190 Unseen Patients · 3 Hospitals</span>
+            <span class="rv-pill-neutral font-mono">${fm.patients} Unseen Patients · 3 Hospitals</span>
           </div>
           <h2 class="text-2xl font-bold text-zinc-950 tracking-tight leading-snug">
             Offline Lung-Sound AI (Healthy, COPD, Pneumonia)
           </h2>
           <p class="text-sm text-zinc-700 leading-relaxed">
-            Listens to a 5-second stethoscope recording and runs offline on a basic clinic laptop — taking <strong>0.44 MB</strong> of storage and <strong>47.7 ms</strong> per patient.
+            Listens to a 5-second stethoscope recording and runs 100% offline on a basic clinic laptop — taking <strong>${fm.disk_mb.toFixed(3)} MB</strong> of storage, <strong>${peakRam}</strong> peak alloc RAM, and <strong>${fm.cpu_ms.toFixed(1)} ms</strong> CPU (<strong>${winMs}</strong> live Windows laptop).
           </p>
         </div>
         <div class="flex flex-wrap gap-2 shrink-0">
@@ -258,45 +262,51 @@ function renderOverview() {
       <!-- 4 Key Numbers -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
         <div class="rv-card-green p-4">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Accuracy</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Accuracy (${fm.patients} Pts)</div>
           <div class="text-2xl font-bold font-mono text-zinc-950 mt-1">${fm.accuracy.toFixed(2)}%</div>
-          <div class="text-[11px] text-emerald-700 font-medium mt-0.5">87.0% Healthy vs Sick</div>
+          <div class="text-[11px] text-emerald-700 font-medium mt-0.5">${fm.icbhi_screen.toFixed(2)}% Healthy vs Sick</div>
         </div>
         <div class="rv-card-green p-4">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Balanced Score</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Balanced Score (F1)</div>
           <div class="text-2xl font-bold font-mono text-zinc-950 mt-1">${fm.macro_f1.toFixed(4)}</div>
-          <div class="text-[11px] text-emerald-700 font-medium mt-0.5">+0.1091 over Scratch</div>
+          <div class="text-[11px] text-emerald-700 font-medium mt-0.5">+${df1Scratch} over Scratch</div>
         </div>
         <div class="rv-card-green p-4">
           <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Model Size</div>
           <div class="text-2xl font-bold font-mono text-zinc-950 mt-1">${fm.disk_mb.toFixed(3)} MB</div>
-          <div class="text-[11px] text-emerald-700 font-medium mt-0.5">257× smaller than Teacher</div>
+          <div class="text-[11px] text-emerald-700 font-medium mt-0.5">${fm.compression.ratio_vs_teacher.toFixed(1)}× smaller than Teacher</div>
         </div>
         <div class="rv-card-green p-4">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Laptop Speed</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">CPU Speed (5s Clip)</div>
           <div class="text-2xl font-bold font-mono text-zinc-950 mt-1">${fm.cpu_ms.toFixed(1)} ms</div>
-          <div class="text-[11px] text-emerald-700 font-medium mt-0.5">10× faster than 500 ms limit</div>
+          <div class="text-[11px] text-emerald-700 font-medium mt-0.5">${winMs} Windows · ${peakRam} RAM</div>
         </div>
       </div>
     </section>
 
-    <!-- 6 Goals Checklist -->
+    <!-- Non-Functional Requirements (NFR) Checklist -->
     <section class="rv-card p-5 space-y-3">
       <div class="flex items-center justify-between gap-2">
-        <h3 class="text-base font-bold text-zinc-950">Project Goals Checklist</h3>
-        <span class="rv-pill-green">6 / 6 PASS</span>
+        <div>
+          <h3 class="text-base font-bold text-zinc-950">Non-Functional Requirements (NFR) Checklist</h3>
+          <p class="text-xs text-zinc-600 mt-0.5">Verified on clean 4 kHz cohort &amp; live Windows Intel laptop CPU benchmarks.</p>
+        </div>
+        <span class="rv-pill-green">${gates.length} / ${gates.length} PASS</span>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
         ${gates
           .map(
             (g) => `
-          <div class="p-3.5 rounded-xl border border-zinc-200 bg-white flex items-start justify-between gap-3">
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-zinc-950">${escapeHtml(g.gate)}</div>
-              <div class="text-[11px] text-zinc-600 mt-0.5">Target: ${escapeHtml(g.target)}</div>
-              <div class="text-xs font-mono font-bold text-emerald-700 mt-1">${escapeHtml(g.achieved)}</div>
+          <div class="p-3.5 rounded-xl border border-zinc-200 bg-white flex flex-col justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-xs font-bold text-zinc-950">${escapeHtml(g.gate)}</div>
+                <span class="rv-pill-green shrink-0">${escapeHtml(g.status)}</span>
+              </div>
+              <div class="text-[11px] text-zinc-500">Target: ${escapeHtml(g.target)}</div>
+              <div class="text-xs font-mono font-bold text-emerald-700">${escapeHtml(g.achieved)}</div>
             </div>
-            <span class="rv-pill-green shrink-0">PASS</span>
+            ${g.reason ? `<div class="text-[11px] text-zinc-600 leading-snug pt-1.5 border-t border-zinc-100">${escapeHtml(g.reason)}</div>` : ''}
           </div>
         `
           )
@@ -418,7 +428,7 @@ function renderCompressionDefenceCard(fm) {
         <div class="p-3.5 rounded-xl border border-zinc-200 bg-white">
           <div class="text-[11px] font-bold uppercase text-zinc-600">Speed vs Teacher</div>
           <div class="text-lg font-bold font-mono text-emerald-700 mt-1">${comp.speedup_vs_teacher.toFixed(1)}× Faster</div>
-          <div class="text-[11px] text-zinc-600 mt-0.5">${fm.cpu_ms.toFixed(1)} ms vs 1,550 ms</div>
+          <div class="text-[11px] text-zinc-600 mt-0.5">${fm.cpu_ms.toFixed(1)} ms vs ${state.overview.teacher_model.cpu_ms.toFixed(0)} ms</div>
         </div>
         <div class="p-3.5 rounded-xl border border-zinc-200 bg-white">
           <div class="text-[11px] font-bold uppercase text-zinc-600">Zero Sparsity</div>
@@ -468,6 +478,7 @@ function renderStandaloneModelTable(models) {
             ${detailed ? '<th class="num">AUROC</th>' : ''}
             ${detailed ? '<th class="num">Pneumonia Caught</th>' : ''}
             ${detailed ? '<th class="num">Bits / Ratio</th>' : ''}
+            ${detailed ? '<th class="num">Peak RAM</th>' : ''}
             <th class="num">Size (MB)</th>
             <th class="num">Speed (ms)</th>
             <th class="center">Laptop Ready</th>
@@ -498,6 +509,13 @@ function renderStandaloneModelTable(models) {
                               { forceGood: m.compression.bits === '1.58-bit' }
                             )
                           : '<span class="font-mono text-xs text-zinc-600">32-bit</span>'
+                      }</td>`
+                    : ''
+                }
+                ${
+                  detailed
+                    ? `<td class="num font-mono text-xs text-zinc-700">${
+                        m.laptop_nfr?.peak_ram_mb != null ? `${m.laptop_nfr.peak_ram_mb.toFixed(2)} MB` : '—'
                       }</td>`
                     : ''
                 }
@@ -589,7 +607,7 @@ function renderPaperComparison(paperId) {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-base font-bold text-zinc-950">Side-by-Side Results</h3>
-          <p class="text-xs text-zinc-600 mt-0.5">Our model is always our exact 5-fold Final Mamba (77.37% Acc · 0.6784 F1 · 0.438 MB · 47.7 ms).</p>
+          <p class="text-xs text-zinc-600 mt-0.5">Our model is always our exact 5-fold Final Mamba (${state.overview.final_model.accuracy.toFixed(2)}% Acc · ${state.overview.final_model.macro_f1.toFixed(4)} F1 · ${state.overview.final_model.disk_mb.toFixed(3)} MB · ${state.overview.final_model.cpu_ms.toFixed(1)} ms).</p>
         </div>
         ${renderMetricsDropdown('paperDetailSelect')}
       </div>
@@ -763,9 +781,9 @@ async function renderComparison(compId) {
           <thead>
             <tr>
               <th>Model</th>
-              <th class="num">Accuracy</th>
-              <th class="num">Balanced Score</th>
-              ${detailed ? '<th class="num">AUROC</th>' : ''}
+              <th class="num">Accuracy (Folds 1–3)</th>
+              <th class="num">F1 (Folds 1–3)</th>
+              ${detailed ? '<th class="num">AUROC (F1–3)</th>' : ''}
               ${detailed ? '<th class="num">Fold 2 Stability</th>' : ''}
               <th class="num">Size (MB)</th>
               <th class="num">Speed (ms)</th>
@@ -1045,13 +1063,13 @@ async function renderCustomCompare() {
         <div class="space-y-1">
           <label class="text-xs font-bold text-zinc-900 uppercase tracking-wider" for="selectModelA">Model A</label>
           <select id="selectModelA" class="w-full h-10 px-3 rounded-lg border border-zinc-300 bg-white text-sm font-semibold text-zinc-950">
-            ${models.map((m) => `<option value="${m.id}" ${m.id === mA.id ? 'selected' : ''}>${escapeHtml(m.short_name)} — ${m.accuracy.toFixed(1)}% · ${m.disk_mb.toFixed(m.disk_mb < 1 ? 3 : 2)} MB</option>`).join('')}
+            ${models.map((m) => `<option value="${m.id}" ${m.id === mA.id ? 'selected' : ''}>${escapeHtml(m.short_name)} — ${m.accuracy.toFixed(2)}% (${m.folds_evaluated}F) · ${m.disk_mb.toFixed(m.disk_mb < 1 ? 3 : 2)} MB</option>`).join('')}
           </select>
         </div>
         <div class="space-y-1">
           <label class="text-xs font-bold text-zinc-900 uppercase tracking-wider" for="selectModelB">Model B</label>
           <select id="selectModelB" class="w-full h-10 px-3 rounded-lg border border-zinc-300 bg-white text-sm font-semibold text-zinc-950">
-            ${models.map((m) => `<option value="${m.id}" ${m.id === mB.id ? 'selected' : ''}>${escapeHtml(m.short_name)} — ${m.accuracy.toFixed(1)}% · ${m.disk_mb.toFixed(m.disk_mb < 1 ? 3 : 2)} MB</option>`).join('')}
+            ${models.map((m) => `<option value="${m.id}" ${m.id === mB.id ? 'selected' : ''}>${escapeHtml(m.short_name)} — ${m.accuracy.toFixed(2)}% (${m.folds_evaluated}F) · ${m.disk_mb.toFixed(m.disk_mb < 1 ? 3 : 2)} MB</option>`).join('')}
           </select>
         </div>
       </div>
@@ -1181,6 +1199,39 @@ async function renderModelDetail(modelId) {
         </div>
       </div>
     </section>
+
+    <!-- Laptop NFR Audit Card -->
+    ${
+      m.laptop_nfr
+        ? `
+      <section class="rv-card p-5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-zinc-950">Non-Functional Requirements (NFR) Audit</h3>
+          <span class="${isPass ? 'rv-pill-green' : 'rv-pill-red'}">${isPass ? 'NFR PASS' : 'NFR FAIL'}</span>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 rounded-lg border border-zinc-200 bg-zinc-50">
+            <div class="text-zinc-500 font-semibold">Disk Size (&lt; 1.0 MB)</div>
+            <div class="font-mono font-bold mt-0.5 ${m.pass_size ? 'text-emerald-700' : 'text-red-700'}">${m.disk_mb.toFixed(m.disk_mb < 1 ? 3 : 2)} MB (${m.pass_size ? 'PASS' : 'FAIL'})</div>
+          </div>
+          <div class="p-3 rounded-lg border border-zinc-200 bg-zinc-50">
+            <div class="text-zinc-500 font-semibold">Live Windows CPU (&lt; 500 ms)</div>
+            <div class="font-mono font-bold mt-0.5 ${m.pass_latency ? 'text-emerald-700' : 'text-red-700'}">${m.laptop_nfr.laptop_ms != null ? `${m.laptop_nfr.laptop_ms.toFixed(1)} ms` : `${m.cpu_ms.toFixed(1)} ms (Colab)`}</div>
+          </div>
+          <div class="p-3 rounded-lg border border-zinc-200 bg-zinc-50">
+            <div class="text-zinc-500 font-semibold">Laptop CPU P95</div>
+            <div class="font-mono font-bold mt-0.5 text-zinc-900">${m.laptop_nfr.p95_ms != null ? `${m.laptop_nfr.p95_ms.toFixed(1)} ms` : '—'}</div>
+          </div>
+          <div class="p-3 rounded-lg border border-zinc-200 bg-zinc-50">
+            <div class="text-zinc-500 font-semibold">Peak Alloc RAM</div>
+            <div class="font-mono font-bold mt-0.5 text-zinc-900">${m.laptop_nfr.peak_ram_mb != null ? `${m.laptop_nfr.peak_ram_mb.toFixed(2)} MB` : '—'}</div>
+          </div>
+        </div>
+        <p class="text-xs text-zinc-700 leading-relaxed pt-1">${escapeHtml(m.laptop_nfr.nfr_reason)}</p>
+      </section>
+    `
+        : ''
+    }
 
     <!-- Compression Defence Card (Final 1.58-Bit Model) -->
     ${m.compression?.ternary_split ? renderCompressionDefenceCard(m) : ''}
