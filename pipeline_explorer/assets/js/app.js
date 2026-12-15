@@ -189,8 +189,9 @@
     const total = pr.size[pr.size.length - 1];
     $("#statstrip").innerHTML = [
       [(parseInt(total[1].replace(/,/g, ""), 10) / 1e6).toFixed(2) + " M", "parameters in the whole system"], [total[2], "of them ternary"],
-      [total[4] + " MB", `deployed, from ${total[3]} MB in FP32`], [pr.latency[2][1] + " ms", "median diagnosis, laptop CPU"],
-      ["425 MB", "peak memory (limit 2 GB)"], [String(pr.tests.total), "automated tests, 0 failures"],
+      [total[4] + " MB", `deployed, from ${total[3]} MB in FP32`],
+      [Math.round(pr.edge.system.sequential_end_to_end_median_ms) + " ms", "one patient, members' pipelines, laptop CPU"],
+      [Math.round(Math.max(...Object.values(pr.edge.branches).map((b) => b.process_peak_mb))) + " MB", "peak memory (limit 2 GB)"], [String(pr.tests.total), "automated tests, 0 failures"],
     ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
     const a = R.audio.pooled, t = R.text.student;
     const cards = [
@@ -420,7 +421,7 @@
       if (i < steps.length) { $("#runMsg").textContent = steps[i][0]; $("#runProg").style.width = `${((i + 1) / steps.length) * 100}%`; if (i === steps.length - 3) setStep(2); i++; setTimeout(tick, 420); return; }
       btn.disabled = false; setStep(3);
       const F = fuse(); showFusion(F); showReport(F, mods);
-      $("#runMsg").textContent = `Done. On the team laptop a full diagnosis takes ${R.project.latency[2][1]} ms (median, all inputs, measured with the engine reference audio encoder on 2 windows).`;
+      $("#runMsg").textContent = `Done. On the team laptop the members' three pipelines take ${Math.round(R.project.edge.system.sequential_end_to_end_median_ms)} ms for one patient (median of 3 sessions, every chunk of a 20 s recording; TC-P05).`;
       $("#reportSec").scrollIntoView({ behavior: "smooth", block: "start" });
     };
     tick();
@@ -626,6 +627,12 @@ y  = (x_int8 · W̃) × step × γ</div>
 
     <hr class="rule">
     <h3>C · Deployment constraints — measured on the team laptop</h3>
+    <div class="card"><h4>Edge footprint of the members' own pipelines · ${R.project.edge.date.slice(0, 10)} · TC-P05</h4>
+      <table class="t"><tr>${R.project.edge_headers.map((h, j) => `<th class="${j ? "n" : ""}">${h}</th>`).join("")}</tr>
+      ${R.project.edge_rows.map((r, i) => `<tr class="${i === R.project.edge_rows.length - 1 ? "hl" : ""}">${r.map((c, j) => `<td class="${j ? "n" : "small"}">${c}</td>`).join("")}</tr>`).join("")}</table>
+      <div id="edgeChart" style="margin-top:14px"></div>
+      <p class="prov">${R.project.edge_device}. Each member's own preprocessing and model in deployment form; 3 sessions × 150 runs (tools/edge_benchmark.py). Lung sound = a 20 s recording, all 4 chunks. Python + PyTorch take ${Math.round(R.project.edge.runtime_baseline_mb)} MB before any model loads. The 2-bit weights save size and memory today; a speed-up needs a ternary kernel (Semester 8).</p></div>
+    <p class="small mute" style="margin:14px 0 8px">Below: the integration package of 4 December, with the engine's untrained reference encoders.</p>
     <div class="grid g2"><div class="card"><h4>Latency (median, ms)</h4><div id="latChart"></div><p class="prov">4 December 2026, 6 CPU threads, plain PyTorch, package with untrained weights (time does not depend on weight values).</p></div>
       <div class="card"><h4>Deployed size (MB)</h4><div id="szChart"></div><p class="prov">Peak memory during a full diagnosis: 425 MB (limit 2 GB).</p></div></div>`;
     $("#txtCM").append(C.confusion(s.confusion, CLASSES, "46,125,91"));
@@ -647,6 +654,9 @@ y  = (x_int8 · W̃) × step × γ</div>
     $$("#foldSeg button").forEach((b) => b.addEventListener("click", () => fold(+b.dataset.f))); fold(0);
     const lat = PR.latency.map((r) => ({ label: r[0].length > 46 ? r[0].slice(0, 44) + "…" : r[0], value: parseFloat(String(r[1]).replace(",", "")), color: parseFloat(String(r[1]).replace(",", "")) > 500 ? "#CFC6B6" : "#1D1B2C" }))
       .filter((x) => !isNaN(x.value));
+    const EB = PR.edge.branches, ec = { audio: "#B4492D", image: "#2F5D8A", text: "#2E7D5B" }, en = { audio: "Lung sound (20 s)", image: "Chest X-ray (1024 px)", text: "Triage record" };
+    $("#edgeChart").append(C.hbars([...Object.keys(EB).map((k) => ({ label: en[k], value: Math.round(EB[k].latency_end_to_end_ms.median_ms), color: ec[k] })),
+      { label: "One patient, all three", value: Math.round(PR.edge.system.sequential_end_to_end_median_ms), color: "#1D1B2C" }], { target: 500, targetLabel: "limit 500 ms", digits: 0, unit: " ms", w: 900, labelW: 230 }));
     $("#latChart").append(C.hbars(lat, { target: 500, targetLabel: "limit 500 ms", digits: 0, unit: " ms", w: 640, labelW: 300 }));
     $("#szChart").append(C.hbars(PR.size.map((r) => ({ label: r[0], value: +r[4], color: r[0] === "Total" ? "#1D1B2C" : "#77737F" })), { target: 4, targetLabel: "limit 4 MB", unit: " MB", w: 640, labelW: 230 }));
   }

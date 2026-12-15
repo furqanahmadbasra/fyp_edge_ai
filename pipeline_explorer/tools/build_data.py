@@ -178,7 +178,7 @@ def project_block() -> dict:
     by_file = collections.Counter(tc.get("classname").split(".")[-1] for tc in root.iter("testcase"))
     suite_time = sum(float(tc.get("time", 0)) for tc in root.iter("testcase"))
     return {
-        "size": spec.SIZE_ROWS, "latency": spec.LATENCY_ROWS, "text_results": spec.TEXT_RESULTS,
+        "size": spec.SIZE_ROWS, "latency": spec.LATENCY_ROWS, "edge": spec.EDGE, "edge_rows": spec.EDGE_ROWS, "edge_headers": spec.EDGE_HEADERS, "edge_device": spec.EDGE_DEVICE, "text_results": spec.TEXT_RESULTS,
         "audio_fp32": spec.AUDIO_FP32, "audio_compression": spec.AUDIO_COMPRESSION, "defects": spec.DEFECTS, "changes": spec.CHANGES,
         "n_fr": len(spec.FR), "n_nfr": len(spec.NFR), "n_refs": len(spec.REFS),
         "tests": {"total": sum(by_file.values()), "seconds": round(suite_time, 1),
