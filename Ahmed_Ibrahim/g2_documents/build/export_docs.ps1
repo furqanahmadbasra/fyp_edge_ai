@@ -1,9 +1,12 @@
 # Updates every field (contents, list of figures, list of tables, captions, page numbers) and exports each v1.3 document
 # to PDF with Microsoft Word. Lists are updated by index: a PowerShell foreach over Word's COM collections skips them.
-$dir = Split-Path -Parent $PSScriptRoot
+# Usage: export_docs.ps1                         -> the v1.3 G2 documents
+#        export_docs.ps1 -Dir <repo root> -Filter "*_PIPELINE_DEEP_DIVE.docx"   -> the deep dives
+param([string]$Dir = (Split-Path -Parent $PSScriptRoot), [string]$Filter = "Ternary_Diagnostic_*_v1.4.docx")
+$dir = $Dir
 $word = New-Object -ComObject Word.Application; $word.Visible = $false; $word.DisplayAlerts = 0
 try {
-  Get-ChildItem $dir -Filter "Ternary_Diagnostic_*_v1.3.docx" | ForEach-Object {
+  Get-ChildItem $dir -Filter $Filter | ForEach-Object {
     $doc = $word.Documents.Open($_.FullName)
     for ($k = 0; $k -lt 2; $k++) {
       $doc.Fields.Update() | Out-Null

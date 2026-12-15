@@ -11,7 +11,7 @@ from collections import defaultdict
 from pathlib import Path
 
 JUNIT = Path(r"C:/Users/DELL/AppData/Local/Temp/claude/7a0800c8897795a9/28d955af-623b-4a7a-b856-c5b3b6e79583/scratchpad/g2/junit.xml")
-LOCAL_JUNIT = Path(__file__).resolve().parent / "junit_2026-12-13.xml"   # 233 tests; 4 Dec run (227) kept beside it
+LOCAL_JUNIT = Path(__file__).resolve().parent / "junit_2026-12-15.xml"   # 258 tests; 13 Dec (233) and 4 Dec (227) kept
 
 # ---------------------------------------------------------------------------------------------------------------
 # Functional requirements: id, feature, statement, priority, source, status, verification, automated test prefixes
@@ -32,7 +32,8 @@ FR = [
      "(N = 2 in the deployment configuration).", "High", "NFR-02 latency", "Implemented", "Test",
      ["test_window_cap_is_evenly_spaced"]),
     ("FR-04", "Radiograph input", "The system shall read PNG or JPEG radiographs (8 or 16 bit), convert them to grey "
-     "scale, apply CLAHE and letterbox them to 224 x 224 pixels without distorting the aspect ratio.", "High",
+     "scale, apply CLAHE and bring them to 224 x 224 pixels (integration package: letterbox, aspect ratio kept; trained "
+     "radiograph branch: square resize, SDS 5.3).", "High",
      "Proposal 5.2", "Implemented", "Test", ["test_image_preprocessing_and_augmentation", "test_kermany_patients_and_dataset"]),
     ("FR-05", "Triage record", "The system shall accept age, sex, respiratory rate, SpO2, temperature (Celsius or "
      "Fahrenheit), heart rate, systolic blood pressure, checklist complaints and an optional free-text complaint; values "
@@ -46,9 +47,17 @@ FR = [
     ("FR-06", "Triage record", "Diagnosis words (for example 'COPD exacerbation', 'PNA') shall be removed from free-text "
      "complaints before any model reads them.", "High", "Label-leak analysis (text branch)", "Implemented", "Test",
      ["test_diagnosis_words_are_removed_from_complaints", "test_neither_model_can_read_the_diagnosis"]),
-    ("FR-07", "Input quality", "For each available input the system shall compute six bounded quality features (for audio: "
-     "SNR estimate, clipping, duration, level, silence, spectral flatness).", "Medium", "Proposal 5.3",
-     "Implemented", "Test", ["test_audio_quality_features_are_bounded"]),
+    ("FR-07", "Input quality", "For each available input the system shall compute six bounded quality features for the "
+     "reliability heads (for audio: SNR estimate, clipping, duration, level, silence, spectral flatness) and a quality "
+     "status (good or poor, with reasons and notes) from fixed rules on the raw input: a recording that is too short, "
+     "silent or clipped; a radiograph that is too small, blank, over-exposed or a colour photograph; a triage record "
+     "outside the training population (under 18, no respiratory complaint, fewer than 4 of 7 fields).", "High",
+     "Proposal 5.3; Proposal Defense feedback", "Implemented", "Test",
+     ["test_audio_quality_features_are_bounded", "test_a_normal_recording_is_good", "test_a_bad_recording_is_poor",
+      "test_silence_is_reported_once", "test_a_radiograph_is_good", "test_a_bad_image_is_poor",
+      "test_colour_spread_separates", "test_a_complete_adult_record_is_good",
+      "test_a_record_outside_the_training_population", "test_free_text_breathlessness",
+      "test_implausible_and_missing_values_are_notes", "test_audio_and_image_files_are_checked"]),
     ("FR-08", "Branch analysis", "Each modality branch shall produce a 256-dimensional embedding and probabilities over the "
      "four classes, using ternary weights and 8-bit activations in its main layers.", "High", "Proposal obj. 1",
      "Implemented", "Test",
@@ -70,9 +79,11 @@ FR = [
      "different classes, each with a probability of at least 0.7.", "High", "Proposal 4.2", "Implemented", "Test",
      ["test_conflict_needs_two_confident_disagreeing_branches"]),
     ("FR-12", "Result report", "Each result shall contain the predicted class, its confidence, the four class probabilities, "
-     "the inputs used, each branch's probabilities, the fusion weights, the conflict flag and the processing time.",
+     "the inputs used, each branch's probabilities, the fusion weights, the conflict flag, each input's quality status, "
+     "the decision (answer or refer) with its reasons and the processing time; the decision is shown first.",
      "High", "Proposal 4.2", "Implemented", "Test",
-     ["test_engine_diagnoses_any_combination", "test_cli_diagnose_prints_a_complete_report"]),
+     ["test_engine_diagnoses_any_combination", "test_cli_diagnose_prints_a_complete_report",
+      "test_summary_puts_the_decision_first", "test_configs_saved_before_the_runtime_section_still_load"]),
     ("FR-13", "Local interface", "The system shall provide a browser interface served only on the local machine "
      "(127.0.0.1) that shows the result report and the decision-support disclaimer.", "High", "Proposal 4.2, 5.5",
      "Implemented", "Demonstration", []),
@@ -133,9 +144,14 @@ FR = [
       "test_audio_cross_validation_end_to_end", "test_runs_are_ranked_by_validation_not_test",
       "test_teacher_stage_and_empty_table"]),
     ("FR-21", "Referral", "The system shall support selective prediction: confidence thresholds chosen on validation data "
-     "decide which cases are answered and which are referred, and the report shall always include the full-coverage row.",
-     "Medium", "Safety analysis", "Partial", "Test",
-     ["test_accuracy_rises_as_coverage_falls", "test_thresholds_come_from_validation_only"]),
+     "decide which cases are answered and which are referred, and the report shall always include the full-coverage row. "
+     "At run time a case shall be referred, with the reason stated, when its confidence is below the threshold carried "
+     "in the model package, when an input fails the quality check (FR-07) or when confident inputs conflict (FR-11); no "
+     "input is dropped, and each rule can be switched off in the configuration.",
+     "High", "Safety analysis; Proposal Defense feedback", "Implemented", "Test",
+     ["test_accuracy_rises_as_coverage_falls", "test_thresholds_come_from_validation_only",
+      "test_good_inputs_without_rules_are_answered", "test_a_poor_input_is_kept_but_the_case_is_referred",
+      "test_low_confidence_is_referred", "test_poor_input_rule_can_be_switched_off"]),
     ("FR-22", "Baselines", "The baselines of the proposal (FP32 teacher, INT8 post-training quantization, log-Mel ResNet-18, "
      "ResNet-18 and DenseNet-121, gradient-boosted trees, zero-imputation concatenation, probability averaging) and a "
      "product-of-experts fusion shall run on the same splits as the proposed model.", "High", "Proposal Table 2",
@@ -196,8 +212,10 @@ NFR = [
      ["test_inference_writes_no_files"]),
     ("NFR-09", "Safety", "Outputs are structured decision support only: no generated text, no treatment advice, a visible "
      "disclaimer, a conflict warning and a referral option.", "All present in the interface", "High",
-     "Test + demonstration", "Disclaimer text and conflict warning tested; referral threshold in the interface planned",
-     "Partial", ["test_interface_carries_the_decision_support_disclaimer", "test_conflict_needs_two_confident_disagreeing_branches"]),
+     "Test + demonstration", "Disclaimer text and conflict warning tested; since 15 Dec the interface shows the "
+     "answer-or-refer decision and its reasons first (TC-S01 repeated, 8 of 8)",
+     "Met", ["test_interface_carries_the_decision_support_disclaimer", "test_conflict_needs_two_confident_disagreeing_branches",
+             "test_summary_puts_the_decision_first"]),
     ("NFR-10", "Memory", "Peak resident memory of the inference process.", "< 2 GB on an 8 GB laptop", "Medium",
      "Measurement (TC-P3)", "425 MB", "Met", []),
     ("NFR-11", "Portability", "Runs on Windows 10/11 and Linux with Python >= 3.10 and PyTorch >= 2.1, CPU only for "
@@ -330,6 +348,15 @@ CHANGES = [
      "validation-chosen pneumonia bias added; per-visit probabilities saved.", "Defect D-07.", "NFR-04, FR-21"],
     ["2026-12-13", "Repository consolidated: each member's work in their own folder on one branch.",
      "Three branches had drifted apart (different folder layouts).", "NFR-12"],
+    ["2026-12-15", "Run time: each input gets a quality status (good or poor, reasons, notes) and every result an "
+     "answer-or-refer decision with reasons; the text referral threshold (0.4155, chosen on validation for 80 % "
+     "coverage) travels in the model package.", "Proposal Defense question: does the system state its confidence "
+     "about the input and about the prediction?", "FR-07, FR-12, FR-21"],
+    ["2026-12-15", "Audio work of 13-15 Dec merged: calibration audit (raw softmax, ECE 0.047), referral gate (0.60) "
+     "and pneumonia alert (0.35), plug-and-play CPU module, 4-class comparison.", "Furqan's final audio pipeline.",
+     "FR-21, NFR-06"],
+    ["2026-12-15", "Pipeline explorer and member deep dives rewritten from the members' code, component by component.",
+     "Defect D-15.", "FR-08"],
 ]
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -370,6 +397,16 @@ DEFECTS = [
      "first pass check was too loose to notice.", "Minor",
      "Inputs selected by accepted file type; a case now passes only if 'Inputs used' equals the inputs given. Re-run: "
      "8 of 8 pass.", "Fixed"],
+    ["D-15", "2026-12-15", "The pipeline explorer and the deep-dive reports presented the engine's untrained 16 kHz SincNet "
+     "audio encoder and letterboxed DeiT-shaped radiograph encoder as the members' pipelines.", "Major",
+     "Explorer lanes, its audio code (4 kHz, 5 s chunks, log-mel) and the deep dives rewritten from the members' code.",
+     "Fixed"],
+    ["D-16", "2026-12-15", "Audio train-serve mismatch: training uses a 5th-order band-pass and per-chunk RMS loudness; the "
+     "plug-and-play script uses a 4th-order band-pass and a whole-recording z-score.", "Major",
+     "Score the demo files both ways; align the script with training.", "Open"],
+    ["D-17", "2026-12-15", "Audio referral cut-offs (0.60 in the script, 0.65 in the README) were read from the 190 test "
+     "patients, so the accuracies on the answered patients are optimistic.", "Major",
+     "Choose the cut-off on the validation folds and report it once on test.", "Open"],
 ]
 
 # ---------------------------------------------------------------------------------------------------------------

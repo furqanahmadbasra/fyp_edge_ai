@@ -574,28 +574,29 @@ ch = "".join(f"""<div class="abs card reveal" style="left:0;top:{i * 146}px;widt
 <span class="dot {k}">{i + 1}</span><div><div class="lab">{a}</div><div style="font-size:26px;margin-top:6px;font-weight:700">{b}</div></div></div>"""
              for i, (a, b, k) in enumerate(chain))
 ch += "".join(f'<div class="vline" style="left:52px;top:{116 + i * 146}px"></div>' for i in range(3))
-squares = "".join(f'<i class="{c}">{t}</i>' for c, t in [("fx", "✓")] * 11 + [("mi", "~"), ("mi", "~"), ("op", "!")])
+squares = "".join(f'<i class="{c}">{t}</i>' for c, t in [("fx", "✓")] * 12 + [("mi", "~"), ("mi", "~")] + [("op", "!")] * 3)
 add(f"""
 <div class="abs dark" style="left:120px;top:80px;width:440px;height:860px;padding:56px 50px">
-  <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 13 Dec 2026</div>
-  <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">233</div><div class="lab soft-t">automated tests</div></div>
+  <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 15 Dec 2026</div>
+  <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">258</div><div class="lab soft-t">automated tests</div></div>
   <div class="reveal" style="margin-top:40px"><div class="big mint-l" style="font-size:150px">0</div><div class="lab soft-t">failures</div></div>
-  <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">81 s</div><div class="lab soft-t">full run on a laptop</div></div></div>
+  <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">83 s</div><div class="lab soft-t">full run on a laptop</div></div></div>
 {head("Test strategy and traceability", "Every requirement traces to a <em>test case, a test and a result</em>", x=640, w=1160, size=72)}
 <div class="abs" style="left:640px;top:350px;width:740px;height:560px">{ch}</div>
 <div class="abs reveal" style="left:1440px;top:350px;width:360px">
-  <div class="lab">14 defects logged</div><div class="sq">{squares}</div>
-  <p class="cx" style="font-size:23px;margin-top:18px"><b class="mint-t">11 fixed</b> (D-10: re-run pending).
+  <div class="lab">17 defects logged</div><div class="sq">{squares}</div>
+  <p class="cx" style="font-size:23px;margin-top:18px"><b class="mint-t">12 fixed</b> (D-10: re-run pending).
   <b style="color:var(--sun-d)">2 mitigated:</b> D-01 audio latency; D-07 pneumonia, not significant.
-  <b class="pers-t">1 open:</b> D-11, X-ray dataset shortcut.</p>
+  <b class="pers-t">3 open:</b> D-11 X-ray dataset shortcut; D-16 audio train/serve mismatch; D-17 audio cut-offs read on test patients.</p>
   <p class="cx" style="font-size:21px;margin-top:20px">All 37 requirements map to test cases. Levels: unit, integration, system, evaluation.</p></div>
 {foot(13, [0, 1, 2])}
 """, "Presenter: Ahmed. Traceability is automated: each test is mapped to a requirement ID, and the Test Plan tables are "
      "generated from the JUnit report, so they cannot drift from the code. The chain in the middle is one example: the "
-     "offline requirement, its test case, the test that blocks every socket during a diagnosis, and the result. Fourteen "
-     "defects are logged: eleven are fixed (the X-ray threshold fix still needs its re-run), D-01 (audio latency) is mitigated "
+     "offline requirement, its test case, the test that blocks every socket during a diagnosis, and the result. Seventeen "
+     "defects are logged: twelve are fixed (the X-ray threshold fix still needs its re-run), D-01 (audio latency) is mitigated "
      "by capping the audio at two windows, D-07 (text pneumonia) is investigated and not significant, and D-11, the X-ray "
-     "model recognising pneumonia only on children's images, is open.")
+     "model recognising pneumonia only on children's images, is open, as are D-16 (the audio inference script normalises "
+     "differently from training) and D-17 (audio cut-offs were read on test patients).")
 
 # ================================================================ 14 MVS
 works = ["All 7 input combinations, from WAV, PNG, JPEG and typed vital signs to the report, on a CPU",
@@ -731,7 +732,7 @@ add(f"""
 # ================================================================ 19 conclusions
 concl = [("01", "One gap", "No compact model diagnoses from whichever of lung sound, X-ray and triage record a clinic has, offline.", "pers-t"),
          ("02", "RQ1, first answer", "On triage records the ternary student stays within 1.1 macro-F1 points of its FP32 teacher.", "sun-d"),
-         ("03", "A working system", "3.44 MB, 462 ms, 425 MB, no network; 233 tests pass; RQ2 code is ready for Semester 8.", "mint-t")]
+         ("03", "A working system", "3.44 MB, 462 ms, 425 MB, no network; 258 tests pass; RQ2 code is ready for Semester 8.", "mint-t")]
 cc = "".join(f"""<div class="reveal" style="display:flex;gap:28px;margin-bottom:34px"><div class="big {c}" style="font-size:78px;width:96px;font-style:italic">{n}</div>
 <div><div class="ct" style="font-size:44px">{t}</div><p class="cx" style="font-size:25px;margin-top:6px;color:var(--body)">{b}</p></div></div>"""
              for n, t, b, c in concl)
@@ -901,9 +902,9 @@ table.grid tr.top td:first-child{border-radius:14px 0 0 14px} table.grid tr.top 
 
 /* === TEST CHAIN, DEFECTS === */
 .vline{position:absolute;width:3px;height:30px;background:var(--line)}
-.sq{display:grid;grid-template-columns:repeat(3,100px);gap:14px;margin-top:18px}
-.sq i{display:flex;align-items:center;justify-content:center;width:100px;height:100px;border-radius:24px;font-style:normal;
- font-weight:800;font-size:34px;color:#fff}
+.sq{display:grid;grid-template-columns:repeat(5,62px);gap:9px;margin-top:18px}
+.sq i{display:flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:16px;font-style:normal;
+ font-weight:800;font-size:26px;color:#fff}
 .sq i.fx{background:var(--mint)} .sq i.mi{background:var(--sun-d)} .sq i.op{background:var(--pers)}
 
 /* === GANTT === */

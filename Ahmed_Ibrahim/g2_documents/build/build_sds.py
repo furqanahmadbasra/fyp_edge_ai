@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from docgen import Doc, cite_only_used
+from pipelines import AUDIO as PIPE_AUDIO, ENGINE as PIPE_ENGINE_ROOT, ENGINE_STEPS as PIPE_ENGINE_STEPS, IMAGE as PIPE_IMAGE, TEXT as PIPE_TEXT
 from spec import FR, N_TESTS, NFR, REF_BRACETS, REF_DASS, REF_LOGIT_ADJ, REF_TBX11K, REFS, SIZE_ROWS
 
 doc = Doc("SDS", "System Design Specification")
@@ -18,6 +19,9 @@ doc.revision_history([
      "process model (1.5), assumptions and apportioning of requirements (2.2, 2.3), activity, state-transition and "
      "data-flow models (5.8 to 5.10), user interface design with screens and screen objects (6.4, 6.5); figure "
      "numbers updated; Reviewed By table added.", "1.3"],
+    ["Team Ternary-Diagnostic", "2026-12-15", "Section 5.11 added: the three branch pipelines and the engine step by step as built, "
+     "with step diagrams; run-time input-quality checks and referral decision (5.11.5); architecture figure shows "
+     "the trained branch designs.", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -26,7 +30,7 @@ doc.start_body()
 doc.h1("1. Introduction")
 doc.h2("1.1 Purpose")
 doc.p("This document describes how Ternary-Diagnostic is built to meet the requirements in the Software Requirements "
-      "Specification (SRS) version 1.3. It gives the architecture, the detailed design of each component, the interfaces "
+      "Specification (SRS) version 1.4. It gives the architecture, the detailed design of each component, the interfaces "
       "between them and the reasons for the main design decisions. Requirement identifiers (FR-nn, NFR-nn) are those of the "
       "SRS; the Test Plan uses the same identifiers.")
 doc.h2("1.2 Scope")
@@ -353,6 +357,49 @@ doc.p("The context diagram of the SRS (Figure 1 there) is the Level-0 data-flow 
       "by process 5.0 and only read afterwards (FR-17), and every result reaches the reports D4 through process 7.0.")
 doc.figure("fig_dfd_inference.png", "Level-1 data-flow diagram of the inference system")
 doc.figure("fig_dfd_training.png", "Level-1 data-flow diagram of the training and evaluation system")
+doc.h2("5.11 Branch Pipelines Step by Step (as built)")
+doc.p("Section 5.3 summarises each branch. This section lists every step of each member's pipeline in the order in "
+      "which it runs on one patient, as verified against the code on 15 December 2026. The figures and tables are "
+      "generated from one source file (g2_documents/build/pipelines.py), the same one used by the three pipeline "
+      "deep-dive reports and the Pipeline Explorer, so the three documents cannot disagree. Each figure is read left to "
+      "right and top to bottom; the colour of a box gives its stage (input, preprocessing, model, decision).")
+for _sub, _pipe, _fig in [("5.11.1", PIPE_AUDIO, "pipe_audio_inference.png"),
+                          ("5.11.2", PIPE_IMAGE, "pipe_image_inference.png"),
+                          ("5.11.3", PIPE_TEXT, "pipe_text_inference.png")]:
+    doc.h3(f"{_sub} {_pipe['title']} ({_pipe['owner']})")
+    doc.p(_pipe["one_line"])
+    doc.figure(_fig, f"{_pipe['title']}: inference steps in execution order", 16.0)
+    doc.table(["#", "Step", "Stage", "What happens", "Output"],
+              [[str(s["n"]), s["name"], s["group"], s["what"], s["out"]] for s in _pipe["inference"]],
+              widths=[0.7, 2.8, 2.0, 7.5, 3.0], caption=f"{_pipe['title']}: steps, stages and outputs", size=8)
+doc.h3("5.11.4 Integration engine at run time")
+doc.p("The engine receives whatever inputs the clinic has and runs the seven steps of Figure "
+      "17 in order. Steps 4 and 5 use the untrained reliability heads with equal weights until the members' trained "
+      "encoders are loaded into the package (Section 10).")
+doc.figure("pipe_engine_runtime.png", "Integration engine: run-time steps from inputs to the answer or referral", 16.0)
+doc.table(["#", "Step", "What happens", "Code"],
+          [[str(s["n"]), s["name"], s["what"], s["src"].replace(PIPE_ENGINE_ROOT, "")] for s in PIPE_ENGINE_STEPS],
+          widths=[0.7, 3.0, 8.3, 4.0], caption="Integration engine: run-time steps", size=8)
+doc.h3("5.11.5 Run-time input quality and referral")
+doc.p("Every input is checked by fixed rules before any model is trusted (export/input_quality.py). The rules do "
+      "not depend on a trained model, so they work today. An input that fails a rule is marked 'poor' and the reason "
+      "is shown; it is never silently dropped.")
+doc.table(["Input", "Marked poor when", "Source of the threshold"], [
+    ["Recording", "Shorter than one 5 s analysis window; silent (RMS below 1e-4, about -80 dBFS); more than 1 % of "
+     "samples at full scale (clipped); more than half of the 25 ms frames 50 dB below the loudest frame",
+     "Physical failure limits; not yet checked on real stethoscope recordings"],
+    ["Radiograph", "Smaller side below 256 pixels; pixel standard deviation below 5 (blank); more than 80 % of pixels "
+     "almost black or white; colour image (channel difference above 10)",
+     "Image pipeline's own quality step (256, 5) plus two added checks"],
+    ["Triage record", "Age below 18; no respiratory complaint; fewer than 4 of the 7 structured fields usable",
+     "NHAMCS cohort policy; only 314 of 14,127 training visits (2.2 %) had fewer than 4 fields"],
+], widths=[2.6, 8.4, 5.0], caption="Run-time input-quality rules", size=8.5)
+doc.p("The engine then returns a decision, 'answer' or 'refer', with every reason listed (export/runtime.py). A "
+      "case is referred when any input is poor, when the top fused probability is below the referral threshold, or "
+      "when two confident branches disagree (Section 5.5). The threshold is not hand-picked: the demonstration package "
+      "takes it from the text student's selective-prediction report, the probability at which 80 % of the validation "
+      "split is answered (0.4155), and records that source in every referral message. A threshold of 0 switches the "
+      "rule off. The rules are covered by tests/test_input_quality.py (FR-07, FR-12, FR-21).")
 
 # ================================================================ 6
 doc.h1("6. Interface Design")
@@ -396,17 +443,17 @@ doc.p("The clinic interface follows the order of a consultation: inputs on top (
       "probabilities, the evidence of each input with its fusion weight, and a summary that repeats the prediction, the "
       "inputs used, the processing time and the disclaimer. Every input is optional, so the health worker enters only "
       "what the clinic has. The disclaimer is shown above the form and again in every summary (NFR-09). Plain-language "
-      "messages replace errors: Figure 15 shows the answer to an empty request (FR-01). Numeric fields left empty, or "
+      "messages replace errors: Figure 19 shows the answer to an empty request (FR-01). Numeric fields left empty, or "
       "holding values outside physiological ranges (for example SpO2 below 50 %), are treated as missing rather than "
       "rejected (FR-05).", bold_lead="Clinic interface.")
-doc.p("Figures 14 and 15 were captured on 14 December 2026 while running test case TC-S01. The package held the "
+doc.p("Figures 18 and 19 were captured on 14 December 2026 while running test case TC-S01. The package held the "
       "trained text student and the untrained reference audio and radiograph encoders, and the recording and radiograph "
       "were synthetic test files, so only the text branch's output has clinical meaning in these screenshots; they show "
       "the layout and the behaviour, not accuracy.", italic=True)
 doc.figure("fig_ui_app_result.png", "Clinic interface after a diagnosis with all three inputs (TC-S01)", 13.5)
 doc.figure("fig_ui_app_empty.png", "Clinic interface: plain-language answer to an empty request (FR-01)", 14.0)
-doc.p("The explorer has six tabs: a guided film, the pipeline (Figure 16: every component, coloured by whether it is "
-      "trained on real data, implemented and tested, or measured), a patient run (Figure 17), the inside of a 1.58-bit "
+doc.p("The explorer has six tabs: a guided film, the pipeline (Figure 20: every component, coloured by whether it is "
+      "trained on real data, implemented and tested, or measured), a patient run (Figure 21), the inside of a 1.58-bit "
       "layer, results and engineering evidence. In the patient run the triage record is read by the real trained ternary "
       "text student, exported from PyTorch and checked against it; the audio and radiograph outputs are simulated and "
       "labelled 'Simulated, editable' on screen, because the trained models of those branches are not yet loaded into "
@@ -547,4 +594,4 @@ doc.ai_disclosure("Appendix A:")
 used = cite_only_used(doc.d, REFS)
 doc.h1("References")
 doc.references(used)
-print(doc.save("Ternary_Diagnostic_SDS_v1.3.docx"))
+print(doc.save("Ternary_Diagnostic_SDS_v1.4.docx"))

@@ -78,7 +78,7 @@ def _no_split(row) -> None:
 # ----- document -----
 
 class Doc:
-    def __init__(self, title: str, kind: str, version: str = "1.3") -> None:
+    def __init__(self, title: str, kind: str, version: str = "1.4") -> None:
         self.title, self.kind, self.version = title, kind, version
         self.d = Document()
         self._styles()
@@ -268,6 +268,7 @@ class Doc:
             cell.text = ""
             run = cell.paragraphs[0].add_run(str(text))
             run.bold, run.font.size = True, Pt(size)
+            cell.paragraphs[0].paragraph_format.keep_with_next = True   # never leave the header alone at a page end
             _shade(cell, "D9D9D9")
         for row in rows:
             cells = t.add_row().cells

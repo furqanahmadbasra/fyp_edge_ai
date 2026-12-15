@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import tp_figures
 from docgen import Doc, cite_only_used
 from spec import (AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_PAIRED, AUDIO_STATS, DEFECTS, IMAGE_RESULTS, TEXT_BASELINES, TEXT_PNEUMONIA, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
                   suite_summary, tests_for)
 
+tp_figures.v_model()
 tests = load_tests()
 summary = suite_summary()
 N, T = int(summary["tests"]), float(summary["time"])
@@ -24,8 +26,10 @@ PROC = {
               "Each value lands in the band of Table 8 of the proposal; implausible or missing values give no token."),
     "FR-06": ("Tokenise and serialise complaints that name diagnoses.", "Diagnosis words are absent from tokens and from "
               "the teacher's text."),
-    "FR-07": ("Compute quality features on clipped and clean signals.", "Six values in [0, 1]; clipping feature higher for "
-              "the clipped signal."),
+    "FR-07": ("Compute quality features on clipped and clean signals; check normal, short, silent and clipped recordings, "
+              "normal, small, blank, over-exposed and colour images, and complete, child, non-respiratory and sparse records.",
+              "Six values in [0, 1]; good inputs are good; each bad input is poor with the right reason; missing or "
+              "implausible values are notes, not failures."),
     "FR-08": ("Run each encoder; compare the chunked scan with the step-by-step recurrence; load DeiT weights.",
               "256-D embeddings; 1,000 audio tokens per window; scan error below tolerance; causal; weights load exactly."),
     "FR-09": ("Fuse with random masks, permuted modality order and changed values of missing inputs.",
@@ -34,7 +38,9 @@ PROC = {
               "Temperature above 1 recovered; losses ignore unavailable modalities."),
     "FR-11": ("Present one, two and three confident branches that agree or disagree.",
               "Warning only when two or more confident branches disagree."),
-    "FR-12": ("Diagnose with the engine and the command line.", "All report fields present; probabilities and weights sum to 1."),
+    "FR-12": ("Diagnose with the engine and the command line; print the interface summary.", "All report fields "
+              "present, including decision, reasons and input quality; probabilities and weights sum to 1; the decision "
+              "comes first; packages saved before the change still load."),
     "FR-14": ("Run the diagnose command with files and with no input.", "JSON report printed; error for an empty request."),
     "FR-15": ("Pack, unpack, export and reload; compare integer and fake-quantized outputs.",
               "Exact round trip; probability difference below 0.05; training-only head absent."),
@@ -48,8 +54,9 @@ PROC = {
               "duplicates skipped; cohort policy applied."),
     "FR-20": ("Compare metrics with hand-computed values and scikit-learn; run intervals and a full cross-validation.",
               "Identical metrics; intervals contain the truth in controlled cases; pooled report complete."),
-    "FR-21": ("Run selective prediction on synthetic validation and test data.", "Accuracy rises as coverage falls; "
-              "thresholds come from validation only."),
+    "FR-21": ("Run selective prediction on synthetic data; diagnose with good and poor inputs, with a referral threshold "
+              "in the package and with each rule switched off.", "Accuracy rises as coverage falls; thresholds come from "
+              "validation only; a poor input or low confidence gives REFER with the reason; inputs are never dropped."),
     "FR-22": ("Run all baselines in the end-to-end test; check product-of-experts on known inputs.",
               "Every baseline reports; product-of-experts equals the single expert when one input is present."),
     "FR-23": ("Check gradient reversal, the adversarial head, patient weights and the cross-validation probe.",
@@ -70,6 +77,9 @@ doc.revision_history([
      "audio intervals and paired tests, first radiograph run; defects D-10 to D-13; evaluation states updated.", "1.2"],
     ["Team Ternary-Diagnostic", "2026-12-14", "TC-S01 executed (interface, 8 of 8 cases; Section 6.4); defect D-14; "
      "FR-13 verified; Reviewed By table.", "1.3"],
+    ["Team Ternary-Diagnostic", "2026-12-15", "Section 1.4 (what this plan is and how it meets the rubric); V-model, "
+     "traceability heat map, results and status charts; input-quality and referral tests (258 tests); TC-S01 repeated; "
+     "defects D-15 to D-17.", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -78,7 +88,7 @@ doc.start_body()
 doc.h1("1. Introduction")
 doc.h2("1.1 Purpose")
 doc.p("This plan defines how Ternary-Diagnostic is tested: the test levels, the test cases and their link to the "
-      "requirements of the SRS version 1.0, the pass and fail criteria, the environment, and the results recorded so far. "
+      "requirements of the SRS version 1.4, the pass and fail criteria, the environment, and the results recorded so far. "
       "Its structure follows ISO/IEC/IEEE 29119-3 [58].")
 doc.h2("1.2 Scope")
 doc.p("In scope: every functional requirement (FR-01 to FR-24) and every non-functional requirement (NFR-01 to NFR-13). "
@@ -91,6 +101,22 @@ doc.table(["Item", "Version", "Location"], [
     ["Colab notebooks (text, radiograph, audio)", "December 2026", "Ahmed_Ibrahim/implementation/colab"],
     ["Model package", "Format version 1", "Produced by the export phase"],
 ], widths=[5.6, 4.6, 5.8], caption="Test items")
+doc.h2("1.4 What This Document Is and Why It Is Needed")
+doc.p("A test plan answers four questions before and while the system is built: what will be tested, how it will be "
+      "tested, how a pass is decided, and what happened when the tests were run. It is the third document of the Mid "
+      "Defense set: the SRS says what the system must do, the SDS says how it is built, and this plan shows that each "
+      "requirement is checked. The FYDP-I Mid Defense notice lists 'Test Plan definitions' among the required "
+      "deliverables, and the evaluation rubric grades 'Test Strategy and Traceability' separately (row 3).")
+doc.figure("tp_v_model.png", "Where testing sits: each design level is verified by a test level", 15.5)
+doc.table(["Rubric row 3 asks for", "Where it is in this plan"], [
+    ["Test levels (unit, integration, system)", "Section 2.1 (test levels table and figure)"],
+    ["Test cases for core functionality, each linked to a requirement ID", "Section 5.1 (TC-F01 to TC-F24)"],
+    ["Test cases for non-functional requirements", "Section 5.2 (TC-S, TC-P) and 5.3 (TC-E)"],
+    ["Tests already executed with results recorded", "Section 6 (automated suite, measurements, evaluation, TC-S01)"],
+    ["Pass and fail criteria", "Section 3"],
+    ["Requirement-to-test coverage matrix", "Section 7 and the traceability heat map"],
+    ["Defects tracked and fixed", "Section 8 (defect log D-01 to D-17)"],
+], widths=[7.5, 8.5], caption="How the plan covers the Test Strategy and Traceability rubric", size=9)
 
 # ================================================================ 2
 doc.h1("2. Test Strategy")
@@ -170,7 +196,7 @@ doc.h2("5.2 System and Non-Functional Test Cases")
 nfr_tc = [
     ["TC-S01", "FR-13, NFR-09", "Start the interface with a package; diagnose all seven input combinations and an empty "
      "request in the browser.", "Results, evidence table and disclaimer shown; plain-language message for an empty "
-     "request; server on 127.0.0.1 only.", "Pass (14 Dec, 8 of 8; Section 6.4)"],
+     "request; server on 127.0.0.1 only.", "Pass (14 Dec, 8 of 8; repeated 15 Dec with the decision line, 8 of 8)"],
     ["TC-S02", "NFR-07", "Block all socket connections and run a full diagnosis (automated); repeat with Wi-Fi off "
      "(manual).", "No connection attempt; diagnosis completes.", "Pass (automated); manual planned"],
     ["TC-S03", "NFR-08", "Watch file writes during a diagnosis.", "No file opened for writing; folder unchanged.", "Pass"],
@@ -222,6 +248,8 @@ doc.table(["Test file", "Tests", "Passed", "Time (s)"],
           [[name, len(items), sum(t["result"] == "Pass" for t in items), f"{sum(t['time'] for t in items):.1f}"]
            for name, items in files.items()] + [["Total", N, sum(t["result"] == "Pass" for t in tests), f"{T:.1f}"]],
           widths=[7.0, 2.5, 2.5, 2.5], caption="Results of the automated suite by file", size=9)
+doc.figure(tp_figures.results_by_file([(n, len(i), sum(t["result"] == "Pass" for t in i)) for n, i in files.items()]),
+           "Automated tests per file", 14)
 doc.h2("6.2 Performance Measurements")
 doc.table(["Component", "Parameters", "Ternary share", "FP32 (MB)", "Deployed (MB)"], SIZE_ROWS,
           widths=[5.0, 2.8, 2.6, 2.6, 3.0], caption="Model size (TC-P01)", size=9)
@@ -229,8 +257,8 @@ doc.table(["Scenario (6 threads)", "Median (ms)", "95th percentile (ms)"], LATEN
           caption="Latency (TC-P02)", size=9)
 doc.h2("6.3 Evaluation Results to Date")
 doc.table(["Cohort", "Model", "Macro-F1", "Accuracy", "AUROC", "Pneumonia recall"], TEXT_RESULTS,
-          widths=[4.6, 4.4, 1.7, 1.8, 1.6, 1.9], caption="Text branch on the NHAMCS held-out test split (1,916 visits in the "
-          "earlier cohort)", size=8.5)
+          widths=[4.6, 4.4, 1.7, 1.8, 1.6, 1.9], caption="Text branch on the NHAMCS held-out test split (earlier cohort: 1,916 test visits; clean "
+          "cohort: 1,416 test visits)", size=8.5)
 doc.p("The clean-cohort figures were measured on 14 October 2026 and reproduced exactly by the text notebook on 13 December "
       "2026 (report files in Ahmed_Ibrahim/runs_clean_2026_12_13/). Gradient-boosted trees on the same split reached a "
       "macro-F1 of 0.448, level with the ternary student (0.447), which shows that the limit is the information in the "
@@ -314,7 +342,7 @@ extra = {"FR-01": ["TC-S01"], "FR-03": ["TC-P02"], "FR-13": ["TC-S01"], "FR-15":
          "NFR-08": ["TC-S03"], "NFR-09": ["TC-S01", "TC-S04"], "NFR-10": ["TC-P03"], "NFR-11": ["TC-S05"],
          "NFR-12": ["TC-F17"], "NFR-13": ["TC-P04"]}
 state = {r[0]: ("Pass" if r[7] else "Planned") for r in FR}
-state.update({"FR-13": "Pass (TC-S01, 14 Dec)"})
+state.update({"FR-13": "Pass (TC-S01, 14 and 15 Dec)"})
 state.update({r[0]: r[7] for r in NFR})
 matrix = []
 for rid in [r[0] for r in FR] + [r[0] for r in NFR]:
@@ -327,6 +355,42 @@ covered = sum(1 for row in matrix if row[1])
 doc.p(f"All {len(matrix)} requirements have at least one test case ({covered} of {len(matrix)}). The functional "
       "requirements are executed by automated tests, except FR-13 (the interface), which was verified by the "
       "browser-driven demonstration TC-S01 on 14 December 2026. The open non-functional items depend on the real-data training runs of TC-E01 to TC-E04.")
+_LEV = {"TC-F": None, "TC-S": "System", "TC-P": "Performance", "TC-E": "Evaluation"}
+
+
+def _levels(rid: str, tcs: str) -> list[str]:
+    out = []
+    for tc in [t.strip() for t in tcs.split(",") if t.strip()]:
+        out.append(LEVEL.get(rid, "Unit") if tc.startswith("TC-F") else _LEV[tc[:4]])
+    return sorted(set(out))
+
+
+def _state(text: str) -> str:
+    t = text.lower()
+    if "partly" in t or "partial" in t or "inconclusive" in t or "met for" in t or (
+            "met" in t and ("open" in t or "pending" in t or "planned" in t)):
+        return "Partly"
+    if t.startswith("pass") or t.startswith("met"):
+        return "Pass"
+    if "not met" in t or "open" in t or "fail" in t:
+        return "Open"
+    return "Planned"
+
+
+doc.figure(tp_figures.traceability([(r[0], _levels(r[0], r[1]), _state(r[3])) for r in matrix]),
+           "Traceability heat map: requirement by test level", 16)
+_groups = {"Functional (TC-F)": {}, "System and performance (TC-S, TC-P)": {}, "Evaluation (TC-E)": {}}
+for _r in rows:
+    _groups["Functional (TC-F)"][_state(_r[-1])] = _groups["Functional (TC-F)"].get(_state(_r[-1]), 0) + 1
+for _r in nfr_tc:
+    _k = _state(_r[-1])
+    _groups["System and performance (TC-S, TC-P)"][_k] = _groups["System and performance (TC-S, TC-P)"].get(_k, 0) + 1
+for _st in ["Partly", "Partly", "Partly", "Planned", "Partly", "Planned", "Pass"]:
+    _groups["Evaluation (TC-E)"][_st] = _groups["Evaluation (TC-E)"].get(_st, 0) + 1
+doc.figure(tp_figures.case_status(_groups), "State of every test case on 15 December 2026", 14)
+doc.p("Evaluation cases are counted as partly done when they have run for some branches only: TC-E01 (text, run; one "
+      "target not met on the pre-planned run), TC-E02 (audio cross-validation run; leave-one-dataset-out not run), TC-E03 "
+      "(radiograph re-run pending), TC-E05 (baselines run for text and audio only); TC-E07 has run for text.")
 
 # ================================================================ 8
 doc.h1("8. Defect Log")
@@ -372,4 +436,4 @@ doc.ai_disclosure("Appendix B:")
 used = cite_only_used(doc.d, REFS)
 doc.h1("References")
 doc.references(used)
-print(doc.save("Ternary_Diagnostic_Test_Plan_v1.3.docx"))
+print(doc.save("Ternary_Diagnostic_Test_Plan_v1.4.docx"))

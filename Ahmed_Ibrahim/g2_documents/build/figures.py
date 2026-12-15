@@ -122,16 +122,20 @@ def architecture_diagram():
     a_in = box(ax, 0.3, 5.6, 2.4, 0.8, "Lung sound (WAV)", "input", True)
     i_in = box(ax, 4.3, 5.6, 2.4, 0.8, "Chest radiograph", "input", True)
     t_in = box(ax, 8.3, 5.6, 2.4, 0.8, "Triage record", "input", True)
-    a_pre = box(ax, 0.3, 4.25, 2.4, 1.0, "Resample 16 kHz, band\n100-2000 Hz, 5 s windows\n(max 4), quality features", "process")
-    i_pre = box(ax, 4.3, 4.25, 2.4, 1.0, "Grey scale, CLAHE,\nletterbox 224 x 224,\nquality features", "process")
+    a_pre = box(ax, 0.3, 4.25, 2.4, 1.0, "Resample 4 kHz, band\n100-1,950 Hz, 5 s chunks\n(all read), loudness", "process")
+    i_pre = box(ax, 4.3, 4.25, 2.4, 1.0, "Grey scale, quality flags,\nCLAHE, 224 x 224", "process")
     t_pre = box(ax, 8.3, 4.25, 2.4, 1.0, "Clean values, strip\ndiagnosis words,\n<= 16 tokens (50-token vocab)", "process")
-    a_enc = box(ax, 0.3, 2.85, 2.4, 1.05, "Audio encoder\nSincNet + ternary 1D CNN\n+ 4 state-space blocks", "model")
+    a_enc = box(ax, 0.3, 2.85, 2.4, 1.05, "Audio encoder\nlog-mel 64 x 157 +\n4 ternary Mamba blocks", "model")
     i_enc = box(ax, 4.3, 2.85, 2.4, 1.05, "Radiograph encoder\nternary ViT\n(8 blocks, 192-D)", "model")
     t_enc = box(ax, 8.3, 2.85, 2.4, 1.05, "Text encoder\nternary transformer\n(6 layers, 256-D)", "model")
-    integ = box(ax, 1.2, 1.25, 8.6, 1.2, "Integration layer: projectors + shared adapter (256-D space), temperature scaling,\n"
-                "reliability heads (embedding, entropy, quality), availability mask,\n"
-                "reliability-weighted set fusion, conflict detection", "integration")
-    out = box(ax, 3.2, 0.05, 4.6, 0.8, "Result: 4-class probabilities, confidence, branch evidence,\nfusion weights, conflict warning", "output")
+    integ = box(ax, 1.2, 1.25, 8.6, 1.2, "Integration layer: input-quality checks, projectors + shared adapter (256-D space),\n"
+                "temperature scaling, reliability heads, availability mask, reliability-weighted\n"
+                "set fusion, conflict detection, referral rule", "integration")
+    out = box(ax, 2.7, 0.05, 5.6, 0.8, "Result: decision (answer or refer) with reasons, 4-class probabilities,\n"
+              "branch evidence, input quality, fusion weights, conflict warning", "output")
+    ax.text(10.7, 0.45, "Engine package today: untrained\nreference audio (16 kHz SincNet)\nand radiograph (DeiT-shaped)\n"
+            "encoders until the trained\nbranch models are connected", ha="right", va="center", fontsize=6.6,
+            style="italic", color=INK)
     for top, pre, enc in ((a_in, a_pre, a_enc), (i_in, i_pre, i_enc), (t_in, t_pre, t_enc)):
         arrow(ax, mid(top, "b"), mid(pre, "t"))
         arrow(ax, mid(pre, "b"), mid(enc, "t"))

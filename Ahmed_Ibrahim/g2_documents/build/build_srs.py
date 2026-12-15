@@ -18,6 +18,9 @@ doc.revision_history([
      "updated, TBD-6 and TBD-7 added; change log extended to 13 December.", "1.2"],
     ["Team Ternary-Diagnostic", "2026-12-14", "Use-case descriptions UC-1 to UC-9 (Section 2.2); relevance to the UN "
      "Sustainable Development Goals (Section 6.4); FR-13 verified by demonstration (TC-S01); Reviewed By table.", "1.3"],
+    ["Team Ternary-Diagnostic", "2026-12-15", "FR-07, FR-12 and FR-21 extended and implemented: input-quality status per "
+     "input and an answer-or-refer decision with reasons; FR-04 states both resize rules; test counts from the run of "
+     "15 Dec (258 tests); defects D-15 to D-17.", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -65,7 +68,7 @@ doc.h2("1.5 References")
 doc.p("This SRS follows the SEECS FYP SRS Document Template (Annex-B), which is based on IEEE Std 830 [56]: every "
       "section of the template is kept in its order, and Sections 6.1 to 6.4, 7 and Appendices C and D are added. It refers to the FYP-1 "
       "proposal [60], the FYDP Policy and SOP v1.5 [59], the companion System Design Specification and Test Plan (version "
-      "1.3, December 2026) and the public datasets [5], [6], [12], [13], [23]. The project repository is "
+      "1.4, December 2026) and the public datasets [5], [6], [12], [13], [23]. The project repository is "
       "github.com/furqanahmadbasra/fyp_edge_ai (branch Ahmed-ibrahim for the integrated implementation). The full "
       "bibliography is at the end of the document.")
 
@@ -538,4 +541,4 @@ doc.ai_disclosure("Appendix D:")
 used = cite_only_used(doc.d, REFS)
 doc.h1("References")
 doc.references(used)
-print(doc.save("Ternary_Diagnostic_SRS_and_Literature_Review_v1.3.docx"))
+print(doc.save("Ternary_Diagnostic_SRS_and_Literature_Review_v1.4.docx"))

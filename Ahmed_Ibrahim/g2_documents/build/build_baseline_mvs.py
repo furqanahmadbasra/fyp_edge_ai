@@ -23,6 +23,8 @@ doc.revision_history([
      "branch with a folder per member.", "1.2"],
     ["Team Ternary-Diagnostic", "2026-12-14", "Local interface demonstrated with the trained text student (TC-S01, 8 of "
      "8 cases); demonstration steps and milestone M3 updated; Reviewed By table.", "1.3"],
+    ["Team Ternary-Diagnostic", "2026-12-15", "MVS reports an answer-or-refer decision and the quality of each input; "
+     "258 automated tests; audio results of 13-15 Dec (calibration, referral gate).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -283,4 +285,4 @@ def cite_only_used(document) -> list[str]:
 used = cite_only_used(doc.d)
 doc.h1("References")
 doc.references(used)
-print(doc.save("Ternary_Diagnostic_Baseline_MVS_Report_v1.3.docx"))
+print(doc.save("Ternary_Diagnostic_Baseline_MVS_Report_v1.4.docx"))
