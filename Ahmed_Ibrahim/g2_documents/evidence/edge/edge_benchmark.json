@@ -1,0 +1,160 @@
+{
+  "date": "2026-12-15 19:14",
+  "device": {
+    "cpu": "Intel(R) Core(TM) i7-9850H CPU @ 2.60GHz",
+    "logical_cpus": 12,
+    "ram_gb": 15.8,
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "torch": "2.14.0+cpu",
+    "threads": 6,
+    "gpu": "none used"
+  },
+  "method": {
+    "sessions": 3,
+    "runs_per_session": 150,
+    "warmup_runs": 10,
+    "statistic": "per session: median and 95th percentile of the runs; reported: median over sessions",
+    "warm_up": "each session is a fresh process with 3 s of matrix products before the first timing",
+    "memory": "each branch alone in a fresh process: resident memory after imports (runtime baseline) and the process's peak working set (psutil peak_wset)"
+  },
+  "runtime_baseline_mb": 273.2,
+  "branches": {
+    "audio": {
+      "input": "20 s WAV at 44100 Hz -> 4 chunks of 5 s at 4 kHz",
+      "chunks": 4,
+      "parameters": 1206915,
+      "ternary_parameters": 1130496,
+      "ternary_share_pct": 93.7,
+      "fp32_mb": 4.828,
+      "packed_2bit_mb": 0.436,
+      "measured_packed_file_mb": 0.438,
+      "measured_packed_file_source": "Furqan: stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59/model_parameters_size.txt",
+      "latency_model_one_chunk_ms": {
+        "median_ms": 94.09,
+        "p95_ms": 113.41,
+        "session_medians_ms": [
+          94.09,
+          91.4,
+          101.29
+        ],
+        "runs_per_session": 150
+      },
+      "latency_end_to_end_ms": {
+        "median_ms": 286.28,
+        "p95_ms": 310.26,
+        "session_medians_ms": [
+          286.28,
+          287.51,
+          270.32
+        ],
+        "runs_per_session": 150
+      },
+      "memory_model_mb": 8.7,
+      "memory_peak_increase_mb": 66.1,
+      "code": "audio_inference.py: preprocess_raw_wav_to_chunks; ternary_mamba_model.py: TernaryStudentMamba",
+      "torchaudio": "stand-in MelSpectrogram (same operations; torchaudio not installable with PyTorch 2.14)",
+      "mel_shape": [
+        1,
+        64,
+        157
+      ],
+      "weights": "random (latency and memory do not depend on weight values)",
+      "form": "deployment: ternary weights fixed once (is_unpacked_ternary), INT8 activations",
+      "process_peak_mb": 338.8
+    },
+    "image": {
+      "input": "1024 x 1024 PNG -> quality flags, CLAHE, 224 x 224",
+      "parameters": 3696835,
+      "ternary_parameters": 3538944,
+      "ternary_share_pct": 95.7,
+      "fp32_mb": 14.787,
+      "packed_2bit_mb": 1.201,
+      "measured_packed_file_mb": null,
+      "measured_packed_file_source": "no packed file exported yet; the packed size is computed by the rule",
+      "latency_model_one_chunk_ms": {
+        "median_ms": 49.21,
+        "p95_ms": 55.78,
+        "session_medians_ms": [
+          24.41,
+          49.21,
+          53.48
+        ],
+        "runs_per_session": 150
+      },
+      "latency_end_to_end_ms": {
+        "median_ms": 81.89,
+        "p95_ms": 92.67,
+        "session_medians_ms": [
+          40.81,
+          81.89,
+          90.07
+        ],
+        "runs_per_session": 150
+      },
+      "memory_model_mb": 18.0,
+      "memory_peak_increase_mb": 44.7,
+      "code": "step1_input, step2_quality, step3_preprocess, step4_encoder/model.py: ImageBranch",
+      "weights": "random (latency and memory do not depend on weight values)",
+      "form": "deployment: ternary weights quantized once (Hassaan has no deployment loader yet; his BitLinear re-quantizes the weights on every call, measured separately below)",
+      "as_written_latency": {
+        "model_ms": {
+          "median_ms": 66.71
+        },
+        "end_to_end_ms": {
+          "median_ms": 102.39
+        }
+      },
+      "deployment_vs_as_written_max_logit_diff": 0.0,
+      "process_peak_mb": 318.3
+    },
+    "text": {
+      "input": "one triage record (age, sex, five vital signs, complaint)",
+      "parameters": 3199108,
+      "ternary_parameters": 3145728,
+      "ternary_share_pct": 98.3,
+      "fp32_mb": 12.796,
+      "packed_2bit_mb": 0.893,
+      "measured_packed_file_mb": 0.81,
+      "measured_packed_file_source": "engine package, clinical text encoder (SDS Table 'Model size', 4 Dec 2026)",
+      "latency_model_one_chunk_ms": {
+        "median_ms": 21.15,
+        "p95_ms": 25.78,
+        "session_medians_ms": [
+          9.86,
+          21.15,
+          22.57
+        ],
+        "runs_per_session": 150
+      },
+      "latency_end_to_end_ms": {
+        "median_ms": 20.83,
+        "p95_ms": 25.75,
+        "session_medians_ms": [
+          16.95,
+          20.83,
+          24.1
+        ],
+        "runs_per_session": 150
+      },
+      "memory_model_mb": 14.4,
+      "memory_peak_increase_mb": 46.5,
+      "code": "ternary_diagnostic/models/text: ClinicalTokenizer, TextEncoder",
+      "weights": "trained student (Ahmed_Ibrahim/runs_clean_2026_12_13/results/s_v2_nolayer/checkpoints/students/text.pt)",
+      "form": "deployment: integer path (load_ternary), as in export/runtime.py",
+      "parameters_note": "encoder + classification head; the SDS size table lists the encoder alone",
+      "process_peak_mb": 319.6
+    }
+  },
+  "system": {
+    "sequential_end_to_end_median_ms": 389.0,
+    "session_values_ms": [
+      389.0,
+      390.2,
+      384.5
+    ],
+    "packed_mb_three_branches": 2.449,
+    "fp32_mb_three_branches": 32.411,
+    "note": "Three branches run one after another on one patient; fusion layers excluded (0.82 MB, small linear layers). The engine measurement of TC-P02 (462 ms) used the reference encoders."
+  }
+}
