@@ -280,23 +280,29 @@ function renderOverview() {
       </div>
     </section>
 
-    <!-- 6 Goals Checklist -->
+    <!-- Non-Functional Requirements (NFR) Checklist -->
     <section class="rv-card p-5 space-y-3">
       <div class="flex items-center justify-between gap-2">
-        <h3 class="text-base font-bold text-zinc-950">Project Goals Checklist</h3>
-        <span class="rv-pill-green">6 / 6 PASS</span>
+        <div>
+          <h3 class="text-base font-bold text-zinc-950">Non-Functional Requirements (NFR) Checklist</h3>
+          <p class="text-xs text-zinc-600 mt-0.5">Verified on clean 4 kHz cohort &amp; live Windows Intel laptop CPU benchmarks.</p>
+        </div>
+        <span class="rv-pill-green">${gates.length} / ${gates.length} PASS</span>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
         ${gates
           .map(
             (g) => `
-          <div class="p-3.5 rounded-xl border border-zinc-200 bg-white flex items-start justify-between gap-3">
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-zinc-950">${escapeHtml(g.gate)}</div>
-              <div class="text-[11px] text-zinc-600 mt-0.5">Target: ${escapeHtml(g.target)}</div>
-              <div class="text-xs font-mono font-bold text-emerald-700 mt-1">${escapeHtml(g.achieved)}</div>
+          <div class="p-3.5 rounded-xl border border-zinc-200 bg-white flex flex-col justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-xs font-bold text-zinc-950">${escapeHtml(g.gate)}</div>
+                <span class="rv-pill-green shrink-0">${escapeHtml(g.status)}</span>
+              </div>
+              <div class="text-[11px] text-zinc-500">Target: ${escapeHtml(g.target)}</div>
+              <div class="text-xs font-mono font-bold text-emerald-700">${escapeHtml(g.achieved)}</div>
             </div>
-            <span class="rv-pill-green shrink-0">PASS</span>
+            ${g.reason ? `<div class="text-[11px] text-zinc-600 leading-snug pt-1.5 border-t border-zinc-100">${escapeHtml(g.reason)}</div>` : ''}
           </div>
         `
           )

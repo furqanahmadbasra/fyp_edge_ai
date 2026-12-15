@@ -1,0 +1,22 @@
+================================================================================================================
+MASTER NFR BENCHMARK SUMMARY (MEASURED ON LAPTOP CPU WITH CLEAN 4 KHZ DATASET)
+Environment : Windows 11 | CPU: Intel64 Family 6 Model 186 Stepping 2, GenuineIntel | PyTorch 2.11.0+cu128 (threads=4)
+Test Clips  : 30 real 5.0s stethoscope clips (10 ICBHI + 10 KAUH + 10 BRACETS) from data_processed_combined_4khz_clean.zip
+NFR Targets : Disk Size < 1.000 MB | CPU Latency < 500.0 ms | 100% Offline Local Execution
+================================================================================================================
+Model Name                                     |  Disk MB |  CPU Mean |   P95 ms |  Peak RAM |   Ratio | NFR Gate
+----------------------------------------------------------------------------------------------------------------
+★ Our Mamba (1.58-Bit QAT, KD, Log-Mel)        |   0.438M |  105.33ms | 125.71ms |    0.26MB |  10.62x |     PASS
+Our Mamba (FP32, KD, Log-Mel)                  |   5.413M |  109.26ms | 117.03ms |    0.20MB |   0.86x |     FAIL
+Our Mamba (INT8 PTQ, KD, Log-Mel)              |   1.749M |  137.38ms | 251.15ms |    0.61MB |   2.66x |     FAIL
+Our Mamba (FP32, Scratch, No KD)               |   4.657M |   77.52ms | 120.22ms |    0.17MB |   1.00x |     FAIL
+Test: 4-Class + Other (FP32, Scratch)          |   4.659M |   23.62ms |  30.34ms |    0.17MB |   1.00x |     FAIL
+Baseline: Transformer 1.21M (FP32, 5-Fold KD)  |   5.610M |    3.56ms |   4.39ms |    0.26MB |   0.83x |     FAIL
+Baseline: Transformer 1.21M (FP32, Scratch)    |   4.855M |    3.53ms |   4.25ms |    0.23MB |   0.96x |     FAIL
+Audio DASS Teacher (FP32, Pretrained)          | 112.711M | 1550.0ms* |      N/A |       N/A |   0.04x |     FAIL
+Baseline: OPERA-CE (FP32, Pretrained CNN)      |  15.651M |   95.0ms* |      N/A |       N/A |   0.30x |     FAIL
+Test: Dual-STFT Lossless (FP32, KD)            |   5.525M |   90.4ms* |      N/A |       N/A |   0.84x |     FAIL
+Test: Mamba Raw SincNet (FP32, Scratch)        |   6.351M |  110.3ms* |      N/A |       N/A |   0.73x |     FAIL
+================================================================================================================
+* Values marked with * are from saved Colab run logs because external repo wrappers (VMamba/OPERA/SincNet) were not installed locally.
+Individual per-model reports saved inside: ./reports/
