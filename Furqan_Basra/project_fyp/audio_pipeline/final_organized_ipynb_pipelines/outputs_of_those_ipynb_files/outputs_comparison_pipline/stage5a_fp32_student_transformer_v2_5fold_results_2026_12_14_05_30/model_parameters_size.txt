@@ -1,0 +1,14 @@
+======================================================================
+STAGE 5A DEPLOYABLE STUDENT MAMBA SUMMARY | Updated: 2026-12-14 09:55:00 PKT
+======================================================================
+  model_name                      : CompactStudentTransformerV2 (4-Layer Bi-Alternating SSM, Pure PyTorch)
+  teacher_name                    : Audio DASS-Small (29.5M params, 112.7 MB FP32, 5-Fold)
+  input_contract                  : 4 kHz (1, 20000) -> 64-bin Slaney Log-Mel (64x157) -> Stem (79x192)
+  multimodal_emb_dim              : 256
+  deploy_params                   : 1208755
+  train_only_kd_aux_params        : 197890
+  deploy_fp32_mb                  : 4.61
+  projected_ternary_1_58bit_mb    : 1.28
+  compression_vs_teacher_fp32     : 24.4
+  measured_colab_cpu_ms_per_5s    : 5.42
+  Selected Best Fold Model        : fold_5 (Ep 30, ValScore=0.8576)

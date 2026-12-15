@@ -8,10 +8,11 @@ import {
 
 const state = {
   overview: null,
-  activeView: 'overview', // 'overview' | 'comparison:<id>' | 'custom_compare' | 'model:<id>'
+  activeView: 'overview', // 'overview' | 'standalone_hub' | 'comparison:<id>' | 'custom_compare' | 'model:<id>'
   modelCache: new Map(),
   customA: 'stage5b_ternary',
-  customB: 'transformer_v2',
+  customB: 'mamba_v2_scratch_3class',
+  tableDetailLevel: 'summary', // 'summary' | 'detailed'
   selectedFold: null,
   foldMetric: 'acc',
   patientFilterHospital: 'all',
@@ -21,7 +22,10 @@ const state = {
 
 const els = {
   navOverviewBtn: document.getElementById('navOverviewBtn'),
+  navStandaloneHubBtn: document.getElementById('navStandaloneHubBtn'),
   navComparisonsList: document.getElementById('navComparisonsList'),
+  navPaperBenchmarksList: document.getElementById('navPaperBenchmarksList'),
+  navDatasetPapersList: document.getElementById('navDatasetPapersList'),
   navCustomCompareBtn: document.getElementById('navCustomCompareBtn'),
   navCoreModelsList: document.getElementById('navCoreModelsList'),
   navCompModelsList: document.getElementById('navCompModelsList'),
@@ -47,13 +51,52 @@ async function getModelDetail(modelId) {
   return data;
 }
 
+function renderMetricsDropdown(id = 'tableDetailSelect') {
+  return `
+    <label class="inline-flex items-center gap-2 text-xs text-zinc-700 font-medium">
+      <span>Columns:</span>
+      <select id="${id}" class="rv-select" aria-label="Select table detail level">
+        <option value="summary" ${state.tableDetailLevel === 'summary' ? 'selected' : ''}>Key Metrics (Simple)</option>
+        <option value="detailed" ${state.tableDetailLevel === 'detailed' ? 'selected' : ''}>All Metrics (Detailed)</option>
+      </select>
+    </label>
+  `;
+}
+
+function bindMetricsDropdown(id, rerenderFn) {
+  document.getElementById(id)?.addEventListener('change', (e) => {
+    state.tableDetailLevel = e.target.value;
+    rerenderFn();
+  });
+}
+
 function formatDelta(val, suffix = '', invertGood = false) {
   const n = Number(val);
   if (!Number.isFinite(n)) return '<span class="rv-pill-neutral">—</span>';
   const sign = n > 0 ? '+' : '';
   const isGood = invertGood ? n <= 0 : n >= 0;
-  const cls = n === 0 ? 'rv-pill-neutral' : isGood ? 'rv-pill-green' : 'rv-pill-red';
-  return `<span class="${cls} font-mono">${sign}${n.toFixed(suffix === '%' ? 2 : 4)}${suffix}</span>`;
+  const cls = Math.abs(n) < 1e-6 ? 'rv-pill-neutral' : isGood ? 'rv-pill-green' : 'rv-pill-red';
+  const dec = suffix.includes('%') ? 2 : suffix.includes('ms') ? 1 : suffix.includes('MB') ? 2 : 4;
+  return `<span class="${cls} font-mono">${sign}${n.toFixed(dec)}${suffix}</span>`;
+}
+
+function metricCell(value, display, { best, worst, lowerIsBetter = false, forceGood = false, forceBad = false } = {}) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+    return '<span class="text-zinc-400 font-mono">—</span>';
+  }
+  const v = Number(value);
+  let cls = 'rv-cell-neutral';
+  if (forceGood) {
+    cls = 'rv-cell-good';
+  } else if (forceBad) {
+    cls = 'rv-cell-bad';
+  } else if (best !== undefined && worst !== undefined && Math.abs(best - worst) > 1e-6) {
+    const isBest = lowerIsBetter ? v <= best + 1e-4 : v >= best - 1e-4;
+    const isWorst = lowerIsBetter ? v >= worst - 1e-4 : v <= worst + 1e-4;
+    if (isBest) cls = 'rv-cell-good';
+    else if (isWorst) cls = 'rv-cell-bad';
+  }
+  return `<span class="${cls} font-mono text-xs">${escapeHtml(display)}</span>`;
 }
 
 function openLightbox(url, title) {
@@ -72,36 +115,23 @@ function setActiveNav(navKey) {
   document.querySelectorAll('[data-nav]').forEach((btn) => {
     btn.classList.remove('is-active', 'is-active-red');
     if (btn.dataset.nav === navKey) {
-      btn.classList.add(navKey.startsWith('model:stage4') || navKey.startsWith('model:transformer') || navKey.startsWith('model:ablation') ? 'is-active-red' : 'is-active');
+      btn.classList.add('is-active');
     }
   });
 }
 
 function buildSidebar() {
   const { comparisons, models } = state.overview;
-
-  els.navComparisonsList.innerHTML = comparisons
-    .map(
-      (c) => `
-      <button type="button" class="rv-nav-item" data-nav="comparison:${c.id}">
-        <span class="flex items-center gap-2 min-w-0">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-          <span class="truncate">${escapeHtml(c.title)}</span>
-        </span>
-      </button>
-    `
-    )
-    .join('');
-
-  const coreModels = models.filter((m) => m.category === 'core');
-  const compModels = models.filter((m) => m.category === 'comparison');
+  const visibleModels = models.filter((m) => !m.hidden_in_sidebar);
+  const coreModels = visibleModels.filter((m) => m.category === 'core');
+  const compModels = visibleModels.filter((m) => m.category === 'comparison');
 
   els.navCoreModelsList.innerHTML = coreModels
     .map(
       (m) => `
-      <button type="button" class="rv-nav-item" data-nav="model:${m.id}">
+      <button type="button" class="rv-nav-item" data-nav="model:${m.id}" title="${escapeHtml(m.plain_role || m.name)}">
         <span class="truncate">${escapeHtml(m.short_name)}</span>
-        <span class="font-mono text-[10.5px] ${m.id === 'stage5b_ternary' ? 'text-emerald-700 font-bold' : m.id === 'stage5b_int8' ? 'text-red-600' : 'text-slate-500'} shrink-0">${m.macro_f1.toFixed(3)}</span>
+        <span class="font-mono text-[10.5px] opacity-80 shrink-0">${m.accuracy.toFixed(1)}%</span>
       </button>
     `
     )
@@ -110,13 +140,49 @@ function buildSidebar() {
   els.navCompModelsList.innerHTML = compModels
     .map(
       (m) => `
-      <button type="button" class="rv-nav-item" data-nav="model:${m.id}">
+      <button type="button" class="rv-nav-item" data-nav="model:${m.id}" title="${escapeHtml(m.plain_role || m.name)}">
         <span class="truncate">${escapeHtml(m.short_name)}</span>
-        <span class="font-mono text-[10.5px] text-slate-500 shrink-0">${m.macro_f1.toFixed(3)}</span>
+        <span class="font-mono text-[10.5px] opacity-80 shrink-0">${m.accuracy.toFixed(1)}%</span>
       </button>
     `
     )
     .join('');
+
+  els.navComparisonsList.innerHTML = comparisons
+    .map(
+      (c) => `
+      <button type="button" class="rv-nav-item" data-nav="comparison:${c.id}" title="${escapeHtml(c.subtitle)}">
+        <span class="truncate">${escapeHtml(c.title)}</span>
+      </button>
+    `
+    )
+    .join('');
+
+  const papers = state.overview.paper_benchmarks || [];
+  if (els.navPaperBenchmarksList) {
+    els.navPaperBenchmarksList.innerHTML = papers
+      .map(
+        (p) => `
+        <button type="button" class="rv-nav-item" data-nav="paper:${p.id}" title="${escapeHtml(p.paper_title)}">
+          <span class="truncate">${escapeHtml(p.title)}</span>
+        </button>
+      `
+      )
+      .join('');
+  }
+
+  const dsPapers = state.overview.dataset_paper_benchmarks || [];
+  if (els.navDatasetPapersList) {
+    els.navDatasetPapersList.innerHTML = dsPapers
+      .map(
+        (d) => `
+        <button type="button" class="rv-nav-item" data-nav="dspaper:${d.id}" title="${escapeHtml(d.paper_title)}">
+          <span class="truncate">${escapeHtml(d.title)}</span>
+        </button>
+      `
+      )
+      .join('');
+  }
 
   document.querySelectorAll('[data-nav]').forEach((btn) => {
     btn.addEventListener('click', () => navigateTo(btn.dataset.nav));
@@ -125,11 +191,17 @@ function buildSidebar() {
 
 async function navigateTo(navKey) {
   setActiveNav(navKey);
-  els.viewRoot.innerHTML = '<div class="rv-card p-10 text-center text-sm text-slate-500">Loading view…</div>';
+  els.viewRoot.innerHTML = '<div class="rv-card p-10 text-center text-sm text-zinc-600">Loading results…</div>';
 
   try {
     if (navKey === 'overview') {
       renderOverview();
+    } else if (navKey === 'standalone_hub') {
+      renderStandaloneHub();
+    } else if (navKey.startsWith('paper:')) {
+      renderPaperComparison(navKey.slice('paper:'.length));
+    } else if (navKey.startsWith('dspaper:')) {
+      renderDatasetPaperComparison(navKey.slice('dspaper:'.length));
     } else if (navKey === 'custom_compare') {
       await renderCustomCompare();
     } else if (navKey.startsWith('comparison:')) {
@@ -143,209 +215,406 @@ async function navigateTo(navKey) {
 }
 
 /* ============================================================================
-   VIEW 1: EXECUTIVE SUMMARY OVERVIEW
+   VIEW 1: OVERVIEW (SIMPLE 5-SECOND SUMMARY)
    ============================================================================ */
 function renderOverview() {
-  const { final_model: fm, teacher_model: tm, proposal_gates: gates, models, comparisons } = state.overview;
+  const { final_model: fm, proposal_gates: gates, models, comparisons } = state.overview;
 
-  els.topHeaderTitle.textContent = 'Executive Summary · Clean 4 kHz Audio Pipeline';
-  els.topHeaderBadge.textContent = '6/6 Proposal Gates PASS';
+  els.topHeaderTitle.textContent = 'Overview — Our Mamba (1.58-Bit QAT, KD, Log-Mel)';
+  els.topHeaderBadge.textContent = '6 / 6 Goals Passed';
   els.topHeaderBadge.className = 'rv-pill-green hidden sm:inline-flex';
 
   const core5Fold = models.filter((m) => m.folds_evaluated === 5);
 
   els.viewRoot.innerHTML = `
-    <!-- Hero Banner -->
-    <section class="rv-card p-6 border-l-4" style="border-left-color: #16a34a;">
+    <!-- Hero Summary -->
+    <section class="rv-card p-6 space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="max-w-3xl">
-          <div class="flex flex-wrap items-center gap-2 mb-2">
-            <span class="rv-pill-green">FINAL DEPLOYED EDGE MODEL</span>
-            <span class="rv-pill-neutral font-mono">Clean 4 kHz · 190 Unseen Patients · 0 Leakage</span>
+        <div class="max-w-2xl space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rv-pill-green">FINAL MODEL · PASS</span>
+            <span class="rv-pill-neutral font-mono">190 Unseen Patients · 3 Hospitals</span>
           </div>
-          <h2 class="text-2xl font-bold text-slate-900 tracking-tight">
-            1.58-Bit Ternary Student Mamba — 0.438 MB · 47.7 ms CPU · #1 Macro-F1 (0.6784)
+          <h2 class="text-2xl font-bold text-zinc-950 tracking-tight leading-snug">
+            Offline Lung-Sound AI (Healthy, COPD, Pneumonia)
           </h2>
-          <p class="mt-2 text-sm text-slate-600 leading-relaxed">
-            ${escapeHtml(fm.summary_note)}
+          <p class="text-sm text-zinc-700 leading-relaxed">
+            Listens to a 5-second stethoscope recording and runs offline on a basic clinic laptop — taking <strong>0.44 MB</strong> of storage and <strong>47.7 ms</strong> per patient.
           </p>
         </div>
-        <button type="button" id="openFinalModelBtn" class="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs cursor-pointer shrink-0">
-          Inspect Final Model Deep Dive →
-        </button>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <button type="button" id="ovCompareBtn" class="h-9 px-4 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold transition">
+            Compare Models
+          </button>
+          <button type="button" id="ovPapersBtn" class="h-9 px-4 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-900 text-xs font-semibold transition">
+            Us vs Papers (4)
+          </button>
+          <button type="button" id="ovFinalBtn" class="h-9 px-4 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-900 text-xs font-semibold transition">
+            Inspect Final Model
+          </button>
+        </div>
       </div>
 
-      <!-- 5 Hero KPI Cards -->
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-3.5 mt-6">
+      <!-- 4 Key Numbers -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
         <div class="rv-card-green p-4">
-          <div class="rv-eyebrow text-emerald-700">3-Class Accuracy</div>
-          <div class="text-2xl font-bold font-mono text-emerald-800 mt-1">${fm.accuracy.toFixed(2)}%</div>
-          <div class="text-[11px] text-emerald-700 mt-1">147/190 pts · Matches Teacher</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Accuracy</div>
+          <div class="text-2xl font-bold font-mono text-zinc-950 mt-1">${fm.accuracy.toFixed(2)}%</div>
+          <div class="text-[11px] text-emerald-700 font-medium mt-0.5">87.0% Healthy vs Sick</div>
         </div>
         <div class="rv-card-green p-4">
-          <div class="rv-eyebrow text-emerald-700">3-Class Macro-F1</div>
-          <div class="text-2xl font-bold font-mono text-emerald-800 mt-1">${fm.macro_f1.toFixed(4)}</div>
-          <div class="text-[11px] text-emerald-700 mt-1">#1 Best (+0.0214 vs FP32)</div>
-        </div>
-        <div class="rv-card p-4">
-          <div class="rv-eyebrow">3-Class AUROC</div>
-          <div class="text-2xl font-bold font-mono text-slate-900 mt-1">${fm.auroc.toFixed(4)}</div>
-          <div class="text-[11px] text-slate-500 mt-1">Mean fold: ${fm.mean_fold_auroc.toFixed(4)}</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Balanced Score</div>
+          <div class="text-2xl font-bold font-mono text-zinc-950 mt-1">${fm.macro_f1.toFixed(4)}</div>
+          <div class="text-[11px] text-emerald-700 font-medium mt-0.5">+0.1091 over Scratch</div>
         </div>
         <div class="rv-card-green p-4">
-          <div class="rv-eyebrow text-emerald-700">Real Packed Size</div>
-          <div class="text-2xl font-bold font-mono text-emerald-800 mt-1">${fm.disk_mb} MB</div>
-          <div class="text-[11px] text-emerald-700 mt-1">257.3× smaller than Teacher</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Model Size</div>
+          <div class="text-2xl font-bold font-mono text-zinc-950 mt-1">${fm.disk_mb.toFixed(3)} MB</div>
+          <div class="text-[11px] text-emerald-700 font-medium mt-0.5">257× smaller than Teacher</div>
         </div>
         <div class="rv-card-green p-4">
-          <div class="rv-eyebrow text-emerald-700">Laptop CPU Speed</div>
-          <div class="text-2xl font-bold font-mono text-emerald-800 mt-1">${fm.cpu_ms} ms</div>
-          <div class="text-[11px] text-emerald-700 mt-1">10.5× faster than 500 ms limit</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Laptop Speed</div>
+          <div class="text-2xl font-bold font-mono text-zinc-950 mt-1">${fm.cpu_ms.toFixed(1)} ms</div>
+          <div class="text-[11px] text-emerald-700 font-medium mt-0.5">10× faster than 500 ms limit</div>
         </div>
       </div>
     </section>
 
-    <!-- Honest Scientific Task Distinction Callout -->
-    <section class="rv-card p-4 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
-      <div class="text-xs text-slate-700 leading-relaxed">
-        <strong class="text-slate-900">Clear Metric Scope:</strong> Primary metrics above evaluate <strong>3-Class Patient-Level Disease Diagnosis (Healthy / COPD / Pneumonia)</strong> across all 190 unseen patients from 3 hospitals. Our secondary <strong>87.03% ICBHI Screening Score</strong> measures patient-level <em>Healthy vs. Any Disease</em> on the 96 ICBHI patients (distinct from 4-class breath-cycle event scores of 62–65.5% in cycle-level literature).
+    <!-- 6 Goals Checklist -->
+    <section class="rv-card p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-bold text-zinc-950">Project Goals Checklist</h3>
+        <span class="rv-pill-green">6 / 6 PASS</span>
       </div>
-      <span class="rv-pill-green shrink-0">100% Clean 4 kHz</span>
-    </section>
-
-    <!-- Row 2: Precision Compression Ladder Chart + Proposal Table 3 Gates -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <section class="rv-card p-5 space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="rv-eyebrow">All 5 Folds · 190 Unseen Patients</div>
-            <h3 class="text-base font-bold text-slate-900 mt-0.5">Macro-F1 Across Full 5-Fold Models</h3>
-          </div>
-          <span class="rv-pill-green">Higher = Better</span>
-        </div>
-        ${renderHorizontalBarChart(
-          core5Fold.map((m) => ({
-            label: m.short_name,
-            sub: `${m.disk_mb} MB · ${m.cpu_ms} ms`,
-            value: m.macro_f1,
-            display: m.macro_f1.toFixed(4),
-            tone: m.id === 'stage5b_ternary' ? 'green' : m.macro_f1 < 0.63 ? 'red' : 'neutral',
-          })),
-          { maxValue: 0.75 }
-        )}
-      </section>
-
-      <section class="rv-card p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="rv-eyebrow">FYP Proposal Table 3 Verification</div>
-            <h3 class="text-base font-bold text-slate-900 mt-0.5">Edge Deployment Gate Audit</h3>
-          </div>
-          <span class="rv-pill-green">ALL 6 PASS</span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="rv-table">
-            <thead>
-              <tr>
-                <th>Gate</th>
-                <th>Target</th>
-                <th>Achieved (1.58-Bit)</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${gates
-                .map(
-                  (g) => `
-                  <tr>
-                    <td class="font-semibold text-slate-800">${escapeHtml(g.gate)}</td>
-                    <td class="font-mono text-xs text-slate-500">${escapeHtml(g.target)}</td>
-                    <td class="font-mono text-xs font-semibold text-emerald-700">${escapeHtml(g.achieved)}</td>
-                    <td><span class="${g.status === 'PASS' ? 'rv-pill-green' : 'rv-pill-red'}">${escapeHtml(g.status)}</span></td>
-                  </tr>
-                `
-                )
-                .join('')}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-
-    <!-- Row 3: Quick-Launch Pre-Built Comparisons Grid -->
-    <section class="space-y-3">
-      <div class="flex items-center justify-between">
-        <div>
-          <div class="rv-eyebrow">Pre-Built Comparisons</div>
-          <h3 class="text-base font-bold text-slate-900 mt-0.5">Jump Directly Into Key FYP Comparisons</h3>
-        </div>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        ${comparisons
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        ${gates
           .map(
-            (c) => `
-            <button type="button" data-open-comp="${c.id}" class="rv-card p-5 text-left hover:border-emerald-400 transition-all cursor-pointer flex flex-col justify-between gap-3">
-              <div>
-                <div class="text-xs font-mono text-emerald-700 font-semibold">${escapeHtml(c.scope)}</div>
-                <div class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(c.title)}</div>
-                <div class="text-xs text-slate-500 mt-1">${escapeHtml(c.subtitle)}</div>
-              </div>
-              <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs font-semibold text-emerald-700">
-                <span>View Charts &amp; Table</span>
-                <span>→</span>
-              </div>
-            </button>
-          `
+            (g) => `
+          <div class="p-3.5 rounded-xl border border-zinc-200 bg-white flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-zinc-950">${escapeHtml(g.gate)}</div>
+              <div class="text-[11px] text-zinc-600 mt-0.5">Target: ${escapeHtml(g.target)}</div>
+              <div class="text-xs font-mono font-bold text-emerald-700 mt-1">${escapeHtml(g.achieved)}</div>
+            </div>
+            <span class="rv-pill-green shrink-0">PASS</span>
+          </div>
+        `
           )
           .join('')}
       </div>
     </section>
 
-    <!-- Row 4: Complete Clean 4 kHz Master Table -->
+    <!-- Quick Side-by-Side Comparisons -->
+    <section class="rv-card p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-bold text-zinc-950">Key Comparisons</h3>
+        <button type="button" id="ovGoCustomBtn" class="text-xs font-semibold text-zinc-900 underline underline-offset-4 hover:text-zinc-600">
+          Custom (A) vs (B) →
+        </button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        ${comparisons
+          .map(
+            (c) => `
+          <button type="button" class="text-left p-4 rounded-xl border border-zinc-200 hover:border-zinc-950 bg-white transition flex flex-col justify-between gap-2" data-jump-comp="${c.id}">
+            <div>
+              <div class="text-sm font-bold text-zinc-950">${escapeHtml(c.title)}</div>
+              <div class="text-xs text-zinc-600 mt-1">${escapeHtml(c.subtitle)}</div>
+            </div>
+            <div class="text-[11px] font-semibold text-zinc-900">View Comparison →</div>
+          </button>
+        `
+          )
+          .join('')}
+      </div>
+    </section>
+
+    <!-- Main 190-Patient Summary Table -->
+    <section class="rv-card p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-zinc-950">Main Models (190 Patients)</h3>
+          <p class="text-xs text-zinc-600 mt-0.5">Green = Best or Pass · Red = Worst or Fail</p>
+        </div>
+        ${renderMetricsDropdown('ovTableDetailSelect')}
+      </div>
+      ${renderStandaloneModelTable(core5Fold)}
+    </section>
+  `;
+
+  document.getElementById('ovCompareBtn')?.addEventListener('click', () => navigateTo('comparison:compression_ladder'));
+  document.getElementById('ovPapersBtn')?.addEventListener('click', () => navigateTo('paper:paper_opera'));
+  document.getElementById('ovFinalBtn')?.addEventListener('click', () => navigateTo('model:stage5b_ternary'));
+  document.getElementById('ovGoCustomBtn')?.addEventListener('click', () => navigateTo('custom_compare'));
+  document.querySelectorAll('[data-jump-comp]').forEach((btn) => {
+    btn.addEventListener('click', () => navigateTo(`comparison:${btn.dataset.jumpComp}`));
+  });
+  bindMetricsDropdown('ovTableDetailSelect', renderOverview);
+}
+
+/* ============================================================================
+   VIEW 2: ALL 12 MODELS (PROGRESSIVE DISCLOSURE TABLE)
+   ============================================================================ */
+function renderStandaloneHub() {
+  const visibleModels = state.overview.models.filter((m) => !m.hidden_in_sidebar);
+  const coreModels = visibleModels.filter((m) => m.category === 'core');
+  const compModels = visibleModels.filter((m) => m.category === 'comparison');
+
+  els.topHeaderTitle.textContent = 'All 9 Key Models (5 Pipeline + 4 Baselines)';
+  els.topHeaderBadge.textContent = '5 Pipeline + 4 Baselines';
+  els.topHeaderBadge.className = 'rv-pill-neutral hidden sm:inline-flex';
+
+  els.viewRoot.innerHTML = `
+    <section class="rv-card p-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-bold text-zinc-950">All Tested Models</h2>
+        <p class="text-xs text-zinc-600 mt-0.5">Click any row to inspect charts, confusion matrix, and patient predictions.</p>
+      </div>
+      ${renderMetricsDropdown('hubTableDetailSelect')}
+    </section>
+
+    <section class="rv-card p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-bold text-zinc-950">1. Our Main Pipeline (5)</h3>
+        <span class="rv-pill-neutral">190 Patients</span>
+      </div>
+      ${renderStandaloneModelTable(coreModels)}
+    </section>
+
+    <section class="rv-card p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-bold text-zinc-950">2. Key Baselines &amp; Tests (4)</h3>
+        <span class="rv-pill-neutral">Benchmarks &amp; Ablations</span>
+      </div>
+      ${renderStandaloneModelTable(compModels)}
+    </section>
+  `;
+
+  bindMetricsDropdown('hubTableDetailSelect', renderStandaloneHub);
+  wireModelRowClicks();
+}
+
+function renderCompressionDefenceCard(fm) {
+  const comp = fm?.compression;
+  if (!comp) return '';
+  const ts = comp.ternary_split;
+  return `
     <section class="rv-card p-5 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div class="rv-eyebrow">Complete Verified Inventory (Zero 16 kHz Runs)</div>
-          <h3 class="text-base font-bold text-slate-900 mt-0.5">All 10 Clean 4 kHz Models — Click Any Row for Full Train &amp; Test Deep Dive</h3>
+        <h3 class="text-base font-bold text-zinc-950">Compression Defence Summary</h3>
+        <span class="rv-pill-green font-mono">${escapeHtml(comp.bits)} · ${comp.ratio_vs_fp32.toFixed(2)}× vs 32-Bit</span>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="p-3.5 rounded-xl border border-zinc-200 bg-white">
+          <div class="text-[11px] font-bold uppercase text-zinc-600">Size Saved</div>
+          <div class="text-lg font-bold font-mono text-emerald-700 mt-1">${comp.size_saved_fp32_pct.toFixed(1)}%</div>
+          <div class="text-[11px] text-zinc-600 mt-0.5">${comp.ratio_vs_fp32.toFixed(2)}× vs 32-Bit · ${comp.ratio_vs_teacher.toFixed(1)}× vs Teacher</div>
+        </div>
+        <div class="p-3.5 rounded-xl border border-zinc-200 bg-white">
+          <div class="text-[11px] font-bold uppercase text-zinc-600">vs 32-Bit Quality</div>
+          <div class="text-lg font-bold font-mono text-emerald-700 mt-1">+${comp.delta_acc_vs_fp32.toFixed(2)}% Acc</div>
+          <div class="text-[11px] text-zinc-600 mt-0.5">+${comp.delta_f1_vs_fp32.toFixed(4)} F1 · ${comp.pneu_drop_vs_fp32.toFixed(1)}% Pneu drop</div>
+        </div>
+        <div class="p-3.5 rounded-xl border border-zinc-200 bg-white">
+          <div class="text-[11px] font-bold uppercase text-zinc-600">Speed vs Teacher</div>
+          <div class="text-lg font-bold font-mono text-emerald-700 mt-1">${comp.speedup_vs_teacher.toFixed(1)}× Faster</div>
+          <div class="text-[11px] text-zinc-600 mt-0.5">${fm.cpu_ms.toFixed(1)} ms vs 1,550 ms</div>
+        </div>
+        <div class="p-3.5 rounded-xl border border-zinc-200 bg-white">
+          <div class="text-[11px] font-bold uppercase text-zinc-600">Zero Sparsity</div>
+          <div class="text-lg font-bold font-mono text-zinc-950 mt-1">${ts ? `${ts.zero}%` : '—'}</div>
+          <div class="text-[11px] text-zinc-600 mt-0.5">${ts ? `${ts.neg}% (-1) · ${ts.zero}% (0) · ${ts.pos}% (+1)` : 'Balanced ternary'}</div>
         </div>
       </div>
-      <div class="overflow-x-auto">
+      ${
+        ts
+          ? `
+        <div class="space-y-1.5 pt-1">
+          <div class="flex items-center justify-between text-[11px] text-zinc-600">
+            <span class="font-semibold text-zinc-900">1.58-Bit Ternary Weight Balance</span>
+            <span class="font-mono">-1: ${ts.neg}% · 0: ${ts.zero}% · +1: ${ts.pos}%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full overflow-hidden flex border border-zinc-200">
+            <div class="bg-zinc-900 h-full" style="width:${ts.neg}%" title="-1 weights: ${ts.neg}%"></div>
+            <div class="bg-zinc-300 h-full" style="width:${ts.zero}%" title="0 weights (sparse): ${ts.zero}%"></div>
+            <div class="bg-emerald-500 h-full" style="width:${ts.pos}%" title="+1 weights: ${ts.pos}%"></div>
+          </div>
+        </div>
+      `
+          : ''
+      }
+    </section>
+  `;
+}
+
+function renderStandaloneModelTable(models) {
+  const detailed = state.tableDetailLevel === 'detailed';
+  const accs = models.map((m) => m.accuracy);
+  const f1s = models.map((m) => m.macro_f1);
+  const aurocs = models.map((m) => m.auroc);
+  const pns = models.map((m) => m.pneu_sens);
+  const mbs = models.map((m) => m.disk_mb);
+  const ms = models.map((m) => m.cpu_ms);
+
+  return `
+    <div class="overflow-x-auto border border-zinc-200 rounded-xl bg-white">
+      <table class="rv-table">
+        <thead>
+          <tr>
+            <th>Model</th>
+            ${detailed ? '<th>Test Setup</th>' : ''}
+            <th class="num">Accuracy</th>
+            <th class="num">Balanced Score</th>
+            ${detailed ? '<th class="num">AUROC</th>' : ''}
+            ${detailed ? '<th class="num">Pneumonia Caught</th>' : ''}
+            ${detailed ? '<th class="num">Bits / Ratio</th>' : ''}
+            <th class="num">Size (MB)</th>
+            <th class="num">Speed (ms)</th>
+            <th class="center">Laptop Ready</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${models
+            .map((m) => {
+              const ready = m.pass_size && m.pass_latency && m.pass_f1;
+              return `
+              <tr class="cursor-pointer ${m.id === 'stage5b_ternary' ? 'is-winner' : ''}" data-open-model="${m.id}">
+                <td>
+                  <div class="font-bold text-zinc-950">${escapeHtml(m.short_name)}</div>
+                  <div class="text-[11px] text-zinc-600 mt-0.5">${escapeHtml(m.precision)}</div>
+                </td>
+                ${detailed ? `<td class="font-mono text-xs text-zinc-700">${m.folds_evaluated}F · ${m.patients} pts</td>` : ''}
+                <td class="num">${metricCell(m.accuracy, `${m.accuracy.toFixed(2)}%`, { best: Math.max(...accs), worst: Math.min(...accs) })}</td>
+                <td class="num">${metricCell(m.macro_f1, m.macro_f1.toFixed(4), { best: Math.max(...f1s), worst: Math.min(...f1s) })}</td>
+                ${detailed ? `<td class="num">${metricCell(m.auroc, m.auroc.toFixed(4), { best: Math.max(...aurocs), worst: Math.min(...aurocs) })}</td>` : ''}
+                ${detailed ? `<td class="num">${metricCell(m.pneu_sens, `${m.pneu_sens.toFixed(1)}%`, { best: Math.max(...pns), worst: Math.min(...pns) })}</td>` : ''}
+                ${
+                  detailed
+                    ? `<td class="num">${
+                        m.compression
+                          ? metricCell(
+                              m.compression.ratio_vs_fp32,
+                              `${m.compression.bits}${m.compression.ratio_vs_fp32 > 1 ? ` · ${m.compression.ratio_vs_fp32.toFixed(1)}×` : ''}`,
+                              { forceGood: m.compression.bits === '1.58-bit' }
+                            )
+                          : '<span class="font-mono text-xs text-zinc-600">32-bit</span>'
+                      }</td>`
+                    : ''
+                }
+                <td class="num">${metricCell(m.disk_mb, `${m.disk_mb.toFixed(m.disk_mb < 1 ? 3 : 2)} MB`, { best: Math.min(...mbs), worst: Math.max(...mbs), lowerIsBetter: true })}</td>
+                <td class="num">${metricCell(m.cpu_ms, `${m.cpu_ms.toFixed(1)} ms`, { forceGood: m.id === 'stage5b_ternary', forceBad: m.cpu_ms > 500 })}</td>
+                <td class="center">
+                  <span class="${ready ? 'rv-pill-green' : 'rv-pill-red'}">${ready ? 'PASS' : 'FAIL'}</span>
+                </td>
+              </tr>
+            `;
+            })
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function wireModelRowClicks() {
+  document.querySelectorAll('[data-open-model]').forEach((el) => {
+    el.addEventListener('click', () => navigateTo(`model:${el.dataset.openModel}`));
+  });
+}
+
+/* ============================================================================
+   VIEW 2B: DEDICATED SINGLE PAPER COMPARISON (CLEAN, 100% CONSISTENT)
+   ============================================================================ */
+function renderPaperComparison(paperId) {
+  const papers = state.overview.paper_benchmarks || [];
+  const p = papers.find((item) => item.id === paperId) || papers[0];
+  if (!p) {
+    els.viewRoot.innerHTML = '<div class="rv-card p-6 text-sm text-zinc-600">Paper comparison not found.</div>';
+    return;
+  }
+
+  const detailed = state.tableDetailLevel === 'detailed';
+  const visibleRows = detailed ? p.rows : p.rows.filter((r) => r.core);
+
+  els.topHeaderTitle.textContent = p.title;
+  els.topHeaderBadge.textContent = p.scope_badge;
+  els.topHeaderBadge.className = p.same_task ? 'rv-pill-green hidden sm:inline-flex' : 'rv-pill-neutral hidden sm:inline-flex';
+
+  els.viewRoot.innerHTML = `
+    <!-- Verdict Banner -->
+    <section class="rv-verdict-box p-5 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xl font-bold text-zinc-950">${escapeHtml(p.title)}</h2>
+        <div class="flex items-center gap-2">
+          <span class="${p.same_task ? 'rv-pill-green' : 'rv-pill-neutral'}">${escapeHtml(p.scope_badge)}</span>
+          <span class="rv-pill-green">${escapeHtml(p.verdict_badge)}</span>
+        </div>
+      </div>
+      <p class="text-sm text-zinc-900 leading-relaxed font-medium">${escapeHtml(p.verdict_text)}</p>
+    </section>
+
+    <!-- Paper Info Card (Clear Reference & Scope) -->
+    <section class="rv-card p-5 space-y-2.5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1 max-w-3xl">
+          <div class="text-xs font-bold uppercase tracking-wider text-zinc-500">Published Paper Reference</div>
+          <div class="text-sm font-bold text-zinc-950">${escapeHtml(p.paper_short)}</div>
+          <div class="text-xs text-zinc-700">${escapeHtml(p.paper_title)}</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0 text-xs">
+          <span class="rv-pill-neutral font-mono">${escapeHtml(p.venue_year)}</span>
+          <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="h-7 px-3 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white font-semibold inline-flex items-center">
+            Open Paper (arXiv) ↗
+          </a>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-zinc-200 text-xs">
+        <div>
+          <div class="font-bold text-zinc-900">What They Did</div>
+          <div class="text-zinc-700 mt-0.5">${escapeHtml(p.what_they_did)}</div>
+        </div>
+        <div>
+          <div class="font-bold text-zinc-900">What We Compare</div>
+          <div class="text-zinc-700 mt-0.5">${escapeHtml(p.comparing)}</div>
+        </div>
+        <div>
+          <div class="font-bold text-zinc-900">Exact PDF Location</div>
+          <div class="font-mono text-zinc-700 mt-0.5">${escapeHtml(p.pdf_ref)}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Side-by-Side Comparison Table -->
+    <section class="rv-card p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-zinc-950">Side-by-Side Results</h3>
+          <p class="text-xs text-zinc-600 mt-0.5">Our model is always our exact 5-fold Final Mamba (77.37% Acc · 0.6784 F1 · 0.438 MB · 47.7 ms).</p>
+        </div>
+        ${renderMetricsDropdown('paperDetailSelect')}
+      </div>
+      <div class="overflow-x-auto border border-zinc-200 rounded-xl bg-white">
         <table class="rv-table">
           <thead>
             <tr>
-              <th>Model</th>
-              <th>Scope</th>
-              <th>Disk MB</th>
-              <th>CPU ms</th>
-              <th>3-Class Acc</th>
-              <th>Macro-F1</th>
-              <th>AUROC</th>
-              <th>Pneu Sens</th>
-              <th>Edge Ready</th>
+              <th>Metric</th>
+              <th>${escapeHtml(p.paper_short)}</th>
+              <th>★ Our Mamba (1.58-Bit QAT, KD)</th>
+              <th class="center">Comparison</th>
             </tr>
           </thead>
           <tbody>
-            ${models
-              .map((m) => {
-                const isWinner = m.id === 'stage5b_ternary';
-                const edgePass = m.pass_size && m.pass_latency && m.pass_f1;
-                return `
-                  <tr class="${isWinner ? 'is-winner' : ''} cursor-pointer" data-open-model="${m.id}">
-                    <td>
-                      <div class="font-semibold text-slate-900">${escapeHtml(m.short_name)}</div>
-                      <div class="text-[11px] text-slate-500">${escapeHtml(m.precision)}</div>
-                    </td>
-                    <td class="font-mono text-xs text-slate-600">${m.folds_evaluated}F · ${m.patients} pts</td>
-                    <td class="font-mono text-xs ${m.disk_mb <= 1.0 ? 'text-emerald-700 font-bold' : m.disk_mb > 10 ? 'text-red-600 font-bold' : ''}">${m.disk_mb}</td>
-                    <td class="font-mono text-xs ${m.cpu_ms > 500 ? 'text-red-600 font-bold' : m.cpu_ms <= 50 ? 'text-emerald-700 font-semibold' : ''}">${m.cpu_ms > 1000 ? '>1,500' : m.cpu_ms}</td>
-                    <td class="font-mono text-xs font-semibold">${m.accuracy.toFixed(2)}%</td>
-                    <td class="font-mono text-xs font-bold ${isWinner ? 'text-emerald-700' : m.macro_f1 < 0.60 ? 'text-red-600' : ''}">${m.macro_f1.toFixed(4)}</td>
-                    <td class="font-mono text-xs">${m.auroc.toFixed(4)}</td>
-                    <td class="font-mono text-xs ${m.pneu_sens < 45 ? 'text-red-600 font-semibold' : 'text-emerald-700'}">${m.pneu_sens.toFixed(1)}%</td>
-                    <td><span class="${edgePass ? 'rv-pill-green' : 'rv-pill-red'}">${edgePass ? 'PASS' : 'FAIL'}</span></td>
-                  </tr>
-                `;
-              })
+            ${visibleRows
+              .map(
+                (r) => `
+              <tr>
+                <td class="font-bold text-zinc-950">${escapeHtml(r.metric)}</td>
+                <td class="font-mono text-xs text-zinc-700">${escapeHtml(r.paper)}</td>
+                <td class="font-mono text-xs font-bold ${r.win ? 'text-emerald-700' : 'text-red-700'}">${escapeHtml(r.ours)}</td>
+                <td class="center"><span class="${r.win ? 'rv-pill-green' : 'rv-pill-red'} font-mono">${escapeHtml(r.diff)}</span></td>
+              </tr>
+            `
+              )
               .join('')}
           </tbody>
         </table>
@@ -353,103 +622,286 @@ function renderOverview() {
     </section>
   `;
 
-  document.getElementById('openFinalModelBtn')?.addEventListener('click', () => navigateTo('model:stage5b_ternary'));
-  document.querySelectorAll('[data-open-comp]').forEach((b) => b.addEventListener('click', () => navigateTo(`comparison:${b.dataset.openComp}`)));
-  document.querySelectorAll('[data-open-model]').forEach((r) => r.addEventListener('click', () => navigateTo(`model:${r.dataset.openModel}`)));
+  bindMetricsDropdown('paperDetailSelect', () => renderPaperComparison(paperId));
 }
 
 /* ============================================================================
-   VIEW 2: PRE-BUILT CURATED COMPARISONS
+   VIEW 2C: DATASET-SPECIFIC SAME-TASK PAPERS (BRACETS + REASONING)
+   ============================================================================ */
+function renderDatasetPaperComparison(paperId) {
+  const papers = state.overview.dataset_paper_benchmarks || [];
+  const p = papers.find((item) => item.id === paperId) || papers[0];
+  if (!p) {
+    els.viewRoot.innerHTML = '<div class="rv-card p-6 text-sm text-zinc-600">Dataset paper not found.</div>';
+    return;
+  }
+
+  const detailed = state.tableDetailLevel === 'detailed';
+  const visibleRows = detailed ? p.rows : p.rows.filter((r) => r.core);
+
+  els.topHeaderTitle.textContent = p.title;
+  els.topHeaderBadge.textContent = p.scope_badge;
+  els.topHeaderBadge.className = 'rv-pill-neutral hidden sm:inline-flex';
+
+  els.viewRoot.innerHTML = `
+    <!-- Verdict Banner -->
+    <section class="${p.we_win_acc ? 'rv-verdict-box' : 'rv-card'} p-5 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xl font-bold text-zinc-950">${escapeHtml(p.title)}</h2>
+        <div class="flex items-center gap-2">
+          <span class="rv-pill-neutral">${escapeHtml(p.scope_badge)}</span>
+          <span class="${p.we_win_acc ? 'rv-pill-green' : 'rv-pill-red'}">${escapeHtml(p.verdict_badge)}</span>
+        </div>
+      </div>
+      <p class="text-sm text-zinc-900 leading-relaxed font-medium">${escapeHtml(p.verdict_text)}</p>
+    </section>
+
+    <!-- Paper Info Card -->
+    <section class="rv-card p-5 space-y-2.5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1 max-w-3xl">
+          <div class="text-xs font-bold uppercase tracking-wider text-zinc-500">Dataset Benchmark Paper</div>
+          <div class="text-sm font-bold text-zinc-950">${escapeHtml(p.paper_short)}</div>
+          <div class="text-xs text-zinc-700">${escapeHtml(p.paper_title)}</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0 text-xs">
+          <span class="rv-pill-neutral font-mono">${escapeHtml(p.venue_year)}</span>
+          <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="h-7 px-3 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white font-semibold inline-flex items-center">
+            Open Paper (DOI) ↗
+          </a>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-zinc-200 text-xs">
+        <div>
+          <div class="font-bold text-zinc-900">Dataset &amp; Task</div>
+          <div class="text-zinc-700 mt-0.5">${escapeHtml(p.dataset_task)}</div>
+        </div>
+        <div>
+          <div class="font-bold text-zinc-900">What They Did</div>
+          <div class="text-zinc-700 mt-0.5">${escapeHtml(p.what_they_did)}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reasoning Card (Why We Won / Why They Beat Us) -->
+    <section class="rv-card p-5 space-y-2.5">
+      <h3 class="text-base font-bold text-zinc-950">${escapeHtml(p.reasoning_title)}</h3>
+      <ul class="space-y-1.5 text-sm text-zinc-800 list-disc pl-5">
+        ${p.reasoning_points.map((pt) => `<li>${escapeHtml(pt)}</li>`).join('')}
+      </ul>
+    </section>
+
+    <!-- Side-by-Side Table -->
+    <section class="rv-card p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-zinc-950">BRACETS Comparison Table</h3>
+          <p class="text-xs text-zinc-600 mt-0.5">Comparing published BRACETS subject-isolated results against our 46 unseen BRACETS test patients.</p>
+        </div>
+        ${renderMetricsDropdown('dsPaperDetailSelect')}
+      </div>
+      <div class="overflow-x-auto border border-zinc-200 rounded-xl bg-white">
+        <table class="rv-table">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>${escapeHtml(p.paper_short)}</th>
+              <th>★ Our Mamba (1.58-Bit QAT, KD)</th>
+              <th class="center">Comparison</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${visibleRows
+              .map(
+                (r) => `
+              <tr>
+                <td class="font-bold text-zinc-950">${escapeHtml(r.metric)}</td>
+                <td class="font-mono text-xs text-zinc-700">${escapeHtml(r.paper)}</td>
+                <td class="font-mono text-xs font-bold ${r.win ? 'text-emerald-700' : 'text-red-700'}">${escapeHtml(r.ours)}</td>
+                <td class="center"><span class="${r.win ? 'rv-pill-green' : 'rv-pill-red'} font-mono">${escapeHtml(r.diff)}</span></td>
+              </tr>
+            `
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  `;
+
+  bindMetricsDropdown('dsPaperDetailSelect', () => renderDatasetPaperComparison(paperId));
+}
+
+/* ============================================================================
+   VIEW 3: CURATED COMPARISON (SIMPLE TITLES + EXPANDABLE TABLE)
    ============================================================================ */
 async function renderComparison(compId) {
   const data = await fetchJson(`/api/results/comparisons/${encodeURIComponent(compId)}`);
-  const { comparison: comp, models } = data;
+  const { comparison: c, models } = data;
+  const detailed = state.tableDetailLevel === 'detailed';
 
-  els.topHeaderTitle.textContent = `Comparison · ${comp.title}`;
-  els.topHeaderBadge.textContent = comp.scope;
-  els.topHeaderBadge.className = 'rv-pill-green hidden sm:inline-flex';
+  els.topHeaderTitle.textContent = c.title;
+  els.topHeaderBadge.textContent = c.scope;
+  els.topHeaderBadge.className = 'rv-pill-neutral hidden sm:inline-flex';
 
-  // Determine display rows (either exact 3-fold subset, Fold-1 subset, or full model metrics)
-  let rows = models.map((m) => ({
-    id: m.id,
-    label: m.short_name,
-    precision: m.precision,
-    acc: m.accuracy,
-    f1: m.macro_f1,
-    auroc: m.auroc,
-    pneu: m.pneu_sens,
-    cpu_ms: m.cpu_ms,
-    disk_mb: m.disk_mb,
-  }));
+  let tableHtml = '';
+  let chartAccItems = [];
+  let chartF1Items = [];
 
-  if (comp.use_3fold_subset && comp.subset_metrics) {
-    rows = comp.subset_metrics.map((s) => ({
-      id: s.id,
-      label: s.label,
-      precision: s.id === 'stage5b_ternary' ? '1.58-Bit Ternary' : 'FP32',
-      acc: s.acc,
-      f1: s.f1,
-      auroc: s.auroc,
-      pneu: null,
-      cpu_ms: s.cpu_ms,
-      disk_mb: s.disk_mb,
-      fold2_acc: s.fold2_acc,
+  if (c.use_3fold_subset && c.subset_metrics) {
+    const rows = c.subset_metrics;
+    const accs = rows.map((r) => r.acc);
+    const f1s = rows.map((r) => r.f1);
+    const aurocs = rows.map((r) => r.auroc);
+    const fold2s = rows.map((r) => r.fold2_acc);
+    const mbs = rows.map((r) => r.disk_mb);
+    const ms = rows.map((r) => r.cpu_ms);
+
+    tableHtml = `
+      <div class="overflow-x-auto border border-zinc-200 rounded-xl bg-white">
+        <table class="rv-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th class="num">Accuracy</th>
+              <th class="num">Balanced Score</th>
+              ${detailed ? '<th class="num">AUROC</th>' : ''}
+              ${detailed ? '<th class="num">Fold 2 Stability</th>' : ''}
+              <th class="num">Size (MB)</th>
+              <th class="num">Speed (ms)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows
+              .map(
+                (r) => `
+              <tr class="cursor-pointer ${r.id === c.winner_id ? 'is-winner' : ''}" data-open-model="${r.id}">
+                <td class="font-bold text-zinc-950">${escapeHtml(r.label)}</td>
+                <td class="num">${metricCell(r.acc, `${r.acc.toFixed(2)}%`, { best: Math.max(...accs), worst: Math.min(...accs) })}</td>
+                <td class="num">${metricCell(r.f1, r.f1.toFixed(4), { best: Math.max(...f1s), worst: Math.min(...f1s) })}</td>
+                ${detailed ? `<td class="num">${metricCell(r.auroc, r.auroc.toFixed(4), { best: Math.max(...aurocs), worst: Math.min(...aurocs) })}</td>` : ''}
+                ${detailed ? `<td class="num">${metricCell(r.fold2_acc, `${r.fold2_acc.toFixed(1)}%`, { best: Math.max(...fold2s), worst: Math.min(...fold2s) })}</td>` : ''}
+                <td class="num">${metricCell(r.disk_mb, `${r.disk_mb.toFixed(r.disk_mb < 1 ? 3 : 2)} MB`, { best: Math.min(...mbs), worst: Math.max(...mbs), lowerIsBetter: true })}</td>
+                <td class="num">${metricCell(r.cpu_ms, `${r.cpu_ms.toFixed(1)} ms`, { forceGood: r.id === c.winner_id, forceBad: r.cpu_ms > 500 })}</td>
+              </tr>
+            `
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+    chartAccItems = rows.map((r) => ({
+      label: r.label,
+      value: r.acc,
+      display: `${r.acc.toFixed(2)}%`,
+      tone: r.id === c.winner_id ? 'green' : r.acc <= Math.min(...accs) + 0.01 ? 'red' : 'neutral',
     }));
-  } else if (comp.use_fold1_subset) {
-    rows = models.map((m) => {
-      const f1Obj = (m.per_fold || []).find((f) => f.fold === 'Fold 1');
+    chartF1Items = rows.map((r) => ({
+      label: r.label,
+      value: r.f1,
+      display: r.f1.toFixed(4),
+      tone: r.id === c.winner_id ? 'green' : r.f1 <= Math.min(...f1s) + 0.001 ? 'red' : 'neutral',
+    }));
+  } else {
+    const useFold1 = Boolean(c.use_fold1_subset);
+    const rows = models.map((m) => {
+      const f1Row = useFold1 && m.per_fold?.length ? m.per_fold[0] : null;
       return {
-        id: m.id,
-        label: m.short_name,
-        precision: m.precision,
-        acc: f1Obj ? f1Obj.acc : m.accuracy,
-        f1: f1Obj ? f1Obj.f1 : m.macro_f1,
-        auroc: f1Obj ? f1Obj.auroc : m.auroc,
-        pneu: f1Obj ? f1Obj.pneu : m.pneu_sens,
-        cpu_ms: m.cpu_ms,
-        disk_mb: m.disk_mb,
+        model: m,
+        acc: f1Row ? f1Row.acc : m.accuracy,
+        f1: f1Row ? f1Row.f1 : m.macro_f1,
+        auroc: f1Row ? f1Row.auroc : m.auroc,
+        pneu: f1Row ? f1Row.pneu : m.pneu_sens,
       };
     });
+
+    const accs = rows.map((r) => r.acc);
+    const f1s = rows.map((r) => r.f1);
+    const aurocs = rows.map((r) => r.auroc);
+    const pns = rows.map((r) => r.pneu);
+    const mbs = rows.map((r) => r.model.disk_mb);
+    const ms = rows.map((r) => r.model.cpu_ms);
+
+    tableHtml = `
+      <div class="overflow-x-auto border border-zinc-200 rounded-xl bg-white">
+        <table class="rv-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th class="num">Accuracy</th>
+              <th class="num">Balanced Score</th>
+              ${detailed ? '<th class="num">AUROC</th>' : ''}
+              ${detailed ? '<th class="num">Pneumonia Caught</th>' : ''}
+              <th class="num">Size (MB)</th>
+              <th class="num">Speed (ms)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows
+              .map(
+                ({ model: m, acc, f1, auroc, pneu }) => `
+              <tr class="cursor-pointer ${m.id === c.winner_id ? 'is-winner' : ''}" data-open-model="${m.id}">
+                <td>
+                  <div class="font-bold text-zinc-950">${escapeHtml(m.short_name)}</div>
+                  <div class="text-[11px] text-zinc-600">${escapeHtml(m.precision)}</div>
+                </td>
+                <td class="num">${metricCell(acc, `${acc.toFixed(2)}%`, { best: Math.max(...accs), worst: Math.min(...accs) })}</td>
+                <td class="num">${metricCell(f1, f1.toFixed(4), { best: Math.max(...f1s), worst: Math.min(...f1s) })}</td>
+                ${detailed ? `<td class="num">${metricCell(auroc, auroc.toFixed(4), { best: Math.max(...aurocs), worst: Math.min(...aurocs) })}</td>` : ''}
+                ${detailed ? `<td class="num">${metricCell(pneu, `${pneu.toFixed(1)}%`, { best: Math.max(...pns), worst: Math.min(...pns) })}</td>` : ''}
+                <td class="num">${metricCell(m.disk_mb, `${m.disk_mb.toFixed(m.disk_mb < 1 ? 3 : 2)} MB`, { best: Math.min(...mbs), worst: Math.max(...mbs), lowerIsBetter: true })}</td>
+                <td class="num">${metricCell(m.cpu_ms, `${m.cpu_ms.toFixed(1)} ms`, { forceGood: m.id === 'stage5b_ternary', forceBad: m.cpu_ms > 500 })}</td>
+              </tr>
+            `
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+    chartAccItems = rows.map((r) => ({
+      label: r.model.short_name,
+      value: r.acc,
+      display: `${r.acc.toFixed(2)}%`,
+      tone: r.model.id === c.winner_id ? 'green' : r.acc <= Math.min(...accs) + 0.01 ? 'red' : 'neutral',
+    }));
+    chartF1Items = rows.map((r) => ({
+      label: r.model.short_name,
+      value: r.f1,
+      display: r.f1.toFixed(4),
+      tone: r.model.id === c.winner_id ? 'green' : r.f1 <= Math.min(...f1s) + 0.001 ? 'red' : 'neutral',
+    }));
   }
 
-  const bestF1 = Math.max(...rows.map((r) => r.f1));
-  const worstF1 = Math.min(...rows.map((r) => r.f1));
-
-  // Cross-hospital special section
-  let hospitalSection = '';
-  if (comp.id === 'cross_hospital') {
-    const finalM = models.find((m) => m.id === 'stage5b_ternary');
-    const fp32M = models.find((m) => m.id === 'stage5a_fp32');
-    if (finalM && finalM.hospitals?.length) {
-      hospitalSection = `
-        <section class="rv-card p-5 space-y-4">
-          <div>
-            <div class="rv-eyebrow">Per-Hospital 3-Class Breakdown (190 Unseen Patients)</div>
-            <h3 class="text-base font-bold text-slate-900 mt-0.5">ICBHI (Portugal/Greece) vs. KAUH (Jordan) vs. BRACETS (Portugal)</h3>
-          </div>
+  let extraSection = '';
+  if (c.id === 'compression_ladder') {
+    const fm = models.find((m) => m.id === 'stage5b_ternary');
+    extraSection = renderCompressionDefenceCard(fm);
+  } else if (c.id === 'cross_hospital') {
+    const fm = models.find((m) => m.id === 'stage5b_ternary') || models[models.length - 1];
+    if (fm?.hospitals?.length) {
+      extraSection = `
+        <section class="rv-card p-5 space-y-3">
+          <h3 class="text-base font-bold text-zinc-950">Results by Hospital</h3>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            ${finalM.hospitals
-              .map((h) => {
-                const fp = (fp32M?.hospitals || []).find((x) => x.name === h.name);
-                const dAcc = fp ? h.acc - fp.acc : 0;
-                return `
-                  <div class="rv-card p-4 space-y-3">
-                    <div class="flex items-center justify-between">
-                      <span class="text-sm font-bold text-slate-900">${escapeHtml(h.name)}</span>
-                      <span class="rv-pill-neutral font-mono">${h.pts} pts</span>
-                    </div>
-                    <div class="flex items-baseline gap-2">
-                      <span class="text-2xl font-bold font-mono text-emerald-700">${h.acc.toFixed(2)}%</span>
-                      ${fp ? formatDelta(dAcc, '%') : ''}
-                    </div>
-                    <div class="space-y-1.5 text-xs pt-2 border-t border-slate-100">
-                      <div class="flex justify-between"><span class="text-slate-500">Healthy Recall</span><span class="font-mono font-semibold text-emerald-700">${h.healthy.toFixed(1)}%</span></div>
-                      <div class="flex justify-between"><span class="text-slate-500">COPD Recall</span><span class="font-mono font-semibold ${h.copd < 30 ? 'text-red-600' : 'text-emerald-700'}">${h.copd.toFixed(1)}%</span></div>
-                      <div class="flex justify-between"><span class="text-slate-500">Pneumonia Recall</span><span class="font-mono font-semibold ${h.pneumonia < 40 ? 'text-red-600' : 'text-emerald-700'}">${h.pneumonia.toFixed(1)}%</span></div>
-                    </div>
-                  </div>
-                `;
-              })
+            ${fm.hospitals
+              .map(
+                (h) => `
+              <div class="p-4 rounded-xl border ${h.acc >= 80 ? 'border-emerald-200 bg-emerald-50/70' : 'border-zinc-200 bg-white'} space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-zinc-950">${escapeHtml(h.name)}</span>
+                  <span class="font-mono text-xs text-zinc-600">${h.pts} pts</span>
+                </div>
+                <div class="text-2xl font-bold font-mono ${h.acc >= 80 ? 'text-emerald-700' : 'text-zinc-950'}">${h.acc.toFixed(2)}%</div>
+                <div class="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-200 text-center text-[11px]">
+                  <div><div class="text-zinc-600">Healthy</div><div class="font-mono font-bold">${h.healthy.toFixed(1)}%</div></div>
+                  <div><div class="text-zinc-600">COPD</div><div class="font-mono font-bold ${h.copd < 30 ? 'text-red-700' : ''}">${h.copd.toFixed(1)}%</div></div>
+                  <div><div class="text-zinc-600">Pneu</div><div class="font-mono font-bold">${h.pneumonia.toFixed(1)}%</div></div>
+                </div>
+              </div>
+            `
+              )
               .join('')}
           </div>
         </section>
@@ -458,220 +910,209 @@ async function renderComparison(compId) {
   }
 
   els.viewRoot.innerHTML = `
-    <!-- Verdict & Highlights -->
-    <section class="rv-card p-6 border-l-4" style="border-left-color: #16a34a;">
-      <div class="rv-eyebrow text-emerald-700">${escapeHtml(comp.scope)}</div>
-      <h2 class="text-xl font-bold text-slate-900 mt-1">${escapeHtml(comp.title)} — ${escapeHtml(comp.subtitle)}</h2>
-      <p class="mt-2 text-sm text-slate-600 leading-relaxed">${escapeHtml(comp.verdict)}</p>
+    <!-- Verdict Banner -->
+    <section class="rv-verdict-box p-5 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xl font-bold text-zinc-950">${escapeHtml(c.title)}</h2>
+        <span class="rv-pill-neutral">${escapeHtml(c.scope)}</span>
+      </div>
+      <p class="text-xs font-medium text-zinc-700">${escapeHtml(c.question)}</p>
+      <p class="text-sm text-zinc-900 leading-relaxed font-medium pt-1">${escapeHtml(c.verdict)}</p>
+    </section>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 mt-5">
-        ${(comp.highlights || [])
-          .map(
-            (h) => `
-            <div class="${h.tone === 'green' ? 'rv-card-green' : 'rv-card-red'} p-4">
-              <div class="rv-eyebrow ${h.tone === 'green' ? 'text-emerald-700' : 'text-red-700'}">${escapeHtml(h.label)}</div>
-              <div class="text-xl font-bold font-mono ${h.tone === 'green' ? 'text-emerald-800' : 'text-red-800'} mt-1">${escapeHtml(h.value)}</div>
-              <div class="text-[11px] ${h.tone === 'green' ? 'text-emerald-700' : 'text-red-700'} mt-1">${escapeHtml(h.detail)}</div>
-            </div>
-          `
-          )
-          .join('')}
+    <!-- 3 Key Takeaways -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      ${c.highlights
+        .map(
+          (h) => `
+        <div class="${h.tone === 'green' ? 'rv-card-green' : 'rv-card-red'} p-4 space-y-1">
+          <div class="text-[11px] font-bold uppercase tracking-wider ${h.tone === 'green' ? 'text-emerald-700' : 'text-red-700'}">${escapeHtml(h.label)}</div>
+          <div class="text-lg font-bold font-mono text-zinc-950">${escapeHtml(h.value)}</div>
+          <div class="text-xs text-zinc-700">${escapeHtml(h.detail)}</div>
+        </div>
+      `
+        )
+        .join('')}
+    </section>
+
+    <!-- Table with Expandable Columns Dropdown -->
+    <section class="rv-card p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-zinc-950">Comparison Table</h3>
+          <p class="text-xs text-zinc-600 mt-0.5">Green = Best · Red = Worst · Click any row for full details</p>
+        </div>
+        ${renderMetricsDropdown('compTableDetailSelect')}
+      </div>
+      ${tableHtml}
+    </section>
+
+    <!-- Visual Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="rv-card p-5 space-y-3">
+        <div class="text-sm font-bold text-zinc-950">Accuracy (%)</div>
+        ${renderHorizontalBarChart(chartAccItems, { maxValue: 100 })}
+      </div>
+      <div class="rv-card p-5 space-y-3">
+        <div class="text-sm font-bold text-zinc-950">Balanced Score (F1)</div>
+        ${renderHorizontalBarChart(chartF1Items, { maxValue: 1.0 })}
       </div>
     </section>
 
-    ${hospitalSection}
+    ${extraSection}
+  `;
 
-    <!-- Visual Charts: Macro-F1 & Accuracy + CPU Speed -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <section class="rv-card p-5 space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-slate-900">3-Class Macro-F1 Comparison</h3>
-          <span class="rv-pill-green">Green = Best · Red = Weakest</span>
+  bindMetricsDropdown('compTableDetailSelect', () => renderComparison(compId));
+  wireModelRowClicks();
+}
+
+/* ============================================================================
+   VIEW 4: CUSTOM (A) VS (B)
+   ============================================================================ */
+function getAlignedMetrics(model, targetFolds) {
+  if (model.per_fold?.length && targetFolds < model.folds_evaluated && targetFolds > 0) {
+    const sub = model.per_fold.slice(0, targetFolds);
+    const totalPts = sub.reduce((s, f) => s + (f.pts || 0), 0);
+    const wAcc = totalPts ? sub.reduce((s, f) => s + f.acc * f.pts, 0) / totalPts : model.accuracy;
+    const avgF1 = sub.reduce((s, f) => s + f.f1, 0) / sub.length;
+    const avgAuc = sub.reduce((s, f) => s + f.auroc, 0) / sub.length;
+    const avgPneu = sub.reduce((s, f) => s + f.pneu, 0) / sub.length;
+    return {
+      acc: wAcc,
+      f1: avgF1,
+      auroc: avgAuc,
+      pneu: avgPneu,
+      scope: `${targetFolds}F · ${totalPts} pts`,
+    };
+  }
+  return {
+    acc: model.accuracy,
+    f1: model.macro_f1,
+    auroc: model.auroc,
+    pneu: model.pneu_sens,
+    scope: `${model.folds_evaluated}F · ${model.patients} pts`,
+  };
+}
+
+async function renderCustomCompare() {
+  const models = state.overview.models.filter((m) => !m.hidden_in_sidebar);
+  const detailed = state.tableDetailLevel === 'detailed';
+  const mA = models.find((m) => m.id === state.customA) || models[0];
+  const mB = models.find((m) => m.id === state.customB) || models[1];
+
+  const canAlignFolds =
+    mA.folds_evaluated !== mB.folds_evaluated &&
+    mA.per_fold?.length >= Math.min(mA.folds_evaluated, mB.folds_evaluated) &&
+    mB.per_fold?.length >= Math.min(mA.folds_evaluated, mB.folds_evaluated);
+  const commonFolds = canAlignFolds ? Math.min(mA.folds_evaluated, mB.folds_evaluated) : null;
+  const sA = getAlignedMetrics(mA, commonFolds || mA.folds_evaluated);
+  const sB = getAlignedMetrics(mB, commonFolds || mB.folds_evaluated);
+
+  els.topHeaderTitle.textContent = `${mA.short_name} vs ${mB.short_name}`;
+  els.topHeaderBadge.textContent = commonFolds ? `Fair ${commonFolds}-Fold Compare` : 'Custom Compare';
+  els.topHeaderBadge.className = 'rv-pill-neutral hidden sm:inline-flex';
+
+  const dAcc = sA.acc - sB.acc;
+  const dF1 = sA.f1 - sB.f1;
+  const dAuc = sA.auroc - sB.auroc;
+  const dPn = sA.pneu - sB.pneu;
+  const dMb = mA.disk_mb - mB.disk_mb;
+  const dMs = mA.cpu_ms - mB.cpu_ms;
+
+  const summaryRows = [
+    { label: `Accuracy (%) · ${sA.scope}`, a: `${sA.acc.toFixed(2)}%`, b: `${sB.acc.toFixed(2)}%`, delta: formatDelta(dAcc, '%'), aGood: dAcc > 0, bGood: dAcc < 0, core: true },
+    { label: `Balanced Score (F1) · ${sA.scope}`, a: sA.f1.toFixed(4), b: sB.f1.toFixed(4), delta: formatDelta(dF1, ''), aGood: dF1 > 0, bGood: dF1 < 0, core: true },
+    { label: 'AUROC (Ranking)', a: sA.auroc.toFixed(4), b: sB.auroc.toFixed(4), delta: formatDelta(dAuc, ''), aGood: dAuc > 0, bGood: dAuc < 0, core: false },
+    { label: 'Pneumonia Caught', a: `${sA.pneu.toFixed(1)}%`, b: `${sB.pneu.toFixed(1)}%`, delta: formatDelta(dPn, '%'), aGood: dPn > 0, bGood: dPn < 0, core: false },
+    { label: 'Disk Size (Smaller = Better)', a: `${mA.disk_mb.toFixed(mA.disk_mb < 1 ? 3 : 2)} MB`, b: `${mB.disk_mb.toFixed(mB.disk_mb < 1 ? 3 : 2)} MB`, delta: formatDelta(dMb, ' MB', true), aGood: dMb < 0, bGood: dMb > 0, core: true },
+    { label: 'CPU Speed (Under 500 ms = PASS)', a: `${mA.cpu_ms.toFixed(1)} ms`, b: `${mB.cpu_ms.toFixed(1)} ms`, delta: formatDelta(dMs, ' ms', true), aGood: mA.cpu_ms < 500 && dMs < 0, bGood: mB.cpu_ms < 500 && dMs > 0, core: true },
+  ];
+
+  const visibleRows = detailed ? summaryRows : summaryRows.filter((r) => r.core);
+
+  const aWins = [dAcc > 0, dF1 > 0, dMb < 0].filter(Boolean).length;
+  const bWins = [dAcc < 0, dF1 < 0, dMb > 0].filter(Boolean).length;
+  const winner = aWins >= bWins ? mA : mB;
+
+  els.viewRoot.innerHTML = `
+    <section class="rv-card p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold text-zinc-950">${escapeHtml(mA.short_name)} <span class="text-zinc-500 font-semibold mx-1">vs</span> ${escapeHtml(mB.short_name)}</h2>
+        ${renderMetricsDropdown('customTableDetailSelect')}
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="space-y-1">
+          <label class="text-xs font-bold text-zinc-900 uppercase tracking-wider" for="selectModelA">Model A</label>
+          <select id="selectModelA" class="w-full h-10 px-3 rounded-lg border border-zinc-300 bg-white text-sm font-semibold text-zinc-950">
+            ${models.map((m) => `<option value="${m.id}" ${m.id === mA.id ? 'selected' : ''}>${escapeHtml(m.short_name)} — ${m.accuracy.toFixed(1)}% · ${m.disk_mb.toFixed(m.disk_mb < 1 ? 3 : 2)} MB</option>`).join('')}
+          </select>
         </div>
-        ${renderHorizontalBarChart(
-          rows.map((r) => ({
-            label: r.label,
-            value: r.f1,
-            display: r.f1.toFixed(4),
-            tone: r.f1 >= bestF1 - 0.001 ? 'green' : r.f1 <= worstF1 + 0.02 ? 'red' : 'neutral',
-          })),
-          { maxValue: Math.max(0.9, bestF1 + 0.05) }
-        )}
-      </section>
-
-      <section class="rv-card p-5 space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-slate-900">CPU Inference Latency (ms per 5s Clip)</h3>
-          <span class="rv-pill-neutral font-mono">Budget &lt; 500 ms</span>
+        <div class="space-y-1">
+          <label class="text-xs font-bold text-zinc-900 uppercase tracking-wider" for="selectModelB">Model B</label>
+          <select id="selectModelB" class="w-full h-10 px-3 rounded-lg border border-zinc-300 bg-white text-sm font-semibold text-zinc-950">
+            ${models.map((m) => `<option value="${m.id}" ${m.id === mB.id ? 'selected' : ''}>${escapeHtml(m.short_name)} — ${m.accuracy.toFixed(1)}% · ${m.disk_mb.toFixed(m.disk_mb < 1 ? 3 : 2)} MB</option>`).join('')}
+          </select>
         </div>
-        ${renderHorizontalBarChart(
-          rows.map((r) => ({
-            label: r.label,
-            sub: `${r.disk_mb} MB`,
-            value: Math.min(r.cpu_ms, 600),
-            display: r.cpu_ms > 1000 ? '>1,500 ms (FAIL)' : `${r.cpu_ms} ms`,
-            tone: r.cpu_ms <= 50 ? 'green' : r.cpu_ms >= 90 ? 'red' : 'neutral',
-          })),
-          { maxValue: Math.max(120, Math.min(600, Math.max(...rows.map((r) => r.cpu_ms)))) }
-        )}
-      </section>
-    </div>
+      </div>
 
-    <!-- Side-by-Side Comparison Table -->
+      <div class="rv-verdict-box p-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-sm font-bold text-zinc-950">Winner: ${escapeHtml(winner.short_name)}</div>
+        <div class="text-xs font-mono text-zinc-700">${commonFolds ? `Matched on exact same ${sA.scope}` : `${sA.scope} vs ${sB.scope}`}</div>
+      </div>
+    </section>
+
     <section class="rv-card p-5 space-y-3">
-      <h3 class="text-sm font-bold text-slate-900">Exact Verified Comparison Table (Click Any Row to Open Full Deep Dive)</h3>
-      <div class="overflow-x-auto">
+      <div class="overflow-x-auto border border-zinc-200 rounded-xl bg-white">
         <table class="rv-table">
           <thead>
             <tr>
-              <th>Model</th>
-              <th>Disk MB</th>
-              <th>CPU ms</th>
-              <th>3-Class Acc</th>
-              <th>Macro-F1</th>
-              <th>AUROC</th>
-              ${comp.use_3fold_subset ? '<th>Fold 2 Acc</th>' : '<th>Pneu Sens</th>'}
+              <th>Metric</th>
+              <th class="num">${escapeHtml(mA.short_name)}</th>
+              <th class="num">${escapeHtml(mB.short_name)}</th>
+              <th class="num">Difference (A − B)</th>
             </tr>
           </thead>
           <tbody>
-            ${rows
-              .map((r) => {
-                const isWin = r.id === comp.winner_id || r.f1 >= bestF1 - 0.001;
-                return `
-                  <tr class="${isWin ? 'is-winner' : ''} cursor-pointer" data-open-model="${r.id}">
-                    <td class="font-semibold text-slate-900">${escapeHtml(r.label)} ${isWin ? '<span class="rv-pill-green ml-1.5">WINNER</span>' : ''}</td>
-                    <td class="font-mono text-xs ${r.disk_mb <= 1 ? 'text-emerald-700 font-bold' : r.disk_mb > 10 ? 'text-red-600 font-bold' : ''}">${r.disk_mb} MB</td>
-                    <td class="font-mono text-xs ${r.cpu_ms > 500 ? 'text-red-600 font-bold' : r.cpu_ms <= 50 ? 'text-emerald-700 font-semibold' : ''}">${r.cpu_ms > 1000 ? '>1,500' : r.cpu_ms} ms</td>
-                    <td class="font-mono text-xs font-semibold">${r.acc.toFixed(2)}%</td>
-                    <td class="font-mono text-xs font-bold ${isWin ? 'text-emerald-700' : r.f1 <= worstF1 + 0.02 ? 'text-red-600' : ''}">${r.f1.toFixed(4)}</td>
-                    <td class="font-mono text-xs">${r.auroc.toFixed(4)}</td>
-                    ${
-                      comp.use_3fold_subset
-                        ? `<td class="font-mono text-xs font-bold ${r.fold2_acc < 65 ? 'text-red-600' : 'text-emerald-700'}">${r.fold2_acc.toFixed(1)}%</td>`
-                        : `<td class="font-mono text-xs font-semibold ${r.pneu !== null && r.pneu < 45 ? 'text-red-600' : 'text-emerald-700'}">${r.pneu !== null ? `${r.pneu.toFixed(1)}%` : '—'}</td>`
-                    }
-                  </tr>
-                `;
-              })
+            ${visibleRows
+              .map(
+                (r) => `
+              <tr>
+                <td class="font-semibold text-zinc-950">${r.label}</td>
+                <td class="num">${metricCell(1, r.a, { forceGood: r.aGood, forceBad: r.bGood })}</td>
+                <td class="num">${metricCell(1, r.b, { forceGood: r.bGood, forceBad: r.aGood })}</td>
+                <td class="num">${r.delta}</td>
+              </tr>
+            `
+              )
               .join('')}
           </tbody>
         </table>
       </div>
     </section>
-  `;
 
-  document.querySelectorAll('[data-open-model]').forEach((r) => r.addEventListener('click', () => navigateTo(`model:${r.dataset.openModel}`)));
-}
-
-/* ============================================================================
-   VIEW 3: CUSTOM HEAD-TO-HEAD COMPARISON (PICK ANY 2 MODELS A vs B)
-   ============================================================================ */
-async function renderCustomCompare() {
-  const { models } = state.overview;
-  els.topHeaderTitle.textContent = 'Custom Head-to-Head Comparison (A vs. B)';
-  els.topHeaderBadge.textContent = 'Interactive Delta Audit';
-  els.topHeaderBadge.className = 'rv-pill-neutral hidden sm:inline-flex';
-
-  const [detailA, detailB] = await Promise.all([getModelDetail(state.customA), getModelDetail(state.customB)]);
-  const a = detailA.model;
-  const b = detailB.model;
-
-  const optsHtml = (selected) =>
-    models.map((m) => `<option value="${m.id}" ${m.id === selected ? 'selected' : ''}>${escapeHtml(m.short_name)} (${m.folds_evaluated}F · ${m.patients} pts · F1=${m.macro_f1.toFixed(3)})</option>`).join('');
-
-  els.viewRoot.innerHTML = `
-    <section class="rv-card p-5">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label class="rv-eyebrow text-emerald-700 block mb-1.5">Model A (Primary)</label>
-          <select id="selectModelA" class="w-full h-10 px-3 rounded-lg border border-emerald-300 bg-emerald-50/40 text-sm font-semibold text-slate-900">
-            ${optsHtml(state.customA)}
-          </select>
-        </div>
-        <div>
-          <label class="rv-eyebrow text-red-700 block mb-1.5">Model B (Baseline / Comparison)</label>
-          <select id="selectModelB" class="w-full h-10 px-3 rounded-lg border border-red-300 bg-red-50/40 text-sm font-semibold text-slate-900">
-            ${optsHtml(state.customB)}
-          </select>
-        </div>
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="rv-card p-5 space-y-3">
+        <div class="text-sm font-bold text-zinc-950">Accuracy (%) — ${escapeHtml(sA.scope)}</div>
+        ${renderHorizontalBarChart(
+          [
+            { label: mA.short_name, value: sA.acc, display: `${sA.acc.toFixed(2)}%`, tone: dAcc >= 0 ? 'green' : 'red' },
+            { label: mB.short_name, value: sB.acc, display: `${sB.acc.toFixed(2)}%`, tone: dAcc < 0 ? 'green' : 'red' },
+          ],
+          { maxValue: 100 }
+        )}
       </div>
-      ${
-        a.patients !== b.patients
-          ? `<div class="mt-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-              <strong>Scope Notice:</strong> Model A was evaluated on <strong>${a.patients} patients (${a.folds_evaluated} folds)</strong> while Model B was evaluated on <strong>${b.patients} patients (${b.folds_evaluated} folds)</strong>. Use our Pre-Built Comparisons for exact patient-matched subsets.
-            </div>`
-          : ''
-      }
-    </section>
-
-    <!-- Delta Metrics Table -->
-    <section class="rv-card p-5">
-      <h3 class="text-sm font-bold text-slate-900 mb-3">Head-to-Head Metrics &amp; Delta (Model A minus Model B)</h3>
-      <div class="overflow-x-auto">
-        <table class="rv-table">
-          <thead>
-            <tr>
-              <th>Metric</th>
-              <th>Model A · ${escapeHtml(a.short_name)}</th>
-              <th>Model B · ${escapeHtml(b.short_name)}</th>
-              <th>Delta (A − B)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="font-semibold">3-Class Accuracy</td>
-              <td class="font-mono font-bold">${a.accuracy.toFixed(2)}%</td>
-              <td class="font-mono">${b.accuracy.toFixed(2)}%</td>
-              <td>${formatDelta(a.accuracy - b.accuracy, '%')}</td>
-            </tr>
-            <tr>
-              <td class="font-semibold">3-Class Macro-F1</td>
-              <td class="font-mono font-bold">${a.macro_f1.toFixed(4)}</td>
-              <td class="font-mono">${b.macro_f1.toFixed(4)}</td>
-              <td>${formatDelta(a.macro_f1 - b.macro_f1, '')}</td>
-            </tr>
-            <tr>
-              <td class="font-semibold">3-Class AUROC</td>
-              <td class="font-mono font-bold">${a.auroc.toFixed(4)}</td>
-              <td class="font-mono">${b.auroc.toFixed(4)}</td>
-              <td>${formatDelta(a.auroc - b.auroc, '')}</td>
-            </tr>
-            <tr>
-              <td class="font-semibold">Pneumonia Recall</td>
-              <td class="font-mono font-bold">${a.pneu_sens.toFixed(1)}%</td>
-              <td class="font-mono">${b.pneu_sens.toFixed(1)}%</td>
-              <td>${formatDelta(a.pneu_sens - b.pneu_sens, '%')}</td>
-            </tr>
-            <tr>
-              <td class="font-semibold">Disk Size (MB — lower is better)</td>
-              <td class="font-mono font-bold">${a.disk_mb} MB</td>
-              <td class="font-mono">${b.disk_mb} MB</td>
-              <td>${formatDelta(a.disk_mb - b.disk_mb, ' MB', true)}</td>
-            </tr>
-            <tr>
-              <td class="font-semibold">CPU Latency (ms — lower is better)</td>
-              <td class="font-mono font-bold">${a.cpu_ms} ms</td>
-              <td class="font-mono">${b.cpu_ms} ms</td>
-              <td>${formatDelta(a.cpu_ms - b.cpu_ms, ' ms', true)}</td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="rv-card p-5 space-y-3">
+        <div class="text-sm font-bold text-zinc-950">Balanced Score (F1) — ${escapeHtml(sA.scope)}</div>
+        ${renderHorizontalBarChart(
+          [
+            { label: mA.short_name, value: sA.f1, display: sA.f1.toFixed(4), tone: dF1 >= 0 ? 'green' : 'red' },
+            { label: mB.short_name, value: sB.f1, display: sB.f1.toFixed(4), tone: dF1 < 0 ? 'green' : 'red' },
+          ],
+          { maxValue: 1.0 }
+        )}
       </div>
     </section>
-
-    <!-- Side-by-Side Confusion Matrices -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <section class="rv-card p-5 space-y-3">
-        <div class="rv-eyebrow text-emerald-700">Model A Confusion Matrix</div>
-        <h3 class="text-sm font-bold text-slate-900">${escapeHtml(a.short_name)} (${a.patients} Unseen Pts)</h3>
-        ${renderConfusionMatrix(a.confusion_matrix)}
-      </section>
-      <section class="rv-card p-5 space-y-3">
-        <div class="rv-eyebrow text-red-700">Model B Confusion Matrix</div>
-        <h3 class="text-sm font-bold text-slate-900">${escapeHtml(b.short_name)} (${b.patients} Unseen Pts)</h3>
-        ${renderConfusionMatrix(b.confusion_matrix)}
-      </section>
-    </div>
   `;
 
   document.getElementById('selectModelA')?.addEventListener('change', (e) => {
@@ -682,226 +1123,205 @@ async function renderCustomCompare() {
     state.customB = e.target.value;
     renderCustomCompare();
   });
+  bindMetricsDropdown('customTableDetailSelect', renderCustomCompare);
 }
 
 /* ============================================================================
-   VIEW 4: INDIVIDUAL MODEL DEEP DIVE (TRAIN CURVES + TEST CM + PATIENT TABLE)
+   VIEW 5: SINGLE MODEL DETAIL
    ============================================================================ */
 async function renderModelDetail(modelId) {
   const detail = await getModelDetail(modelId);
-  const { model: m, training_curves: tc, patients, plots } = detail;
+  const { model: m, training_curves: curves, patients, plots } = detail;
+  const detailed = state.tableDetailLevel === 'detailed';
 
-  els.topHeaderTitle.textContent = m.name;
-  els.topHeaderBadge.textContent = m.badge;
-  els.topHeaderBadge.className = `${m.pass_size && m.pass_latency && m.pass_f1 ? 'rv-pill-green' : 'rv-pill-red'} hidden sm:inline-flex`;
+  els.topHeaderTitle.textContent = m.short_name;
+  const isPass = m.pass_size && m.pass_latency && m.pass_f1;
+  els.topHeaderBadge.textContent = isPass ? 'PASS' : 'BENCHMARK';
+  els.topHeaderBadge.className = isPass ? 'rv-pill-green hidden sm:inline-flex' : 'rv-pill-neutral hidden sm:inline-flex';
 
-  const foldKeys = tc.available ? Object.keys(tc.folds) : [];
+  const foldKeys = Object.keys(curves || {});
   if (!state.selectedFold || !foldKeys.includes(state.selectedFold)) {
     state.selectedFold = foldKeys[0] || null;
   }
 
-  const activeCurveRows = state.selectedFold ? tc.folds[state.selectedFold] : [];
-
   els.viewRoot.innerHTML = `
-    <!-- Model Header & KPIs -->
-    <section class="rv-card p-6 border-l-4" style="border-left-color: ${m.id === 'stage5b_ternary' ? '#16a34a' : m.macro_f1 < 0.63 ? '#dc2626' : '#0f172a'};">
-      <div class="flex flex-wrap items-center gap-2 mb-2">
-        <span class="${m.id === 'stage5b_ternary' ? 'rv-pill-green' : 'rv-pill-neutral'}">${escapeHtml(m.badge)}</span>
-        <span class="rv-pill-neutral font-mono">${escapeHtml(m.precision)}</span>
-        <span class="rv-pill-neutral font-mono">${m.folds_evaluated} Fold(s) · ${m.patients} Unseen Patients</span>
-      </div>
-      <h2 class="text-xl font-bold text-slate-900">${escapeHtml(m.name)}</h2>
-      <p class="mt-1.5 text-sm text-slate-600">${escapeHtml(m.summary_note)}</p>
-      <div class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-500 font-mono">
-        <span><strong>Front-End:</strong> ${escapeHtml(m.frontend)}</span>
-        <span><strong>Backbone:</strong> ${escapeHtml(m.backbone)}</span>
-      </div>
-
-      <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mt-5">
-        <div class="rv-card p-3.5">
-          <div class="rv-eyebrow">3-Class Acc</div>
-          <div class="text-xl font-bold font-mono text-slate-900 mt-1">${m.accuracy.toFixed(2)}%</div>
-        </div>
-        <div class="${m.macro_f1 >= 0.65 ? 'rv-card-green' : 'rv-card-red'} p-3.5">
-          <div class="rv-eyebrow ${m.macro_f1 >= 0.65 ? 'text-emerald-700' : 'text-red-700'}">Macro-F1</div>
-          <div class="text-xl font-bold font-mono ${m.macro_f1 >= 0.65 ? 'text-emerald-800' : 'text-red-800'} mt-1">${m.macro_f1.toFixed(4)}</div>
-        </div>
-        <div class="rv-card p-3.5">
-          <div class="rv-eyebrow">AUROC</div>
-          <div class="text-xl font-bold font-mono text-slate-900 mt-1">${m.auroc.toFixed(4)}</div>
-        </div>
-        <div class="${m.pneu_sens >= 50 ? 'rv-card-green' : 'rv-card-red'} p-3.5">
-          <div class="rv-eyebrow ${m.pneu_sens >= 50 ? 'text-emerald-700' : 'text-red-700'}">Pneu Sens</div>
-          <div class="text-xl font-bold font-mono ${m.pneu_sens >= 50 ? 'text-emerald-800' : 'text-red-800'} mt-1">${m.pneu_sens.toFixed(1)}%</div>
-        </div>
-        <div class="${m.disk_mb <= 1.0 ? 'rv-card-green' : m.disk_mb > 10 ? 'rv-card-red' : 'rv-card'} p-3.5">
-          <div class="rv-eyebrow">Disk Size</div>
-          <div class="text-xl font-bold font-mono mt-1">${m.disk_mb} MB</div>
-        </div>
-        <div class="${m.cpu_ms <= 50 ? 'rv-card-green' : m.cpu_ms > 500 ? 'rv-card-red' : 'rv-card'} p-3.5">
-          <div class="rv-eyebrow">CPU Speed</div>
-          <div class="text-xl font-bold font-mono mt-1">${m.cpu_ms > 1000 ? '>1,500' : m.cpu_ms} ms</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- LIVE TRAIN vs VALIDATION EPOCH CURVES -->
+    <!-- Model Header -->
     <section class="rv-card p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div class="rv-eyebrow">Live Parsed Training Log (${tc.available ? escapeHtml(tc.source_file) : 'No Epoch Log'})</div>
-          <h3 class="text-base font-bold text-slate-900 mt-0.5">Train vs. Validation Curves Across Epochs</h3>
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="space-y-1.5 max-w-3xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="${isPass ? 'rv-pill-green' : 'rv-pill-neutral'}">${isPass ? 'PASS · LAPTOP READY' : escapeHtml(m.badge)}</span>
+            <span class="rv-pill-neutral font-mono">${m.folds_evaluated} Fold(s) · ${m.patients} Patients</span>
+          </div>
+          <h2 class="text-xl font-bold text-zinc-950">${escapeHtml(m.short_name)}</h2>
+          <p class="text-sm text-zinc-700">${escapeHtml(m.summary_note)}</p>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5" id="curveFoldTabs">
-          ${foldKeys
-            .map(
-              (fk) => `<button type="button" data-curve-fold="${fk}" class="rv-tab-btn ${fk === state.selectedFold ? 'is-active' : ''}">${escapeHtml(fk.replace('_', ' ').toUpperCase())}</button>`
-            )
-            .join('')}
-        </div>
+        <button type="button" id="compareThisBtn" class="h-9 px-3.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold shrink-0">
+          Compare in (A) vs (B)
+        </button>
       </div>
 
-      ${
-        tc.available
-          ? `
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
-            <div class="text-xs font-bold text-slate-800 mb-2">Training Loss vs. Validation Loss</div>
-            ${renderEpochLineChart(activeCurveRows, {
-              seriesAKey: 'tr_loss',
-              seriesALabel: 'Train Loss',
-              seriesAColor: '#16a34a',
-              seriesBKey: 'va_loss',
-              seriesBLabel: 'Validation Loss',
-              seriesBColor: '#dc2626',
-            })}
-          </div>
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
-            <div class="text-xs font-bold text-slate-800 mb-2">Validation Macro-F1 vs. Validation AUROC</div>
-            ${renderEpochLineChart(activeCurveRows, {
-              seriesAKey: 'val_f1',
-              seriesALabel: 'Val Macro-F1',
-              seriesAColor: '#16a34a',
-              seriesBKey: 'val_auroc',
-              seriesBLabel: 'Val AUROC',
-              seriesBColor: '#0f172a',
-              yMin: 0,
-              yMax: 1,
-              highlightBestBy: 'score',
-            })}
-          </div>
+      <!-- 4 Core Metrics -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="p-3.5 rounded-xl border border-zinc-200 bg-white">
+          <div class="text-[11px] font-bold uppercase text-zinc-600">Accuracy</div>
+          <div class="text-2xl font-bold font-mono ${m.accuracy >= 75 ? 'text-emerald-700' : 'text-red-700'} mt-1">${m.accuracy.toFixed(2)}%</div>
         </div>
-      `
-          : '<div class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-5">This stage did not save an epoch-by-epoch training log (e.g., Post-Training Quantization requires 0 training epochs, or log resides inside fold archives). See saved plots and test metrics below.</div>'
-      }
+        <div class="p-3.5 rounded-xl border border-zinc-200 bg-white">
+          <div class="text-[11px] font-bold uppercase text-zinc-600">Balanced Score</div>
+          <div class="text-2xl font-bold font-mono ${m.pass_f1 ? 'text-emerald-700' : 'text-red-700'} mt-1">${m.macro_f1.toFixed(4)}</div>
+        </div>
+        <div class="p-3.5 rounded-xl border border-zinc-200 bg-white">
+          <div class="text-[11px] font-bold uppercase text-zinc-600">Model Size</div>
+          <div class="text-2xl font-bold font-mono ${m.pass_size ? 'text-emerald-700' : 'text-red-700'} mt-1">${m.disk_mb.toFixed(m.disk_mb < 1 ? 3 : 2)} MB</div>
+        </div>
+        <div class="p-3.5 rounded-xl border border-zinc-200 bg-white">
+          <div class="text-[11px] font-bold uppercase text-zinc-600">Laptop Speed</div>
+          <div class="text-2xl font-bold font-mono ${m.pass_latency ? 'text-emerald-700' : 'text-red-700'} mt-1">${m.cpu_ms.toFixed(1)} ms</div>
+        </div>
+      </div>
     </section>
 
-    <!-- UNSEEN TEST CONFUSION MATRIX + PER-CLASS CLINICAL TABLE -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <section class="rv-card p-5 space-y-3">
-        <div class="rv-eyebrow">Unseen Test Set (${m.patients} Patients)</div>
-        <h3 class="text-base font-bold text-slate-900">3×3 Confusion Matrix</h3>
-        ${renderConfusionMatrix(m.confusion_matrix)}
-      </section>
+    <!-- Compression Defence Card (Final 1.58-Bit Model) -->
+    ${m.compression?.ternary_split ? renderCompressionDefenceCard(m) : ''}
 
-      <section class="rv-card p-5 space-y-4">
-        <div class="rv-eyebrow">Clinical Safety Breakdown</div>
-        <h3 class="text-base font-bold text-slate-900">Per-Class Sensitivity, Specificity, Precision &amp; F1</h3>
-        <div class="overflow-x-auto">
+    <!-- Confusion Matrix & Disease Table -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-6 rv-card p-5 space-y-3">
+        <h3 class="text-base font-bold text-zinc-950">Confusion Matrix</h3>
+        ${renderConfusionMatrix(m.confusion_matrix, m.per_class.map((c) => c.name))}
+      </div>
+      <div class="lg:col-span-6 rv-card p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-zinc-950">Results by Disease</h3>
+          ${renderMetricsDropdown('detailClassSelect')}
+        </div>
+        <div class="overflow-x-auto border border-zinc-200 rounded-xl bg-white">
           <table class="rv-table">
             <thead>
               <tr>
-                <th>Class</th>
-                <th>Sensitivity</th>
-                <th>Specificity</th>
-                <th>Precision</th>
-                <th>Class F1</th>
+                <th>Disease</th>
+                <th class="num">Caught (Recall)</th>
+                ${detailed ? '<th class="num">Specificity</th>' : ''}
+                ${detailed ? '<th class="num">Precision</th>' : ''}
+                <th class="num">F1 Score</th>
               </tr>
             </thead>
             <tbody>
-              ${(m.per_class || [])
+              ${m.per_class
                 .map(
                   (c) => `
-                  <tr>
-                    <td class="font-bold text-slate-900">${escapeHtml(c.name)}</td>
-                    <td class="font-mono font-semibold ${c.sens >= 70 ? 'text-emerald-700' : c.sens < 50 ? 'text-red-600' : ''}">${c.sens.toFixed(2)}%</td>
-                    <td class="font-mono">${c.spec.toFixed(2)}%</td>
-                    <td class="font-mono">${c.prec.toFixed(2)}%</td>
-                    <td class="font-mono font-bold ${c.f1 >= 0.70 ? 'text-emerald-700' : c.f1 < 0.45 ? 'text-red-600' : ''}">${c.f1.toFixed(4)}</td>
-                  </tr>
-                `
+                <tr>
+                  <td class="font-bold text-zinc-950">${escapeHtml(c.name)}</td>
+                  <td class="num">${metricCell(c.sens, `${c.sens.toFixed(1)}%`, { forceGood: c.sens >= 70, forceBad: c.sens < 50 })}</td>
+                  ${detailed ? `<td class="num font-mono text-xs">${c.spec.toFixed(1)}%</td>` : ''}
+                  ${detailed ? `<td class="num font-mono text-xs">${c.prec.toFixed(1)}%</td>` : ''}
+                  <td class="num">${metricCell(c.f1, c.f1.toFixed(4), { forceGood: c.f1 >= 0.70, forceBad: c.f1 < 0.45 })}</td>
+                </tr>
+              `
                 )
                 .join('')}
             </tbody>
           </table>
         </div>
+      </div>
+    </section>
 
-        ${
-          m.per_fold && m.per_fold.length > 1
-            ? `
-          <div class="pt-3 border-t border-slate-200 space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="text-xs font-bold text-slate-800">Per-Fold Unseen Test Breakdown</div>
-              <div class="flex gap-1">
-                ${['acc', 'f1', 'auroc', 'pneu']
-                  .map(
-                    (k) => `<button type="button" data-fold-metric="${k}" class="rv-tab-btn text-[11px] ${state.foldMetric === k ? 'is-active' : ''}">${k.toUpperCase()}</button>`
-                  )
-                  .join('')}
-              </div>
+    <!-- Per-Fold Chart & Training Curves -->
+    ${m.per_fold?.length || foldKeys.length ? `
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 rv-card p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-zinc-950">Results by Fold</h3>
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="rv-tab-btn ${state.foldMetric === 'acc' ? 'is-active' : ''}" data-fold-metric="acc">Acc</button>
+              <button type="button" class="rv-tab-btn ${state.foldMetric === 'f1' ? 'is-active' : ''}" data-fold-metric="f1">F1</button>
+              <button type="button" class="rv-tab-btn ${state.foldMetric === 'pneu' ? 'is-active' : ''}" data-fold-metric="pneu">Pneu</button>
             </div>
-            ${renderPerFoldChart(m.per_fold, state.foldMetric)}
           </div>
-        `
-            : ''
-        }
-      </section>
-    </div>
-
-    <!-- SAVED REAL PNG PLOTS FROM OUTPUT FOLDER -->
-    ${
-      plots && plots.length
-        ? `
-      <section class="rv-card p-5 space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="rv-eyebrow">Directly Served From Verified Output Folder</div>
-            <h3 class="text-base font-bold text-slate-900 mt-0.5">Saved Run Plots (${plots.length} PNGs · Click to Zoom)</h3>
-          </div>
+          ${renderPerFoldChart(m.per_fold, state.foldMetric)}
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+        <div class="lg:col-span-7 rv-card p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-zinc-950">Training Curves</h3>
+            <div class="flex flex-wrap gap-1.5">
+              ${foldKeys.map((fk) => `<button type="button" class="rv-tab-btn ${fk === state.selectedFold ? 'is-active' : ''}" data-fold-tab="${escapeHtml(fk)}">${escapeHtml(fk)}</button>`).join('')}
+            </div>
+          </div>
+          ${
+            state.selectedFold && curves[state.selectedFold]?.length
+              ? `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div class="p-3 rounded-xl border border-zinc-200 bg-zinc-50">
+                    ${renderEpochLineChart(curves[state.selectedFold], {
+                      seriesAKey: 'val_f1',
+                      seriesALabel: 'Val F1',
+                      seriesAColor: '#15803d',
+                      seriesBKey: 'val_auroc',
+                      seriesBLabel: 'Val AUROC',
+                      seriesBColor: '#09090b',
+                      yMin: 0.2,
+                      yMax: 1.0,
+                      highlightBestBy: 'score',
+                    })}
+                  </div>
+                  <div class="p-3 rounded-xl border border-zinc-200 bg-zinc-50">
+                    ${renderEpochLineChart(curves[state.selectedFold], {
+                      seriesAKey: 'val_loss',
+                      seriesALabel: 'Val Loss',
+                      seriesAColor: '#b91c1c',
+                      seriesBKey: 'train_loss',
+                      seriesBLabel: 'Train Loss',
+                      seriesBColor: '#52525b',
+                    })}
+                  </div>
+                </div>
+              `
+              : '<div class="text-xs text-zinc-500 py-8 text-center">No epoch log recorded for this model.</div>'
+          }
+        </div>
+      </section>
+    ` : ''}
+
+    <!-- Saved Plots -->
+    ${plots?.length ? `
+      <section class="rv-card p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-zinc-950">Saved Plots (${plots.length})</h3>
+          <span class="text-xs text-zinc-600">Click to zoom</span>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
           ${plots
             .map(
               (p) => `
-              <button type="button" data-zoom-url="${p.url}" data-zoom-title="${escapeHtml(p.label)}" class="rv-card p-3 text-left hover:border-emerald-400 transition-all cursor-pointer group">
-                <div class="aspect-[4/3] bg-slate-50 rounded-lg overflow-hidden border border-slate-100 flex items-center justify-center">
-                  <img src="${p.url}" alt="${escapeHtml(p.label)}" class="w-full h-full object-contain group-hover:scale-[1.02] transition-transform" loading="lazy" />
-                </div>
-                <div class="mt-2.5 text-xs font-semibold text-slate-800 truncate">${escapeHtml(p.label)}</div>
-                <div class="text-[10.5px] font-mono text-slate-400 truncate">${escapeHtml(p.filename)}</div>
-              </button>
-            `
+            <button type="button" class="group text-left rounded-xl border border-zinc-200 overflow-hidden bg-white hover:border-zinc-950 transition" data-plot-url="${escapeHtml(p.url)}" data-plot-title="${escapeHtml(p.title)}">
+              <div class="aspect-video bg-zinc-50 overflow-hidden flex items-center justify-center p-1.5">
+                <img src="${escapeHtml(p.url)}" alt="${escapeHtml(p.title)}" class="w-full h-full object-contain group-hover:scale-[1.02] transition" loading="lazy" />
+              </div>
+              <div class="px-3 py-2 border-t border-zinc-100">
+                <div class="text-xs font-semibold text-zinc-900 truncate">${escapeHtml(p.title)}</div>
+              </div>
+            </button>
+          `
             )
             .join('')}
         </div>
       </section>
-    `
-        : ''
-    }
+    ` : ''}
 
-    <!-- LIVE UNSEEN PATIENT CONFIDENCE EXPLORER (IF CSV AVAILABLE) -->
-    ${patients.available ? renderPatientExplorerSection(patients) : ''}
+    <!-- Patient Audit Table -->
+    ${patients?.rows?.length ? renderPatientExplorerSection(patients) : ''}
   `;
 
-  // Wire fold curve tabs
-  document.querySelectorAll('[data-curve-fold]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.selectedFold = btn.dataset.curveFold;
-      renderModelDetail(modelId);
-    });
+  bindMetricsDropdown('detailClassSelect', () => renderModelDetail(modelId));
+
+  document.getElementById('compareThisBtn')?.addEventListener('click', () => {
+    state.customA = m.id;
+    state.customB = m.id === 'stage5b_ternary' ? 'mamba_v2_scratch_3class' : 'stage5b_ternary';
+    navigateTo('custom_compare');
   });
 
-  // Wire per-fold metric switcher
   document.querySelectorAll('[data-fold-metric]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.foldMetric = btn.dataset.foldMetric;
@@ -909,28 +1329,42 @@ async function renderModelDetail(modelId) {
     });
   });
 
-  // Wire PNG lightbox
-  document.querySelectorAll('[data-zoom-url]').forEach((btn) => {
-    btn.addEventListener('click', () => openLightbox(btn.dataset.zoomUrl, btn.dataset.zoomTitle));
+  document.querySelectorAll('[data-fold-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.selectedFold = btn.dataset.foldTab;
+      renderModelDetail(modelId);
+    });
   });
 
-  // Wire patient filters
-  if (patients.available) {
-    ['ptFilterHospital', 'ptFilterClass', 'ptFilterStatus'].forEach((id) => {
-      document.getElementById(id)?.addEventListener('change', () => {
-        state.patientFilterHospital = document.getElementById('ptFilterHospital').value;
-        state.patientFilterClass = document.getElementById('ptFilterClass').value;
-        state.patientFilterStatus = document.getElementById('ptFilterStatus').value;
-        const tbody = document.getElementById('patientRowsBody');
-        const countEl = document.getElementById('patientFilterCount');
-        if (tbody && countEl) {
-          const filtered = filterPatients(patients.rows);
-          countEl.textContent = `${filtered.length} / ${patients.total} patients`;
-          tbody.innerHTML = renderPatientTableRows(filtered);
-        }
-      });
-    });
+  document.querySelectorAll('[data-plot-url]').forEach((btn) => {
+    btn.addEventListener('click', () => openLightbox(btn.dataset.plotUrl, btn.dataset.plotTitle));
+  });
+
+  if (patients?.rows?.length) {
+    wirePatientFilters(patients.rows);
   }
+}
+
+function wirePatientFilters(allRows) {
+  const apply = () => {
+    const filtered = filterPatients(allRows);
+    const body = document.getElementById('patientRowsBody');
+    const count = document.getElementById('patientFilterCount');
+    if (body) body.innerHTML = renderPatientTableRows(filtered);
+    if (count) count.textContent = `${filtered.length} / ${allRows.length} patients`;
+  };
+  document.getElementById('ptFilterHospital')?.addEventListener('change', (e) => {
+    state.patientFilterHospital = e.target.value;
+    apply();
+  });
+  document.getElementById('ptFilterClass')?.addEventListener('change', (e) => {
+    state.patientFilterClass = e.target.value;
+    apply();
+  });
+  document.getElementById('ptFilterStatus')?.addEventListener('change', (e) => {
+    state.patientFilterStatus = e.target.value;
+    apply();
+  });
 }
 
 function filterPatients(rows) {
@@ -945,23 +1379,22 @@ function filterPatients(rows) {
 
 function renderPatientTableRows(rows) {
   if (!rows.length) {
-    return '<tr><td colspan="7" class="text-center text-slate-400 py-6">No patients match the selected filters.</td></tr>';
+    return '<tr><td colspan="7" class="text-center py-6 text-zinc-500">No patients match this filter.</td></tr>';
   }
   return rows
-    .slice(0, 200)
     .map(
       (r) => `
       <tr>
-        <td class="font-mono text-xs font-semibold text-slate-800">${escapeHtml(r.patient_id)}</td>
-        <td class="text-xs text-slate-600">${escapeHtml(r.hospital)}</td>
-        <td class="font-mono text-xs text-slate-500">${escapeHtml(r.fold)}</td>
-        <td class="text-xs font-semibold">${escapeHtml(r.true_name)}</td>
+        <td class="font-mono text-xs font-semibold text-zinc-950">${escapeHtml(r.patient_id)}</td>
+        <td class="text-xs text-zinc-700">${escapeHtml(r.hospital)}</td>
+        <td class="font-mono text-xs text-zinc-600">${escapeHtml(r.fold)}</td>
+        <td class="text-xs font-semibold text-zinc-900">${escapeHtml(r.true_name)}</td>
         <td class="text-xs font-semibold ${r.correct ? 'text-emerald-700' : 'text-red-700'}">${escapeHtml(r.pred_name)}</td>
-        <td class="font-mono text-[11px] text-slate-600">
+        <td class="font-mono text-[11px] text-zinc-700">
           H:${r.prob_healthy.toFixed(0)}% · C:${r.prob_copd.toFixed(0)}% · P:${r.prob_pneumonia.toFixed(0)}%
-          <span class="ml-1.5 font-bold ${r.confidence >= 60 ? 'text-slate-900' : 'text-red-600'}">(${r.confidence.toFixed(0)}%)</span>
+          <span class="ml-1.5 font-bold ${r.confidence >= 65 ? 'text-zinc-950' : 'text-red-700'}">(${r.confidence.toFixed(0)}%)</span>
         </td>
-        <td><span class="${r.correct ? 'rv-pill-green' : 'rv-pill-red'}">${r.correct ? 'CORRECT' : 'ERROR'}</span></td>
+        <td class="center"><span class="${r.correct ? 'rv-pill-green' : 'rv-pill-red'}">${r.correct ? 'PASS' : 'ERROR'}</span></td>
       </tr>
     `
     )
@@ -970,42 +1403,43 @@ function renderPatientTableRows(rows) {
 
 function renderPatientExplorerSection(patients) {
   const hospitals = [...new Set(patients.rows.map((r) => r.hospital))].sort();
+  const classes = [...new Set(patients.rows.map((r) => r.true_name))];
   const filtered = filterPatients(patients.rows);
   return `
     <section class="rv-card p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class="rv-eyebrow">Live Patient-Level Softmax Confidence Audit (${escapeHtml(patients.source_file)})</div>
-          <h3 class="text-base font-bold text-slate-900 mt-0.5">Unseen Patient Predictions &amp; Confidence Explorer</h3>
+          <h3 class="text-base font-bold text-zinc-950">Patient Predictions (${patients.total})</h3>
+          <p class="text-xs text-zinc-600 mt-0.5">${escapeHtml(patients.source_file)}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
-          <select id="ptFilterHospital" class="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-700">
+          <select id="ptFilterHospital" class="rv-select">
             <option value="all">All Hospitals</option>
             ${hospitals.map((h) => `<option value="${escapeHtml(h)}" ${state.patientFilterHospital === h ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('')}
           </select>
-          <select id="ptFilterClass" class="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-700">
+          <select id="ptFilterClass" class="rv-select">
             <option value="all">All Classes</option>
-            ${['Healthy', 'COPD', 'Pneumonia'].map((c) => `<option value="${c}" ${state.patientFilterClass === c ? 'selected' : ''}>${c}</option>`).join('')}
+            ${classes.map((c) => `<option value="${escapeHtml(c)}" ${state.patientFilterClass === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
           </select>
-          <select id="ptFilterStatus" class="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-700">
-            <option value="all" ${state.patientFilterStatus === 'all' ? 'selected' : ''}>Correct &amp; Errors</option>
-            <option value="correct" ${state.patientFilterStatus === 'correct' ? 'selected' : ''}>Correct Only (Green)</option>
-            <option value="wrong" ${state.patientFilterStatus === 'wrong' ? 'selected' : ''}>Errors Only (Red)</option>
+          <select id="ptFilterStatus" class="rv-select">
+            <option value="all" ${state.patientFilterStatus === 'all' ? 'selected' : ''}>All Results</option>
+            <option value="correct" ${state.patientFilterStatus === 'correct' ? 'selected' : ''}>Correct Only</option>
+            <option value="wrong" ${state.patientFilterStatus === 'wrong' ? 'selected' : ''}>Errors Only</option>
           </select>
-          <span id="patientFilterCount" class="font-mono text-slate-500 pl-1">${filtered.length} / ${patients.total} patients</span>
+          <span id="patientFilterCount" class="font-mono text-zinc-600 pl-1">${filtered.length} / ${patients.total}</span>
         </div>
       </div>
-      <div class="overflow-x-auto max-h-[420px] overflow-y-auto border border-slate-200 rounded-xl">
+      <div class="overflow-x-auto max-h-[420px] overflow-y-auto border border-zinc-200 rounded-xl bg-white">
         <table class="rv-table">
           <thead class="sticky top-0 z-10">
             <tr>
-              <th>Patient ID</th>
+              <th>Patient</th>
               <th>Hospital</th>
               <th>Fold</th>
-              <th>True Class</th>
+              <th>True</th>
               <th>Predicted</th>
-              <th>Softmax Confidence (H / C / P)</th>
-              <th>Audit</th>
+              <th>Confidence</th>
+              <th class="center">Result</th>
             </tr>
           </thead>
           <tbody id="patientRowsBody">

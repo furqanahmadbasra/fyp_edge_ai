@@ -83,16 +83,25 @@ Let's break down **every single stage** in simple English!
 
 ---
 
-### Stage 2: Resample Everything to Unified `4,000 Hz`
-- **What we do:** Convert every recording (whether `44.1 kHz`, `48 kHz`, or `16 kHz`) to **`4,000 samples per second` (`4,000 Hz`)** using `librosa.resample`.
-- **What the data represents now:** Every 1 second of lung sound is represented by exactly **`4,000` numbers**, capturing all sound frequencies from `0 Hz` up to **`2,000 Hz`** (Nyquist frequency = `sample_rate / 2`).
+### Stage 2: Resample Everything to Unified `4,000 Hz` (Nyquist–Shannon Sampling Theorem)
+- **What we do:** Convert every recording (whether `44.1 kHz`, `48 kHz`, or `16 kHz`) to **`4,000 samples per second` (`4,000 Hz`)** using an anti-aliased resampler (`librosa.resample` / polyphase filtering).
+- **The Nyquist–Shannon Sampling Theorem (Simple English):**
+  - To capture a sound frequency up to $f_{\max}$ cleanly **without aliasing** (fake "ghost" frequencies folding back into your audio), your sampling rate must be at least **twice the highest frequency**:
+    $$f_s \ge 2 \cdot f_{\max} \qquad \Longrightarrow \qquad f_{\text{Nyquist}} = \frac{f_s}{2}$$
+  - At **`4,000 Hz`**, the Nyquist limit is **`2,000 Hz`**, which cleanly captures every real frequency from `0 Hz` to `2,000 Hz`.
+- **Wait — wasn't Nyquist already applied when the `.wav` was recorded? Are we applying it twice?**
+  - **No!** Here is what actually happens:
+    1. **During hospital recording (hardware ADC):** When a stethoscope records at `44.1 kHz`, its hardware anti-aliasing filter protects up to `22,050 Hz`; when a `Littmann 3200` (`KAUH`) records at `4 kHz`, its hardware protects up to `2,000 Hz`.
+    2. **During our downsampling (`44.1 kHz → 4 kHz`):** We are lowering the ceiling from `22,050 Hz` down to `2,000 Hz`, so our digital resampler **must** apply an anti-aliasing low-pass filter below `2,000 Hz` *before* dropping samples — otherwise any high-frequency room hiss (`> 2,000 Hz`) would fold back and corrupt our lung band!
+    3. **For native `4 kHz` files (`KAUH` / `Littmann 3200`):** They are already at `4,000 Hz`, so no resampling happens at all.
+- **What the data represents now:** Every 1 second of lung sound is represented by exactly **`4,000` numbers**, capturing all real clinical lung frequencies (`0–2,000 Hz`) with zero aliasing.
 - **Why `4,000 Hz` instead of `16,000 Hz`? (HUGE insight from our audit!):**
   - Human lung sounds live almost entirely below `2,000 Hz`:
     - Normal breath sounds: `100 – 1,000 Hz`
     - Crackles (Pneumonia/fluid): `350 – 650 Hz`
     - Wheezes (COPD/Asthma): `400 – 1,600 Hz`
   - We ran a real FFT frequency test on our recordings and proved **`99.95% – 99.99%` of all lung acoustic energy is below `2,000 Hz`**!
-  - Even more important: **KAUH's native stethoscope rate is `4,000 Hz`**.
+  - Even more important: **KAUH's native stethoscope rate is `4,000 Hz`** — by Nyquist, upsampling a `4 kHz` recording to `16 kHz` can **never** recreate real frequencies above `2,000 Hz`!
 - **What went wrong earlier when we used `16,000 Hz`?**
   1. Upsampling KAUH `4 kHz → 16 kHz` invented **75% empty silence** between `2 kHz` and `8 kHz` — wasting **4× compute and memory**!
   2. Worse: ICBHI/BRACETS had tiny high-frequency hiss above `2 kHz` while KAUH had dead silence above `2 kHz` — giving the AI a **"hospital shortcut"** to guess which hospital a recording came from instead of which disease the patient had!

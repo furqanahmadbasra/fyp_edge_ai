@@ -18,22 +18,23 @@ To build an offline rural-clinic diagnostic model that truly generalizes across 
 
 ---
 
-## 2. Exact Clean 3-Class Cohort Composition (`190` Unique Patients | `7,434` Chunks)
+## 2. Exact Clean 3-Class Cohort Composition (`190` Unique Patients | `7,434` Chunks | `10.33 Hours (619.5 Minutes)`)
 
 Our active FYP audio classification task predicts **3 primary respiratory classes**:
 - **Class `0` — `Healthy` (Normal breathing)**
 - **Class `1` — `COPD` (Chronic Obstructive Pulmonary Disease)**
 - **Class `2` — `Pneumonia` (Acute lung infection — high clinical urgency!)**
 
-*(Note: Rare non-target conditions like Asthma/URTI/Bronchiectasis were separated as Class `3` = `Other` during raw ingestion and excluded from active 3-class training/evaluation so every label is clinically crisp.)*
+*(Note: Rare non-target conditions like Asthma/URTI/Bronchiectasis were separated as Class `3` = `Other` (`2,296` chunks = `3.19 hours (191.3 minutes)`), bringing the full 4-class archived zip to **`9,730` chunks = `13.51 hours (810.8 minutes)`** total.)*
 
-### Table 1: Unique Patients (`Hospital × Disease`) — `190` Total Patients
-| Hospital Cohort | Healthy (`0`) | COPD (`1`) | Pneumonia (`2`) | **Total Patients** |
-|---|---:|---:|---:|---:|
-| **ICBHI 2017** | `26` | `64` | `6` | **`96`** |
-| **KAUH** *(after QC exclusions)* | `34` | `9` | `5` | **`48`** |
-| **BRACETS** | `8` | `32` | `6` | **`46`** |
-| **TOTAL (All 3 Hospitals)** | **`68` (`35.8%`)** | **`105` (`55.3%`)** | **`17` (`8.9%`)** | **`190` (`100%`)** |
+### Table 1: Unique Patients, Chunks & Total Audio Duration (`Hospital × Disease`)
+| Hospital Cohort | Healthy (`0`) | COPD (`1`) | Pneumonia (`2`) | **Total Patients** | **5s Chunks** | **Total Duration (`Hours (Minutes)`)** |
+|---|---:|---:|---:|---:|---:|---:|
+| **ICBHI 2017** | `26` | `64` | `6` | **`96`** | `3,737` | **`5.19 hrs (311.4 min)`** |
+| **KAUH** *(after QC exclusions)* | `34` | `9` | `5` | **`48`** | `185` | **`0.26 hrs (15.4 min)`** |
+| **BRACETS** | `8` | `32` | `6` | **`46`** | `3,512` | **`4.88 hrs (292.7 min)`** |
+| **TOTAL Active 3-Class** | **`68` (`35.8%`)** | **`105` (`55.3%`)** | **`17` (`8.9%`)** | **`190` (`100%`)** | **`7,434`** | **`10.33 hrs (619.5 min)`** |
+| *(Full 4-Class Archive incl. `Other`)* | — | — | — | — | `9,730` | **`13.51 hrs (810.8 min)`** |
 
 ### Table 2: Key Clinical Realities Inside This Data (Must Know for Defense!)
 1. **Severe Natural Class Imbalance:** `COPD` is `55.3%` (`105` pts), `Healthy` is `35.8%` (`68` pts), and **`Pneumonia` is only `8.9%` (`17` pts)**. That is why plain Accuracy is misleading and we track **Macro-F1**, **AUROC**, and **Pneumonia Sensitivity**!
@@ -45,7 +46,7 @@ Our active FYP audio classification task predicts **3 primary respiratory classe
 
 ## 3. Zero-Leakage Patient-Disjoint 5-Fold Cross-Validation (`seed = 0`)
 
-- **The #1 mistake in respiratory AI papers** (papers that split random chunks and report `99%` accuracy) is splitting 5-second audio chunks randomly into Train and Test — which puts the **same patient** in both Train and Test!
+- **The #1 mistake in respiratory AI papers** (like `EasyNet` or random-chunk splits reporting fake `99%` accuracy) is splitting 5-second audio chunks randomly into Train and Test — which puts the **same patient** in both Train and Test!
 - **Our Strict Rule:** We split **strictly by `patient_id`** into **5 Stratified Patient-Disjoint Folds (`seed = 0`)**:
   - Every fold trains on `~120` patients, validates on `~33` patients, and tests on `35–40` **100% unseen patients**.
   - Every single notebook runs an automated assertion: `assert train_pts.isdisjoint(val_pts) and train_pts.isdisjoint(test_pts) and val_pts.isdisjoint(test_pts)`.
@@ -53,4 +54,4 @@ Our active FYP audio classification task predicts **3 primary respiratory classe
 
 ---
 
-**Next Chapter:** [02_how_we_did_data_preprocessing.md](02_how_we_did_data_preprocessing.md) — How we cleaned, filtered (`100–1,950 Hz`), zero-padded, and packaged these 3 datasets into `data_processed_combined_4khz_clean.zip`.
+**Next Chapter:** [02_how_we_did_data_preprocessing.md](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/02_how_we_did_data_preprocessing.md) — How we cleaned, filtered (`100–1,950 Hz`), zero-padded, and packaged these 3 datasets into `data_processed_combined_4khz_clean.zip`.

@@ -1,6 +1,6 @@
 # How Our Mamba From-Scratch Pipeline Handles Class Imbalance (Simple Teaching Guide + Research Papers)
 
-> **Scope:** Strictly our **clean `4 kHz` FP32 Mamba From-Scratch pipeline** ([mamba_v2_slaney_logmel_cnn_4khz_scratch_colab_pipeline.ipynb](../../audio_pipeline/final_organized_ipynb_pipelines/ipynb_files_our_fyp_pipline/mamba_v2_slaney_logmel_cnn_4khz_scratch_colab_pipeline.ipynb)) — **no Knowledge Distillation and no Quantization**.  
+> **Scope:** Strictly our **clean `4 kHz` FP32 Mamba From-Scratch pipeline** ([mamba_v2_slaney_logmel_cnn_4khz_scratch_colab_pipeline.ipynb](file:///D:/0_fyp/project_fyp/audio_pipeline/final_organized_ipynb_pipelines/ipynb_files_our_fyp_pipline/mamba_v2_slaney_logmel_cnn_4khz_scratch_colab_pipeline.ipynb)) — **no Knowledge Distillation and no Quantization**.  
 > **Purpose:** Teach you clearly *what* our imbalance problem is, *how* our Mamba training loop fixes it step-by-step, *what actually happens inside 1 epoch*, *why it is 100% scientifically valid (NOT cheating)*, and the **exact peer-reviewed research papers** backing every single choice.
 
 ---

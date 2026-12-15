@@ -5,7 +5,7 @@
 - **Authors:** Geoffrey Hinton, Oriol Vinyals, Jeff Dean (Google)
 - **Venue / Year:** NeurIPS 2014 Deep Learning Workshop / arXiv (2015)
 - **Official Link:** https://arxiv.org/abs/1503.02531
-- **Local PDF Copy:** [Hinton_2015_Knowledge_Distillation.pdf](Hinton_2015_Knowledge_Distillation.pdf)
+- **Local PDF Copy:** [Hinton_2015_Knowledge_Distillation.pdf](file:///D:/0_fyp/project_fyp/Understand_furqan_audio_pipline/furqan_fyp_audio_research_papers/04_knowledge_distillation_and_1_58bit_quantization/Hinton_2015_Knowledge_Distillation.pdf)
 - **Role in Our FYP:** Foundational **Knowledge Distillation (KD)** formula (Temperature-$T$ soft-target KL divergence) powering both **Stage 5A (FP32 Student Mamba)** and **Stage 5B-2 (1.58-Bit Ternary QAT Student Mamba)**.
 
 ---
@@ -39,3 +39,21 @@ Hinton et al.'s KD was the single biggest accuracy breakthrough in our audio pip
 - **Without KD (Scratch, Fold 1 ablations):** Fixed `4 kHz` SincNet got `0.6518` F1 (`33.3%` Pneu); Dual-Window STFT Scratch got `0.5709` F1 (`66.7%` Pneu); Matched Transformer v2 Scratch got `0.7497` F1 (and `0.6467` 3-fold F1).
 - **With Teacher KD (Stage 5A FP32 Mamba):** Fold 1 jumped to **`86.49%` Acc / `0.8322` Arg F1 (`0.8598` Cal F1) / `0.9443` AUROC / `100%` Pneu**, and full 5-fold (`190` patients) reached **`75.26%` Acc / `0.6570` F1 / `0.8492` AUROC**.
 - **With Teacher KD + 1.58-Bit Ternary QAT (Stage 5B-2):** Full 5-fold (`190` patients) rose even higher to **`77.37%` Acc / `0.6784` Macro-F1** — slightly *outperforming* its own `29.5M` Teacher (`0.6716` F1) because KD + ternary discretization acted as a strong regularizer!
+
+
+---
+
+## 5. Original Paper Benchmarks & Exact PDF Page Numbers
+
+> **Source PDF:** `Hinton_2015_Knowledge_Distillation.pdf` (`9` pages)  
+> *Additional tables: **Pages 7–8** (Tables 3–5: JFT specialist ensembles & 3% data generalization).*
+
+### Table 1 — Automatic Speech Recognition (ASR): Baseline vs. 10× Ensemble vs. Distilled Single Model (**PDF Page 5**)
+
+| System | Test Frame Accuracy ↑ | Word Error Rate (WER) ↓ |
+|---|---:|---:|
+| Single Baseline Model | 58.9% | 10.9% |
+| 10× Model Ensemble (Teacher) | 61.1% | 10.7% |
+| **Distilled Single Model (Student)** | **60.8%** | **10.7%** |
+
+*Key finding (PDF Page 5, Section 4.1): Over 80% of the ensemble's accuracy gain was transferred into a single distilled model, matching the 10× ensemble's WER (`10.7%`) at 1/10th the inference cost.*

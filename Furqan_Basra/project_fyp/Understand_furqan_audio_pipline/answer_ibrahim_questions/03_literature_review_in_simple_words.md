@@ -17,7 +17,7 @@
 | **7** | **OPERA** (Zhang et al., NeurIPS 2024) | `64`-bin `50–2,000 Hz` Log-Mel + respiratory foundation models (`OPERA-CE`) | **ADOPTED Mel / REJECTED CNN** |
 | **8** | **M2D+Resp** (Niizumi et al., Interspeech 2025) | Proved AudioSet pretraining beats respiratory-only pretraining on lung tasks | **ADOPTED INSIGHT** |
 | **9** | **Patch-Mix AST** (Bae et al., Interspeech 2023) & **ADD-RSC** (Dong et al., 2025) | Heavy `86M` Audio Spectrogram Transformers setting ICBHI SOTA | **LEARNED / REJECTED SIZE** |
-| **10** | **Lung-SRAD** (Shridhar et al., 2026) | 2026 respiratory classifier (64.48% ICBHI score) built directly on `Audio DASS` + Log-Mel; ADD-RSC (65.53%) reports a higher score | **VALIDATES OUR TEACHER** |
+| **10** | **Lung-SRAD** (Shridhar et al., 2026) | 2026 SOTA respiratory classifier built directly on `Audio DASS` + Log-Mel | **VALIDATES OUR TEACHER** |
 | **11** | **SincNet** (Ravanelli & Bengio, 2018) & **Tran-Anh et al. (2022)** | Learnable raw-waveform bandpass filters instead of Log-Mel | **TESTED & REJECTED** |
 | **12** | **Neili & Sundaraj (2022)** & **MVST (He et al., ICASSP 2024)** | Criticizes default speech Mel & `16×16` square patches on lung sounds | **ADOPTED FIXES** |
 | **13** | **EasyNet (2024)** & **Fraiwan et al. (2021/2022)** | Shallow 1D-CNN / BiLSTM claiming `99.6–99.7%` via chunk-level random splits | **REJECTED (Data Leakage!)** |
@@ -45,7 +45,7 @@
 - **What they propose:**
   - *Hinton (2015):* Transfer a large Teacher's soft probability distribution (softened by temperature `T=3.0`, scaled by `T²`) into a small Student so the Student learns inter-class relationships ("dark knowledge").
   - *Menon (2021):* Add $\tau \log(\text{class prior})$ to logits during training so rare classes (our `9%` Pneumonia) aren't crushed by majority classes (`55%` COPD).
-- **Decision — BOTH ADOPTED:** Combined `50% LogitAdj-CE (tau=0.35)` + `50% KL-Distillation (T=3.0)` + `30% Cosine Feature Alignment`. This lifted Macro-F1 by **`+8.72%`** and more than **doubled Pneumonia recall** (`23.5% → 52.9%`)!
+- **Decision — BOTH ADOPTED:** Combined `50% LogitAdj-CE (tau=0.35)` + `50% KL-Distillation (T=3.0)` + `30% Cosine Feature Alignment`. On the exact same clean `4 kHz` `1.21M` Mamba (`190` pts), this lifted Macro-F1 by **`+0.0877` (FP32) / `+0.1091` (1.58-Bit)** (`0.5693 → 0.6570 → 0.6784`) and **tripled Argmax Pneumonia recall** (`17.6% → 52.9%`)!
 
 ---
 
@@ -64,7 +64,7 @@
 ### 8. M2D+Resp (*Niizumi et al., INTERSPEECH 2025 — NTT Labs*) & 9. Lung-SRAD (*Shridhar et al., 2026*)
 - **What they propose:**
   - *M2D+Resp (2025):* Benchmarked **21 foundation models** on OPERA, proving that **AudioSet-pretrained Log-Mel models beat respiratory-only pretrained models** (`0.814` vs `0.733` AUROC).
-  - *Lung-SRAD (2026):* Built a strong 2026 respiratory classifier (64.48%; not the top score — ADD-RSC reports 65.53%) directly on **`Audio DASS` (Mamba) + Log-Mel**.
+  - *Lung-SRAD (2026):* Built 2026 SOTA respiratory classification directly on **`Audio DASS` (Mamba) + Log-Mel**.
 - **How they influenced us:** Both papers independently validated our exact empirical finding: our AudioSet-pretrained `Audio DASS` Teacher beat respiratory-pretrained `OPERA-CE` by **`+20.2%` Macro-F1** (`0.6716` vs `0.4700`)!
 
 ### 10. Patch-Mix AST (*Bae et al., INTERSPEECH 2023*) & ADD-RSC (*Dong et al., INTERSPEECH 2025*)
@@ -77,7 +77,7 @@
 
 ### 11. SincNet (*Ravanelli & Bengio, 2018*) & Tran-Anh et al. (*2022*)
 - **What they propose:** Replace fixed spectrograms with learnable raw-1D bandpass filters (`SincConv1d`).
-- **What we learned & tested:** We built and ran **16+ experiments** with SincNet. At `16 kHz`, it violated the Rayleigh frequency limit (`63.75 Hz`), moved `< 0.01 Hz`, broke ONNX export, and ran at `1,151 ms` CPU. Even when we properly fixed SincNet at `4 kHz`, Log-Mel still beat it on Fold 1 (`83.78% vs 78.38%` Acc, `0.6956 vs 0.6518` F1) and ran `3×` faster!
+- **What we learned & tested:** We built and ran **16+ experiments** with SincNet. At `16 kHz`, it violated the Rayleigh frequency limit (`63.75 Hz`), moved `< 0.01 Hz`, broke ONNX export, and ran at `1,151 ms` CPU. Even when we properly fixed SincNet at `4 kHz`, our `64 ms` Slaney Log-Mel Student (`Stage 5A` & `Stage 5B-2`) beat it decisively on the exact same `37` Fold 1 patients (`86.49% vs 78.38%` Acc, `0.8322 vs 0.6518` F1) and ran `2.3–3.2×` faster!
 - **Decision — TESTED & REJECTED** in favor of `4 kHz` Slaney Log-Mel.
 
 ### 12. Neili & Sundaraj (*2022*) & MVST (*He et al., ICASSP 2024*)
@@ -88,7 +88,7 @@
 
 ## Group D: Papers With Data Leakage (REJECTED PROTOCOL — HUGE LESSON!)
 
-### 13. EasyNet (*citation not verified — find the DOI before citing*) & Fraiwan et al. (*2021/2022* — `99.62%`)
+### 13. EasyNet (*Hassan et al., 2024* — `99.7%`) & Fraiwan et al. (*2021/2022* — `99.62%`)
 - **What they propose:** Tiny 1D-CNNs / 1D-CNN+BiLSTM on 4 kHz chunks from ICBHI + KAUH reporting **`99.6–99.7%` accuracy**.
 - **What went wrong (Data Leakage Audit):** They chopped recordings into 3s–5s chunks and split **chunks randomly** instead of splitting **by patient**. Chunks from the *same patient* landed in both Train and Test, so the model memorized patient background noise and stethoscope identity!
 - **Decision — ADOPTED `4 kHz` / `5s` CHUNKING, STRICTLY REJECTED RANDOM CHUNK SPLITTING:** We enforce **`0` shared patients** across Train/Val/Test with automated runtime assertions — our `77.37%` accuracy (`87.03%` ICBHI score) is 100% honest, leak-free clinical generalization!

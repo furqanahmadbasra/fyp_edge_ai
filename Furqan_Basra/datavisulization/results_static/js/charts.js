@@ -28,26 +28,26 @@ export function renderHorizontalBarChart(items, { maxValue = null, unit = '' } =
           const pct = Math.max(2, Math.min(100, ((Number(item.value) || 0) / computedMax) * 100));
           const barClass =
             item.tone === 'green'
-              ? 'bg-emerald-600'
+              ? 'bg-emerald-500'
               : item.tone === 'red'
-              ? 'bg-red-500'
-              : 'bg-slate-600';
+              ? 'bg-red-400'
+              : 'bg-zinc-900';
           const textClass =
             item.tone === 'green'
               ? 'text-emerald-700 font-bold'
               : item.tone === 'red'
               ? 'text-red-700 font-bold'
-              : 'text-slate-700 font-semibold';
+              : 'text-zinc-900 font-semibold';
           return `
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2 text-xs">
-                <div class="truncate font-medium text-slate-800">
+                <div class="truncate font-medium text-zinc-900">
                   ${escapeHtml(item.label)}
-                  ${item.sub ? `<span class="text-[11px] text-slate-400 font-normal ml-1">${escapeHtml(item.sub)}</span>` : ''}
+                  ${item.sub ? `<span class="text-[11px] text-zinc-500 font-normal ml-1">${escapeHtml(item.sub)}</span>` : ''}
                 </div>
                 <span class="font-mono ${textClass} shrink-0">${escapeHtml(item.display)}${unit}</span>
               </div>
-              <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden border border-slate-200/70">
+              <div class="w-full h-2.5 rounded-full bg-zinc-100 overflow-hidden border border-zinc-200">
                 <div class="h-full rounded-full ${barClass} transition-all duration-300" style="width:${pct.toFixed(1)}%"></div>
               </div>
             </div>
@@ -172,51 +172,57 @@ export function renderEpochLineChart(rows, {
 /**
  * Interactive 3x3 Confusion Matrix Heatmap (Green diagonal = Correct, Red off-diagonal = Errors)
  */
-export function renderConfusionMatrix(cm, classNames = ['Healthy', 'COPD', 'Pneumonia']) {
-  if (!cm || cm.length !== 3) {
+export function renderConfusionMatrix(cm, classNames = null) {
+  if (!cm || !Array.isArray(cm) || cm.length < 2) {
     return '<div class="text-xs text-slate-400 py-8 text-center">Confusion matrix not available.</div>';
   }
+  const n = cm.length;
+  const labels =
+    classNames && classNames.length === n
+      ? classNames
+      : n === 4
+      ? ['Healthy', 'COPD', 'Pneumonia', 'Other']
+      : ['Healthy', 'COPD', 'Pneumonia'];
 
   const rowSums = cm.map((row) => row.reduce((a, b) => a + b, 0));
   const total = rowSums.reduce((a, b) => a + b, 0);
-  const correct = cm[0][0] + cm[1][1] + cm[2][2];
+  let correct = 0;
+  for (let i = 0; i < n; i++) correct += Number(cm[i]?.[i] ?? 0);
 
   return `
     <div class="space-y-3">
-      <div class="flex items-center justify-between text-xs text-slate-500">
-        <span>Rows = <strong>True Diagnosis</strong> · Cols = <strong>Model Prediction</strong></span>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span>Rows = <strong>True Diagnosis</strong> · Columns = <strong>Model Prediction</strong></span>
         <span class="font-mono font-semibold text-emerald-700">${correct}/${total} Correct (${total ? ((correct / total) * 100).toFixed(1) : '0.0'}%)</span>
       </div>
-      <div class="grid grid-cols-4 gap-2 items-center">
+      <div class="grid gap-2 items-center" style="grid-template-columns: minmax(96px, auto) repeat(${n}, minmax(0, 1fr));">
         <div></div>
-        ${classNames.map((cn) => `<div class="text-center text-[11px] font-bold uppercase tracking-wider text-slate-500 pb-1">Pred ${escapeHtml(cn)}</div>`).join('')}
+        ${labels.map((cn) => `<div class="text-center text-[11px] font-bold uppercase tracking-wider text-slate-500 pb-1">Pred ${escapeHtml(cn)}</div>`).join('')}
         ${cm
           .map((row, rIdx) => {
             const rSum = Math.max(1, rowSums[rIdx]);
             return `
-              <div class="text-right pr-2 text-xs font-bold text-slate-700">True ${escapeHtml(classNames[rIdx])}</div>
+              <div class="text-right pr-2 text-xs font-bold text-slate-700 whitespace-nowrap">True ${escapeHtml(labels[rIdx])}</div>
               ${row
                 .map((val, cIdx) => {
                   const pct = (val / rSum) * 100;
                   const isDiag = rIdx === cIdx;
                   let bg, text, border;
                   if (isDiag) {
-                    const alpha = Math.max(0.14, Math.min(0.92, val / rSum));
-                    bg = `rgba(22, 163, 74, ${alpha.toFixed(2)})`;
-                    text = alpha > 0.55 ? '#ffffff' : '#14532d';
+                    bg = '#dcfce7';
+                    text = '#15803d';
                     border = '#86efac';
                   } else if (val === 0) {
-                    bg = '#f8fafc';
-                    text = '#94a3b8';
-                    border = '#e2e8f0';
+                    bg = '#fafafa';
+                    text = '#71717a';
+                    border = '#e4e4e7';
                   } else {
-                    const alpha = Math.max(0.12, Math.min(0.85, (val / rSum) * 1.4));
-                    bg = `rgba(220, 38, 38, ${alpha.toFixed(2)})`;
-                    text = alpha > 0.5 ? '#ffffff' : '#991b1b';
+                    bg = '#fee2e2';
+                    text = '#b91c1c';
                     border = '#fca5a5';
                   }
                   return `
-                    <div class="cm-cell border" style="background:${bg}; color:${text}; border-color:${border};" title="True ${classNames[rIdx]} -> Pred ${classNames[cIdx]}: ${val} patients (${pct.toFixed(1)}%)">
+                    <div class="cm-cell border" style="background:${bg}; color:${text}; border-color:${border};" title="True ${labels[rIdx]} -> Pred ${labels[cIdx]}: ${val} patients (${pct.toFixed(1)}%)">
                       <div class="text-lg font-bold font-mono leading-none">${val}</div>
                       <div class="text-[10.5px] font-mono mt-1 opacity-90">${pct.toFixed(1)}%</div>
                     </div>
@@ -227,9 +233,9 @@ export function renderConfusionMatrix(cm, classNames = ['Healthy', 'COPD', 'Pneu
           })
           .join('')}
       </div>
-      <div class="flex items-center gap-4 text-[11px] text-slate-500 pt-1">
-        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span>Diagonal = Correct Diagnosis</span>
-        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-red-500 inline-block"></span>Off-Diagonal = Misclassification</span>
+      <div class="flex flex-wrap items-center gap-4 text-[11px] text-slate-500 pt-1">
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span>Green Diagonal = Correct Diagnosis</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-red-500 inline-block"></span>Red Off-Diagonal = Misclassification</span>
       </div>
     </div>
   `;
@@ -254,18 +260,18 @@ export function renderPerFoldChart(perFold, metricKey = 'acc') {
           const val = Number(f[metricKey] ?? 0);
           const pct = Math.max(4, Math.min(100, (val / maxV) * 100));
           const good = isPct ? val >= 75 : val >= 0.65;
-          const barBg = good ? 'bg-emerald-600' : 'bg-red-500';
+          const barBg = good ? 'bg-emerald-400' : 'bg-red-400';
           const textCol = good ? 'text-emerald-700' : 'text-red-700';
           const disp = isPct ? `${val.toFixed(1)}%` : val.toFixed(4);
           return `
             <div class="flex flex-col items-center h-full justify-end gap-1.5">
               <div class="text-[11px] font-mono font-bold ${textCol}">${disp}</div>
-              <div class="w-full max-w-[54px] flex-1 bg-slate-100 rounded-t-lg border border-slate-200 flex items-end overflow-hidden">
+              <div class="w-full max-w-[54px] flex-1 bg-zinc-100 rounded-t-lg border border-zinc-200 flex items-end overflow-hidden">
                 <div class="w-full ${barBg} rounded-t-md transition-all duration-300" style="height:${pct.toFixed(1)}%"></div>
               </div>
               <div class="text-center leading-tight">
-                <div class="text-[11px] font-semibold text-slate-700">${escapeHtml(f.fold)}</div>
-                <div class="text-[10px] font-mono text-slate-400">${f.pts} pts</div>
+                <div class="text-[11px] font-semibold text-zinc-900">${escapeHtml(f.fold)}</div>
+                <div class="text-[10px] font-mono text-zinc-500">${f.pts} pts</div>
               </div>
             </div>
           `;

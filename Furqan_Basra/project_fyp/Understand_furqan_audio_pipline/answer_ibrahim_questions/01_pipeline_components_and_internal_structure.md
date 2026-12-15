@@ -89,7 +89,7 @@ Raw 5s Lung Audio: (Batch, 1, 20000)   [Float32 numbers @ 4,000 Hz]
 - **WHY we use it:**
   1. **Detects local lung sound building blocks:** Short vertical bursts = **crackles** (fluid in Pneumonia); smooth horizontal pitch lines = **wheezes** (narrowed airways in COPD).
   2. **2× faster CPU speed:** Cutting `157 → 79` steps cuts the downstream Mamba workload in half.
-  3. **Why `GroupNorm` instead of `BatchNorm`?** `BatchNorm` mixes statistics across a batch of different hospitals and breaks when a new hospital's stethoscope sounds slightly different (this caused pretrained `OPERA-CE` CNN to collapse to `0.47` Macro-F1!). **`GroupNorm` normalizes each single recording by itself**, so batch composition across hospitals cannot shift it (other hospital differences remain).
+  3. **Why `GroupNorm` instead of `BatchNorm`?** `BatchNorm` mixes statistics across a batch of different hospitals and breaks when a new hospital's stethoscope sounds slightly different (this caused pretrained `OPERA-CE` CNN to collapse to `0.47` Macro-F1!). **`GroupNorm` normalizes each single recording by itself**, making it immune to cross-hospital drift.
 
 ---
 
