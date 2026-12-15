@@ -235,9 +235,9 @@ table.grid tr.top td:first-child{border-radius:14px 0 0 14px} table.grid tr.top 
 
 /* === TEST CHAIN, DEFECTS === */
 .vline{position:absolute;width:3px;height:30px;background:var(--line)}
-.sq{display:grid;grid-template-columns:repeat(3,100px);gap:14px;margin-top:18px}
-.sq i{display:flex;align-items:center;justify-content:center;width:100px;height:100px;border-radius:24px;font-style:normal;
- font-weight:800;font-size:34px;color:#fff}
+.sq{display:grid;grid-template-columns:repeat(5,62px);gap:9px;margin-top:18px}
+.sq i{display:flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:16px;font-style:normal;
+ font-weight:800;font-size:26px;color:#fff}
 .sq i.fx{background:var(--mint)} .sq i.mi{background:var(--sun-d)} .sq i.op{background:var(--pers)}
 
 /* === GANTT === */
@@ -591,12 +591,12 @@ background:var(--mint)"><span>8</span></div></div><div class="gl">2026</div></di
 <div class="foot"><div class="tracker"><b><i></i>The gap</b><span class="gt p">3 inputs</span><span class="gt s">1.58-bit, offline</span><span class="gt off">any subset</span></div><div class="count">15<span> / 25</span></div></div>
 </section>
 <!-- ======================= SLIDE 16 ======================= -->
-<section class="slide bg0" data-notes="Presenter: Ahmed. Traceability is automated: each test is mapped to a requirement ID, and the Test Plan tables are generated from the JUnit report, so they cannot drift from the code. The chain in the middle is one example: the offline requirement, its test case, the test that blocks every socket during a diagnosis, and the result. Fourteen defects are logged: eleven are fixed (the X-ray threshold fix still needs its re-run), D-01 (audio latency) is mitigated by capping the audio at two windows, D-07 (text pneumonia) is investigated and not significant, and D-11, the X-ray model recognising pneumonia only on children&#x27;s images, is open." aria-label="Slide 16">
+<section class="slide bg0" data-notes="Presenter: Ahmed. Traceability is automated: each test is mapped to a requirement ID, and the Test Plan tables are generated from the JUnit report, so they cannot drift from the code. The chain in the middle is one example: the offline requirement, its test case, the test that blocks every socket during a diagnosis, and the result. Seventeen defects are logged: twelve are fixed (the X-ray threshold fix still needs its re-run), D-01 (audio latency) is mitigated by capping the audio at two windows, D-07 (text pneumonia) is investigated and not significant, and D-11, the X-ray model recognising pneumonia only on children&#x27;s images, is open, as are D-16 (the audio inference script normalises differently from training) and D-17 (audio cut-offs were read on test patients)." aria-label="Slide 16">
 <div class="abs dark" style="left:120px;top:80px;width:440px;height:860px;padding:56px 50px">
-  <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 13 Dec 2026</div>
-  <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">233</div><div class="lab soft-t">automated tests</div></div>
+  <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 15 Dec 2026</div>
+  <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">258</div><div class="lab soft-t">automated tests</div></div>
   <div class="reveal" style="margin-top:40px"><div class="big mint-l" style="font-size:150px">0</div><div class="lab soft-t">failures</div></div>
-  <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">81 s</div><div class="lab soft-t">full run on a laptop</div></div></div>
+  <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">83 s</div><div class="lab soft-t">full run on a laptop</div></div></div>
 <div class="abs" style="left:640px;top:80px;width:1160px"><div class="kicker reveal"><i></i>Test strategy and traceability</div><h2 class="title reveal" style="font-size:72px">Every requirement traces to a <em>test case, a test and a result</em></h2></div>
 <div class="abs" style="left:640px;top:350px;width:740px;height:560px"><div class="abs card reveal" style="left:0;top:0px;width:740px;height:116px;padding:18px 28px;display:flex;gap:22px;align-items:center">
 <span class="dot P">1</span><div><div class="lab">Requirement</div><div style="font-size:26px;margin-top:6px;font-weight:700">NFR-07 · 0 network calls during a diagnosis</div></div></div><div class="abs card reveal" style="left:0;top:146px;width:740px;height:116px;padding:18px 28px;display:flex;gap:22px;align-items:center">
@@ -604,10 +604,10 @@ background:var(--mint)"><span>8</span></div></div><div class="gl">2026</div></di
 <span class="dot M">3</span><div><div class="lab">Automated test</div><div style="font-size:26px;margin-top:6px;font-weight:700">test_inference_makes_no_network_connection</div></div></div><div class="abs card reveal" style="left:0;top:438px;width:740px;height:116px;padding:18px 28px;display:flex;gap:22px;align-items:center">
 <span class="dot K">4</span><div><div class="lab">Result</div><div style="font-size:26px;margin-top:6px;font-weight:700">Pass · JUnit report, 4 Dec 2026</div></div></div><div class="vline" style="left:52px;top:116px"></div><div class="vline" style="left:52px;top:262px"></div><div class="vline" style="left:52px;top:408px"></div></div>
 <div class="abs reveal" style="left:1440px;top:350px;width:360px">
-  <div class="lab">14 defects logged</div><div class="sq"><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="mi">~</i><i class="mi">~</i><i class="op">!</i></div>
-  <p class="cx" style="font-size:23px;margin-top:18px"><b class="mint-t">11 fixed</b> (D-10: re-run pending).
+  <div class="lab">17 defects logged</div><div class="sq"><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="mi">~</i><i class="mi">~</i><i class="op">!</i><i class="op">!</i><i class="op">!</i></div>
+  <p class="cx" style="font-size:23px;margin-top:18px"><b class="mint-t">12 fixed</b> (D-10: re-run pending).
   <b style="color:var(--sun-d)">2 mitigated:</b> D-01 audio latency; D-07 pneumonia, not significant.
-  <b class="pers-t">1 open:</b> D-11, X-ray dataset shortcut.</p>
+  <b class="pers-t">3 open:</b> D-11 X-ray dataset shortcut; D-16 audio train/serve mismatch; D-17 audio cut-offs read on test patients.</p>
   <p class="cx" style="font-size:21px;margin-top:20px">All 37 requirements map to test cases. Levels: unit, integration, system, evaluation.</p></div>
 <div class="foot"><div class="tracker"><b><i></i>The gap</b><span class="gt p">3 inputs</span><span class="gt s">1.58-bit, offline</span><span class="gt m">any subset</span></div><div class="count">16<span> / 25</span></div></div>
 </section>
@@ -648,8 +648,8 @@ background:var(--mint)"><span>8</span></div></div><div class="gl">2026</div></di
 <div class="abs lab" style="left:1265px;top:334px;width:495px;text-align:center">Semester 8</div>
 <div class="abs" style="left:1265px;top:330px;width:2px;height:510px;background:var(--line)"></div>
 <div class="abs gname reveal" style="left:150px;top:380px;width:580px">M1 Proposal, data access, ontology</div><div class="abs gbar done reveal" style="left:740px;top:384px;width:124px"></div><div class="abs gname reveal" style="left:150px;top:448px;width:580px">M2 Teachers, baselines, ternary encoders</div><div class="abs gbar prog reveal" style="left:864px;top:452px;width:247px"></div><div class="abs gname reveal" style="left:150px;top:516px;width:580px">M3 MVS, SRS, SDS, test plan, repository</div><div class="abs gbar prog reveal" style="left:1111px;top:520px;width:155px"></div><div class="abs gname reveal" style="left:150px;top:584px;width:580px">M4 Alignment, reliability, fusion</div><div class="abs gbar plan reveal" style="left:1265px;top:588px;width:247px"></div><div class="abs gname reveal" style="left:150px;top:652px;width:580px">M5 Evaluation, CPU benchmark, app</div><div class="abs gbar plan reveal" style="left:1513px;top:656px;width:93px"></div><div class="abs gname reveal" style="left:150px;top:720px;width:580px">M6 Industrial evaluation</div><div class="abs gbar plan reveal" style="left:1605px;top:724px;width:31px"></div><div class="abs gname reveal" style="left:150px;top:788px;width:580px">M7 Final report, reproducibility guide</div><div class="abs gbar plan reveal" style="left:1636px;top:792px;width:124px"></div>
-<div class="abs today" style="left:1173px;top:366px;height:490px"></div>
-<div class="abs lab pers-t" style="left:1187px;top:826px;width:300px">Today · week 15</div>
+<div class="abs today" style="left:1177px;top:366px;height:490px"></div>
+<div class="abs lab pers-t" style="left:1191px;top:826px;width:300px">Today · week 15</div>
 <div class="abs gleg" style="left:150px;top:880px"><span><i class="gbar done"></i>Done</span><span><i class="gbar prog"></i>In progress</span>
 <span><i class="gbar plan"></i>Planned (code for M4 and M5 already written and tested)</span></div>
 <div class="foot"><div class="tracker"><b><i></i>The gap</b><span class="gt p">3 inputs</span><span class="gt s">1.58-bit, offline</span><span class="gt m">any subset</span></div><div class="count">19<span> / 25</span></div></div>
@@ -703,7 +703,7 @@ background:var(--mint)"><span>8</span></div></div><div class="gl">2026</div></di
 <div class="abs" style="left:120px;top:400px;width:1000px"><div class="reveal" style="display:flex;gap:28px;margin-bottom:34px"><div class="big pers-t" style="font-size:78px;width:96px;font-style:italic">01</div>
 <div><div class="ct" style="font-size:44px">One gap</div><p class="cx" style="font-size:25px;margin-top:6px;color:var(--body)">No compact model diagnoses from whichever of lung sound, X-ray and triage record a clinic has, offline.</p></div></div><div class="reveal" style="display:flex;gap:28px;margin-bottom:34px"><div class="big sun-d" style="font-size:78px;width:96px;font-style:italic">02</div>
 <div><div class="ct" style="font-size:44px">RQ1, first answer</div><p class="cx" style="font-size:25px;margin-top:6px;color:var(--body)">On triage records the ternary student stays within 1.1 macro-F1 points of its FP32 teacher.</p></div></div><div class="reveal" style="display:flex;gap:28px;margin-bottom:34px"><div class="big mint-t" style="font-size:78px;width:96px;font-style:italic">03</div>
-<div><div class="ct" style="font-size:44px">A working system</div><p class="cx" style="font-size:25px;margin-top:6px;color:var(--body)">3.44 MB, 462 ms, 425 MB, no network; 233 tests pass; RQ2 code is ready for Semester 8.</p></div></div></div>
+<div><div class="ct" style="font-size:44px">A working system</div><p class="cx" style="font-size:25px;margin-top:6px;color:var(--body)">3.44 MB, 462 ms, 425 MB, no network; 258 tests pass; RQ2 code is ready for Semester 8.</p></div></div></div>
 <div class="abs dark" style="left:1220px;top:80px;width:580px;height:860px;padding:54px 52px">
   <div class="kicker reveal" style="color:var(--soft)"><i></i>Delivered for the Mid Defense</div>
   <div class="reveal" style="display:flex;gap:16px;align-items:center;margin-top:22px"><span class="dot M sm">✓</span><span style="font-size:25px;font-weight:600">SRS and Literature Review</span></div><div class="reveal" style="display:flex;gap:16px;align-items:center;margin-top:22px"><span class="dot M sm">✓</span><span style="font-size:25px;font-weight:600">System Design Specification</span></div><div class="reveal" style="display:flex;gap:16px;align-items:center;margin-top:22px"><span class="dot M sm">✓</span><span style="font-size:25px;font-weight:600">Test Plan</span></div><div class="reveal" style="display:flex;gap:16px;align-items:center;margin-top:22px"><span class="dot M sm">✓</span><span style="font-size:25px;font-weight:600">Baseline Verification and MVS Report</span></div><div class="reveal" style="display:flex;gap:16px;align-items:center;margin-top:22px"><span class="dot M sm">✓</span><span style="font-size:25px;font-weight:600">Version-controlled repository</span></div>
