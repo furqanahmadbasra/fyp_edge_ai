@@ -33,12 +33,12 @@
     const A = window.APP, pr = A.PRESETS[ci], D = { ci, name: pr.name, has: { audio: !!pr.audio, image: !!pr.image, text: !!pr.rec } };
     if (pr.audio) {
       const x = M.synthLung(pr.audio, 20, { normal: 11, crackles: 7, wheeze: 5 }[pr.audio]);
-      const starts = M.windowStarts(x.length), chosen = M.selectWindows(starts.length, 2), q = M.audioQuality(x, x.length / M.SR);
+      const starts = M.windowStarts(x.length), chosen = M.selectWindows(starts.length), q = M.audioQuality(x, x.length / M.SR);
       D.audio = { kind: pr.audio, x, starts, chosen, q, p: norm(pr.simA || A.SIM.audio[pr.audio]),
         qs: (q[0] + (1 - q[1]) + q[2] + q[3] + (1 - q[4])) / 5 };
     }
     if (pr.image) {
-      const raw = M.phantom(pr.image, 512, 3), cl = M.clahe(raw, 2.0, 8), proc = M.letterbox(cl, 224), q = M.imageQuality(raw);
+      const raw = M.phantom(pr.image, 512, 3), cl = M.clahe(raw, 2.0, 8), proc = M.squareResize(cl, 224), q = M.imageQuality(raw);
       D.image = { kind: pr.image, raw, cl, proc, q, p: norm(pr.simI || A.SIM.image[pr.image]), qs: (q[1] + (1 - q[2]) + (1 - q[3]) + q[4] + q[5]) / 5 };
     }
     if (pr.rec) {
@@ -119,7 +119,7 @@
       const clock = el(b, `<div class="tv-clock"></div>`, at(700, 4, 300));
       const listen = el(b, `<button class="btn ghost sm tv-listen">▶ Listen to it</button>`, at(860, 222));
       listen.addEventListener("click", (e) => { e.stopPropagation(); M.play(A.x); });
-      const facts = [["16,000", "numbers per second (16 kHz)"], ["20.0 s", "of breathing recorded"], ["320,000", "numbers in all"], ["0.95", "loudest point after normalising"]]
+      const facts = [["4,000", "numbers per second (4 kHz)"], ["20.0 s", "of breathing recorded"], ["80,000", "numbers in all"], ["20,000", "numbers in each 5-second chunk"]]
         .map((f, i) => el(b, `<div class="tv-fact"><b>${f[0]}</b><span>${f[1]}</span></div>`, at(40 + i * 205, 270, 190)));
       return (p) => {
         const k = E(p, 0.05, 0.62), x = k * 960;
@@ -127,7 +127,7 @@
         ctx.drawImage(img, 0, 0, x, 170, 0, 0, x, 170);
         if (k > 0 && k < 1) { ctx.fillStyle = HEX.audio; ctx.fillRect(x - 1, 0, 2, 170); }
         rec.style.opacity = k > 0 && k < 1 ? (Math.floor(p * 40) % 2 ? 1 : 0.35) : 0.25;
-        clock.textContent = `t = ${(k * 20).toFixed(1)} s · ${fmt(k * 320000)} samples`;
+        clock.textContent = `t = ${(k * 20).toFixed(1)} s · ${fmt(k * 20 * M.SR)} samples`;
         facts.forEach((f, i) => show(f, E(p, 0.3 + i * 0.12, 0.42 + i * 0.12)));
         listen.style.opacity = E(p, 0.62, 0.7);
       };
@@ -138,26 +138,26 @@
       const A = D.audio, img = waveImage(A.x, 960, 116, HEX.audio), n = A.starts.length, len = A.x.length, win = 5 * M.SR;
       const cv = canvas(b, 960, 116, 40, 18); cv.getContext("2d").drawImage(img, 0, 0);
       const ov = el(b, `<div></div>`, at(40, 14, 960, 124));
-      const wins = A.starts.map((st, i) => el(ov, `<div class="tv-win"><span>w${i + 1}</span></div>`, at(st / len * 960, (i % 2) * 6, win / len * 960, 112)));
+      const wins = A.starts.map((st, i) => el(ov, `<div class="tv-win"><span>c${i + 1}</span></div>`, at(st / len * 960, (i % 2) * 6, Math.min(win, len - st) / len * 960, 112)));
       // band bar
-      const band = el(b, `<div class="tv-band"><div class="ax"><i></i></div><div class="lab"><span>0 Hz</span><span>2,000</span><span>4,000</span><span>6,000</span><span>8,000 Hz</span></div>
-        <div class="cap"><b>100–2,000 Hz kept</b> · where crackles and wheezes are · also removes device differences between datasets</div></div>`, at(40, 150, 960));
+      const band = el(b, `<div class="tv-band"><div class="ax"><i></i></div><div class="lab"><span>0 Hz</span><span>500</span><span>1,000</span><span>1,500</span><span>2,000 Hz</span></div>
+        <div class="cap"><b>4 kHz, 100–1,950 Hz kept</b> · where breath sounds, crackles and wheezes are · heartbeat and hum removed</div></div>`, at(40, 150, 960));
       const fill = $(".ax i", band);
-      // two chosen windows → spectrogram cards
-      const cards = A.chosen.map((ci, j) => {
+      // the first two chunks → their log-mel pictures (every chunk is read; two are drawn)
+      const cards = A.chosen.slice(0, 2).map((ci, j) => {
         const st = A.starts[ci], piece = A.x.subarray(st, st + win);
-        const card = el(b, `<div class="tv-spec"><div class="kicker">Window w${ci + 1} · ${(st / M.SR).toFixed(1)}–${((st + win) / M.SR).toFixed(1)} s</div></div>`, at(40 + j * 345, 222, 330));
+        const card = el(b, `<div class="tv-spec"><div class="kicker">Chunk c${ci + 1} · log-mel 64 × 157 · ${(st / M.SR).toFixed(1)}–${((st + win) / M.SR).toFixed(1)} s</div></div>`, at(40 + j * 345, 222, 330));
         const c = canvas(card, 330, 140, 0, 22), sp = specImage(piece, 330, 140);
         return { card, c, sp, ci };
       });
-      const q = meters(b, 745, 222, 255, ["signal-to-noise", "clipping", "duration", "level", "silence", "flatness"], A.q, HEX.audio, "Six quality measures");
+      const q = meters(b, 745, 222, 255, ["signal-to-noise", "clipping", "duration", "level", "silence", "flatness"], A.q, HEX.audio, "Engine quality measures");
       return (p) => {
         show(band, E(p, 0.02, 0.1) * (1 - 0.55 * E(p, 0.3, 0.4)));
-        fill.style.left = (100 / 8000 * 100) + "%"; fill.style.width = ((1900 / 8000) * 100 * E(p, 0.06, 0.2)) + "%";
+        fill.style.left = (100 / 2000 * 100) + "%"; fill.style.width = ((1850 / 2000) * 100 * E(p, 0.06, 0.2)) + "%";
         wins.forEach((w, i) => {
           const on = A.chosen.includes(i), a = E(p, 0.24 + i * 0.035, 0.3 + i * 0.035), pick = E(p, 0.52, 0.58);
           w.style.opacity = (a * (on ? 1 : lerp(1, 0.22, pick))).toFixed(2);
-          w.classList.toggle("on", on && pick > 0.5); $("span", w).textContent = `w${i + 1}${on && pick > 0.5 ? " ✓" : ""}`;
+          w.classList.toggle("on", on && pick > 0.5); $("span", w).textContent = `c${i + 1}${on && pick > 0.5 ? " ✓" : ""}`;
         });
         cards.forEach((o, j) => {
           const a = E(p, 0.6 + j * 0.04, 0.68 + j * 0.04); show(o.card, a, 30);
@@ -174,8 +174,8 @@
   function packet(b, color) { return el(b, `<div class="tv-packet" style="background:${color}"></div>`, at(0, 0)); }
   function sAudioEnc(D) {
     return (b) => {
-      const st = stageRow(b, [["1 · Front end", "SincNet", "80 learnable band-pass filters"], ["2 · Ternary CNN", "Convolutions", "96 → 128 → 192 channels"],
-        ["3 · Sequence", "State-space blocks", "4 blocks, read both directions"], ["4 · Summary", "Pooling", "one vector of 256 numbers"]], HEX.audio, 30);
+      const st = stageRow(b, [["1 · Front end", "Log-mel", "64 mel bands × 157 frames"], ["2 · Stem", "Convolutions", "64 → 192 channels, 79 frames"],
+        ["3 · Sequence", "4 ternary Mamba blocks", "alternate directions, state 16"], ["4 · Summary", "Pooling", "mean + top-8 → 256 numbers"]], HEX.audio, 30);
       const v = st.map((s) => $(".vis", s));
       v[0].innerHTML = `<svg viewBox="0 0 200 90">${[...Array(8)].map((_, i) => `<path d="M${i * 24},85 Q${i * 24 + 12},${10 + (i % 3) * 14} ${i * 24 + 24},85" fill="none" stroke="${HEX.audio}" stroke-width="2"/>`).join("")}</svg>`;
       v[1].innerHTML = `<div class="cols">${[34, 46, 64].map((hh, i) => `<i style="height:${hh}px;width:${18 + i * 6}px"></i>`).join("")}</div>`;
@@ -183,8 +183,7 @@
       v[3].innerHTML = `<div class="vec">${[...Array(32)].map(() => "<i></i>").join("")}</div>`;
       const pk = packet(b, HEX.audio); const cells = $$(".ssm i", v[2]), vec = $$(".vec i", v[3]), cols = $$(".cols i", v[1]), paths = $$("path", v[0]);
       const r0 = rng(5); const vv = vec.map(() => r0());
-      const fp = R.project.audio_fp32[0];
-      const status = note(b, `<b>Where this stands:</b> the full-precision model is trained (5-fold cross-validation, 193 patients: macro-F1 <b>${fp[1]}</b>, accuracy ${fp[2]}). A 1.58-bit student (log-Mel front end, 0.438 MB) now reaches macro-F1 <b>0.678</b> over 190 patients in the audio pipeline, but it is not yet loaded into this engine, so the output on the next screen is <b>simulated</b>.`, 40, 312, 960, HEX.audio);
+      const status = note(b, `<b>Where this stands:</b> Furqan's 1.58-bit Mamba is trained (5-fold, 190 patients): <b>77.37 % accuracy, macro-F1 0.678</b> at 0.438 MB, level with its 112.7 MB teacher. It runs in his plug-and-play module and is not yet loaded into this site, so the output on the next screen is <b>simulated</b>.`, 40, 312, 960, HEX.audio);
       return (p) => {
         const k = seg(p, 0.06, 0.82) * 4; const i = Math.min(3, Math.floor(k)), f = k - Math.floor(k);
         st.forEach((s, j) => s.classList.toggle("on", j === i && p < 0.84));
@@ -251,16 +250,16 @@
       const cv = canvas(b, 330, 330, 40, 40, 512, 512), ctx = cv.getContext("2d"); cv.classList.add("tv-xr");
       const lab = el(b, `<div class="tv-lab"></div>`, at(40, 8, 330));
       const out = canvas(b, 224, 224, 520, 92, 224, 224); out.classList.add("tv-xr"); out.getContext("2d").drawImage(pr, 0, 0);
-      const outLab = el(b, `<div class="tv-lab"><b>224 × 224</b> · longer side scaled to 224, black bars added (letterbox), so nothing is stretched</div>`, at(500, 330, 260));
-      const arrow = el(b, `<div class="tv-arrow wide"><b>Resize</b><span>letterbox</span></div>`, at(390, 180, 110));
-      const q = meters(b, 790, 40, 220, ["brightness", "contrast", "dark share", "bright share", "sharpness", "entropy"], I.q, HEX.image, "Quality check (raw image)");
+      const outLab = el(b, `<div class="tv-lab"><b>224 × 224</b> · square resize (Hassaan's step 3), then scaled to [−1, 1]</div>`, at(500, 330, 260));
+      const arrow = el(b, `<div class="tv-arrow wide"><b>Resize</b><span>square</span></div>`, at(390, 180, 110));
+      const q = meters(b, 790, 40, 220, ["brightness", "contrast", "dark share", "bright share", "sharpness", "entropy"], I.q, HEX.image, "Engine quality measures");
       return (p) => {
         const wipe = E(p, 0.3, 0.62);
         ctx.drawImage(raw, 0, 0, 512, 512);
         if (wipe > 0) { const w = 512 * wipe; ctx.drawImage(cl, 0, 0, w, 512, 0, 0, w, 512); ctx.fillStyle = "#F4B43C"; ctx.fillRect(w - 2, 0, 4, 512); }
         const tiles = E(p, 0.24, 0.32) * (1 - E(p, 0.64, 0.7));
         if (tiles > 0) { ctx.strokeStyle = `rgba(244,180,60,${0.7 * tiles})`; ctx.lineWidth = 2; for (let i = 1; i < 8; i++) { ctx.beginPath(); ctx.moveTo(i * 64, 0); ctx.lineTo(i * 64, 512); ctx.moveTo(0, i * 64); ctx.lineTo(512, i * 64); ctx.stroke(); } }
-        lab.innerHTML = p < 0.28 ? "<b>Raw image</b> · first, six quality measures" : p < 0.66 ? "<b>CLAHE</b> · contrast evened out in 8 × 8 tiles, clip limit 2.0" : "<b>After CLAHE</b> · ribs and lung markings clearer";
+        lab.innerHTML = p < 0.28 ? "<b>Raw image</b> · first, the quality check: shorter side ≥ 256 px and not blank" : p < 0.66 ? "<b>CLAHE</b> · contrast evened out in 8 × 8 tiles, clip limit 2.0" : "<b>After CLAHE</b> · ribs and lung markings clearer";
         q(seg(p, 0.02, 0.28));
         show(arrow, E(p, 0.68, 0.74)); show(out, E(p, 0.72, 0.82), 0); out.style.transform += ` scale(${lerp(1.35, 1, E(p, 0.72, 0.86))})`; show(outLab, E(p, 0.8, 0.88));
       };
@@ -276,8 +275,8 @@
       const more = el(b, `<div class="tv-lab">… + 186 more patches = <b>196 tokens</b> + 1 class token, each a vector of 192 numbers</div>`, at(380, 395, 600));
       const blocks = [...Array(8)].map((_, i) => el(b, `<div class="tv-block" style="--c:${HEX.image}"><span>Block ${i + 1}</span><em>attention · MLP · ternary</em></div>`, at(380 + (i % 4) * 155, 40 + Math.floor(i / 4) * 70, 145)));
       const pk = packet(b, HEX.image);
-      const info = el(b, `<div class="tv-lab">DeiT-Tiny shape: 8 blocks, 3 heads, dim 192 · Q, K, V, output and MLP weights ternary · 3.70 M parameters → <b>1.06 MB</b></div>`, at(380, 190, 610));
-      const status = note(b, `<b>Where this stands:</b> Hassaan's first ternary model is trained from scratch in his pipeline; it recognises pneumonia on children's X-rays but not yet on adults'. It is not loaded here, so the next output is <b>simulated</b>.`, 380, 236, 610, HEX.image);
+      const info = el(b, `<div class="tv-lab">Ternary ViT: 8 blocks, 3 heads, dim 192 · qkv, attention output and MLP weights ternary · 3,696,835 parameters, 95.7 % ternary</div>`, at(380, 190, 610));
+      const status = note(b, `<b>Where this stands:</b> Hassaan's ternary ViT is trained from scratch in his pipeline (validation macro-F1 0.516, 21 % referred); it recognises pneumonia on children's X-rays but not yet on adults'. It is not loaded here, so the next output is <b>simulated</b>.`, 380, 236, 610, HEX.image);
       return (p) => {
         ctx.drawImage(pr, 0, 0, 448, 448);
         const g = E(p, 0.02, 0.14); ctx.strokeStyle = `rgba(255,255,255,${0.45 * g})`; ctx.lineWidth = 1.2;
@@ -479,7 +478,7 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
   function sFinale() {
     return (b) => {
       const sz = R.project.size, total = sz[sz.length - 1];
-      const stats = [[3.44, 2, " MB", "deployed model", `from ${total[3]} MB in full precision`], [462, 0, " ms", "per diagnosis on a laptop CPU", "median, 2 audio windows"], [0, 0, "", "network calls", "a test blocks every socket"], [R.project.tests.total, 0, "", "automated tests passing", "run in about a minute"]];
+      const stats = [[3.44, 2, " MB", "deployed model", `from ${total[3]} MB in full precision`], [462, 0, " ms", "per diagnosis on a laptop CPU", "median, engine with its reference audio encoder"], [0, 0, "", "network calls", "a test blocks every socket"], [R.project.tests.total, 0, "", "automated tests passing", "run in about a minute"]];
       const els = stats.map((s, i) => el(b, `<div class="tv-big"><b></b><span>${s[3]}</span><em>${s[4]}</em></div>`, at(30 + i * 252, 60, 235)));
       const honest = note(b, `<b>What you just saw.</b> The triage-record branch ran our <b>trained ternary student</b> in this browser (checked against PyTorch). The sound and image preprocessing are the real steps of our pipeline. The lung-sound and X-ray answers and the reliability scores are <b>simulated</b> until those students finish training in Semester 8.`, 30, 250, 980, HEX.fuse);
       return (p) => {
@@ -509,21 +508,21 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
       tech: "Everything runs on a laptop CPU, offline. Deployed size 3.44 MB." });
     const lane = (m, list) => list.forEach((o) => add(Object.assign({ color: HEX[m], ch: NAME[m] }, o)));
     if (has.audio) lane("audio", [
-      { id: "a_in", nodes: ["a_in"], kick: "Lung sound · component 1 of 6", title: n("a_in"), dur: 8, scene: sAudioIn(D), badge: "real", inL: "the patient's chest", outL: "320,000 samples", next: "Windows and band",
-        beats: [[0, "The health worker places a digital stethoscope on the chest and records 20 seconds of breathing."], [0.32, "The computer stores the sound as numbers: 16,000 every second, 320,000 for this recording."], [0.7, "Any file is converted to the same form: 16 kHz, one channel, loudest point at 0.95. (This sound is synthetic, made for the demo.)"]],
-        tech: "preprocessing/audio.py · load → mono → resample 16 kHz → peak-normalise 0.95" },
-      { id: "a_pre", nodes: ["a_pre"], kick: "Lung sound · component 2 of 6", title: n("a_pre"), dur: 13, scene: sAudioPre(D), badge: "real", inL: "320,000 samples", outL: "2 windows + 6 quality numbers", next: "Ternary encoder",
-        beats: [[0, "First a band filter keeps 100 to 2,000 Hz, where crackles and wheezes are heard."], [0.22, "Then the recording is cut into 5-second windows that overlap by half, so nothing is lost at a cut."],
-          [0.5, `To stay fast on a laptop, the model reads only 2 of the ${D.audio.starts.length} windows, evenly spaced.`], [0.6, "Here each chosen window is drawn as a spectrogram so you can see it. The model itself reads the raw waveform."],
-          [0.74, "Six quality measures (noise, clipping, length, loudness, silence, flatness) will later tell fusion how far to trust this sound."]],
-        tech: "hop = 40,000 samples · last window aligned to the end · chosen = linspace(0, W−1, 2).round() · export/runtime.py select_windows" },
-      { id: "a_enc", nodes: ["a_enc"], kick: "Lung sound · component 3 of 6", title: n("a_enc"), dur: 12, scene: sAudioEnc(D), badge: "tested", inL: "2 windows", outL: "256 numbers", next: "Projector and head",
-        beats: [[0, "Inside the encoder, 80 learnable filters first split the sound into frequency bands."], [0.28, "Ternary convolution layers find short patterns, such as the click of a crackle."],
-          [0.5, "Four state-space blocks read the whole window forwards and backwards, to catch longer patterns such as a wheeze."], [0.7, "Everything is summarised in 256 numbers."], [0.84, "Furqan's 1.58-bit student is trained: 0.678 macro-F1 at 0.438 MB, level with its teacher. It is not yet loaded here, so this output is simulated."]],
-        tech: "SincConv 80 filters, kernel 251 · ternary 1-D CNN 96/128/192 · 4 bidirectional Mamba-2 SSD blocks, d_model 256, d_state 16 · W1.58A8, INT8 step, B and C" },
+      { id: "a_in", nodes: ["a_in"], kick: "Lung sound · component 1 of 6", title: n("a_in"), dur: 8, scene: sAudioIn(D), badge: "real", inL: "the patient's chest", outL: "80,000 samples", next: "4 kHz, band, chunks",
+        beats: [[0, "The health worker places a digital stethoscope on the chest and records 20 seconds of breathing."], [0.32, "The computer stores the sound as numbers: 4,000 every second, 80,000 for this recording."], [0.7, "Any file is converted to the same form: one channel at 4 kHz. (This sound is synthetic, made for the demo.)"]],
+        tech: "audio_inference.py · read WAV → mono → NaN to 0 → resample_poly to 4 kHz" },
+      { id: "a_pre", nodes: ["a_pre"], kick: "Lung sound · component 2 of 6", title: n("a_pre"), dur: 13, scene: sAudioPre(D), badge: "real", inL: "80,000 samples", outL: "4 chunks of 20,000 samples", next: "Log-mel → ternary Mamba",
+        beats: [[0, "First a band filter keeps 100 to 1,950 Hz, where breath sounds, crackles and wheezes are; heartbeat and hum are removed."], [0.22, "Then the recording is cut into 5-second chunks of 20,000 samples, with no overlap."],
+          [0.5, `The model reads all ${D.audio.starts.length} chunks and averages their scores.`], [0.6, "Inside the model each chunk becomes a log-mel picture: 64 frequency bands by 157 time steps."],
+          [0.74, "Six quality measures (noise, clipping, length, loudness, silence, flatness) are computed by the integration engine to tell fusion how far to trust this sound."]],
+        tech: "resample_poly 4 kHz · Butterworth 100–1,950 Hz zero phase · 5 s chunks, zero-padded tail ≥ 0.5 s · RMS loudness, clip ±10" },
+      { id: "a_enc", nodes: ["a_enc"], kick: "Lung sound · component 3 of 6", title: n("a_enc"), dur: 12, scene: sAudioEnc(D), badge: "training", inL: "4 chunks", outL: "256 numbers", next: "Projector and head",
+        beats: [[0, "Each chunk is first turned into a log-mel picture: 64 frequency bands spaced as the ear hears them."], [0.28, "A convolutional stem finds short patterns, such as the click of a crackle, and halves the time steps to 79."],
+          [0.5, "Four ternary Mamba blocks read the sequence, alternating forwards and backwards, to catch longer patterns such as a wheeze."], [0.7, "Mean and top-8 pooling summarise everything in 256 numbers."], [0.84, "Furqan's 1.58-bit model is trained: 77.37 % accuracy, 0.678 macro-F1 at 0.438 MB, level with its teacher. It is not yet loaded here, so this output is simulated."]],
+        tech: "log-mel 64 × 157 · Conv1d 64→192 + BitConv1d stride 2 · 4 ternary Mamba, d_model 192, d_state 16 · pool 0.7 mean + 0.3 top-8 · 1,206,915 parameters, 0.438 MB" },
       { id: "a_tail", nodes: ["a_proj", "a_head", "a_rel"], kick: "Lung sound · components 4–6", title: "Projector, head and reliability", dur: 11, scene: sTail(D, "audio"), badge: "sim", inL: "256 numbers", outL: "answer + reliability r", next: "Fusion",
         beats: [[0, "A small projector moves the 256 numbers into a space shared by all three inputs, so they can be compared."], [0.32, "A head gives this input's own answer, calibrated with a temperature."], [0.6, "Finally a reliability score says how far this input should be trusted, from the data quality and how sure the answer is."]],
-        tech: "adapter 256 → 384 → 256 (prototype + VICReg loss) · head LN → 128 → 4 · ÷ T_audio · r = MLP[z, q, H, p_max]" },
+        tech: "engine: adapter 256 → 384 → 256 · audio head Linear 256 → 3, refer if p < 0.60 · r = MLP[z, q, H, p_max]" },
     ]);
     if (has.image) {
       add({ id: "m_img", ch: NAME.image, nodes: [], kick: "Next lane", title: "The chest X-ray", dur: 4, color: HEX.image, scene: mapScene(D, { to: "i_in", zoomFrom: 0.15, missing: ["audio", "image", "text"].filter((m) => !has[m]) }),
@@ -531,14 +530,14 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
       lane("image", [
         { id: "i_in", nodes: ["i_in"], kick: "Chest X-ray · component 1 of 6", title: n("i_in"), dur: 7, scene: sImageIn(D), badge: "real", inL: "the X-ray machine", outL: "grey image", next: "Quality, CLAHE, 224",
           beats: [[0, "The X-ray arrives as an ordinary picture file."], [0.3, "To the computer it is a grid of grey values from 0 (black) to 255 (white)."]], tech: "PNG or JPEG · converted to 8-bit grey · any size accepted" },
-        { id: "i_pre", nodes: ["i_pre"], kick: "Chest X-ray · component 2 of 6", title: n("i_pre"), dur: 12, scene: sImagePre(D), badge: "real", inL: "grey image", outL: "224 × 224 image + 6 quality numbers", next: "Ternary ViT",
-          beats: [[0, "First the image is checked: brightness, contrast, very dark or very bright areas, sharpness and detail."], [0.28, "CLAHE then evens out contrast in small tiles, so details hidden in dark or bright areas show up."], [0.68, "The image is resized to 224 by 224 pixels with black bars, so the chest is never stretched."]],
-          tech: "preprocessing/image.py · CLAHE clip 2.0, 8 × 8 tiles · letterbox 224 · 6 quality features" },
+        { id: "i_pre", nodes: ["i_pre"], kick: "Chest X-ray · component 2 of 6", title: n("i_pre"), dur: 12, scene: sImagePre(D), badge: "real", inL: "grey image", outL: "224 × 224 image + quality flags", next: "Ternary ViT",
+          beats: [[0, "First the image is checked: an image under 256 pixels or a blank one goes straight to Others, never to Healthy."], [0.28, "CLAHE then evens out contrast in small tiles, so details hidden in dark or bright areas show up."], [0.68, "The image is resized to 224 by 224 pixels and scaled to the range −1 to 1."]],
+          tech: "step2_quality · step3_preprocess: CLAHE clip 2.0, 8 × 8 tiles · square resize 224 (INTER_AREA) · scale to [−1, 1]" },
         { id: "i_enc", nodes: ["i_enc"], kick: "Chest X-ray · component 3 of 6", title: n("i_enc"), dur: 12, scene: sImageEnc(D), badge: "training", inL: "224 × 224 image", outL: "192 → 256 numbers", next: "Projector and head",
-          beats: [[0, "The vision transformer cuts the image into 196 squares of 16 by 16 pixels."], [0.16, "Each square becomes one token, like a word in a sentence."], [0.46, "Eight ternary transformer blocks let every square look at every other square: is this shadow next to a rib, or inside the lung?"], [0.82, "Hassaan's first ternary model is trained from scratch; it is not yet loaded here, so this output is simulated."]],
-          tech: "DeiT-Tiny: patch 16, 196 + 1 tokens, dim 192, depth 8, 3 heads · Q, K, V, O, MLP ternary · 3,696,064 parameters, 1.06 MB" },
+          beats: [[0, "The vision transformer cuts the image into 196 squares of 16 by 16 pixels."], [0.16, "Each square becomes one token, like a word in a sentence."], [0.46, "Eight ternary transformer blocks let every square look at every other square: is this shadow next to a rib, or inside the lung?"], [0.82, "Hassaan's ternary ViT is trained from scratch; it is not yet loaded here, so this output is simulated."]],
+          tech: "step4_encoder: patch 16, 196 + 1 tokens, dim 192, depth 8, 3 heads · qkv, attention output, MLP ternary · 3,696,835 parameters" },
         { id: "i_tail", nodes: ["i_proj", "i_head", "i_rel"], kick: "Chest X-ray · components 4–6", title: "Projector, head and reliability", dur: 10, scene: sTail(D, "image"), badge: "sim", inL: "encoder output", outL: "answer + reliability r", next: "Fusion",
-          beats: [[0, "The same three steps as for the sound: into the shared space…"], [0.32, "…the X-ray's own answer…"], [0.6, "…and how far to trust it."]], tech: "adapter 256 → 384 → 256 · head LN → 128 → 4 · ÷ T_image · r = MLP[z, q, H, p_max]" },
+          beats: [[0, "The same three steps as for the sound: into the shared space…"], [0.32, "…the X-ray's own answer…"], [0.6, "…and how far to trust it."]], tech: "engine: adapter 256 → 384 → 256 · X-ray head Linear 256 → 3, thresholds 0.35 / 0.65 / 0.85 · r = MLP[z, q, H, p_max]" },
       ]);
     }
     if (has.text) {

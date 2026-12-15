@@ -30,8 +30,18 @@ AI = ROOT / "Ahmed_Ibrahim"
 IMPL = AI / "implementation"
 BUILD = AI / "g2_documents" / "build"
 SWEEP = AI / "runs_clean_2026_12_13" / "results"   # clean cohort (14,127 visits), 13 Dec 2026
-AUDIO_RUNS = ROOT / "Furqan_Basra/project_fyp/audio_pipeline/code/audio/output_of_runnings"
-AUDIO_MAIN = AUDIO_RUNS / "stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59"   # final 1.58-bit student, 190 patients
+# Furqan reorganised his folders on 13-15 Dec: development runs and the final run now live in different places.
+AUDIO_ROOT = ROOT / "Furqan_Basra/project_fyp/audio_pipeline"
+
+
+def audio_run(folder: str) -> Path:
+    """A run folder by name, wherever Furqan's reorganisation put it (exactly one match required)."""
+    hits = [p for p in AUDIO_ROOT.rglob(folder) if p.is_dir() and (p / "run_config_and_summary.json").exists()]
+    if len(hits) != 1:
+        raise SystemExit(f"audio run {folder}: expected one folder, found {len(hits)}")
+    return hits[0]
+
+AUDIO_MAIN = AUDIO_ROOT / "final_organized_ipynb_pipelines/outputs_of_those_ipynb_files/outputs_our_fyp_pipline" / "stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59"   # final 1.58-bit student, 190 patients
 OUT = SITE / "assets" / "data"
 
 sys.path.insert(0, str(IMPL))
@@ -100,7 +110,7 @@ def audio_block() -> dict:
                           ("fyp_audio_mamba3_complete_results_11_30_10_27_am", "Earlier 16 kHz SincNet-CNN-Mamba, 3 folds, 30 Nov"),
                           ("compact_v2_fyp_audio_mamba3_complete_results_12_3_10_5_pm", "Earlier compact variant, 3 folds, 3 Dec"),
                           ("transformer_v1_fyp_audio_complete_results", "Earlier transformer variant, 3 folds, 4 Dec")]:
-        s = json.loads((AUDIO_RUNS / folder / "run_config_and_summary.json").read_text())
+        s = json.loads((audio_run(folder) / "run_config_and_summary.json").read_text())
         a = s["pooled_argmax"]
         runs.append({"label": label, "patients": s["total_unseen_patients"], "macro_f1": round(a["macro_f1"], 3),
                      "accuracy": round(a["accuracy"], 3), "auroc": round(a["auroc"], 3)})
@@ -164,7 +174,7 @@ def text_block() -> dict:
 # ------------------------------------------------------------------------------------------------ project
 def project_block() -> dict:
     import spec
-    root = ET.parse(BUILD / "junit_2026-12-13.xml").getroot()
+    root = ET.parse(BUILD / "junit_2026-12-15.xml").getroot()
     by_file = collections.Counter(tc.get("classname").split(".")[-1] for tc in root.iter("testcase"))
     suite_time = sum(float(tc.get("time", 0)) for tc in root.iter("testcase"))
     return {

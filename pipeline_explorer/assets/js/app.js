@@ -194,8 +194,8 @@
     ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
     const a = R.audio.pooled, t = R.text.student;
     const cards = [
-      ["audio", "Lung-sound branch", "Furqan Ahmad Basra", `FP32 model trained: <b>macro-F1 ${a.macro_f1.toFixed(3)}</b>, AUROC ${a.auroc.toFixed(3)} over ${R.audio.patients} patients (5-fold, by patient). 1.58-bit student (9 Dec): <b>macro-F1 0.678</b> over 190 patients at 0.438 MB, level with its FP32 teacher; not yet in the engine.`, "a_enc"],
-      ["image", "Chest X-ray branch", "Malik Muhammad Hassaan", "First model trained from scratch in Hassaan's pipeline (12 Dec): recognises pneumonia on children's X-rays but not yet on adults' (D-11); not loaded into this engine. The engine's ternary ViT loads DeiT weights exactly (cosine 1.00000) and is the pre-trained target design.", "i_enc"],
+      ["audio", "Lung-sound branch", "Furqan Ahmad Basra", `1.58-bit Mamba trained in Furqan's pipeline (9 Dec): <b>${(a.accuracy * 100).toFixed(2)} % accuracy, macro-F1 ${a.macro_f1.toFixed(3)}</b>, AUROC ${a.auroc.toFixed(3)} over ${R.audio.patients} patients (5-fold, by patient) at 0.438 MB, level with its 112.7 MB teacher. Runs in Furqan's plug-and-play module; not yet loaded into this engine.`, "a_enc"],
+      ["image", "Chest X-ray branch", "Malik Muhammad Hassaan", "Ternary ViT trained from scratch in Hassaan's pipeline (12 Dec): validation macro-F1 0.516 with 21 % referred; recognises pneumonia on children's X-rays but not yet on adults' (D-11); not loaded into this engine. The planned fix is the engine's DeiT-initialised encoder (cosine 1.00000 to DeiT-Tiny).", "i_enc"],
       ["text", "Triage-record branch", "Ahmed Ibrahim", `Trained. Clean cohort: student <b>0.447</b> against teacher 0.458 macro-F1 (−1.1 points). The trained student (${t.run}) runs live in this site.`, "t_enc"],
     ];
     $("#laneCards").innerHTML = cards.map(([id, name, who, txt, node]) => `<div class="card in-card" style="--c:${LANE[id].hex}">
@@ -251,7 +251,7 @@
       <p class="tiny mute" id="audioSrc" style="margin:8px 0 6px"></p>
       <div class="cv-wrap"><canvas id="waveCv" width="760" height="120"></canvas></div>
       <div class="cv-wrap" style="margin-top:6px"><canvas id="specCv" width="760" height="110"></canvas></div>
-      <p class="tiny mute" style="margin:4px 0 0">Top: waveform with the 5-second windows (50 % overlap); ✓ marks the 2 windows the model reads. Bottom: spectrogram, 0–2000 Hz.</p>
+      <p class="tiny mute" style="margin:4px 0 0">Top: waveform at 4 kHz cut into non-overlapping 5-second chunks (20,000 samples); every chunk is read and the chunk scores are averaged. Bottom: the log-mel picture the model reads (64 mel bands, 50–2,000 Hz, standardised).</p>
       <div id="audioQ" class="small" style="margin-top:10px"></div>
       <div id="audioOut">${simEditor("audio")}</div>
     </div>
@@ -325,12 +325,12 @@
     run.audio.kind = kind; $$('[data-seg="audio"] button').forEach((b) => b.classList.toggle("on", b.dataset.v === kind));
     run.audio.x = x || M.synthLung(kind, 20, { normal: 11, crackles: 7, wheeze: 5 }[kind]);
     setSim("audio", SIM.audio[kind]);
-    $("#audioSrc").textContent = kind === "upload" ? `Your file: ${name} · resampled to 16 kHz` : "Synthetic lung sound generated in the browser for illustration (not a patient recording), 20 s at 16 kHz.";
-    const x0 = run.audio.x; const starts = M.windowStarts(x0.length); const chosen = M.selectWindows(starts.length, 2);
+    $("#audioSrc").textContent = kind === "upload" ? `Your file: ${name} · resampled to 4 kHz, channels averaged` : "Synthetic lung sound generated in the browser for illustration (not a patient recording), 20 s at 4 kHz.";
+    const x0 = run.audio.x; const starts = M.windowStarts(x0.length); const chosen = M.selectWindows(starts.length);
     M.drawWave($("#waveCv"), x0, { windows: starts, chosen }); M.drawSpectrogram($("#specCv"), x0);
     const q = M.audioQuality(x0, x0.length / M.SR); run.audio.q = q; run.audio.windows = [starts.length, chosen];
     const names = ["signal-to-noise", "clipping", "duration", "level", "silence", "flatness"];
-    $("#audioQ").innerHTML = `<b>${(x0.length / M.SR).toFixed(1)} s</b> · ${starts.length} windows · model reads ${chosen.map((c) => "w" + (c + 1)).join(" and ")} (cap of 2, evenly spaced)<br><span class="mute">Quality measures: ${q.map((v, i) => `${names[i]} ${v.toFixed(2)}`).join(" · ")}</span>`;
+    $("#audioQ").innerHTML = `<b>${(x0.length / M.SR).toFixed(1)} s</b> · ${starts.length} chunks of 5 s · the model reads all of them and averages their scores<br><span class="mute">Quality measures: ${q.map((v, i) => `${names[i]} ${v.toFixed(2)}`).join(" · ")}</span>`;
   }
   function setImage(kind, raw, name) {
     run.image.kind = kind; $$('[data-seg="image"] button').forEach((b) => b.classList.toggle("on", b.dataset.v === kind));
@@ -338,11 +338,12 @@
     setSim("image", SIM.image[kind]);
     $("#imageSrc").textContent = kind === "upload" ? `Your file: ${name}` : "Synthetic phantom drawn in the browser for illustration (not a patient image).";
     const rawImg = run.image.raw; const cv = $("#rawCv"); M.toCanvas(rawImg, cv); cv.style.width = "100%";
-    const proc = M.letterbox(M.clahe(rawImg, 2.0, 8), 224); run.image.proc = proc; M.toCanvas(proc, $("#procCv")); $("#procCv").style.width = "100%";
+    const proc = M.squareResize(M.clahe(rawImg, 2.0, 8), 224); run.image.proc = proc; M.toCanvas(proc, $("#procCv")); $("#procCv").style.width = "100%";
     drawGrid();
     const q = M.imageQuality(rawImg); run.image.q = q;
     const names = ["brightness", "contrast", "dark share", "bright share", "sharpness", "entropy"];
-    $("#imageQ").innerHTML = `<span class="mute">Quality measures (raw image): ${q.map((v, i) => `${names[i]} ${v.toFixed(2)}`).join(" · ")}</span>`;
+    const fl = M.xrayFlags(rawImg);
+    $("#imageQ").innerHTML = `<b>Quality check:</b> ${rawImg.w} × ${rawImg.h} px, pixel SD ${fl.sd.toFixed(1)} · ${fl.usable ? "usable" : (fl.tooSmall ? "too small (min side &lt; 256)" : "") + (fl.blank ? " blank (SD &lt; 5)" : "") + " → Others (poor quality)"}<br><span class="mute">Engine quality measures (raw image): ${q.map((v, i) => `${names[i]} ${v.toFixed(2)}`).join(" · ")}</span>`;
   }
   function drawGrid(px, py) {
     const cv = $("#gridCv"), ctx = cv.getContext("2d"); ctx.clearRect(0, 0, cv.width, cv.height); const s = cv.width / 14;
@@ -411,15 +412,15 @@
     const btn = $("#runBtn"); btn.disabled = true;
     const steps = [];
     if (run.text.on) steps.push(["Triage record → tokenizer → ternary transformer (real model)", 13]);
-    if (run.image.on) steps.push(["X-ray → quality check → CLAHE → 224 px → ternary ViT", 70]);
-    if (run.audio.on) steps.push(["Lung sound → band → 2 windows → reference encoder (SincNet, CNN, state-space blocks)", 380]);
+    if (run.image.on) steps.push(["X-ray → quality flags → CLAHE → 224 × 224 → ternary ViT (output simulated here)", 70]);
+    if (run.audio.on) steps.push(["Lung sound → 4 kHz, band-pass → 5 s chunks → log-mel → ternary Mamba (output simulated here)", 380]);
     steps.push(["Projectors, calibration and reliability scores", 8], ["Availability-aware fusion and conflict check", 3], ["Writing the report", 2]);
     let i = 0; setStep(1); $("#runProg").style.width = "0";
     const tick = () => {
       if (i < steps.length) { $("#runMsg").textContent = steps[i][0]; $("#runProg").style.width = `${((i + 1) / steps.length) * 100}%`; if (i === steps.length - 3) setStep(2); i++; setTimeout(tick, 420); return; }
       btn.disabled = false; setStep(3);
       const F = fuse(); showFusion(F); showReport(F, mods);
-      $("#runMsg").textContent = `Done. On the team laptop a full diagnosis takes ${R.project.latency[2][1]} ms (median, 2 audio windows, all inputs).`;
+      $("#runMsg").textContent = `Done. On the team laptop a full diagnosis takes ${R.project.latency[2][1]} ms (median, all inputs, measured with the engine reference audio encoder on 2 windows).`;
       $("#reportSec").scrollIntoView({ behavior: "smooth", block: "start" });
     };
     tick();

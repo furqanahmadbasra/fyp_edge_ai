@@ -21,69 +21,77 @@
 
   const N = {};
   // ----------------------------------------------------------------- audio lane
-  N.a_in = { lane: "audio", col: 0, title: "Stethoscope recording", plain: "WAV from a digital stethoscope", eng: "WAV · any rate → 16 kHz mono", status: "tested",
-    what: `<p>The health worker records the chest with a digital stethoscope. Any length works; ICBHI recordings are about 20 seconds.</p>
-      <p>Training data: ICBHI 2017 (920 recordings, 126 patients), KAUH (about 112 subjects), BRACETS and TR, prepared by Furqan's audio pipeline.</p>`,
-    inside: `<dl class="kv"><dt>Format</dt><dd>WAV (PCM 16/24/32-bit or float), mono or stereo (averaged)</dd><dt>Resampling</dt><dd>to 16,000 Hz</dd>
-      <dt>Normalisation</dt><dd>peak scaled to 0.95</dd></dl>`,
-    evidence: `<p>${code("ternary_diagnostic/preprocessing/audio.py", "ternary_diagnostic/data/audio_datasets.py")}</p><p>${tests("test_audio_branch", "test_data")}</p>` };
-  N.a_pre = { lane: "audio", col: 1, title: "Windows and band", plain: "5-second pieces, 2 used", eng: "100–2000 Hz · 5 s, 50 % overlap · cap 2", status: "tested",
-    what: `<p>The recording is filtered to the lung-sound band and cut into 5-second windows that overlap by half. To keep a diagnosis under half a second, at most two windows, evenly spaced, go to the model.</p>
-      <p>Six quality measures (noise, clipping, length, level, silence, flatness) are computed for the reliability head.</p>`,
-    inside: `<div class="eq">hop = round(5 s × 16 kHz × (1 − 0.5)) = 40,000 samples
-last window aligned to the end of the recording
-chosen = linspace(0, W−1, 2).round()     # export/runtime.py select_windows</div>
-      <p>The common 100–2000 Hz band removes bandwidth differences between datasets, which a raw-waveform model could otherwise use to recognise the dataset instead of the disease (a confound found in our literature review).</p>
-      <p>Latency with 4 windows was 1,176 ms (defect D-01); the 2-window cap gives 462 ms.</p>`,
-    evidence: `<p>${code("preprocessing/audio.py: window_starts, split_windows, audio_quality_features", "export/runtime.py: select_windows")}</p><p>${tests("test_audio_branch")}</p><p>Defect D-01 (mitigated) · change of 4 Dec 2026.</p>`,
+  N.a_in = { lane: "audio", col: 0, title: "Stethoscope recording", plain: "WAV from a digital stethoscope", eng: "WAV · any rate → mono", status: "tested",
+    what: `<p>The health worker records the chest with a digital stethoscope. Any sample rate and length is accepted; a patient may have several recordings.</p>
+      <p>Training data in Furqan's pipeline: ICBHI 2017 (96 patients), KAUH (48) and BRACETS (46) after cleaning: <b>190 patients</b> (68 healthy, 105 COPD, 17 pneumonia), 1,601 recordings, 7,434 five-second chunks. The Turkish TR set was removed (no pneumonia, chest-vest device).</p>`,
+    inside: `<dl class="kv"><dt>Format</dt><dd>WAV, mono or stereo (channels averaged)</dd><dt>Clean-up</dt><dd>NaN and infinite samples set to 0</dd></dl>`,
+    evidence: `<p>${code("Furqan_Basra/…/actual_usage_plug_and_play/audio_inference.py: preprocess_raw_wav_to_chunks", "Furqan_Basra/…/preprocessing_combined/build_combined_dataset.py")}</p><p>Folds: StratifiedGroupKFold, 5 folds, seed 42, grouped by patient.</p>` };
+  N.a_pre = { lane: "audio", col: 1, title: "4 kHz, band, chunks", plain: "Cleaned and cut into 5-second chunks", eng: "4 kHz · 100–1950 Hz · 5 s × N, no overlap", status: "tested",
+    what: `<p>The recording is resampled to 4,000 samples per second, band-pass filtered to 100–1,950 Hz (heartbeat and hum removed) and cut into non-overlapping 5-second chunks of 20,000 samples. The last short piece is zero-padded; <b>every chunk is read</b> and the scores are averaged.</p>
+      <p>Why 4 kHz: 99.95–99.99 % of lung-sound energy is below 2 kHz, and KAUH is recorded at 4 kHz, so a higher common rate would leave an empty band that reveals the hospital.</p>`,
+    inside: `<div class="eq">resample_poly → 4,000 Hz
+Butterworth band-pass 100–1,950 Hz, zero phase (order 5 in training, 4 in the plug-and-play script)
+chunk = 20,000 samples · valid_samples kept for masking
+loudness: RMS of the real samples, clip ±10 (training) · whole-recording z-score, clip ±10 (script)</div>
+      <p>The two loudness rules differ between training and the plug-and-play script: an open item to align.</p>`,
+    evidence: `<p>${code("Furqan_Basra/…/actual_usage_plug_and_play/audio_inference.py", "Furqan_Basra/…/preprocessing*/audio_processor.py, config.py")}</p><p>The six quality measures shown on the Run page are the integration engine's, used for its reliability score.</p>`,
     demo: "run" };
-  N.a_enc = { lane: "audio", col: 2, title: "SincNet → CNN → SSM", plain: "Learns lung-sound patterns", eng: "80 sinc · CNN 96/128/192 · 4 bi-SSD", status: "tested",
-    teacher: "Audio DASS-Small teacher (Furqan's pipeline) · trained", short: "Audio DASS-Small",
-    what: `<p>Learnable band-pass filters read the raw sound. A small ternary convolutional network finds short events such as crackles, and four bidirectional state-space blocks read the whole window in linear time.</p>
-      <p>Furqan's full-precision model of this design is trained: <b>macro-F1 0.570, AUROC 0.834 over 193 patients</b> (5-fold, patient-level). Since then the audio pipeline has trained a 1.58-bit ternary Mamba student (log-Mel front end, 0.438 MB) that reaches <b>macro-F1 0.678 over 190 patients</b>, level with its 112.7 MB FP32 teacher (0.672). It is not yet loaded into this engine, so this SincNet encoder still runs with untrained weights here.</p>`,
-    inside: `<dl class="kv"><dt>Front end</dt><dd>SincConv1d, 80 filters, kernel 251, stride 10</dd><dt>CNN</dt><dd>ternary 1-D residual CNN, 96 / 128 / 192 channels</dd>
-      <dt>Sequence</dt><dd>4 bidirectional selective state-space blocks: Mamba-2 SSD with Mamba-3's exponential-trapezoidal rule and rotary state update (no MIMO), d_model 256, d_state 16</dd>
-      <dt>Precision</dt><dd>projections ternary (W1.58A8); step size, B and C projections INT8, because low-bit recurrence is fragile (Bi-Mamba, Quamba)</dd>
-      <dt>Parameters</dt><dd>2,274,849 · 90.6 % ternary · 0.74 MB deployed (9.11 MB in FP32)</dd></dl>
-      <div class="eq">h_t = exp(Δ·A) h_{t−1} + Δ·B_t x_t        (discretised, trapezoidal in the Mamba-3 variant)
-y_t = C_t h_t</div><p>Written in plain PyTorch so it runs on Windows CPUs without custom kernels.</p>`,
-    evidence: `<p>${code("models/audio/sincnet.py", "models/audio/cnn.py", "models/audio/ssm.py", "models/audio/encoder.py")}</p><p>${tests("test_ssm", "test_audio_branch", "test_encoders")}</p><p>FP32 results: <a href="#" data-go="res">Results → Lung sounds</a>.</p>` };
+  N.a_enc = { lane: "audio", col: 2, title: "Log-mel → ternary Mamba", plain: "Learns lung-sound patterns", eng: "64×157 log-mel · stem 192 · 4 Mamba · d192", status: "training",
+    teacher: "Audio DASS-Small (AudioSet, 29.5 M, 112.71 MB) · trained", short: "Audio DASS-Small",
+    what: `<p>Each chunk becomes a 64 × 157 log-mel picture. A small convolutional stem finds short events such as crackles, four ternary Mamba (selective state-space) blocks read the 79 frames in both directions, and pooling (0.7 × mean + 0.3 × top-8) gives 256 numbers.</p>
+      <p><b>Trained in Furqan's pipeline: 77.37 % accuracy (147 of 190 patients), macro-F1 0.678, AUROC 0.863 at 0.438 MB</b>, level with its 112.7 MB FP32 teacher (77.37 %, 0.672). It runs in Furqan's plug-and-play module and is not yet loaded into this site, so the audio output here is simulated.</p>`,
+    inside: `<dl class="kv"><dt>Front end</dt><dd>STFT n_fft 256, hop 128 · 64 Slaney mel bands 50–2,000 Hz · dB · per-chunk standardisation (no weights)</dd>
+      <dt>Stem</dt><dd>Conv1d 64→192 k3 + GroupNorm + GELU · BitConv1d 192→192 k3 stride 2 → [79, 192]</dd>
+      <dt>Sequence</dt><dd>4 ternary Mamba blocks: d_model 192, inner 384, state 16, step rank 12, conv 4; blocks 2 and 4 reversed</dd>
+      <dt>Precision</dt><dd>in_proj, x_proj, out_proj, stem and embedding BitLinear (ternary weights, 8-bit activations); A, D, norms 16-bit; classifier 256→3 full precision</dd>
+      <dt>Parameters</dt><dd>1,206,915 · 1,130,496 ternary (93.7 %) · 0.438 MB packed · 47.7 ms per chunk on CPU</dd></dl>
+      <div class="eq">h_t = exp(Δ_t A) h_(t−1) + Δ_t B_t u_t
+y_t = C_t h_t + D u_t,   out = out_proj(y_t ⊙ SiLU(z_t))</div>
+      <p>The engine package still holds an older, untrained reference encoder (16 kHz SincNet + CNN + Mamba-2 SSD, 2,274,849 parameters); it is replaced when Furqan's model is connected.</p>`,
+    evidence: `<p>${code("Furqan_Basra/…/actual_usage_plug_and_play/ternary_mamba_model.py", "Furqan_Basra/…/stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59/")}</p><p>Results: <a href="#" data-go="res">Results → Lung sounds</a>.</p>` };
   N.a_proj = { lane: "audio", col: 3, title: "Projector", plain: "Into the shared space", eng: "adapter 256 → 384 → 256", status: "tested",
-    what: `<p>Maps the audio embedding into one 256-dimensional space shared by all three inputs, so that "pneumonia" from a sound and "pneumonia" from an X-ray land near the same point.</p>`,
+    what: `<p>Integration engine. Maps the branch embedding into one 256-dimensional space shared by all three inputs, so that "pneumonia" from a sound and "pneumonia" from an X-ray land near the same point.</p>`,
     inside: `<p>Trained with class prototypes (cosine similarity, temperature 0.1) and VICReg variance and covariance terms that stop the space from collapsing. Contrastive (CLIP-style) alignment is not possible: no patient has all three inputs.</p>
       <div class="eq">L_proto = −log softmax_k( cos(e, p_k) / 0.1 )[y]
 L = L_proto + 0.04·L_var + 0.04·L_cov</div>`,
     evidence: `<p>${code("models/fusion/projector.py", "losses/alignment.py")}</p><p>${tests("test_fusion_and_system", "test_losses_and_metrics")}</p><p>Trained in Semester 8 (milestone M4).</p>` };
-  N.a_head = { lane: "audio", col: 4, title: "Head + temperature", plain: "Audio's own diagnosis", eng: "LN → 128 → 4 · ÷T_audio", status: "tested",
-    what: `<p>Gives the lung sound's own opinion over the four classes, then calibrates it so that "80 % sure" really means right about 80 % of the time.</p>`,
-    inside: `<div class="eq">p_audio = softmax( head(z) / T_audio )     # T fitted on validation data</div><p>An auxiliary head predicts crackles and wheezes per cycle during training.</p>`,
-    evidence: `<p>${code("models/common.py: ClassifierHead", "models/fusion/calibration.py")}</p><p>${tests("test_fusion_and_system")}</p>` };
+  N.a_head = { lane: "audio", col: 4, title: "Head + referral gate", plain: "Audio's own diagnosis", eng: "Linear 256 → 3 · refer if p < 0.60", status: "tested",
+    what: `<p>Gives the lung sound's own opinion over healthy, COPD and pneumonia, averaged over the chunks of a recording and the recordings of a patient. If the top probability is below 0.60 the answer is <b>refer to a doctor</b>; a pneumonia probability of 0.35 or more raises a pneumonia alert.</p>
+      <p>The raw softmax is already well calibrated (ECE 0.047), so no temperature is applied. At 0.60, 152 of 190 patients are answered with 82.9 % accuracy (cut-off read on the test patients, so optimistic).</p>`,
+    inside: `<div class="eq">p = softmax(mean over chunks and recordings of logits)      # T = 1.0 recommended by the calibration audit
+refer  if max p < 0.60          pneumonia alert  if p_pneumonia ≥ 0.35</div><p>In the engine the 3 audio classes map to normal, COPD and pneumonia; audio never votes for "other respiratory".</p>`,
+    evidence: `<p>${code("Furqan_Basra/…/actual_usage_plug_and_play/audio_inference.py: predict_patient", "Furqan_Basra/…/stage5b_part2_calibration_and_ece_audit/")}</p>` };
   N.a_rel = { lane: "audio", col: 5, title: "Reliability score", plain: "How far to trust it", eng: "MLP[z, q, H, p_max] → r", status: "tested",
-    what: `<p>Scores how much this recording can be trusted for this patient, from its embedding, its quality measures and how certain its prediction is. A noisy or clipped recording gets a low score.</p>`,
+    what: `<p>Integration engine. Scores how much this recording can be trusted for this patient, from its embedding, its quality measures and how certain its prediction is. A noisy or clipped recording gets a low score.</p>`,
     inside: `<div class="eq">r_audio = MLP( [z, quality(6), entropy, top probability] )</div>`,
     evidence: `<p>${code("models/fusion/reliability.py")}</p><p>${tests("test_fusion_and_system")}</p>` };
 
   // ----------------------------------------------------------------- image lane
-  N.i_in = { lane: "image", col: 0, title: "Radiograph", plain: "PNG or JPEG of the chest", eng: "8-bit grey · any size", status: "tested",
-    what: `<p>A frontal chest X-ray, when the clinic has one. Training data: NIH ChestX-ray14 (112,120 images, 30,805 patients) for pre-training and Kermany paediatric (5,856 images).</p>`,
-    inside: `<p>Labels are mapped to the four classes with a fixed priority rule; images whose findings are all outside the ontology are excluded. Splits are by patient.</p>`,
-    evidence: `<p>${code("data/image_datasets.py", "data/ontology.py", "Malik_Hassaan/image_pipeline/")}</p><p>${tests("test_image_branch", "test_ontology_and_splits")}</p><p>Defect D-03 fixed: duplicate Kermany folders were counted twice.</p>` };
-  N.i_pre = { lane: "image", col: 1, title: "Quality, CLAHE, 224", plain: "Check and enhance", eng: "CLAHE 2.0 / 8×8 · letterbox 224", status: "tested",
-    what: `<p>The image is checked for quality (too dark, too bright, blurred), its contrast is enhanced locally (CLAHE), and it is resized to 224 × 224 without stretching.</p>`,
-    inside: `<dl class="kv"><dt>CLAHE</dt><dd>clip limit 2.0, 8 × 8 tiles</dd><dt>Letterbox</dt><dd>longer side to 224, black padding</dd>
-      <dt>Quality</dt><dd>mean, contrast, dark share, bright share, sharpness (Laplacian variance), histogram entropy</dd></dl>`,
-    evidence: `<p>${code("preprocessing/image.py")}</p><p>${tests("test_image_branch")}</p>`, demo: "run" };
-  N.i_enc = { lane: "image", col: 2, title: "Ternary ViT", plain: "Reads the X-ray in patches", eng: "DeiT-Tiny · 196 patches · d192 · 8 blocks", status: "training",
-    teacher: "FP32 ViT: ImageNet DeiT-Tiny + ChestX-ray14 (planned, not yet trained)", short: "FP32 DeiT-Tiny ViT (planned)",
-    what: `<p>A small vision transformer cuts the image into 16 × 16 pieces and reads them like words. It starts from a model pre-trained on ImageNet and then on ChestX-ray14's 14 findings, because small vision transformers learn poorly from scratch.</p>`,
-    inside: `<dl class="kv"><dt>Shape</dt><dd>224 × 224, patch 16 → 196 tokens + class token; dim 192, depth 8, 3 heads, MLP ratio 4</dd>
-      <dt>Precision</dt><dd>Q, K, V, output and MLP projections ternary (as in ViT-1.58b and BitMedViT); biases kept (about 30 KB) because DeiT's pretrained biases are needed</dd>
-      <dt>Parameters</dt><dd>3,696,064 · 95.7 % ternary · 1.06 MB deployed (14.78 MB in FP32)</dd></dl>
-      <p>Weight loading verified against the reference implementation: cosine similarity 1.00000 on all 8 blocks (defect D-04 fixed).</p>`,
-    evidence: `<p>${code("models/image/encoder.py", "models/image/pretrained.py")}</p><p>${tests("test_image_branch", "test_encoders")}</p>` };
+  N.i_in = { lane: "image", col: 0, title: "Radiograph", plain: "PNG or JPEG of the chest", eng: "8-bit grey · DICOM rejected", status: "tested",
+    what: `<p>A frontal chest X-ray, when the clinic has one, read as 8-bit grey. Training data in Hassaan's pipeline: NIH ChestX-ray14 (112,120 images, 30,805 patients), Kermany paediatric (5,856 images) and TBX11K (needs supervisor approval).</p>`,
+    inside: `<p>Labels: No Finding → Healthy, Emphysema → COPD, Pneumonia → Pneumonia, the rest → Others; Kermany NORMAL/PNEUMONIA; TBX11K healthy / TB. Patient-level StratifiedGroupKFold (5 folds, seed 42): fold 0 test (25,043 images), fold 1 validation (24,859).</p>`,
+    evidence: `<p>${code("Malik_Hassaan/image_pipeline/step1_input/input.py", "Malik_Hassaan/image_pipeline/data_prep/build_manifest.py, manifest.py")}</p><p>The manifest builder stops if a patient appears in two splits.</p>` };
+  N.i_pre = { lane: "image", col: 1, title: "Quality, CLAHE, 224", plain: "Check and enhance", eng: "flags · CLAHE 2.0 / 8×8 · square 224", status: "tested",
+    what: `<p>The image is flagged if its shorter side is under 256 pixels or it is blank (pixel SD under 5); a flagged image goes straight to <b>Others (poor quality)</b>. Otherwise contrast is enhanced locally (CLAHE) and the image is resized to 224 × 224 and scaled to [−1, 1].</p>`,
+    inside: `<dl class="kv"><dt>Quality</dt><dd>too_small: min side &lt; 256 · blank: SD &lt; 5</dd><dt>CLAHE</dt><dd>clip limit 2.0, 8 × 8 tiles</dd>
+      <dt>Resize</dt><dd>square 224 × 224, INTER_AREA (aspect ratio not kept)</dd></dl><p>The six quality measures on the Run page are the integration engine's, used for its reliability score.</p>`,
+    evidence: `<p>${code("Malik_Hassaan/image_pipeline/step2_quality/quality.py", "Malik_Hassaan/image_pipeline/step3_preprocess/preprocess.py")}</p>`, demo: "run" };
+  N.i_enc = { lane: "image", col: 2, title: "Ternary ViT", plain: "Reads the X-ray in patches", eng: "196 patches · d192 · 8 blocks · 3 heads", status: "training",
+    teacher: "No FP32 teacher: trained from scratch", short: "none (from scratch)",
+    what: `<p>A small vision transformer cuts the image into 196 squares of 16 × 16 pixels and reads them like words; eight ternary blocks relate every square to every other one. The class token becomes the 256-number image embedding.</p>
+      <p><b>Trained from scratch in Hassaan's pipeline (12 Dec)</b> on Healthy, COPD and Pneumonia: validation macro-F1 0.516 with 21 % referred. It finds pneumonia on children's X-rays (801 of 845) but not on adults' (1 of 261), so it learned the dataset style (defect D-11). It is not loaded into this site, so the X-ray output here is simulated.</p>`,
+    inside: `<dl class="kv"><dt>Shape</dt><dd>Conv2d patch 16 → 196 tokens + class token; dim 192, depth 8, 3 heads, MLP 768</dd>
+      <dt>Precision</dt><dd>qkv, attention output and both MLP layers BitLinear (ternary, 8-bit activations); patch embedding, norms, projection 192→256 and classifier full precision</dd>
+      <dt>Parameters</dt><dd>3,696,835 · 3,538,944 ternary (95.7 %)</dd></dl>
+      <p>The engine's untrained reference encoder has the same shape but keeps biases and is meant to start from ImageNet DeiT-Tiny weights (verified cosine 1.00000), the planned fix for D-11.</p>`,
+    evidence: `<p>${code("Malik_Hassaan/image_pipeline/step4_encoder/model.py", "Malik_Hassaan/image_pipeline/train/train.py")}</p>` };
   N.i_proj = { ...N.a_proj, lane: "image", title: "Projector", eng: "adapter 256 → 384 → 256" };
-  N.i_head = { ...N.a_head, lane: "image", plain: "X-ray's own diagnosis", eng: "LN → 128 → 4 · ÷T_image",
-    what: `<p>Gives the X-ray's own opinion over the four classes, calibrated by temperature scaling.</p>` };
+  N.i_head = { lane: "image", col: 4, title: "Head + thresholds", plain: "X-ray's own diagnosis", eng: "Linear 256 → 3 · per-class thresholds",
+    status: "tested",
+    what: `<p>Gives the X-ray's own opinion over Healthy, COPD and Pneumonia. The top class is accepted only if its probability reaches that class's threshold (tuned on validation: Healthy 0.35, COPD 0.65, Pneumonia 0.85); otherwise the image goes to <b>Others (referred)</b>.</p>`,
+    inside: `<div class="eq">k = argmax p
+decision = k  if p_k ≥ threshold_k  else  Others (low confidence)</div><p>The out-of-distribution score is a placeholder (0.0) and no temperature is fitted yet.</p>`,
+    evidence: `<p>${code("Malik_Hassaan/image_pipeline/step5_decision/decision.py", "Malik_Hassaan/image_pipeline/results/tuned_thresholds.json")}</p>` };
   N.i_rel = { ...N.a_rel, lane: "image", what: `<p>Scores how far this X-ray can be trusted, from its embedding, its quality measures and its certainty. An under-exposed or blurred image gets a low score.</p>` };
 
   // ----------------------------------------------------------------- text lane

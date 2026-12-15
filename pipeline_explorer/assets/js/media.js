@@ -2,14 +2,15 @@
    (5 s windows with 50 % overlap, window cap, quality features, CLAHE, letterbox, ViT patches). */
 (function (g) {
   "use strict";
-  const SR = 16000, WIN = 5, OVERLAP = 0.5, REF_DUR = 20;
+  // Furqan's audio contract (audio_inference.py): 4 kHz, 5 s chunks of 20,000 samples, no overlap, every chunk read.
+  const SR = 4000, WIN = 5, REF_DUR = 20, MIN_TAIL = 0.5;
 
   // ---------------------------------------------------------------- random
   function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
   function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); while (v === 0) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 
   // ---------------------------------------------------------------- synthetic lung sounds
-  /** kind: normal | crackles | wheeze. Returns Float32Array at 16 kHz. */
+  /** kind: normal | crackles | wheeze. Returns Float32Array at SR (4 kHz). */
   function synthLung(kind, seconds = 20, seed = 7) {
     const r = rng(seed); const n = seconds * SR; const x = new Float32Array(n);
     const cycle = kind === "wheeze" ? 4.2 : 3.6, insp = kind === "wheeze" ? 1.4 : 1.5;
@@ -45,20 +46,15 @@
   }
   function normalize(x, peak = 0.95) { let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); const s = peak / (m + 1e-8); return x.map((v) => v * s); }
 
-  /** Window starts exactly as preprocessing/audio.py window_starts. */
-  function windowStarts(nSamples, win = WIN * SR, overlap = OVERLAP) {
-    if (nSamples <= win) return [0];
-    const hop = Math.max(1, Math.round(win * (1 - overlap)));
-    const starts = []; for (let s0 = 0; s0 <= nSamples - win; s0 += hop) starts.push(s0);
-    if (starts[starts.length - 1] + win < nSamples) starts.push(nSamples - win);
-    return starts;
+  /** Chunk starts as Furqan's preprocess_raw_wav_to_chunks: non-overlapping 5 s chunks; the last piece is zero-padded
+   *  and kept only if it holds at least 0.5 s (a recording shorter than 5 s still gives one chunk). */
+  function windowStarts(nSamples, win = WIN * SR) {
+    const starts = [];
+    for (let s0 = 0; s0 < nSamples; s0 += win) { if (s0 > 0 && nSamples - s0 < MIN_TAIL * SR) break; starts.push(s0); }
+    return starts.length ? starts : [0];
   }
-  /** export/runtime.py select_windows: evenly spaced, at most maxW. Returns chosen indices. */
-  function selectWindows(count, maxW = 2) {
-    if (maxW <= 0 || count <= maxW) return [...Array(count).keys()];
-    const out = []; for (let i = 0; i < maxW; i++) out.push(Math.round(i * (count - 1) / (maxW - 1)));
-    return out;
-  }
+  /** Every chunk is read; chunk logits are averaged per recording, then per patient. Returns all indices. */
+  function selectWindows(count) { return [...Array(count).keys()]; }
   /** Six quality measures (preprocessing/audio.py audio_quality_features). */
   function audioQuality(x, duration) {
     const frame = Math.round(0.025 * SR); const nF = Math.floor(x.length / frame); const e = [];
@@ -99,20 +95,42 @@
     for (let i = 0; i <= n / 2; i++) out[i] = re[i] * re[i] + im[i] * im[i] + 1e-12;
     return out;
   }
-  function drawSpectrogram(cv, x, maxHz = 2000) {
-    const N = 512, hop = 320, frames = Math.floor((x.length - N) / hop);
-    const bins = Math.round(maxHz / (SR / N)); const ctx = cv.getContext("2d");
-    const img = ctx.createImageData(frames, bins); const win = new Float64Array(N).map((_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
-    const vals = []; let mx = -Infinity;
+  // Slaney mel scale (librosa default), as in Furqan's StudentLogMelFrontend
+  const F_SP = 200 / 3, MIN_LOG_HZ = 1000, MIN_LOG_MEL = MIN_LOG_HZ / F_SP, LOGSTEP = Math.log(6.4) / 27;
+  const hzToMel = (f) => (f < MIN_LOG_HZ ? f / F_SP : MIN_LOG_MEL + Math.log(f / MIN_LOG_HZ) / LOGSTEP);
+  const melToHz = (m) => (m < MIN_LOG_MEL ? m * F_SP : MIN_LOG_HZ * Math.exp(LOGSTEP * (m - MIN_LOG_MEL)));
+  function melBank(nMels = 64, nFft = 256, fmin = 50, fmax = 2000) {
+    const a = hzToMel(fmin), b = hzToMel(fmax), pts = [];
+    for (let i = 0; i < nMels + 2; i++) pts.push(melToHz(a + (b - a) * i / (nMels + 1)));
+    const freqs = [...Array(nFft / 2 + 1).keys()].map((k) => k * SR / nFft);
+    return [...Array(nMels).keys()].map((m) => {
+      const lo = pts[m], c = pts[m + 1], hi = pts[m + 2], area = 2 / (hi - lo);
+      return freqs.map((f) => Math.max(0, Math.min((f - lo) / (c - lo), (hi - f) / (hi - c))) * area);
+    });
+  }
+  /** 64 x T log-mel picture: n_fft 256, hop 128, Hann, centred with reflect padding, 64 Slaney bands 50-2,000 Hz,
+   *  10 log10, then standardised to mean 0 / sd 1. A 5 s chunk (20,000 samples) gives 64 x 157. */
+  function logMel(x, nMels = 64) {
+    const N = 256, hop = 128, len = x.length, bank = melBank(nMels, N);
+    const frames = Math.floor(len / hop) + 1, win = new Float64Array(N).map((_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
+    const at = (i) => { if (len < 2) return 0; while (i < 0 || i >= len) i = i < 0 ? -i : 2 * len - 2 - i; return x[i]; };
+    const out = new Float32Array(nMels * frames); let sum = 0;
     for (let f = 0; f < frames; f++) {
       const re = new Float64Array(N), im = new Float64Array(N);
-      for (let i = 0; i < N; i++) re[i] = x[f * hop + i] * win[i];
-      fft(re, im); const col = [];
-      for (let b = 0; b < bins; b++) { const v = 10 * Math.log10(re[b] * re[b] + im[b] * im[b] + 1e-10); col.push(v); mx = Math.max(mx, v); }
-      vals.push(col);
+      for (let i = 0; i < N; i++) re[i] = at(f * hop + i - N / 2) * win[i];
+      fft(re, im); const pw = new Float64Array(N / 2 + 1);
+      for (let k = 0; k <= N / 2; k++) pw[k] = re[k] * re[k] + im[k] * im[k];
+      for (let m = 0; m < nMels; m++) { let e = 0; const w = bank[m]; for (let k = 0; k <= N / 2; k++) e += w[k] * pw[k]; const v = 10 * Math.log10(Math.max(e, 1e-10)); out[m * frames + f] = v; sum += v; }
     }
+    const mean = sum / out.length; let vs = 0; for (const v of out) vs += (v - mean) ** 2; const sd = Math.sqrt(vs / out.length) + 1e-5;
+    for (let i = 0; i < out.length; i++) out[i] = (out[i] - mean) / sd;
+    return { data: out, frames, nMels };
+  }
+  function drawSpectrogram(cv, x) {
+    const { data, frames, nMels } = logMel(x); const bins = nMels; const ctx = cv.getContext("2d");
+    const img = ctx.createImageData(frames, bins);
     for (let f = 0; f < frames; f++) for (let b = 0; b < bins; b++) {
-      const t = Math.min(1, Math.max(0, (vals[f][b] - (mx - 70)) / 70));
+      const t = Math.min(1, Math.max(0, (data[b * frames + f] + 2.5) / 5));
       const o = ((bins - 1 - b) * frames + f) * 4;
       // paper-to-ink colour scale
       img.data[o] = 247 - t * 218; img.data[o + 1] = 243 - t * 216; img.data[o + 2] = 236 - t * 192; img.data[o + 3] = 255;
@@ -127,7 +145,7 @@
       const x0 = (st / x.length) * W, w = (WIN * SR / x.length) * W; const on = chosen.includes(i);
       ctx.fillStyle = on ? "rgba(180,73,45,.10)" : "rgba(29,27,44,.03)"; ctx.fillRect(x0, 0, w, H);
       ctx.strokeStyle = on ? "#B4492D" : "#cfc6b6"; ctx.lineWidth = on ? 1.5 : 1; ctx.strokeRect(x0 + .5, (i % 2) * 4 + .5, w - 1, H - 9);
-      ctx.fillStyle = on ? "#B4492D" : "#999"; ctx.font = "700 10px Manrope, sans-serif"; ctx.fillText(`w${i + 1}${on ? " ✓" : ""}`, x0 + 4, H - 6 - (i % 2) * 4);
+      ctx.fillStyle = on ? "#B4492D" : "#999"; ctx.font = "700 10px Manrope, sans-serif"; ctx.fillText(`c${i + 1}${on ? " ✓" : ""}`, x0 + 4, H - 6 - (i % 2) * 4);
     });
     ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.beginPath();
     for (let px = 0; px < W; px++) {
@@ -149,8 +167,11 @@
   async function decodeFile(file) {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     const buf = await actx.decodeAudioData(await file.arrayBuffer());
-    const ch = buf.getChannelData(0); const ratio = buf.sampleRate / SR; const n = Math.floor(ch.length / ratio);
-    const out = new Float32Array(n); for (let i = 0; i < n; i++) out[i] = ch[Math.floor(i * ratio)];
+    // average the channels and box-filter down to 4 kHz (an illustration of resample_poly, not a bit-exact copy)
+    const chs = [...Array(buf.numberOfChannels).keys()].map((c) => buf.getChannelData(c)); const L = chs[0].length;
+    const mono = new Float32Array(L); for (const ch of chs) for (let i = 0; i < L; i++) mono[i] += (Number.isFinite(ch[i]) ? ch[i] : 0) / chs.length;
+    const ratio = buf.sampleRate / SR; const n = Math.floor(L / ratio); const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const a = Math.floor(i * ratio), b = Math.max(a + 1, Math.floor((i + 1) * ratio)); let s = 0; for (let j = a; j < b; j++) s += mono[j]; out[i] = s / (b - a); }
     return normalize(out);
   }
 
@@ -238,7 +259,21 @@
     }
     return { w, h, data: out };
   }
-  /** Longer side to `size`, shorter side padded with black (preprocessing/image.py letterbox). */
+  /** Hassaan's step3_preprocess: square resize to size x size (aspect ratio not kept, cv2.INTER_AREA). */
+  function squareResize(img, size = 224) {
+    const c = toCanvas(img); const o = document.createElement("canvas"); o.width = size; o.height = size;
+    const ctx = o.getContext("2d"); ctx.imageSmoothingQuality = "high"; ctx.drawImage(c, 0, 0, size, size);
+    const px = ctx.getImageData(0, 0, size, size).data; const out = new Uint8ClampedArray(size * size);
+    for (let i = 0; i < size * size; i++) out[i] = px[i * 4];
+    return { w: size, h: size, data: out };
+  }
+  /** Hassaan's step2_quality: too small if the shorter side is under 256 px, blank if the pixel SD is under 5. */
+  function xrayFlags(img) {
+    let m = 0; for (const v of img.data) m += v; m /= img.data.length; let vs = 0; for (const v of img.data) vs += (v - m) ** 2;
+    const sd = Math.sqrt(vs / img.data.length), tooSmall = Math.min(img.w, img.h) < 256, blank = sd < 5;
+    return { sd, tooSmall, blank, usable: !tooSmall && !blank };
+  }
+  /** Engine reference preprocessing: longer side to `size`, shorter side padded with black (preprocessing/image.py). */
   function letterbox(img, size = 224) {
     const c = toCanvas(img); const s0 = size / Math.max(img.w, img.h);
     const nw = Math.max(1, Math.round(img.w * s0)), nh = Math.max(1, Math.round(img.h * s0));
@@ -268,6 +303,6 @@
     return [mean, Math.min(std * 2, 1), dark / data.length, bright / data.length, Math.min(Math.log10(1 + lv * 1e4) / 4, 1), ent / 8];
   }
 
-  g.Media = { SR, WIN, synthLung, windowStarts, selectWindows, audioQuality, drawSpectrogram, drawWave, play, decodeFile,
-              phantom, grayFromImage, clahe, letterbox, toCanvas, imageQuality };
+  g.Media = { SR, WIN, synthLung, windowStarts, selectWindows, audioQuality, logMel, drawSpectrogram, drawWave, play, decodeFile,
+              phantom, grayFromImage, clahe, letterbox, squareResize, xrayFlags, toCanvas, imageQuality };
 })(window);
