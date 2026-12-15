@@ -20,6 +20,24 @@ def _label(name: str) -> str:
     return name.replace("_", " ").capitalize()
 
 
+def summary_text(result) -> str:
+    """Plain-language summary: the decision first, then the prediction, the inputs and their quality."""
+    if result.decision == "refer":
+        lines = ["Decision: REFER for clinical review."] + [f"- Reason: {r}." for r in result.referral_reasons]
+    else:
+        lines = ["Decision: no referral rule was triggered."]
+    lines += [f"Prediction: {_label(result.prediction)} (confidence {result.confidence:.2f}).",
+              f"Inputs used: {', '.join(result.modalities_used)}. Time: {result.latency_ms:.0f} ms."]
+    for modality, quality in result.input_quality.items():
+        details = quality["issues"] + quality["notes"]
+        suffix = f" ({'; '.join(details)})." if details else "."
+        lines.append(f"Input quality, {modality}: {quality['status']}{suffix}")
+    if result.conflict_warning:
+        lines.append("WARNING: the inputs disagree with high confidence.")
+    lines.append(DISCLAIMER)
+    return "\n".join(lines)
+
+
 def build_app(engine: DiagnosisEngine):
     try:
         import gradio as gr
@@ -36,21 +54,16 @@ def build_app(engine: DiagnosisEngine):
             result = engine.diagnose(audio=audio_path, image=image, record=record)
         except ValueError as error:
             return {}, [], str(error)
-        rows = [[_label(m), _label(max(p, key=p.get)), f"{max(p.values()):.2f}", f"{result.fusion_weights[m]:.2f}"]
-                for m, p in result.branch_probabilities.items()]
-        notes = [f"Prediction: {_label(result.prediction)} (confidence {result.confidence:.2f}).",
-                 f"Inputs used: {', '.join(result.modalities_used)}. Time: {result.latency_ms:.0f} ms."]
-        if result.conflict_warning:
-            notes.append("WARNING: the inputs disagree with high confidence. Refer the case for clinical review.")
-        notes.append(DISCLAIMER)
-        return {_label(c): p for c, p in result.probabilities.items()}, rows, "\n".join(notes)
+        rows = [[_label(m), _label(max(p, key=p.get)), f"{max(p.values()):.2f}", f"{result.fusion_weights[m]:.2f}",
+                 result.input_quality[m]["status"]] for m, p in result.branch_probabilities.items()]
+        return {_label(c): p for c, p in result.probabilities.items()}, rows, summary_text(result)
 
     with gr.Blocks(title="Ternary-Diagnostic") as app:
         gr.Markdown("## Ternary-Diagnostic: offline respiratory triage\n" + DISCLAIMER)
         with gr.Row():
             with gr.Column():
                 audio = gr.Audio(label="Lung sound recording", type="filepath")
-                image = gr.Image(label="Chest radiograph", type="numpy", image_mode="L")
+                image = gr.Image(label="Chest radiograph", type="numpy", image_mode="RGB")  # RGB: a photo is flagged
             with gr.Column():
                 with gr.Row():
                     age = gr.Number(label="Age (years)")
@@ -66,9 +79,9 @@ def build_app(engine: DiagnosisEngine):
                 note = gr.Textbox(label="Chief complaint (free text, optional)")
         button = gr.Button("Diagnose", variant="primary")
         probabilities = gr.Label(label="Class probabilities", num_top_classes=len(CLASS_NAMES))
-        evidence = gr.Dataframe(headers=["Input", "Branch prediction", "Confidence", "Fusion weight"],
+        evidence = gr.Dataframe(headers=["Input", "Branch prediction", "Confidence", "Fusion weight", "Input quality"],
                                 label="Evidence from each input")
-        summary = gr.Textbox(label="Summary", lines=4)
+        summary = gr.Textbox(label="Summary", lines=8)
         button.click(diagnose, [audio, image, age, sex, resp_rate, spo2, temperature, heart_rate, sbp, complaints,
                                 note], [probabilities, evidence, summary])
     return app

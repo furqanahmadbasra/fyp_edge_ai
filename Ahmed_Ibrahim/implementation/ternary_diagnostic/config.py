@@ -165,6 +165,22 @@ class PathsConfig:
 
 
 @dataclass
+class RuntimeConfig:
+    """When the offline engine answers and when it refers the case (export/runtime.py).
+
+    refer_below: refer when the top fused probability is below this value. 0 switches the rule off. It must be
+        chosen on validation data for the inputs the package can actually use (see tools/build_demo_package.py).
+    refer_below_source: where refer_below came from, reported with every referral.
+    refer_on_conflict: refer when confident branches disagree (the conflict warning).
+    refer_on_poor_input: refer when any input fails its quality check (export/input_quality.py).
+    """
+    refer_below: float = 0.0
+    refer_below_source: str = ""
+    refer_on_conflict: bool = True
+    refer_on_poor_input: bool = True
+
+
+@dataclass
 class ExperimentConfig:
     quant: QuantConfig = field(default_factory=QuantConfig)
     audio: AudioConfig = field(default_factory=AudioConfig)
@@ -174,6 +190,7 @@ class ExperimentConfig:
     loss: LossConfig = field(default_factory=LossConfig)
     train: TrainConfig = field(default_factory=TrainConfig)
     paths: PathsConfig = field(default_factory=PathsConfig)
+    runtime: RuntimeConfig = field(default_factory=RuntimeConfig)
 
 
 def _coerce(value: Any, annotation: Any) -> Any:
