@@ -125,7 +125,7 @@ AUDIO = {
              what="Logits are averaged over the chunks of a recording, then over the recordings of a patient; the "
                   "embeddings are averaged the same way.",
              detail=["Results are reported per patient (190 patients), never per chunk."],
-             out="logits [3] + embedding [256]",
+             out="logits [3 classes] + embedding [256]",
              why="A diagnosis belongs to a patient; chunk-level scores would count long recordings many times.",
              src=FURQAN_PLUG + "audio_inference.py: predict_patient"),
         dict(n=13, name="Calibrated probabilities", group="Decision",
@@ -133,7 +133,7 @@ AUDIO = {
                   "(temperature 1.0): its expected calibration error is 0.0466.",
              detail=["Temperature-scaled alternative (mean T* = 1.197, fitted out of fold): ECE 0.0565.",
                      "The script loads a temperature only if the audit recommends temperature scaling."],
-             out="probabilities [3]", why="Probabilities must mean what they say before a threshold is applied.",
+             out="probabilities [3 classes]", why="Probabilities must mean what they say before a threshold is applied.",
              src=FURQAN_OUT + "stage5b_part2_calibration_and_ece_audit/results/calibration_ece_report.txt"),
         dict(n=14, name="Referral gate", group="Decision",
              what="If the top probability is below 0.60 the result is UNCERTAIN_REFER_TO_DOCTOR; independently, "
@@ -251,7 +251,7 @@ IMAGE = {
              detail=["LayerNorm + Linear 192->256 (full precision)."], out="z_img [256]",
              why="Same embedding size as the other branches, for fusion.", src=HASSAAN + "step4_encoder/model.py"),
         dict(n=8, name="Classifier", group="Model", what="A linear layer gives three logits; softmax gives "
-             "probabilities for Healthy, COPD and Pneumonia.", detail=["Linear 256->3."], out="probs [3]",
+             "probabilities for Healthy, COPD and Pneumonia.", detail=["Linear 256->3."], out="probs [3 classes]",
              why="Three trained classes ('dump' mode: Others is not a trained class).",
              src=HASSAAN + "step4_encoder/model.py: ImageBranch"),
         dict(n=9, name="Decision with per-class thresholds", group="Decision",
@@ -351,7 +351,7 @@ TEXT = {
              why="One vector per record, the shared size of all branches.", src=ENGINE + "models/text/encoder.py"),
         dict(n=9, name="Head and probabilities", group="Decision", what="A small head gives four logits; softmax "
              "gives probabilities for normal, pneumonia, COPD and other respiratory.",
-             detail=["Student ECE on the test split: 0.051."], out="probs [4]",
+             detail=["Student ECE on the test split: 0.051."], out="probs [4 classes]",
              why="Four classes: 'other respiratory' is a real trained class in the text branch.",
              src="Ahmed_Ibrahim/runs_clean_2026_12_13/RESULTS.md"),
         dict(n=10, name="Referral (selective prediction)", group="Decision",

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from docgen import Doc
+from docgen import Doc, cite_only_used
 from spec import EDGE, EDGE_BASELINE_MB, EDGE_DEVICE, EDGE_HEADERS, EDGE_ROWS, EDGE_SYSTEM_MS, AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_STATS, CHANGES, IMAGE_RESULTS, TEXT_PNEUMONIA, LATENCY_ROWS, N_TESTS, REFS, SIZE_ROWS, SUITE_SECONDS, TEXT_RESULTS, by_file, load_tests
 
 tests = load_tests()
@@ -282,24 +282,7 @@ doc.table(["Item", "Location"], [
 
 doc.ai_disclosure("Appendix A:")
 
-def cite_only_used(document) -> list[str]:
-    """Renumber citations in order of first use and keep only the references this report cites."""
-    import re
-    runs = [r for p in document.paragraphs for r in p.runs]
-    runs += [r for t in document.tables for row in t.rows for c in row.cells for p in c.paragraphs for r in p.runs]
-    order: list[int] = []
-    for run in runs:
-        for n in re.findall(r"\[(\d+)\]", run.text):
-            if int(n) not in order:
-                order.append(int(n))
-    new = {old: i for i, old in enumerate(order, start=1)}
-    for run in runs:
-        if "[" in run.text:
-            run.text = re.sub(r"\[(\d+)\]", lambda m: f"[{new[int(m.group(1))]}]", run.text)
-    return [REFS[n - 1] for n in order]
-
-
-used = cite_only_used(doc.d)
+used = cite_only_used(doc.d, REFS)
 doc.h1("References")
 doc.references(used)
 print(doc.save("Ternary_Diagnostic_Baseline_MVS_Report_v1.4.docx"))

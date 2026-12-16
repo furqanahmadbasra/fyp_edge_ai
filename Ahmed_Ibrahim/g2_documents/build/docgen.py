@@ -337,18 +337,25 @@ class Doc:
 
 
 def cite_only_used(document, refs: list[str]) -> list[str]:
-    """Renumber [n] citations in order of first use and return only the references the document cites (IEEE style)."""
+    """Renumber [n] citations in order of first appearance and return only the cited references (IEEE style).
+
+    Runs are visited once each, in reading order (paragraphs and tables interleaved, merged cells not repeated), so a
+    reference first cited in a table gets the number of its position in the document. Tensor shapes must not be
+    written as a bare [n] with n <= len(refs) (write [3 classes]); a bracket right after a word, such as a pytest id
+    test_name[3], is not a citation.
+    """
     import re
-    runs = [r for p in document.paragraphs for r in p.runs]
-    runs += [r for t in document.tables for row in t.rows for c in row.cells for p in c.paragraphs for r in p.runs]
+    from docx.oxml.ns import qn
+    from docx.text.run import Run
+    runs = [Run(r, None) for r in document.element.body.iter(qn("w:r"))]
     order: list[int] = []
     for run in runs:
-        for n in re.findall(r"\[(\d+)\]", run.text):
+        for n in re.findall(r"(?<![\w\]])\[(\d+)\]", run.text):
             if 1 <= int(n) <= len(refs) and int(n) not in order:
                 order.append(int(n))
     new = {old: i for i, old in enumerate(order, start=1)}
     for run in runs:
         if "[" in run.text:
-            run.text = re.sub(r"\[(\d+)\]", lambda m: f"[{new[int(m.group(1))]}]" if int(m.group(1)) in new else m.group(0),
+            run.text = re.sub(r"(?<![\w\]])\[(\d+)\]", lambda m: f"[{new[int(m.group(1))]}]" if int(m.group(1)) in new else m.group(0),
                               run.text)
     return [refs[n - 1] for n in order]

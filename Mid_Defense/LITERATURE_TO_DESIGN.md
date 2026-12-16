@@ -133,52 +133,52 @@ Verdicts: ✅ Adopted · 🔧 Adapted · 📊 Baseline only · 🗓 Planned · �
 
 1. B. M. Rocha et al., "An open access database for the evaluation of respiratory sound classification algorithms," Physiological Measurement, vol. 40, no. 3, Art. no. 035001, 2019.
 2. M. Fraiwan, L. Fraiwan, B. Khassawneh, and A. Ibnian, "A dataset of lung sounds recorded from the chest wall using an electronic stethoscope," Data in Brief, vol. 35, Art. no. 106913, 2021.
-3. D. Pessoa et al., "BRACETS: Bimodal repository of auscultation coupled with electrical impedance thoracic signals," Computer Methods and Programs in Biomedicine, 2023, doi: 10.1016/j.cmpb.2023.107720.
+3. D. Pessoa et al., "BRACETS: Bimodal repository of auscultation coupled with electrical impedance thoracic signals," Computer Methods and Programs in Biomedicine, vol. 240, Art. no. 107720, 2023, doi: 10.1016/j.cmpb.2023.107720.
 4. O. Duzyel et al., "Exposing patient-level data leakage in respiratory sound classification: A leakage-free benchmark leveraging transformer-based TabPFN-3 and knowledge distillation," Diagnostics, vol. 16, no. 22, Art. no. 3834, 2026, doi: 10.3390/diagnostics16223834.
-5. Kontogiannis, Tzamalis, and Nikoletseas (University of Patras), "Metadata-conditioned audio transformers for adaptive respiratory sound classification," arXiv preprint arXiv:2611.03769, 2026.
+5. G. Kontogiannis, P. Tzamalis, and S. Nikoletseas, "Metadata-conditioned audio transformers for adaptive respiratory sound classification," arXiv preprint arXiv:2611.03769, 2026.
 6. Y. Gong, Y.-A. Chung, and J. Glass, "AST: Audio spectrogram transformer," in Proc. Interspeech, 2021, pp. 571-575.
 7. S. Bae et al., "Patch-Mix contrastive learning with audio spectrogram transformer on respiratory sound classification," in Proc. Interspeech, 2023, pp. 5436-5440.
 8. M. Ravanelli and Y. Bengio, "Speaker recognition from raw waveform with SincNet," in Proc. IEEE Spoken Language Technology Workshop (SLT), 2018, pp. 1021-1028.
 9. Y. Zhang et al., "Towards open respiratory acoustic foundation models: Pretraining and benchmarking," in Advances in Neural Information Processing Systems (NeurIPS) Datasets and Benchmarks Track, 2024.
 10. D. Niizumi et al., "Assessing the utility of audio foundation models for heart and respiratory sound analysis," arXiv preprint arXiv:2504.18004, 2025.
-11. A. Gu and T. Dao, "Mamba: Linear-time sequence modeling with selective state spaces," arXiv preprint arXiv:2312.00752, 2023.
-12. A. Lahoti et al., "Mamba-3: Improved sequence modeling using state space principles," in Proc. Int. Conf. Learning Representations (ICLR), 2026.
+11. A. Gu and T. Dao, "Mamba: Linear-time sequence modeling with selective state spaces," in Proc. Conf. Language Modeling (COLM), 2024; arXiv:2312.00752.
+12. A. Lahoti et al., "Mamba-3: Improved sequence modeling using state space principles," in Proc. Int. Conf. Learning Representations (ICLR), 2026; arXiv:2603.15569.
 13. S. Bhati, Y. Gong, L. Karlinsky, H. Kuehne, R. Feris, and J. Glass, "DASS: Distilled audio state space models are stronger and more duration-scalable learners," arXiv preprint arXiv:2407.04082, 2024.
 14. G. Hinton, O. Vinyals, and J. Dean, "Distilling the knowledge in a neural network," arXiv preprint arXiv:1503.02531, 2015.
-15. A. K. Menon, S. Jayasumana, A. S. Rawat, H. Jain, A. Veit, and S. Kumar, "Long-tail learning via logit adjustment," in Proc. ICLR, 2021.
+15. A. K. Menon, S. Jayasumana, A. S. Rawat, H. Jain, A. Veit, and S. Kumar, "Long-tail learning via logit adjustment," in Proc. Int. Conf. Learning Representations (ICLR), 2021.
 16. S. Ma et al., "The era of 1-bit LLMs: All large language models are in 1.58 bits," arXiv preprint arXiv:2402.17764, 2024.
 17. Y. Bengio, N. Leonard, and A. Courville, "Estimating or propagating gradients through stochastic neurons for conditional computation," arXiv preprint arXiv:1308.3432, 2013.
 18. S. Tang, L. Ma, H. Li, M. Sun, and Z. Shen, "Bi-Mamba: Towards accurate 1-bit state space models," Transactions on Machine Learning Research, 2025.
 19. H.-Y. Chiang et al., "Quamba: A post-training quantization recipe for selective state space models," arXiv preprint arXiv:2410.13229, 2024.
-20. C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, "On calibration of modern neural networks," in Proc. ICML, 2017, pp. 1321-1330.
+20. C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, "On calibration of modern neural networks," in Proc. Int. Conf. Machine Learning (ICML), 2017, pp. 1321-1330.
 21. C. J. Clopper and E. S. Pearson, "The use of confidence or fiducial limits illustrated in the case of the binomial," Biometrika, vol. 26, no. 4, pp. 404-413, 1934.
-22. Y. Ganin and V. Lempitsky, "Unsupervised domain adaptation by backpropagation," in Proc. ICML, 2015, pp. 1180-1189.
+22. Y. Ganin and V. Lempitsky, "Unsupervised domain adaptation by backpropagation," in Proc. Int. Conf. Machine Learning (ICML), 2015, pp. 1180-1189.
 23. X. Wang, Y. Peng, L. Lu, Z. Lu, M. Bagheri, and R. M. Summers, "ChestX-ray8: Hospital-scale chest X-ray database and benchmarks on weakly-supervised classification and localization of common thorax diseases," in Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR), 2017, pp. 2097-2106.
 24. D. S. Kermany et al., "Identifying medical diagnoses and treatable diseases by image-based deep learning," Cell, vol. 172, no. 5, pp. 1122-1131, 2018.
 25. Y. Liu, Y.-H. Wu, Y. Ban, H. Wang, and M.-M. Cheng, "Rethinking computer-aided tuberculosis diagnosis," in Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR), 2020, pp. 2646-2655.
 26. K. Zuiderveld, "Contrast limited adaptive histogram equalization," in Graphics Gems IV, P. S. Heckbert, Ed. San Diego, CA, USA: Academic Press, 1994, pp. 474-485.
 27. P. Rajpurkar et al., "CheXNet: Radiologist-level pneumonia detection on chest X-rays with deep learning," arXiv preprint arXiv:1711.05225, 2017.
-28. K. He, X. Zhang, S. Ren, and J. Sun, "Deep residual learning for image recognition," in Proc. IEEE CVPR, 2016, pp. 770-778.
-29. A. Dosovitskiy et al., "An image is worth 16x16 words: Transformers for image recognition at scale," in Proc. ICLR, 2021.
+28. K. He, X. Zhang, S. Ren, and J. Sun, "Deep residual learning for image recognition," in Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR), 2016, pp. 770-778.
+29. A. Dosovitskiy et al., "An image is worth 16x16 words: Transformers for image recognition at scale," in Proc. Int. Conf. Learning Representations (ICLR), 2021.
 30. H. Touvron, M. Cord, M. Douze, F. Massa, A. Sablayrolles, and H. Jegou, "Training data-efficient image transformers and distillation through attention," in Proc. Int. Conf. Machine Learning (ICML), 2021, pp. 10347-10357.
 31. Z. Yuan, R. Zhou, H. Wang, L. He, Y. Ye, and L. Sun, "ViT-1.58b: Mobile vision transformers in the 1-bit era," arXiv preprint arXiv:2406.18051, 2024.
-32. M. Walczak, U. Kallakuri, E. Humes, X. Lin, and T. Mohsenin, "BitMedViT: Ternary-quantized vision transformer for medical AI assistants on the edge," in Proc. IEEE/ACM Int. Conf. Computer-Aided Design (ICCAD), 2025.
+32. M. Walczak, U. Kallakuri, E. Humes, X. Lin, and T. Mohsenin, "BitMedViT: Ternary-quantized vision transformer for medical AI assistants on the edge," in Proc. IEEE/ACM Int. Conf. Computer-Aided Design (ICCAD), 2025; arXiv:2510.13760.
 33. World Health Organization, Ethics and Governance of Artificial Intelligence for Health: WHO Guidance. Geneva, Switzerland: WHO, 2021.
 34. A. Johnson, L. Bulgarelli, T. Pollard, L. A. Celi, R. Mark, and S. Horng, "MIMIC-IV-ED (version 2.2)," PhysioNet, 2023, doi: 10.13026/5ntk-km72.
-35. National Center for Health Statistics, "National Hospital Ambulatory Medical Care Survey: Emergency department public-use data files and documentation, 2016-2022," Centers for Disease Control and Prevention, Hyattsville, MD, USA.
+35. National Center for Health Statistics, "National Hospital Ambulatory Medical Care Survey: Emergency department public-use data files and documentation, 2016-2022," Centers for Disease Control and Prevention, Hyattsville, MD, USA. [Online]. Available: https://www.cdc.gov/nchs/ahcd/
 36. World Health Organization, Integrated Management of Childhood Illness: Chart Booklet. Geneva, Switzerland: WHO, 2014.
 37. F. Beynon et al., "The Tools for Integrated Management of Childhood Illness (TIMCI) study protocol: A multi-country mixed-method evaluation of pulse oximetry and clinical decision support algorithms," Global Health Action, vol. 17, no. 1, Art. no. 2326253, 2024.
 38. E. Alsentzer et al., "Publicly available clinical BERT embeddings," in Proc. 2nd Clinical Natural Language Processing Workshop, 2019, pp. 72-78.
-39. H. Kim et al., "Small language models learn enhanced reasoning skills from medical textbooks," npj Digital Medicine, vol. 8, 2025.
+39. H. Kim et al., "Small language models learn enhanced reasoning skills from medical textbooks," npj Digital Medicine, vol. 8, Art. no. 240, 2025, doi: 10.1038/s41746-025-01653-8.
 40. W. Zhang et al., "TernaryBERT: Distillation-aware ultra-low bit BERT," in Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP), 2020, pp. 509-521.
 41. X. Jiao et al., "TinyBERT: Distilling BERT for natural language understanding," in Findings of the Association for Computational Linguistics: EMNLP 2020, 2020, pp. 4163-4174.
 42. T. Chen and C. Guestrin, "XGBoost: A scalable tree boosting system," in Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining, 2016, pp. 785-794.
 43. J. N. Acosta, G. J. Falcone, P. Rajpurkar, and E. J. Topol, "Multimodal biomedical AI," Nature Medicine, vol. 28, no. 9, pp. 1773-1784, 2022.
 44. R. Wu, H. Wang, H.-T. Chen, and G. Carneiro, "Deep multimodal learning with missing modality: A survey," Transactions on Machine Learning Research, 2026; arXiv:2409.07825.
-45. M. Zaheer, S. Kottur, S. Ravanbakhsh, B. Poczos, R. Salakhutdinov, and A. Smola, "Deep sets," in Advances in Neural Information Processing Systems (NeurIPS), 2017.
+45. M. Zaheer, S. Kottur, S. Ravanbakhsh, B. Poczos, R. Salakhutdinov, and A. Smola, "Deep sets," in Advances in Neural Information Processing Systems (NeurIPS), 2017, pp. 3391-3401.
 46. N. Neverova, C. Wolf, G. Taylor, and F. Nebout, "ModDrop: Adaptive multi-modal gesture recognition," IEEE Trans. Pattern Analysis and Machine Intelligence, vol. 38, no. 8, pp. 1692-1706, 2016.
-47. J. Snell, K. Swersky, and R. Zemel, "Prototypical networks for few-shot learning," in Advances in Neural Information Processing Systems (NeurIPS), 2017.
-48. S. Gupta, S. Sundaram, C. Wang, S. Jegelka, and P. Isola, "Better together: Leveraging unpaired multimodal data for stronger unimodal models," in Proc. ICLR, 2026.
+47. J. Snell, K. Swersky, and R. Zemel, "Prototypical networks for few-shot learning," in Advances in Neural Information Processing Systems (NeurIPS), 2017, pp. 4077-4087.
+48. S. Gupta, S. Sundaram, C. Wang, S. Jegelka, and P. Isola, "Better together: Leveraging unpaired multimodal data for stronger unimodal models," in Proc. Int. Conf. Learning Representations (ICLR), 2026.
 49. D. Kim and T. Kim, "Missing modality prediction for unpaired multimodal learning via joint embedding of unimodal models," in Proc. European Conf. Computer Vision (ECCV), 2024, pp. 171-187.
 50. Z. Han, C. Zhang, H. Fu, and J. T. Zhou, "Trusted multi-view classification with dynamic evidential fusion," IEEE Trans. Pattern Analysis and Machine Intelligence, vol. 45, no. 2, pp. 2551-2566, 2023.
 51. Y. Zhang, T. Xia, A. Saeed, and C. Mascolo, "RespLLM: Unifying audio and text with multimodal LLMs for generalized respiratory health prediction," in Proc. 4th Machine Learning for Health Symposium, PMLR, vol. 259, 2025, pp. 1053-1066.
