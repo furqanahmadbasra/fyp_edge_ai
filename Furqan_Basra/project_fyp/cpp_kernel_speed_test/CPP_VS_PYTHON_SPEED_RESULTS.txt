@@ -1,0 +1,11 @@
+======================================================================================
+PYTHON EAGER vs. C++ TORCHSCRIPT JIT SPEED TEST (30 REAL 5s CLIPS ON LAPTOP CPU)
+PyTorch 2.11.0+cu128 | Threads: 4 | Note: No MSVC/clang/cmake installed for bitnet.cpp
+======================================================================================
+Model & Runtime                              |   Mean ms |    P50 ms |    P95 ms |  Speedup
+--------------------------------------------------------------------------------------
+FP32 Student Mamba (Eager Python)            |   93.04ms |   76.44ms |  177.47ms |    1.00x
+FP32 Student Mamba (C++ TorchScript JIT)     |   60.87ms |   58.03ms |   75.30ms |    1.53x
+1.58-Bit Mamba (Eager Python)                |   90.73ms |   90.44ms |   97.33ms |    1.00x
+1.58-Bit Mamba (C++ TorchScript JIT)         |   60.86ms |   60.79ms |   65.38ms |    1.49x
+======================================================================================
