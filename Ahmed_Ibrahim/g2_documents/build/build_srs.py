@@ -22,7 +22,7 @@ doc.revision_history([
      "input and an answer-or-refer decision with reasons; FR-04 states both resize rules; test counts from the run of "
      "15 Dec (258 tests); defects D-15 to D-17. 16 Dec: glossary extended (class names, radiograph, MVS, packed "
      "size, edge device); hardware constraint states the measured footprint; change log entry for the members' "
-     "pipelines in the engine (271 tests); FR-21 adds the majority rule for averaged inputs; defect D-18.", "1.4"],
+     "pipelines in the engine (271 tests); FR-21 adds the majority rule for averaged inputs; defect D-18. 17 Dec: NFR-03 and NFR-04 updated with the radiograph teacher-student run of 16 Dec; TBD-6 and change log updated.", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -524,7 +524,7 @@ doc.table(["Term", "Meaning"], [
     ["CLAHE", "Contrast-limited adaptive histogram equalisation [47]"],
     ["NHAMCS", "National Hospital Ambulatory Medical Care Survey (US CDC)"],
     ["Radiograph / chest X-ray", "The same input; the documents use both words. The X-ray branch is owned by Hassaan"],
-    ["Class names", "Audio and X-ray branches: Healthy, COPD, Pneumonia (Others). Text branch and engine: normal, pneumonia, COPD, other respiratory. Healthy = normal; Others = other respiratory; the order adapter is FR-18"],
+    ["Class names", "Audio branch: Healthy, COPD, Pneumonia (Others). X-ray branch: the same, with Others learned since 16 December. Text branch and engine: normal, pneumonia, COPD, other respiratory. Healthy = normal; Others = other respiratory; the order adapter is FR-18"],
     ["Answer or refer", "The system gives a class only when its confidence passes the class threshold; otherwise it refers the patient to a clinician"],
     ["MVS", "Minimum viable solution: the smallest working system that runs the core use case end to end"],
     ["State-space model, Mamba", "A sequence model that reads its input step by step through a learned recurrence, in linear time; Mamba makes the recurrence input-dependent"],
@@ -543,8 +543,9 @@ doc.numbered([
     "256-dimensional embedding). Proposed on 13 December 2026: one class order (normal, pneumonia, COPD, other), "
     "three-class branches map to it with 'other' not predicted, and the referral flag kept separate from the class. "
     "Implemented in the engine on 16 December 2026 (export/members.py, TC-S06); the members still have to confirm it.",
-    "TBD-6: Radiograph design for the final system: DeiT-initialised, ChestX-ray14-pretrained encoder (SDS 5.3.2) to "
-    "replace the first model trained from scratch; supervisor approval for TBX11K.",
+    "TBD-6: Radiograph design for the final system. ChestX-ray14 pre-training with a teacher was done on 16 December "
+    "2026 (one seed); still open: removing the dataset shortcut (D-11), whether to add ImageNet (DeiT) initialisation, "
+    "and supervisor approval for TBX11K.",
     "TBD-7: Audio input rate at integration: the trained audio branch reads 4 kHz audio while FR-02 states 16 kHz for "
     "the integration package. Since 16 December 2026 the engine passes the recording at its own rate to the audio "
     "pipeline, which resamples it to 4 kHz (TC-S06); FR-02 is to be revised to 4 kHz when the audio branch is "

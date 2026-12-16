@@ -25,7 +25,7 @@ doc.revision_history([
      "measured on the team laptop (Section 5.6). 16 Dec: the members' pipelines run in the engine "
      "(MemberPipelineEngine, component C7, Sections 5.11.4 and 10); after Furqan's audit: distillation weights per "
      "stage (5.3.1), BRACETS in Table 5, audio trade-off in Section 8, C12 traced to FR-21, NFR-02, NFR-06; "
-     "Furqan's trained audio file runs in the engine.", "1.4"],
+     "Furqan's trained audio file runs in the engine. 17 Dec: radiograph teacher-student run of 16 Dec (Section 5.3.2, decisions, MVS table).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -53,7 +53,8 @@ doc.p("The system is a set of independent modality branches that meet in one int
 doc.p("Each member develops their branch in their own pipeline, and the branch is designed here as it was built and "
       "trained. On 13 December 2026: the text branch (Ahmed Ibrahim) is trained inside the integration package; the audio "
       "branch (Furqan Ahmad Basra) is trained in its own pipeline (component C12) with a log-Mel front end; the radiograph "
-      "branch (Malik Muhammad Hassaan) has a first model trained in its own pipeline (C13). The integration package also "
+      "branch (Malik Muhammad Hassaan) has a first model trained in its own pipeline (C13), and on 16 December a teacher "
+      "and a distilled ternary student in his branch. The integration package also "
       "contains a SincNet audio encoder (C2) and a DeiT-initialised radiograph encoder (C3); they implement the proposal's "
       "original branch designs, are fully tested, and have not been trained. The trained branch models join the "
       "integration layer through the interface of Section 6.1.")
@@ -119,7 +120,7 @@ doc.table(["Increment", "Requirements", "Content", "State on 14 Dec 2026"], [
     ["2. Learned fusion (FYDP-II, M4)", "FR-09, FR-10, FR-24; NFR-05, NFR-06", "Alignment, calibration, reliability "
      "heads, set fusion trained on pseudo-sets", "Implemented and tested with random and partly trained weights; "
      "training after the three branches are final"],
-    ["3. Evaluation and safety (FYDP-II, M5, M6)", "FR-21; NFR-03, NFR-04 with trained radiograph teacher", "Selective "
+    ["3. Evaluation and safety (FYDP-II, M5, M6)", "FR-21; NFR-03, NFR-04 on more seeds for the radiograph", "Selective "
      "prediction on every branch, CPU benchmark with trained weights, industrial evaluation", "Selective prediction "
      "done for text (FR-21 partial); rest planned"],
     ["Future (outside FYDP)", "-", "Local clinical validation, MIMIC-IV-ED if access is granted, paired multimodal data",
@@ -278,6 +279,13 @@ doc.p("A PNG or JPEG radiograph is read as 8-bit grey scale; a quality step flag
       "Kermany [13] and TBX11K [" + str(REF_TBX11K) + "], split by patient (fold 0 test, fold 1 validation). The decision "
       "step returns 'Others' (referral) when the top probability is below its class threshold, tuned on validation; the "
       "out-of-distribution check is a placeholder. First results and their limits are in the Test Plan (D-10, D-11).", bold_lead="As built and trained (C13).")
+doc.p("In his branch (image-pipeline) the same ViT is trained in three stages: the "
+      "FP32 encoder is pre-trained on the 14 ChestX-ray14 findings, an FP32 teacher learns the four classes ('Others' is "
+      "a learned class, and the decision is the most probable class), and the ternary student starts from the teacher, "
+      "switches to ternary weights over three rounds and learns from the labels and the teacher (weights 0.5 and 0.5, "
+      "temperature 2). The packed file holds the ternary weights at 2 bits and the rest at 16 bits: 1.25 MB, 11.8 times "
+      "smaller than FP32. Results and limits are in the Test Plan (TC-E03, D-11). The engine runs the 12 December pipeline "
+      "until this checkpoint is handed over.", bold_lead="Teacher-student run of 16 December.")
 doc.p("The target design, which addresses the "
       "weaknesses of training a small ViT from scratch:", bold_lead="Reference encoder in the integration package (C3, not trained).")
 doc.p("The radiograph is enhanced with CLAHE [47] and letterboxed to 224 x 224. A 16 x 16 patch embedding (INT8) feeds "
@@ -552,9 +560,9 @@ doc.table(["Decision", "Alternatives considered", "Reason for the choice", "Requ
     ["Audio and radiograph predict three classes; 'other' via text and referral", "Four trained classes in every branch",
      "A four-class audio model learned 'other' above chance but lowered normal and COPD recall; few 'other' patients per "
      "disease in the audio datasets", "FR-08, FR-18, FR-21"],
-    ["Radiograph: first model trained from scratch in the member's pipeline", "DeiT + ChestX-ray14 pre-training (C3)",
-     "Gives a working end-to-end baseline now; the pre-trained design remains the target because the first model learned "
-     "a dataset shortcut (D-11)", "FR-08, NFR-03"],
+    ["Radiograph: ChestX-ray14 pre-training without ImageNet initialisation; four learned classes", "DeiT + ImageNet "
+     "initialisation (C3); three classes", "A teacher and student exist since 16 December; the dataset shortcut (D-11) "
+     "remains and is the next target, ahead of ImageNet initialisation", "FR-08, NFR-03"],
     ["State-space scan in plain PyTorch", "Official Mamba CUDA kernels", "Runs on Windows and CPU; slower training is "
      "acceptable", "NFR-11"],
     ["Ternary weights (BitNet b1.58) [25]", "FP32; INT8 or INT4 post-training quantization", "About 11.6x smaller than "
@@ -607,9 +615,9 @@ doc.table(["Part", "Implemented", "Trained / measured", "Plan"], [
      "Trained 0.438 MB file in the repository; runs in the engine unchanged through MemberPipelineEngine (16 Dec, "
      "TC-S06); add a lung-sound check (D-18)"],
     ["Audio reference encoder (C2)", "Yes", "No (fallback)", "Kept for comparison"],
-    ["Radiograph branch (C13)", "Yes", "First model trained from scratch (12 Dec); evaluation re-run pending (D-10)",
-     "Runs in the engine unchanged through MemberPipelineEngine with the tuned thresholds (TC-S06); DeiT-initialised "
-     "training (C3) to remove the dataset shortcut (D-11)"],
+    ["Radiograph branch (C13)", "Yes", "First model (12 Dec); teacher and ternary student (16 Dec, one seed, branch image-pipeline)",
+     "Runs in the engine unchanged through MemberPipelineEngine with the tuned thresholds (TC-S06); hand over the 16 Dec "
+     "checkpoint; remove the dataset shortcut (D-11)"],
     ["Integration, fusion, engine, interface (C6, C7)", "Yes", "Runs end to end with any input combination (random and "
      "partly trained weights); interface test TC-S01 passed on 14 Dec (8 of 8 cases); the members' pipelines run end "
      "to end in the engine with the MVS averaging rule (TC-S06, 16 Dec)", "Fusion training after the three branches"],

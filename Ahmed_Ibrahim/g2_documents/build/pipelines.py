@@ -285,14 +285,18 @@ IMAGE = {
              "referral and at least 80 % healthy sensitivity.", out="0.35 / 0.65 / 0.85",
              src=HASSAAN + "results/tuned_thresholds.json"),
         dict(n=5, name="Evaluate on test", what="Per dataset and per class.", out="summary_test.json (made with "
-             "placeholder thresholds; to be re-run)", src=HASSAAN + "train/evaluate.py"),
+             "placeholder thresholds; superseded by the 16 Dec run)", src=HASSAAN + "train/evaluate.py"),
     ],
     "params": {"ternary": 3_538_944, "total": 3_696_835, "ternary_pct": 95.7},
     "notes": [
         "Pneumonia is found in Kermany children (95 %) but in only 1 of 261 adult ChestX-ray14 test images, and "
         "COPD (emphysema) in 18 of 449: the model has learned the Kermany image style, not pneumonia in general.",
-        "summary_val.json and summary_test.json were made with the placeholder thresholds and must be re-run "
-        "with the tuned ones before any overall test number is quoted.",
+        "summary_val.json and summary_test.json were made with the placeholder thresholds; no overall number is quoted "
+        "from them.",
+        "16 December, branch image-pipeline: the same ViT trained in three stages (ChestX-ray14 pre-training, FP32 "
+        "four-class teacher, distilled ternary student). On 26,650 test images, one seed: student macro-F1 0.482 vs "
+        "teacher 0.464; pneumonia 97.7 % on Kermany children but 6 of 285 on ChestX-ray14 adults, so the shortcut "
+        "remains (D-11). That checkpoint is not in the repository yet.",
         "The healthy threshold (0.35) is the lowest, against the design rule that a wrong 'healthy' is the "
         "costliest error.",
         "Training-split counts, the training log and the checkpoint are not in the repository.",

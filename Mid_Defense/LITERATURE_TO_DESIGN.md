@@ -50,7 +50,7 @@ Verdicts: ✅ Adopted · 🔧 Adapted · 📊 Baseline only · 🗓 Planned · �
 **Owner:** Malik Muhammad Hassaan  
 **Steps in order:** PNG or JPEG → grey image → quality check (size, blank) → CLAHE → 224 × 224 → ternary ViT (patch 16, 192 dims, 8 blocks) → healthy / COPD / pneumonia → refer below the class threshold
 
-**Summary:** 4 adopted, 1 adapted, 1 baseline only, 1 planned
+**Summary:** 4 adopted, 2 adapted, 1 baseline only
 
 | Step | Paper | What the paper showed | What we took | What we did not take, and why | Verdict |
 | --- | --- | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Verdicts: ✅ Adopted · 🔧 Adapted · 📊 Baseline only · 🗓 Planned · �
 | 2. Contrast | [26] | CLAHE (contrast-limited adaptive histogram equalisation) brings out local detail without boosting noise. | CLAHE with clip limit 2.0 on 8 × 8 tiles, then a 224 × 224 resize. | Nothing left out. | ✅ Adopted |
 | 3. CNN models | [27], [28] | CheXNet (DenseNet-121) detects pneumonia at radiologist level on ChestX-ray14; ResNet is the standard image backbone. | DenseNet-121 and ResNet-18 as image baselines (implemented in the engine). | As the deployed model: full-precision CNNs with millions of parameters, built for one input on a server. | 📊 Baseline only |
 | 4. Vision transformer | [29] | A ViT reads an image as 16 × 16 patches; it works well only with very large training data. | The patch-16 transformer design. | Training from scratch on small data: our first model shows the weakness (dataset shortcut, D-11). | 🔧 Adapted |
-| 5. Small ViT recipe: DeiT | [30] | Distillation and strong augmentation make small ViTs work; DeiT-Tiny has 192 dimensions and 3 heads. | The DeiT-Tiny shape: 192 dimensions, 3 heads, 8 blocks. | ImageNet and ChestX-ray14 pre-training with a teacher: not done yet (the first model was trained from scratch to get a working baseline); planned for Semester 8 (TBD-6). | 🗓 Planned |
+| 5. Small ViT recipe: DeiT | [30] | Distillation and strong augmentation make small ViTs work; DeiT-Tiny has 192 dimensions and 3 heads. | The DeiT-Tiny shape: 192 dimensions, 3 heads, 8 blocks. | ChestX-ray14 pre-training with an FP32 teacher and a distilled student: done on 16 Dec (one seed); ImageNet initialisation not used. The dataset shortcut (D-11) remains. | 🔧 Adapted |
 | 6. 1.58-bit ViT | [31], [32] | ViT-1.58b stays close to full precision on ImageNet; BitMedViT reached 86 % average accuracy on MedMNIST with a 43 times smaller model. | Ternary (absmean) weights and 8-bit activations in every transformer block: 95.7 % ternary, about 1.20 MB packed. | Their large training budgets: we train on our own three datasets. | ✅ Adopted |
 | 7. Answer or refer | [33], [20] | WHO: AI for health needs human oversight. Guo et al.: a confidence must be calibrated before it is trusted. | Per-class thresholds tuned on validation (healthy 0.35, COPD 0.65, pneumonia 0.85); below the threshold the image is referred. | Forcing a diagnosis for every image. | ✅ Adopted |
 
@@ -70,7 +70,8 @@ Verdicts: ✅ Adopted · 🔧 Adapted · 📊 Baseline only · 🗓 Planned · �
 | ViT-1.58b [31] | Literature | Ternary ViT | Close to full precision | ImageNet | Design adopted |
 | BitMedViT [32] | Literature | 43× smaller | 86 % average accuracy | MedMNIST | Design adopted |
 | First ternary ViT (ours, from scratch) | Our run | 3.70 M, 1.20 MB | Validation macro-F1 0.516; pneumonia 94.8 % on children, 1 of 261 on adults | Three datasets | Working baseline; shortcut found (D-11) |
-| DeiT-Tiny shape with pre-training [30] | Plan | Same size | - | - | Semester 8 (TBD-6) |
+| Ternary student distilled from a ChestX-ray14-pre-trained teacher (ours, 16 Dec) | Our run | 3.70 M, 1.25 MB | Macro-F1 0.482 vs teacher 0.464 (one seed); pneumonia 97.7 % on children, 6 of 285 on adults | Three datasets | Adopted; shortcut remains (D-11) |
+| ImageNet (DeiT-Tiny) initialisation [30] | Plan | Same size | - | - | Semester 8 (TBD-6) |
 
 ## Triage-record pipeline
 

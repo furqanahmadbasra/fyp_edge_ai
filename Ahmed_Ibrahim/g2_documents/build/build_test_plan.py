@@ -5,7 +5,7 @@ from __future__ import annotations
 import pipeline_figures
 import tp_figures
 from docgen import Doc, cite_only_used
-from spec import (AUDIO_BASELINES, AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_PAIRED, AUDIO_STATS, DEFECTS, IMAGE_RESULTS, TEXT_BASELINES, TEXT_PNEUMONIA, EDGE, EDGE_BASELINE_MB, EDGE_DEVICE, EDGE_HEADERS, EDGE_ROWS, EDGE_SYSTEM_MS, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
+from spec import (AUDIO_BASELINES, AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_PAIRED, AUDIO_STATS, DEFECTS, IMAGE_HEADERS, IMAGE_RESULTS, TEXT_BASELINES, TEXT_PNEUMONIA, EDGE, EDGE_BASELINE_MB, EDGE_DEVICE, EDGE_HEADERS, EDGE_ROWS, EDGE_SYSTEM_MS, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
                   suite_summary, tests_for)
 
 tp_figures.v_model()
@@ -83,7 +83,7 @@ doc.revision_history([
      "defects D-15 to D-17; TC-P05 edge footprint of the members' pipelines on the team laptop (Section 6.2). 16 Dec: "
      "TC-S06, the members' pipelines run end to end in the engine, repeated with Furqan's trained audio file "
      "(271 tests); defect D-18; superseded 16 kHz runs marked (Table 14); audio comparison models added; TC-E07 "
-     "run for audio.", "1.4"],
+     "run for audio. 17 Dec: radiograph teacher-student results of 16 Dec (Table of TC-E03, verified against the results file); D-10 closed; D-11 evidence updated.", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -241,10 +241,10 @@ doc.table(["TC", "Req.", "Data and protocol", "Pass criterion", "Status"], [
      "Macro-F1 drop <= 5 points (paired bootstrap); pneumonia recall reported with exact interval; probe and LOSO "
      "reported", "Run in the audio pipeline (9 Dec, 5 folds, 190 patients): no macro-F1 drop (p = 1.00), pneumonia 9/17 "
      "(31-74 %), ECE 0.047; leave-one-dataset-out and probe not yet run"],
-    ["TC-E03", "NFR-03, NFR-04", "Radiograph: as built, ternary ViT from scratch on ChestX-ray14 + Kermany + TBX11K, "
-     "patient split (image pipeline); target design: ChestX-ray14 pre-training and a 4-class FP32 teacher", "Same as "
-     "TC-E01, verdict from the paired bootstrap; results per dataset", "First run 12 Dec: re-run needed (D-10); "
-     "pneumonia only on Kermany (D-11); no FP32 teacher yet"],
+    ["TC-E03", "NFR-03, NFR-04", "Radiograph: ternary ViT student distilled from a four-class FP32 teacher pre-trained on "
+     "ChestX-ray14; ChestX-ray14 + Kermany + TBX11K, patient split (image pipeline)", "Same as "
+     "TC-E01, verdict from the paired bootstrap; results per dataset", "Run 16 Dec, one seed: macro-F1 0.482 vs teacher "
+     "0.464; pneumonia 75.1 % vs 75.9 %, but 6 of 285 on adults (D-11); seeds 1 and 2 and bootstrap pending"],
     ["TC-E04", "NFR-05", "Fusion: test pseudo-sets for the seven input combinations; learned fusion vs concatenation, "
      "probability averaging and product-of-experts", "Above concatenation and not below the best single branch in all six "
      "incomplete combinations", "Planned (needs TC-E01 to E03)"],
@@ -351,11 +351,14 @@ doc.p("The pre-planned rule (highest validation macro-F1 among runs within 3 poi
       "alternative operating point because it was chosen after the test results were seen.")
 doc.table(["Text baseline or rule (test)", "Macro-F1", "Accuracy", "AUROC"], TEXT_BASELINES, widths=[8.4, 2.4, 2.4, 2.8],
           caption="Text branch: baselines and selective prediction on the same split", size=9)
-doc.table(["Radiograph result (image pipeline, 12 Dec)", "Macro-F1", "Referral", "Per-class evidence"], IMAGE_RESULTS,
-          widths=[6.6, 1.8, 1.8, 5.8], caption="Radiograph branch: first trained model", size=8.5)
-doc.p("The saved test summaries were produced with the placeholder thresholds (D-10), so only the per-dataset pattern is "
-      "quoted from them: pneumonia is recognised on the paediatric Kermany images but not on adult ChestX-ray14 images "
-      "(D-11), and COPD is not yet learned. The evaluation is being re-run with the tuned thresholds.")
+doc.table(IMAGE_HEADERS, IMAGE_RESULTS,
+          widths=[6.0, 2.0, 1.8, 6.2], caption="Radiograph branch: FP32 teacher and ternary student (16 Dec, one seed)", size=8.5)
+doc.p("Hassaan's run of 16 December (branch image-pipeline, results_s0/comparison.json) trains the radiograph branch in "
+      "three stages: an FP32 encoder pre-trained on the 14 ChestX-ray14 findings, an FP32 four-class teacher, and a ternary "
+      "student distilled from it. The student is 1.8 macro-F1 points above its teacher and its pneumonia sensitivity is 0.7 "
+      "points lower, so NFR-03 and NFR-04 are met on this seed; with one seed the gain is not shown to be real. The pooled "
+      "pneumonia figure comes mostly from the Kermany children's images: on adult ChestX-ray14 images the student finds 6 "
+      "of 285, so the dataset shortcut (D-11) remains.")
 doc.h2("6.4 Interface System Test (TC-S01)")
 import json as _json  # noqa: E402
 from pathlib import Path as _Path  # noqa: E402
@@ -447,7 +450,7 @@ for _st in ["Partly", "Partly", "Partly", "Planned", "Partly", "Planned", "Pass"
 doc.figure(tp_figures.case_status(_groups), "State of every test case on 16 December 2026", 14)
 doc.p("Evaluation cases are counted as partly done when they have run for some branches only: TC-E01 (text, run; one "
       "target not met on the pre-planned run), TC-E02 (audio cross-validation run; leave-one-dataset-out not run), TC-E03 "
-      "(radiograph re-run pending), TC-E05 (baselines run for text and audio only); TC-E07 has run for text and audio.")
+      "(radiograph run on one seed; more seeds pending), TC-E05 (baselines run for text and audio only); TC-E07 has run for text and audio.")
 
 # ================================================================ 8
 doc.h1("8. Defect Log")
@@ -461,8 +464,8 @@ doc.table(["Activity", "Owner", "When"], [
     ["TC-E01 text evaluation and baselines", "Ahmed Ibrahim", "Done 13 Dec; pneumonia operating point to be agreed"],
     ["TC-E02 audio cross-validation; LOSO and dataset probe", "Furqan Ahmad Basra", "Cross-validation done 9 Dec; LOSO and "
      "probe before the final defense"],
-    ["TC-E03 radiograph re-evaluation with tuned thresholds", "Malik Muhammad Hassaan", "Before the Mid Defense "
-     "demonstration"],
+    ["TC-E03 radiograph teacher and student (one seed, 16 Dec); seeds 1 and 2, ChestX-ray14-only run for D-11",
+     "Malik Muhammad Hassaan", "Semester 8, Weeks 1-4"],
     ["TC-S01 interface test (done 14 Dec, 8 of 8) repeated with the trained package; TC-P02 with trained weights", "All members", "Mid Defense, Weeks 14-15"],
     ["TC-E04 fusion, TC-E06 export, TC-S05 Linux run", "All members", "Semester 8, Weeks 1-8"],
 ], widths=[7.4, 4.6, 4.0], caption="Test schedule and responsibilities", size=9)

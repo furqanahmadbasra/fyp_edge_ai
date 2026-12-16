@@ -499,12 +499,13 @@ def build_image() -> Path:
     doc = DeepDive("Pipeline Deep Dive: Chest X-ray (Image) Branch", I)
     doc.front(
         "This document explains, component by component, the chest X-ray branch built by Malik Muhammad Hassaan in "
-        "Malik_Hassaan/image_pipeline (branch image-pipeline, commit 919af88 of 12 Dec 2026; no newer work exists "
-        "on the remote). It is written for the evaluation panel and for the team.",
+        "Malik_Hassaan/image_pipeline (commit 919af88 of 12 Dec 2026), and summarises his three-stage teacher-student run "
+        "of 16 Dec (commit 3c9da40, branch image-pipeline) in Section 7. It is written for the evaluation panel and for the team.",
         ["The earlier version described a DeiT-shaped encoder with ImageNet initialisation and letterboxing; those "
          "belong to the engine's reference image encoder, not to Hassaan's pipeline. This version describes "
          "Hassaan's own model: a ternary ViT trained from scratch with a square resize.",
-         "The first trained model (12 Dec), the tuned thresholds and the per-dataset test findings are included."])
+         "The first trained model (12 Dec), the tuned thresholds and the per-dataset test findings are included.",
+         "17 Dec: the teacher-student run of 16 Dec added, checked against its results file (comparison.json)."])
 
     doc.h1("2 The branch at a glance")
     doc.p(I["one_line"])
@@ -516,10 +517,11 @@ def build_image() -> Path:
                    "reason, quality flags and a 256-number embedding"),
         ("Model", "TernaryViTEncoder: 16 × 16 patches, 8 transformer blocks, width 192, 3 heads"),
         ("Parameters", f"{pr['total']:,} in total, {pr['ternary']:,} ternary ({pr['ternary_pct']} %)"),
-        ("Training", "From scratch, Healthy / COPD / Pneumonia only, class-weighted, AdamW lr 1e-4"),
-        ("Validation", "Macro-F1 0.516 with 21.1 % referred and healthy sensitivity 80.4 % (tuned thresholds)"),
-        ("Status", "Trained once (12 Dec); test summary must be re-run with the tuned thresholds; checkpoint not "
-                   "in the repository"),
+        ("Training", "12 Dec: from scratch, three classes. 16 Dec: ChestX-ray14 pre-training, FP32 four-class teacher, "
+                     "distilled ternary student"),
+        ("Validation (12 Dec)", "Macro-F1 0.516 with 21.1 % referred and healthy sensitivity 80.4 % (tuned thresholds)"),
+        ("Status", "Teacher and ternary student trained 16 Dec (one seed, macro-F1 0.464 and 0.482); dataset shortcut "
+                   "remains (D-11); checkpoints not in the repository"),
     ], "X-ray branch in numbers")
     doc.figure("pipe_image_shapes.png", "Tensor shapes from the image to the probabilities", 16)
 
@@ -577,16 +579,20 @@ def build_image() -> Path:
 
     doc.h1("7 Results")
     doc.table(["Measure", "Value", "Set"], [
-        ["Macro-F1 (disease classes, referrals count as misses)", "0.516", "Validation, tuned thresholds"],
-        ["Referral rate", "21.1 %", "Validation, tuned thresholds"],
-        ["Healthy sensitivity", "80.4 %", "Validation, tuned thresholds"],
-        ["Pneumonia found, Kermany children", "801 of 845 (94.8 %)", "Test"],
-        ["Pneumonia found, ChestX-ray14 adults", "1 of 261", "Test"],
-        ["COPD (emphysema) found, ChestX-ray14", "18 of 449", "Test"],
-    ], widths=[7.4, 4.0, 4.6], caption="X-ray branch results available on 15 Dec 2026", size=9.5)
-    doc.note("summary_val.json and summary_test.json were produced with the placeholder thresholds 0.90 / 0.70 / "
-             "0.70, not the tuned ones, so they show about 90 % referral. They must be re-run before any overall "
-             "test accuracy is quoted (defect D-10; commands in results/README.md).", "Do not quote yet.")
+        ["16 Dec teacher / student: macro-F1, 4 classes", "0.464 / 0.482", "Test, 26,650 images, one seed"],
+        ["16 Dec teacher / student: pneumonia, Kermany children", "98.5 % / 97.7 %", "Test"],
+        ["16 Dec teacher / student: pneumonia, ChestX-ray14 adults", "8 / 6 of 285", "Test"],
+        ["12 Dec model: macro-F1 (disease classes, referrals count as misses)", "0.516", "Validation, tuned thresholds"],
+        ["12 Dec model: referral rate", "21.1 %", "Validation, tuned thresholds"],
+        ["12 Dec model: healthy sensitivity", "80.4 %", "Validation, tuned thresholds"],
+        ["12 Dec model: pneumonia, Kermany children", "801 of 845 (94.8 %)", "Test"],
+        ["12 Dec model: pneumonia, ChestX-ray14 adults", "1 of 261", "Test"],
+        ["12 Dec model: COPD (emphysema), ChestX-ray14", "18 of 449", "Test"],
+    ], widths=[7.4, 4.0, 4.6], caption="X-ray branch results (12 and 16 Dec 2026)", size=9.5)
+    doc.note("The 12 Dec summary_val.json and summary_test.json were produced with the placeholder thresholds 0.90 / "
+             "0.70 / 0.70, so no overall number is quoted from them (D-10). The 16 Dec run replaces them: the student "
+             "is 1.8 points above its teacher on one seed, which is not shown to be real, and it still finds pneumonia "
+             "in children but rarely in adults (D-11).", "Read with care.")
 
     edge_section(doc, "image", "7.1")
     doc.h1("8 Confidence and referral")
@@ -605,13 +611,14 @@ def build_image() -> Path:
           "engine package contains its own untrained reference image encoder, which differs from Hassaan's model:")
     doc.table(["Aspect", "Engine reference encoder (untrained)", "Hassaan's model (trained)"], [
         ["Resize", "Aspect-preserving letterbox to 224", "Square resize to 224 (aspect ratio not kept)"],
-        ["Initialisation", "Planned: ImageNet DeiT-Tiny, then ChestX-ray14 pre-training", "From scratch"],
+        ["Initialisation", "Planned: ImageNet DeiT-Tiny, then ChestX-ray14 pre-training", "From scratch (12 Dec); ChestX-ray14 "
+         "pre-training (16 Dec)"],
         ["Biases", "Kept (needed to match DeiT-Tiny exactly)", "BitLinear without bias"],
-        ["Parameters", "3,696,064", "3,696,835"], ["Classes", "4 (engine order)", "3 + referral to Others"],
-        ["Result", "None (never trained)", "Validation macro-F1 0.516"],
+        ["Parameters", "3,696,064", "3,696,835"], ["Classes", "4 (engine order)", "3 + referral (12 Dec); 4 learned (16 Dec)"],
+        ["Result", "None (never trained)", "Test macro-F1 0.482 (16 Dec student, one seed)"],
     ], widths=[3.0, 6.5, 6.5], caption="Engine reference image encoder against Hassaan's model", size=9)
-    doc.p("The planned fix for the dataset bias (Section 7) is the engine's DeiT-initialised, ChestX-ray14-"
-          "pretrained encoder, trained with Hassaan's data pipeline and thresholds.")
+    doc.p("ChestX-ray14 pre-training with a teacher (16 Dec) did not remove the dataset bias of Section 7. The next "
+          "step is a run trained on ChestX-ray14 only, with Kermany as an external test set, then more seeds.")
 
     doc.h1("10 Known issues and next steps")
     doc.issues(I["notes"], [("TBX11K needs supervisor approval before it is used in reported results.", "Open", ""),
@@ -806,12 +813,13 @@ def build_text() -> Path:
         ["Whole package (deployment configuration)", "9,951,864 (87.9 % ternary)", "3.44 MB (39.82 MB in FP32, "
                                                                                    "11.6x)", ""],
     ], widths=[6.4, 3.6, 3.6, 2.4], caption="Integration package contents", size=9)
-    doc.p("Tests. The engine has 258 automated tests (15 Dec 2026, all passing), including 25 for input quality and "
+    doc.p("Tests. The engine has 271 automated tests (16 Dec 2026, all passing), including 25 for input quality and "
           "referral; system test TC-S01 passes 8 of 8 checks with the new summary.", bold_lead="")
 
     doc.h1("10 Known issues and next steps")
     doc.issues(T["notes"], [
-        ("Fuse the trained audio and X-ray models into the engine and fit the reliability head.", "Open", ""),
+        ("Load Hassaan's trained X-ray checkpoint into the engine (the trained audio model runs there since 16 Dec) "
+         "and fit the reliability head.", "Open", ""),
         ("Documents written before Oct 2026 still name MIMIC-IV-ED; the data is NHAMCS.", "Open", ""),
     ])
     doc.h1("11 Source files")

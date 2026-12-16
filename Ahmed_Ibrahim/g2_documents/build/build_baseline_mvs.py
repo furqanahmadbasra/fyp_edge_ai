@@ -25,7 +25,7 @@ doc.revision_history([
      "8 cases); demonstration steps and milestone M3 updated; Reviewed By table.", "1.3"],
     ["Team Ternary-Diagnostic", "2026-12-15", "MVS reports an answer-or-refer decision and the quality of each input; "
      "258 automated tests (271 on 16 Dec, with TC-S06); audio results of 13-15 Dec (calibration, referral gate); edge footprint of the members' "
-     "pipelines on the team laptop (Section 5). 16 Dec: results summarised in one table with the full tables kept in the Test Plan only; commit counts updated; members' pipelines run in the engine (Section 4.2, TC-S06), with Furqan's trained audio file; D-18.", "1.4"],
+     "pipelines on the team laptop (Section 5). 16 Dec: results summarised in one table with the full tables kept in the Test Plan only; commit counts updated; members' pipelines run in the engine (Section 4.2, TC-S06), with Furqan's trained audio file; D-18. 17 Dec: radiograph teacher-student result of 16 Dec; audio paragraph of Section 2 corrected (the trained audio model runs in the engine).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -45,8 +45,8 @@ doc.p("The proposal names one baseline per aspect of the system [60]. All of the
       "on the same patients. Table 1 gives the state of each.")
 doc.table(["Aspect", "Baseline", "Implementation", "Verification of correctness", "Result on real data"], [
     ["Precision", "Same network in FP32 (teacher)", "teachers phase", "End-to-end test of all phases; teacher and student "
-     "share code", "Text: Bio_ClinicalBERT 0.458 macro-F1 (clean cohort). Audio: DASS-Small teacher 0.672 (190 patients). Radiograph: no "
-     "FP32 teacher yet (first model trained from scratch)"],
+     "share code", "Text: Bio_ClinicalBERT 0.458 macro-F1 (clean cohort). Audio: DASS-Small teacher 0.672 (190 patients). Radiograph: FP32 "
+     "teacher 0.464 (16 Dec, one seed)"],
     ["Precision", "INT8 post-training quantization of the teacher", "baselines/ptq.py", "INT8 round-trip test; runs in the "
      "end-to-end test", "Text: 0.439 macro-F1 (teacher at INT8, clean cohort). Audio (INT8 student): 0.621 at 1.75 MB. "
      "Radiograph: not run"],
@@ -95,10 +95,10 @@ doc.table(["Branch (owner)", "Model and data", "Headline result", "Size on disk"
      "patient-grouped folds", "Macro-F1 0.678 against 0.672 for the teacher; pneumonia found in 9 of 17 patients",
      f"{_ab['measured_packed_file_mb']:.3f} MB (teacher 112.7 MB)", "NFR-03 and NFR-04 met; the pneumonia figure "
      "rests on 17 patients", "Test Plan 6.3"],
-    ["Chest X-ray (Hassaan)", "First ternary ViT, trained from scratch on ChestX-ray14, Kermany and TBX11K",
-     "Validation macro-F1 0.516 with tuned thresholds; 21.1 % of images referred",
-     f"{_ib['packed_2bit_mb']:.2f} MB (computed)", "Dataset shortcut found (D-11); test re-run with tuned "
-     "thresholds pending (D-10)", "Test Plan 6.3"],
+    ["Chest X-ray (Hassaan)", "Ternary ViT student distilled from an FP32 teacher pre-trained on ChestX-ray14; "
+     "26,650 test images from ChestX-ray14, Kermany and TBX11K; one seed (16 Dec)",
+     "Macro-F1 0.482 against 0.464 for the teacher; pneumonia 75.1 % against 75.9 %, but 6 of 285 on adult images",
+     "1.25 MB (packed file)", "NFR-03 and NFR-04 met on one seed; dataset shortcut remains (D-11)", "Test Plan 6.3"],
     ["All three on the edge device", "Each member's own pipeline in deployment form on a team laptop (TC-P05)",
      f"{EDGE_SYSTEM_MS:.0f} ms for one patient with all three inputs",
      f"{EDGE['system']['packed_mb_three_branches']:.2f} MB in total", "Within the 500 ms target", "Test Plan 6.2"],
@@ -111,11 +111,13 @@ doc.p("The ternary student gives up 1.1 macro-F1 points against its teacher, wel
 doc.p("Five folds over 190 patients, with no patient in two folds, show that the 1.58-bit student (93.7 % of its "
       "1.21 M weights ternary, packed at two bits per weight) loses nothing against the FP32 teacher: each model gets "
       "15 patients right that the other misses (McNemar p = 1.00). With only 17 pneumonia patients that class is "
-      "treated as exploratory. This student is built on a 64-band log-Mel input and is not yet wired into the "
-      "integrated engine, which still holds the SincNet reference encoder; connecting it is the next audio task.", bold_lead="Audio.")
-doc.p("The branch runs from file to decision with a first model trained from scratch. Split by source, "
-      "it recognises pneumonia on children's images but almost never on adults', so it has learned the dataset rather "
-      "than the disease (D-11); the pre-trained design of SDS Section 5.3.2 is the planned remedy.", bold_lead="Chest X-ray.")
+      "treated as exploratory. This student is built on a 64-band log-Mel input and, since 16 December, runs in the "
+      "integrated engine through Furqan's own pipeline (Section 4.2, TC-S06).", bold_lead="Audio.")
+doc.p("On 16 December the branch was retrained in three stages: an encoder pre-trained on ChestX-ray14, an FP32 "
+      "four-class teacher, and a ternary student distilled from it. On one seed the student is 1.8 macro-F1 points above "
+      "the teacher, which one seed cannot show to be real. Split by source, it still recognises pneumonia on children's "
+      "images but almost never on adults', so the dataset shortcut remains (D-11); a run trained on ChestX-ray14 only, "
+      "with Kermany as an external test, is the next step.", bold_lead="Chest X-ray.")
 doc.h1("3. Initial Module Implementation")
 doc.p("The module IDs M0 to M5 below are those of proposal Table 5. They are separate from the milestone IDs M1 to M7 of "
       "proposal Table 8, which Section 6.1 uses.")
@@ -162,7 +164,8 @@ doc.bullets([
     "The local interface (FR-13) was started from an exported package holding the trained text student and driven "
     "through all seven input combinations and an empty request on 14 December 2026 (TC-S01, 8 of 8 cases passed; "
     "screenshots in SDS Section 6.4).",
-    "The radiograph branch runs end to end with a first trained model (Section 2.3).",
+    "The radiograph branch runs end to end with its first trained model; a teacher-student run followed on 16 December "
+    "(Section 2.3).",
     "The members' own pipelines run inside the engine (16 December 2026): MemberPipelineEngine passes the recording "
     "to Furqan's audio predictor and the radiograph to Hassaan's six-step pipeline, both unchanged, maps their classes "
     "into the engine order, averages the available branches with the text branch and applies the referral rules. "
@@ -227,7 +230,7 @@ doc.table(["Milestone (proposal Table 8)", "Planned", "State on 16 Dec 2026", "E
     ["M1 Proposal, dataset access, label ontology", "Sem 7, Weeks 1-4", "Done", "Proposal defended; ontology module and "
      "tests"],
     ["M2 FP32 teachers and baselines; ternary encoders", "Sem 7, Weeks 5-12", "Text done (reproduced 13 Dec); audio teacher, FP32, "
-     "INT8 and ternary done (9 Dec); radiograph first model (12 Dec), FP32 teacher pending", "runs_clean_2026_12_13/, "
+     "INT8 and ternary done (9 Dec); radiograph teacher and ternary student (16 Dec, one seed)", "runs_clean_2026_12_13/, "
      "runs_pneumonia_2026_12_13/, audio pipeline outputs, image results; tests"],
     ["M3 MVS; SRS, SDS, test plan; repository", "Sem 7, Weeks 13-17", "Documents done; repository on GitHub; interface "
      "tested with the trained text package (14 Dec); the members' pipelines run in the engine (16 Dec, TC-S06); "
@@ -244,11 +247,12 @@ doc.table(["Member", "Branch / folder", "Version-control evidence", "Main contri
      "preprocessing for ICBHI, KAUH and BRACETS at 4 kHz; SincNet, transformer and OPERA-CE comparisons; Audio DASS teacher; "
      "log-Mel Mamba student with distillation; INT8 and 1.58-bit students (0.438 MB); front-end ablations; audio "
      "documentation and data-access requests; audio data dashboard"],
-    ["Malik Muhammad Hassaan", "Malik_Hassaan/image_pipeline (from branch image-pipeline)", "4 commits, 29 Nov to 12 Dec "
-     "2026", "Six-step radiograph pipeline (input, quality check, CLAHE preprocessing, ternary ViT, decision rule, "
+    ["Malik Muhammad Hassaan", "Malik_Hassaan/image_pipeline; branch image-pipeline", "6 commits, 29 Nov to 17 Dec "
+     "2026 (the last 2 on branch image-pipeline)", "Six-step radiograph pipeline (input, quality check, CLAHE preprocessing, ternary ViT, decision rule, "
      "output); manifest builder with patient-level splits for ChestX-ray14, Kermany and TBX11K; GPU training with class "
-     "weights; first trained model; validation threshold tuning; evaluation; tests"],
-    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "95 commits, 24 Nov to 16 Dec 2026 (earlier work, September to "
+     "weights; first trained model; validation threshold tuning; evaluation; ChestX-ray14 pre-training, FP32 teacher and distilled "
+     "ternary student with a packed 1.25 MB file (16 Dec); tests"],
+    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "96 commits, 24 Nov to 17 Dec 2026 (earlier work, September to "
      "November, was kept outside version control until 24 November)", "Text branch end to end (NHAMCS cohort, tokenizer, "
      "teacher, ternary student, sweep, pneumonia experiments); integration package (quantization, fusion, export, engine, evaluation); Colab "
      "notebooks; Mid Defense documents"],

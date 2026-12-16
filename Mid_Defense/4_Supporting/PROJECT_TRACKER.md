@@ -12,7 +12,7 @@ Appendix B (TBD items), SRS Appendix C (change log).
 | ID | Milestone | Planned | State on 16 Dec 2026 | Evidence |
 |---|---|---|---|---|
 | M1 | Proposal, dataset access, label ontology | Sem 7, Weeks 1-4 | Done | Proposal defended; `data/ontology.py` and its tests |
-| M2 | FP32 teachers and baselines; ternary encoders | Sem 7, Weeks 5-12 | Text done (13 Dec); audio done (9 Dec); radiograph first model (12 Dec), FP32 teacher pending | `runs_clean_2026_12_13/`, audio pipeline outputs, `Malik_Hassaan/image_pipeline/results/` |
+| M2 | FP32 teachers and baselines; ternary encoders | Sem 7, Weeks 5-12 | Text done (13 Dec); audio done (9 Dec); radiograph teacher and ternary student (16 Dec, one seed; branch `image-pipeline`) | `runs_clean_2026_12_13/`, audio pipeline outputs, `Malik_Hassaan/image_pipeline/results/` |
 | M3 | MVS; SRS, SDS, Test Plan; repository | Sem 7, Weeks 13-17 | Documents done; interface tested (TC-S01, 14 Dec); members' pipelines run in the engine (TC-S06, 16 Dec); trained audio file in the repository and running (16 Dec); radiograph file still to be handed over | `Mid_Defense/`, `g2_documents/evidence/` |
 | M4 | Alignment, reliability heads, fusion | Sem 8, Weeks 1-8 | Implemented and tested; training pending | `tests/test_fusion_and_system.py` |
 | M5 | Evaluation, CPU benchmarking, application | Sem 8, Weeks 9-11 | Benchmark and interface implemented | TC-P01 to TC-P05 |
@@ -28,7 +28,7 @@ Appendix B (TBD items), SRS Appendix C (change log).
 | 3 | Run the interface with `--members` and the three trained files; repeat TC-S01 and TC-P02 | Test | All | Mid Defense, Weeks 14-15 | TC-S01, TC-P02 | Open |
 | 4 | D-16: align the plug-and-play audio preprocessing with training (band-pass order, loudness) | Defect | Furqan | Mid Defense | D-16, FR-02 | Open |
 | 5 | D-17: choose the audio referral cut-off on the validation folds, report once on test | Defect | Furqan | Mid Defense | D-17, FR-21 | Open |
-| 6 | D-10: re-run the radiograph evaluation with the tuned thresholds | Defect | Hassaan | Mid Defense | D-10, TC-E03 | Fixed, re-run pending |
+| 6 | D-10: re-run the radiograph evaluation with the tuned thresholds | Defect | Hassaan | Mid Defense | D-10, TC-E03 | Done (superseded by the 16 Dec run) |
 | 7 | D-11: remove the children-vs-adults dataset shortcut (DeiT, ChestX-ray14 pre-training) | Defect | Hassaan | Semester 8 | D-11, TBD-6 | Open |
 | 8 | D-07: agree the pneumonia operating point of the text student | Defect | Ahmed | Mid Defense | D-07, NFR-04 | Investigated |
 | 9 | TBD-4: clinician review of the requirements (`Stakeholder_Interview_Form.md`) | Requirements | All | Semester 8, Week 2 | TBD-4 | Open |

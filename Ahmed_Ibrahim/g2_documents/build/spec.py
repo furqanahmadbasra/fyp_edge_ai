@@ -195,17 +195,17 @@ NFR = [
     ("NFR-03", "Accuracy retention", "Macro-F1 drop of each ternary branch against its FP32 teacher on its test split.",
      "<= 5 percentage points", "High", "Evaluation (TC-E1..E3)", "Text, clean cohort: 1.1 points (reproduced 13 Dec). Audio "
      "(5-fold, 190 patients, 9 Dec): ternary 0.678 vs FP32 teacher 0.672 and FP32 student 0.657; no drop, differences not "
-     "significant (McNemar p = 1.00 and 0.39). Radiograph: first ternary model trained from scratch (12 Dec) without an FP32 "
-     "teacher, so the drop cannot be measured yet",
-     "Met (text, audio); open (radiograph)", []),
+     "significant (McNemar p = 1.00 and 0.39). Radiograph (Hassaan, 16 Dec, one seed, 26,650 test images, image-pipeline branch): ternary student 0.482 vs FP32 teacher 0.464, no drop; one seed cannot show the 1.8-point gain to be real",
+     "Met (text, audio); met on one seed (radiograph)", []),
     ("NFR-04", "Clinical safety", "Drop in pneumonia sensitivity of each ternary branch against its FP32 teacher.",
      "<= 3 percentage points (text); reported with exact interval for audio", "High", "Evaluation (TC-E1, E2)",
      "Text, clean cohort: 7.0 points on test for the selected student (58 vs 67 of 128), not significant (McNemar "
      "p = 0.078; 95 % CI -14.1 to 0.0); on validation the student is level (53.2 % vs 52.5 %); identical runs with other "
      "seeds catch 58, 68 and 65 of 128; pneumonia-weighted students catch 71 and 76 of 128 (D-07). Audio: 52.9 % (9 of 17) "
-     "vs 47.1 % teacher, no drop; exploratory because of the small count",
+     "vs 47.1 % teacher, no drop; exploratory because of the small count. Radiograph (one seed): 75.1 % vs 75.9 %, a 0.7-point "
+     "drop, but the pooled figure comes mostly from Kermany children; on ChestX-ray14 adults 6 vs 8 of 285 (D-11)",
      "Inconclusive on the pre-planned run, met by the pneumonia-weighted operating point (text); met (audio, exploratory); "
-     "open (radiograph)", ["test_zero_bias_is_argmax", "test_bias_turns_close_calls_into_pneumonia",
+     "met on one seed but not meaningful while D-11 is open (radiograph)", ["test_zero_bias_is_argmax", "test_bias_turns_close_calls_into_pneumonia",
       "test_choice_reaches_target_and_prefers_macro_f1", "test_unreachable_target_is_reported", "test_summary_counts",
       "test_pneumonia_weight_setting"]),
     ("NFR-05", "Missing inputs", "Fused macro-F1 in each of the six incomplete input combinations.",
@@ -352,12 +352,13 @@ TEXT_BASELINES = [
     ["Selective prediction: 52 % most confident visits answered", "0.535", "63.9 %", "-"],
 ]
 
-# Radiograph: Hassaan's image pipeline, first trained model (12 Dec 2026), Malik_Hassaan/image_pipeline/results
+# Radiograph: Hassaan's three-stage run of 16 Dec 2026 (seed 0), branch image-pipeline, commit 3c9da40,
+# image_pipeline/_output_/results_s0/comparison.json; 26,650 test images, four learned classes
+IMAGE_HEADERS = ["Radiograph model (test, 26,650 images, seed 0)", "Macro-F1 (4 classes)", "Accuracy",
+                 "Pneumonia sensitivity: all / ChestX-ray14 adults / Kermany children"]
 IMAGE_RESULTS = [
-    ["Validation, tuned thresholds (0.35 / 0.65 / 0.85)", "0.516", "21.1 %", "Healthy sensitivity 80.4 %"],
-    ["Test, ChestX-ray14 adults (committed summary, placeholder thresholds)", "-", "95.2 %",
-     "Pneumonia 1/261; COPD (emphysema) 18/449"],
-    ["Test, Kermany children (committed summary, placeholder thresholds)", "-", "16.4 %", "Pneumonia 801/845 (94.8 %)"],
+    ["FP32 teacher (encoder pre-trained on the 14 ChestX-ray14 findings)", "0.464", "50.3 %", "75.9 % / 8 of 285 / 98.5 %"],
+    ["Ternary student distilled from it (packed file 1.25 MB)", "0.482", "52.4 %", "75.1 % / 6 of 285 / 97.7 %"],
 ]
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -426,6 +427,11 @@ CHANGES = [
      "audit (split seed 0, dt_proj ternary, 16-bit storage, fair log-mel/SincNet comparison).",
      "Furqan committed the checkpoint; his audit found errors in the audio descriptions; the first TC-S06 run "
      "answered a case whose averaged confidence was 0.43.", "FR-08, FR-21"],
+    ["2026-12-16", "Radiograph branch retrained in three stages: FP32 encoder pre-trained on the 14 ChestX-ray14 "
+     "findings, FP32 four-class teacher, ternary student distilled from it; 'Others' is now a learned class; packed "
+     "file 1.25 MB (Hassaan's branch image-pipeline).", "The first model had no FP32 teacher, so NFR-03 and NFR-04 "
+     "could not be measured. The engine still runs the 12 Dec pipeline until the new checkpoint is handed over.",
+     "FR-08, FR-18, NFR-03, NFR-04"],
 ]
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -453,9 +459,11 @@ DEFECTS = [
      "Minor", "Threshold corrected before release.", "Fixed"],
     ["D-10", "2026-12-13", "Radiograph evaluation read the placeholder thresholds (0.90/0.70/0.70) instead of the "
      "validation-tuned ones; saved summaries show about 90 % referral.", "Major", "Evaluation now uses the tuned thresholds "
-     "and records them in each summary; re-run pending.", "Fixed (re-run pending)"],
+     "and records them in each summary; superseded by the 16 Dec run, where the decision is the top of four learned "
+     "classes.", "Fixed"],
     ["D-11", "2026-12-13", "Radiograph model detects pneumonia on Kermany children (94.8 %) but not on ChestX-ray14 adults "
-     "(1 of 261): a dataset shortcut.", "Critical", "Per-dataset reporting; DeiT / ChestX-ray14 pre-training (TBD-6).",
+     "(1 of 261): a dataset shortcut.", "Critical", "Per-dataset reporting. ChestX-ray14 pre-training with a teacher (16 Dec) "
+     "did not remove it (adults 6 of 285, children 97.7 %); next: train on ChestX-ray14 only, Kermany as external test.",
      "Open"],
     ["D-12", "2026-12-13", "SDS 1.1 described the engine's untrained SincNet and DeiT encoders instead of the trained "
      "audio and radiograph models.", "Major", "SDS 1.2 describes each branch as built (Section 5.3).", "Fixed"],

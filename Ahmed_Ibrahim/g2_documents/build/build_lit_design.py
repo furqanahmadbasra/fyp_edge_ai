@@ -149,8 +149,8 @@ PIPELINES = [
          ("5. Small ViT recipe: DeiT", r(16),
           "Distillation and strong augmentation make small ViTs work; DeiT-Tiny has 192 dimensions and 3 heads.",
           "The DeiT-Tiny shape: 192 dimensions, 3 heads, 8 blocks.",
-          "ImageNet and ChestX-ray14 pre-training with a teacher: not done yet (the first model was trained from "
-          "scratch to get a working baseline); planned for Semester 8 (TBD-6).", "Planned"),
+          "ChestX-ray14 pre-training with an FP32 teacher and a distilled student: done on 16 Dec (one seed); ImageNet "
+          "initialisation not used. The dataset shortcut (D-11) remains.", "Adapted"),
          ("6. 1.58-bit ViT", r(17, 18),
           "ViT-1.58b stays close to full precision on ImageNet; BitMedViT reached 86 % average accuracy on MedMNIST "
           "with a 43 times smaller model.",
@@ -289,7 +289,10 @@ COMPARE = {
         ["First ternary ViT (ours, from scratch)", "Our run", f"3.70 M, {_e['image']['packed_2bit_mb']:.2f} MB",
          "Validation macro-F1 0.516; pneumonia 94.8 % on children, 1 of 261 on adults", "Three datasets",
          "Working baseline; shortcut found (D-11)"],
-        ["DeiT-Tiny shape with pre-training " + r(16), "Plan", "Same size", "-", "-", "Semester 8 (TBD-6)"],
+        ["Ternary student distilled from a ChestX-ray14-pre-trained teacher (ours, 16 Dec)", "Our run", "3.70 M, 1.25 MB",
+         "Macro-F1 0.482 vs teacher 0.464 (one seed); pneumonia 97.7 % on children, 6 of 285 on adults", "Three datasets",
+         "Adopted; shortcut remains (D-11)"],
+        ["ImageNet (DeiT-Tiny) initialisation " + r(16), "Plan", "Same size", "-", "-", "Semester 8 (TBD-6)"],
     ]),
     "text": (["Approach", "Source", "Size", "Macro-F1 (test)", "Tested on", "Decision"], [
         ["Bio_ClinicalBERT teacher " + r(19), "Our run", "~110 M, FP32", "0.458", "1,416 NHAMCS visits", "Teacher only"],
@@ -392,7 +395,7 @@ doc.contents()
 doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-16", "First version: every pipeline step linked to the papers behind it, what "
      "we took, what we did not take and why, and a comparison of the alternatives we measured. Same day, after "
-     "Furqan's audit: the log-Mel/SincNet comparison shows the from-scratch results of both backbones.", "1.0"],
+     "Furqan's audit: the log-Mel/SincNet comparison shows the from-scratch results of both backbones. 17 Dec: X-ray rows updated with the teacher-student run of 16 Dec.", "1.0"],
 ])
 doc.review_table()
 doc.start_body()
@@ -441,7 +444,7 @@ doc.bullets([
     "precision.",
     "**Missing inputs.** The missing-modality and unpaired-learning papers leave test-time missing inputs open; our "
     "set fusion and RQ2 address exactly that.",
-    "**Still to do.** Pre-training the X-ray model (DeiT), loading the trained X-ray model into the engine (the trained "
+    "**Still to do.** Removing the X-ray dataset shortcut (D-11), loading the trained X-ray model into the engine (the trained "
     "audio model runs there since 16 December), "
     "learned fusion, and a ternary CPU kernel for speed.",
 ])
