@@ -53,10 +53,11 @@ doc.h2("1.4 Product Scope")
 doc.p("Pneumonia killed about 740,000 children under five in 2019 [1], and COPD causes more than three million deaths "
       "each year [2]. In rural Pakistan, where about 61 percent of the population lives [3], the first contact is usually a "
       "Basic Health Unit with no radiologist, no pulmonologist and an unreliable internet connection. Auscultation is the "
-      "main bedside tool there, yet in a study of 185 physicians and students only pulmonologists recognised recorded lung "
-      "sounds markedly better than the other groups [4].")
-doc.p("Ternary-Diagnostic gives a health worker an objective second opinion on such a visit. It accepts any combination "
-      "of an electronic-stethoscope recording, a chest radiograph and a short checklist of vital signs and symptoms, and "
+      "main bedside tool there, yet when 185 doctors and medical students were tested on recorded lung sounds, only the "
+      "lung specialists scored clearly above the rest [4].")
+doc.p("Ternary-Diagnostic gives a health worker an objective second opinion on such a visit. It works with whatever the "
+      "worker has, in any combination: a digital-stethoscope recording, a chest X-ray, and the triage form of vital signs "
+      "and complaints. It "
       "returns probabilities for four classes (normal, pneumonia, COPD, other respiratory), the evidence from each input "
       "and a warning when the inputs disagree. It runs entirely on a CPU-only laptop because every encoder uses ternary "
       "weights {-1, 0, +1} with 8-bit activations, which keeps the whole model under 4 MB (3.44 MB measured for the integration package). The product is decision "
@@ -138,7 +139,7 @@ doc.p("Table 3 shows where each stakeholder's needs came from and which requirem
          "in Sections 4 and 5 also names its source in its own row.")
 doc.table(["Stakeholder", "What they need", "How their input was obtained", "Requirements derived"], [
     ["Frontline health worker", "A result from whatever evidence is at hand, fast, offline, on an ordinary laptop, in plain "
-     "words", "WHO IMCI chart booklet [21] and the TIMCI study of pulse oximetry and decision support in primary care [22] "
+     "words", "WHO IMCI chart booklet [21] and the TIMCI trial, which added pulse oximeters and decision support to primary clinics [22] "
      "(documented health-worker workflows); census data on rural access [3]", "FR-01, FR-05, FR-13, NFR-02, NFR-07, NFR-11"],
     ["Patient", "Privacy; not being wrongly reassured; a referral when in doubt", "WHO guidance on ethics and governance of "
      "AI for health [49]", "NFR-08, NFR-09, FR-11, FR-21"],
@@ -426,8 +427,8 @@ doc.p("Raw-waveform front ends offer a smaller alternative. SincNet learns band-
       "from Audio DASS [" + str(REF_DASS) + "], a state-space audio model pretrained on AudioSet, by knowledge distillation "
       "(SDS Sections 5.3.1 and 8).")
 doc.p("Two findings shape the audio requirements. First, ICBHI is confounded by recording device: 122 of its 126 patients "
-      "were recorded with a single device, and the authors who report this warn that a model can learn device-specific "
-      "spectral signatures as a proxy for disease [52]. Second, the dataset is small at the patient level: it has six "
+      "were recorded with a single device, so a model may end up telling devices apart "
+      "instead of diseases, as the authors who found this point out [52]. Second, the dataset is small at the patient level: it has six "
       "pneumonia and two LRTI patients [51]. Requirements FR-02 (one band for every dataset), FR-23 (per-dataset results, "
       "leave-one-dataset-out, a dataset probe) and NFR-04 (pneumonia sensitivity treated as exploratory for audio) follow "
       "directly from these two facts.")
@@ -453,9 +454,9 @@ doc.p("Clinical text models such as Bio_ClinicalBERT (110 million parameters) [1
 doc.h2("7.4 Extreme Low-Bit Networks")
 doc.p("Quantization-aware training with the straight-through estimator [28] makes very low precision trainable. "
       "TernaryBERT showed that distillation keeps a ternary BERT close to full precision [29]. BitNet b1.58 constrains "
-      "weights to {-1, 0, +1} with an absolute-mean scale and quantizes activations to 8 bits per token; at three billion "
-      "parameters it matched a full-precision LLaMA model, and its authors estimate a 71.4-fold reduction in the energy of "
-      "matrix multiplication [25]. The later 2B4T report uses SubLN normalisation, removes all bias terms and trains from "
+      "weights to {-1, 0, +1} with an absolute-mean scale and quantizes activations to 8 bits per token; its 3-billion-parameter "
+      "model performed on par with a full-precision LLaMA of the same size, and matrix multiplication was estimated to use "
+      "71.4 times less energy [25]. The later 2B4T report uses SubLN normalisation, removes all bias terms and trains from "
       "scratch with a two-stage learning-rate schedule [26]. Optimised CPU kernels give 1.37 to 5.07 times speed-ups on ARM and "
       "2.37 to 6.17 times on x86 [27]. For state-space models the picture is less settled: Bi-Mamba keeps the recurrence "
       "parameters at higher precision while binarising projections [30], and post-training work on Mamba finds that methods "
@@ -465,8 +466,8 @@ doc.h2("7.5 Multimodal Learning with Missing or Unpaired Inputs")
 doc.p("Multimodal medical AI combines complementary evidence [44], but most methods assume that every input is present "
       "and degrade when one is missing [34]. Common remedies are modality dropout during training [37], set-based "
       "architectures that accept a variable number of inputs [38] and class prototypes for alignment [39]. Learning without "
-      "paired data is more recent: Gupta et al. showed that sharing weights across modalities lets unpaired data from one "
-      "modality improve another, and named the combination with missing modalities as future work [35]; Kim and Kim predict "
+      "paired data is more recent: Gupta et al. found that when encoders share weights, unpaired "
+      "data of one kind can still help a model of another kind, and they named the combination with missing modalities as future work [35]; Kim and Kim predict "
       "the embedding of a missing modality from separately trained unimodal models [36]. Trusted multi-view classification "
       "fuses per-view evidence with Dempster-Shafer theory and provides per-view uncertainty [41]. For respiratory health, "
       "RespLLM combines audio with demographics and symptoms inside a large language model [42], and MultiSense-Pneumo combines "
@@ -499,8 +500,8 @@ doc.table(["Work", "Modalities", "Precision / size", "Missing inputs", "Limitati
 doc.p("No published system combines lung auscultation, chest radiographs and structured triage data in one compact model "
       "that runs offline, accepts any subset of inputs and is trained only on separate public datasets. Two research "
       "questions remain open and are the subject of this project: whether ternary encoders keep the accuracy of their "
-      "full-precision teachers on clinical audio, radiographs and structured data (RQ1), and how such encoders should be "
-      "fused when they are trained on disjoint datasets and inputs are missing at test time (RQ2).")
+      "full-precision teachers on clinical audio, radiographs and structured data (RQ1), and how to combine such encoders "
+      "when each was trained on a different dataset and any input may be absent at diagnosis time (RQ2).")
 
 # ================================================================ Appendices
 doc.h1("Appendix A: Glossary")
