@@ -326,31 +326,34 @@ add(f"""
      "milestone; the branch owners deliver their own encoder in M2.")
 
 # ================================================================ 5 research questions
-def rq(n, part, q, how, mark, ref):
-    return f"""<div class="abs card reveal" style="left:{120 if n == 1 else 980}px;top:250px;width:820px;height:570px;padding:44px 50px">
-<div class="big {'sun-t' if n == 1 else 'mint-t'}" style="position:absolute;right:44px;top:28px;font-size:150px;font-style:italic;opacity:.9">RQ{n}</div>
-<div style="display:flex;gap:12px">{pill(part, GKS[n])}{pill(ref, "g")}</div>
-<div class="serif" style="font-size:52px;line-height:1.08;margin-top:34px;width:560px">{q}</div>
-<div class="lab" style="margin-top:34px">Tested by</div><p class="cx" style="margin-top:8px;font-size:24px">{how}</p>
-<div class="lab" style="margin-top:22px">Pass mark</div><p style="margin-top:8px;font-size:25px;line-height:1.45;font-weight:700;color:var(--ink)">{mark}</p></div>"""
+def rq(n, part, q, now, mark, ref):
+    return f"""<div class="abs card reveal" style="left:{120 if n == 1 else 980}px;top:250px;width:820px;height:570px;padding:40px 50px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start">
+<div style="display:flex;gap:12px;margin-top:14px">{pill(part, GKS[n])}{pill(ref, "g")}</div>
+<div class="big {'sun-t' if n == 1 else 'mint-t'}" style="font-size:96px;font-style:italic;line-height:1;opacity:.9">RQ{n}</div></div>
+<div class="serif" style="font-size:40px;line-height:1.15;margin-top:18px">{q}</div>
+<div class="lab" style="margin-top:30px">Where we are now</div><p class="cx" style="margin-top:8px;font-size:24px;line-height:1.45">{now}</p>
+<div class="lab" style="margin-top:20px">Pass mark</div><p style="margin-top:8px;font-size:24px;line-height:1.45;font-weight:700;color:var(--ink)">{mark}</p></div>"""
 
 
 add(f"""
-{head("Research questions", "Two questions, one for each <em>hard part</em> of the gap")}
-{rq(1, "1.58-bit, offline", "Do 1.58-bit encoders keep the accuracy of their FP32 teachers?",
-    "The same split and metric code for the FP32 teacher and the ternary student, on lung sounds, X-rays and triage records",
-    "Macro-F1 drop ≤ 5 points; pneumonia sensitivity drop ≤ 3 points", "NFR-03, NFR-04")}
-{rq(2, "any subset", "How to fuse encoders from separate datasets when inputs are missing?",
-    "All 7 input combinations against zero-imputation concatenation and a product of experts",
-    "Above concatenation, and never below the best single branch", "NFR-05")}
+{head("Research questions", "The two questions approved at the <em>Proposal Defense</em>")}
+{rq(1, "1.58-bit, offline", "Can ternary-weight encoders preserve diagnostic accuracy on clinical audio, chest radiographs and structured clinical data?",
+    "Triage records and lung sounds: yes. Each ternary student is at most 1.1 macro-F1 points below its teacher. X-ray: not yet measured.",
+    "Macro-F1 drop of at most 5 points", "NFR-03")}
+{rq(2, "any subset", "How should such encoders be fused when they are trained on disjoint datasets and inputs are missing at test time?",
+    "Any subset of the three inputs already gives a report: the branches are averaged. The learned fusion is Semester 8.",
+    "Better than zero-filling the missing inputs", "NFR-05")}
 <div class="abs dark reveal" style="left:120px;top:850px;width:1680px;height:110px;display:flex;align-items:center;gap:26px;padding:0 44px">
   <div class="serif" style="font-size:44px;font-style:italic;color:var(--sun);white-space:nowrap;margin-right:10px">Set by the clinic</div>
   {pill("model &lt; 4 MB", "wt")}{pill("answer &lt; 500 ms on a laptop CPU", "wt")}{pill("0 network calls", "wt")}{pill("&lt; 2 GB memory", "wt")}</div>
 {foot(5, [0, 1, 2])}
-""", "Presenter: Ahmed. RQ1 is about the 1.58-bit part of the gap: can a ternary student keep the accuracy of a "
-     "full-precision teacher on each kind of clinical input. RQ2 is about the missing-input part: how to fuse branches "
-     "that never saw the same patient. Each has a numeric pass mark in the SRS. The dark bar holds the deployment "
-     "constraints that come from the clinic setting.")
+""", "Presenter: Ahmed. These are the two research questions approved at the Proposal Defense, word for word. RQ1 is "
+     "about the 1.58-bit part of the gap. For triage records and lung sounds the answer so far is yes: each ternary "
+     "student is at most 1.1 macro-F1 points below its full-precision teacher, well inside the 5-point limit. The X-ray comparison is "
+     "not done yet. RQ2 is about the missing-input part. Today the system already gives a report from any subset of "
+     "the inputs by averaging the branches; the learned fusion, and the test against zero-filling, are Semester 8. "
+     "The dark bar holds the constraints that come from the clinic setting.")
 
 
 # ================================================================ 6 requirements
@@ -714,7 +717,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 
         ("MH", "Malik Muhammad Hassaan", "Chest X-ray branch", "4 commits · 29 Nov to 12 Dec", "S",
          ["Six-step pipeline: quality check, CLAHE, ternary ViT", "Manifests with patient-level splits: ChestX-ray14, Kermany, TBX11K",
           "GPU training, first trained model, tuned thresholds"]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "92 commits · 24 Nov to 16 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "93 commits · 24 Nov to 16 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student", "Quantization, fusion, export, engine, evaluation",
           "Colab notebooks and Mid Defense documents"])]
 tm = "".join(f"""<div class="abs card reveal" style="left:{120 + i * 570}px;top:300px;width:540px;height:610px;padding:40px 42px">
@@ -756,8 +759,8 @@ add(f"""
 
 # ================================================================ 19 conclusions
 concl = [("01", "One gap", "No compact model diagnoses from whichever of lung sound, X-ray and triage record a clinic has, offline.", "pers-t"),
-         ("02", "RQ1, first answer", "Ternary students keep their teachers' accuracy: triage records within 1.1 macro-F1 points, lung sounds 0.678 against 0.672.", "sun-d"),
-         ("03", "A working system", "3.44 MB, 462 ms, 425 MB, no network; 271 tests pass; RQ2 code is ready for Semester 8.", "mint-t")]
+         ("02", "RQ1, first answer", "For triage records and lung sounds, each ternary student is at most 1.1 macro-F1 points below its teacher. X-ray is next.", "sun-d"),
+         ("03", "A working system", "Offline, 3.44 MB, under half a second; any subset of inputs gives a report. The learned fusion for RQ2 is next.", "mint-t")]
 cc = "".join(f"""<div class="reveal" style="display:flex;gap:28px;margin-bottom:34px"><div class="big {c}" style="font-size:78px;width:96px;font-style:italic">{n}</div>
 <div><div class="ct" style="font-size:44px">{t}</div><p class="cx" style="font-size:25px;margin-top:6px;color:var(--body)">{b}</p></div></div>"""
              for n, t, b, c in concl)
@@ -932,10 +935,12 @@ MAIN_NOTES = {
         "record. The gap has three parts, each with a colour used on every slide: all three inputs together, small "
         "enough to run offline at 1.58 bits, and working with any subset. Each part exists in the literature; no system "
         "has all three. The full comparison table is a backup slide.",
-    7: "[55 s] Two research questions, one per hard part of the gap. RQ1: do 1.58-bit encoders keep the accuracy of "
-       "their FP32 teachers? Pass mark: macro-F1 drop of at most 5 points. RQ2: how to fuse encoders trained on separate "
-       "datasets when inputs are missing? It must beat zero-imputation concatenation. The dark bar holds the constraints "
-       "set by the clinic: under 4 MB, under 500 ms on a laptop CPU, no network, under 2 GB of memory.",
+    7: "[55 s] These are the two research questions approved at the Proposal Defense. RQ1: can ternary-weight "
+       "encoders preserve diagnostic accuracy on clinical audio, chest radiographs and structured clinical data? For "
+       "triage records and lung sounds, yes: each ternary student is at most 1.1 macro-F1 points below its teacher, "
+       "well inside the 5-point limit. X-ray is not measured yet. RQ2: how should such encoders be fused when they are trained on "
+       "disjoint datasets and inputs are missing at test time? Today any subset of inputs gives a report by averaging; "
+       "the learned fusion is Semester 8. The dark bar holds the constraints set by the clinic.",
     8: "[70 s] Requirements: 24 functional and 13 non-functional, each with an ID, a priority, the stakeholder it came "
        "from and a verification method. The table shows the measurable ones with their measured values. We report the "
        "weak one openly: text pneumonia recall drops 7 points against a target of 3, defect D-07, not significant at "
