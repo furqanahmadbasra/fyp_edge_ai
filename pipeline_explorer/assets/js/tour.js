@@ -478,9 +478,9 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
   function sFinale() {
     return (b) => {
       const sz = R.project.size, total = sz[sz.length - 1];
-      const stats = [[3.44, 2, " MB", "deployed model", `from ${total[3]} MB in full precision`], [462, 0, " ms", "per diagnosis on a laptop CPU", "median, engine with its reference audio encoder"], [0, 0, "", "network calls", "a test blocks every socket"], [R.project.tests.total, 0, "", "automated tests passing", "run in about a minute"]];
+      const stats = [[3.44, 2, " MB", "deployed model", `from ${total[3]} MB in full precision`], [462, 0, " ms", "per diagnosis on a laptop CPU", "median, engine with its reference audio encoder"], [0, 0, "", "network calls", "a test blocks every socket"], [R.project.tests.total, 0, "", "automated tests passing", `full run in ${Math.round(R.project.tests.seconds)} s on a laptop`]];
       const els = stats.map((s, i) => el(b, `<div class="tv-big"><b></b><span>${s[3]}</span><em>${s[4]}</em></div>`, at(30 + i * 252, 60, 235)));
-      const honest = note(b, `<b>What you just saw.</b> The triage-record branch ran our <b>trained ternary student</b> in this browser (checked against PyTorch). The sound and image preprocessing are the real steps of our pipeline. The lung-sound and X-ray answers and the reliability scores are <b>simulated</b> until those students finish training in Semester 8.`, 30, 250, 980, HEX.fuse);
+      const honest = note(b, `<b>What you just saw.</b> The triage-record branch ran our <b>trained ternary student</b> in this browser (checked against PyTorch). The sound and image preprocessing are the real steps of our pipeline. The lung-sound and X-ray answers and the reliability scores are <b>simulated</b> here: the audio student is trained (macro-F1 0.678) and the X-ray model has a first trained version, but neither is loaded into the engine yet. That is the first Semester 8 step.`, 30, 250, 980, HEX.fuse);
       return (p) => {
         els.forEach((e, i) => { show(e, E(p, 0.04 + i * 0.08, 0.14 + i * 0.08)); const s = stats[i]; $("b", e).textContent = (s[0] * E(p, 0.08 + i * 0.08, 0.4 + i * 0.08)).toFixed(s[1]) + s[2]; });
         show(honest, E(p, 0.5, 0.6));
@@ -578,7 +578,7 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
       beats: [[0, "The laptop prints a one-page report for the health worker."], [0.3, "It shows the most likely condition, what each input said and how much it counted."], [0.66, "Danger signs and disagreements are stated plainly. The health worker decides."]],
       tech: "Gradio on 127.0.0.1 · local only · 0 network calls" });
     add({ id: "end", ch: "Report", nodes: [], kick: "In numbers", title: "Small, fast and offline", dur: 9, color: HEX.fuse, scene: sFinale(), badge: null,
-      beats: [[0, "All of this fits in 3.44 MB, eleven times smaller than full precision…"], [0.2, "…takes under half a second on an ordinary laptop, and never uses the internet."], [0.5, "That is the whole pipeline, end to end."]], tech: "39.82 MB → 3.44 MB · 462 ms median · 425 MB peak memory · 233 tests" });
+      beats: [[0, "All of this fits in 3.44 MB, eleven times smaller than full precision…"], [0.2, "…takes under half a second on an ordinary laptop, and never uses the internet."], [0.5, "That is the whole pipeline, end to end."]], tech: `39.82 MB → 3.44 MB · 462 ms median · 425 MB peak memory · ${R.project.tests.total} tests` });
     return S;
   }
 

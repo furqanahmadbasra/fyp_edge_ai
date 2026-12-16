@@ -38,6 +38,9 @@ def main() -> None:
         raise SystemExit("no Edge or Chrome found; pass --browser")
     text = DECK.read_text(encoding="utf-8")
     notes = [html.unescape(n) for n in re.findall(r'<section class="slide[^"]*" data-notes="([^"]*)"', text)]
+    # A slide may hold a video box: <div ... style="left:Xpx;top:Ypx;width:Wpx;height:Hpx;..." data-video="media/x.mp4">
+    videos = [re.search(r'style="left:(\d+)px;top:(\d+)px;width:(\d+)px;height:(\d+)px;[^"]*" data-video="([^"]+)"', sec)
+              for sec in text.split("<section class=\"slide")[1:]]
     work = Path(args.out_dir) if args.out_dir else Path(tempfile.mkdtemp())
     work.mkdir(parents=True, exist_ok=True)
     pngs = []
@@ -51,11 +54,17 @@ def main() -> None:
     images[0].save(PDF, save_all=True, append_images=images[1:], resolution=144)
     prs = Presentation()
     prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)  # 16:9
-    for png, note in zip(pngs, notes):
+    for png, note, video in zip(pngs, notes, videos):
         slide = prs.slides.add_slide(prs.slide_layouts[6])
         pic = slide.shapes.add_picture(str(png), 0, 0, prs.slide_width, prs.slide_height)
         pic.name = f"Slide image {png.stem}"
         slide.notes_slide.notes_text_frame.text = note
+        if video:   # embed the film so it plays in PowerPoint; the slide picture shows its poster underneath
+            x, y, w, h = (int(v) * 6350 for v in video.groups()[:4])   # 1920 px stage -> 12,192,000 EMU
+            movie = DECK.parent / video.group(5)
+            poster = movie.with_name(movie.stem + "_poster.jpg")
+            slide.shapes.add_movie(str(movie), x, y, w, h, poster_frame_image=str(poster) if poster.exists() else None,
+                                   mime_type="video/mp4")
     prs.save(PPTX)
     if not args.out_dir:
         shutil.rmtree(work, ignore_errors=True)

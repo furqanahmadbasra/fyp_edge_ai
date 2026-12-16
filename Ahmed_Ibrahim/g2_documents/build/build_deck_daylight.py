@@ -888,15 +888,35 @@ add(f"""
 add("@@BACKUP_INDEX@@", "Backup slides for questions. Jump to one by its number in the browser address (#number) or with "
     "the arrow keys.")
 
+# ================================================================ 26 backup: the simulation film (video, also embedded in the PPTX)
+FILM = "media/Ternary_Diagnostic_Simulation_Film.mp4"          # relative to the deck file
+FILM_POSTER = "media/Ternary_Diagnostic_Simulation_Film_poster.jpg"
+film_points = [("1", "One patient through all 21 components: lung sound, chest X-ray, triage record, fusion, report", "P"),
+               ("✓", "Real: every preprocessing step as in each member's code, and the trained ternary text student", "M"),
+               ("~", "Simulated and labelled: audio and X-ray branch outputs (their trained models are not yet in the engine), and the reliability scores", "S"),
+               ("▶", "3 min 29 s at normal speed; a 2 min 19 s version at 1.5× sits next to it in the media folder", "K")]
+add(f"""
+{head("Backup · simulation film", "One patient through <em>every component</em>, recorded from the pipeline explorer", y=60, size=64)}
+<div class="abs card" style="left:120px;top:250px;width:1200px;height:675px;padding:0;overflow:hidden" data-video="{FILM}">
+  <video src="{FILM}" poster="{FILM_POSTER}" controls preload="metadata" style="width:100%;height:100%;display:block;background:#fff"></video></div>
+<div class="abs" style="left:1370px;top:262px;width:430px">
+{''.join(f'<div class="reveal" style="display:flex;gap:18px;margin-bottom:26px;align-items:flex-start"><span class="dot {k} sm">{g}</span><p style="font-size:21px;line-height:1.42;color:var(--ink)">{t}</p></div>' for g, t, k in film_points)}</div>
+{src("Recorded frame by frame from pipeline_explorer/index.html (case: older man, fever, cough, low SpO2). Interactive version: open that file in Edge or Chrome.")}
+{foot(0, [0, 1, 2])}
+""", "The film from the pipeline explorer, for anyone who will not run it. Use it in the demonstration slot, or "
+     "show the 1.5x version if time is short. Every frame says whether it is real processing, the real trained text "
+     "model, or a simulated output.")
+
 # ---------------------------------------------------------------- deck order
 # Creation order above: 0 cover, 1 gap, 2 why, 3 gap evidence, 4 review breadth, 5 review evolution, 6 milestones,
 # 7 RQs, 8 requirements, 9 change log, 10 architecture, 11 decisions, 12 text RQ1, 13 edge, 14 evaluation design,
 # 15 testing, 16 MVS, 17 risks, 18 progress, 19 contribution, 20 Semester 8, 21 conclusions, 22-23 references,
-# 24 how 1.58-bit works, 25 problem and gap, 26 RQ1 on three branches, 27 1.58-bit today, 28 backup index.
+# 24 how 1.58-bit works, 25 problem and gap, 26 RQ1 on three branches, 27 1.58-bit today, 28 backup index,
+# 29 simulation film.
 # Main deck: 15 slides for a 15-minute talk, one per rubric point; the rest are backup for questions.
 MAIN = [0, 25, 7, 8, 9, 10, 11, 26, 13, 15, 16, 17, 18, 19, 21]
-BACKUP = [28, 3, 4, 5, 6, 12, 14, 20, 24, 27, 22, 23]
-assert len(slides) == 29 and not set(MAIN) & set(BACKUP)
+BACKUP = [28, 29, 3, 4, 5, 6, 12, 14, 20, 24, 27, 22, 23]
+assert len(slides) == 30 and not set(MAIN) & set(BACKUP)
 
 # Speaker notes for the main deck: about 14.5 minutes in total, seconds per slide in brackets.
 MAIN_NOTES = {
@@ -949,7 +969,8 @@ MAIN_NOTES = {
     16: "[70 s] The minimum viable solution, as defined in the proposal: three quantized encoders, each giving its own "
         "diagnosis, combined by averaging, offline in a local interface. It runs end to end today on real file formats, "
         "WAV, PNG, JPEG and typed vital signs, for all seven input combinations. The riskiest idea, a ternary encoder "
-        "that keeps its teacher's accuracy, is shown on text and audio. Live demo here if time allows.",
+        "that keeps its teacher's accuracy, is shown on text and audio. Live demo here if time allows; otherwise "
+        "play the simulation film (backup slide B1), one patient through every component.",
     17: "[45 s] The riskiest component is the ternary audio state-space model, because low-precision scans are fragile in "
         "the literature. Every remaining risk has a fallback that is already implemented and covered by a test, so no "
         "single risk stops the demonstration.",
@@ -986,9 +1007,9 @@ lists = ["".join(f'<li><b>[{num[n]}]</b> {esc(REFS[n - 1])}</li>' for n in chunk
 titles = {k: re.sub(r"<[^>]+>", "", (re.search(r'<h2 class="title[^>]*>(.*?)</h2>', slides[k][0], re.S) or [None, ""])[1])
           for k in BACKUP}
 index_rows = "".join(
-    f'<div class="reveal" style="display:flex;gap:26px;align-items:baseline;padding:13px 0;border-top:{"0" if i == 0 else "2px solid var(--line)"}">'
-    f'<div class="big pers-t" style="font-size:44px;width:80px;font-style:italic">B{i}</div>'
-    f'<div style="font-size:24px;font-weight:600;color:var(--ink);flex:1">{esc(titles[k])}</div>'
+    f'<div class="reveal" style="display:flex;gap:26px;align-items:baseline;padding:7px 0;border-top:{"0" if i == 0 else "2px solid var(--line)"}">'
+    f'<div class="big pers-t" style="font-size:38px;width:80px;font-style:italic">B{i}</div>'
+    f'<div style="font-size:22px;font-weight:600;color:var(--ink);flex:1">{esc(titles[k])}</div>'
     f'<div class="lab" style="white-space:nowrap">slide {len(MAIN) + i + 1}</div></div>'
     for i, k in enumerate(BACKUP[1:], 1))
 slides[28] = (f"""
