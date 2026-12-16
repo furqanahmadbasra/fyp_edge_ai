@@ -441,7 +441,8 @@ doc.bullets([
     "precision.",
     "**Missing inputs.** The missing-modality and unpaired-learning papers leave test-time missing inputs open; our "
     "set fusion and RQ2 address exactly that.",
-    "**Still to do.** Pre-training the X-ray model (DeiT), loading the trained audio and X-ray models into the engine, "
+    "**Still to do.** Pre-training the X-ray model (DeiT), loading the trained X-ray model into the engine (the trained "
+    "audio model runs there since 16 December), "
     "learned fusion, and a ternary CPU kernel for speed.",
 ])
 used = [REFS[n - 1] for n in _order]
