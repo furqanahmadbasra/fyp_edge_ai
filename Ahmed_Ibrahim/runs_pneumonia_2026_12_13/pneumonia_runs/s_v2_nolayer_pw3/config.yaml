@@ -1,0 +1,138 @@
+quant:
+  enabled: true
+  activation_bits: 8
+  eps: 1.0e-05
+  fp_warmup_steps: 500
+audio:
+  sample_rate: 16000
+  window_seconds: 5.0
+  window_overlap: 0.5
+  sinc_filters: 80
+  sinc_kernel: 251
+  sinc_stride: 10
+  sinc_min_low_hz: 50.0
+  sinc_min_band_hz: 50.0
+  cnn_channels:
+  - 96
+  - 128
+  - 192
+  cnn_kernels:
+  - - 7
+    - 5
+  - - 5
+    - 3
+  - - 3
+    - 3
+  d_model: 256
+  ssm_blocks: 4
+  ssm_variant: mamba3
+  d_state: 16
+  expand: 2
+  head_dim: 64
+  d_conv: 4
+  chunk_size: 64
+  bidirectional: true
+  pool_hidden: 64
+  embed_dim: 256
+  bandpass_low_hz: 0.0
+  bandpass_high_hz: 0.0
+  max_windows: 0
+  dt_bc_precision: ternary
+  adversarial_source_weight: 0.0
+  num_sources: 4
+image:
+  image_size: 224
+  patch_size: 16
+  in_channels: 1
+  dim: 192
+  depth: 8
+  heads: 3
+  mlp_ratio: 4.0
+  embed_dim: 256
+  dropout: 0.0
+  clahe_clip_limit: 2.0
+  clahe_tile_grid: 8
+  bias: false
+  pretrained: ''
+  pretrain_epochs: 0
+  cxr14_max_images: 0
+  kermany_max_images: 0
+text:
+  vocab_size: 50
+  max_tokens: 16
+  dim: 256
+  depth: 6
+  heads: 4
+  ffn_dim: 512
+  embed_dim: 256
+  dropout: 0.1
+  teacher_name: emilyalsentzer/Bio_ClinicalBERT
+  teacher_max_length: 96
+  layer_ratio: 2
+  field_dropout: 0.15
+  extra_train_years:
+  - 2016
+  - 2017
+  token_scheme: v2
+  require_respiratory_complaint: true
+  covid_as_other: true
+fusion:
+  dim: 256
+  adapter_hidden: 384
+  head_hidden: 128
+  head_dropout: 0.1
+  quality_features: 6
+  reliability_hidden: 64
+  prototype_temperature: 0.1
+  beta: 0.5
+  conflict_threshold: 0.7
+  modality_dropout: 0.4
+  conflict_set_prob: 0.15
+loss:
+  kd_temperature: 2.0
+  kd_weight: 1.0
+  feature_weight: 0.0
+  layer_loss: sum
+  proto_weight: 0.5
+  aux_weight: 0.5
+  var_weight: 0.04
+  cov_weight: 0.04
+  cycle_weight: 0.5
+  label_smoothing: 0.05
+  pneumonia_weight: 3.0
+train:
+  seed: 42
+  device: auto
+  amp: true
+  batch_size: 32
+  num_workers: 2
+  lr: 0.0003
+  weight_decay: 0.01
+  warmup_steps: 500
+  grad_clip: 1.0
+  patience: 6
+  log_every: 50
+  balanced_sampling: true
+  mixup_alpha: 0.2
+  mixup_prob: 0.5
+  epochs_teacher: 30
+  epochs_student: 30
+  epochs_alignment: 15
+  epochs_fusion: 10
+  epochs_finetune: 3
+  lr_finetune: 2.0e-05
+  text_teacher_lr: 2.0e-05
+  text_teacher_epochs: 4
+  pseudo_sets_per_epoch: 20000
+paths:
+  icbhi_root: ''
+  kauh_root: ''
+  cxr14_root: ''
+  kermany_root: ''
+  mimic_ed_root: ''
+  mimic_patients_csv: ''
+  nhamcs_root: ''
+  cohort_csv: /content/data/nhamcs_cohort_2016_2022.csv
+  audio_chunks_csv: ''
+  audio_chunks_dir: ''
+  output_dir: /content/drive/MyDrive/fyp_runs/text_pneumonia/s_v2_nolayer_pw3

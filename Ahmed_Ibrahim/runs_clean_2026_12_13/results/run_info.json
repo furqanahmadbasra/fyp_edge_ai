@@ -1,0 +1,96 @@
+{
+  "finished": "2026-12-13 15:52:10",
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "transformers": "5.24.1",
+  "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+  "cohort_check": {
+    "visits": 18274,
+    "after_policy": 14127,
+    "class_counts": {
+      "0": 6281,
+      "1": 1295,
+      "2": 1062,
+      "3": 5489
+    }
+  },
+  "split_rows_per_run": {
+    "s_sum_w0.5": {
+      "train": 11188,
+      "val": 1523,
+      "test": 1416
+    },
+    "s_v2_nolayer": {
+      "train": 11188,
+      "val": 1523,
+      "test": 1416
+    },
+    "s_v2_sum_w0.5": {
+      "train": 11188,
+      "val": 1523,
+      "test": 1416
+    },
+    "t_lr2e-5_4ep": {
+      "train": 11188,
+      "val": 1523,
+      "test": 1416
+    },
+    "t_lr4e-5_6ep": {
+      "train": 11188,
+      "val": 1523,
+      "test": 1416
+    }
+  },
+  "selected_teacher": "t_lr2e-5_4ep",
+  "selected_student": "s_v2_nolayer",
+  "students": [
+    {
+      "name": "s_v2_nolayer",
+      "epochs": 10,
+      "val_macro_f1": 0.46739318181021955,
+      "test_macro_f1": 0.44651092024878863,
+      "test_accuracy": 0.509180790960452,
+      "test_auroc": 0.7612090571904613,
+      "test_ece": 0.05149130018080694,
+      "recall": {
+        "normal": 0.46818923327895595,
+        "pneumonia": 0.453125,
+        "copd": 0.504424778761062,
+        "other_respiratory": 0.5676156583629893
+      },
+      "n_test": 1416
+    },
+    {
+      "name": "s_v2_sum_w0.5",
+      "epochs": 10,
+      "val_macro_f1": 0.4579975965298302,
+      "test_macro_f1": 0.450978773824528,
+      "test_accuracy": 0.5084745762711864,
+      "test_auroc": 0.7678803665092987,
+      "test_ece": 0.05536940525480582,
+      "recall": {
+        "normal": 0.4600326264274062,
+        "pneumonia": 0.484375,
+        "copd": 0.5398230088495575,
+        "other_respiratory": 0.5604982206405694
+      },
+      "n_test": 1416
+    },
+    {
+      "name": "s_sum_w0.5",
+      "epochs": 10,
+      "val_macro_f1": 0.4537148470463044,
+      "test_macro_f1": 0.44121239487017344,
+      "test_accuracy": 0.5028248587570622,
+      "test_auroc": 0.756600081862937,
+      "test_ece": 0.06295423062339342,
+      "recall": {
+        "normal": 0.4600326264274062,
+        "pneumonia": 0.4140625,
+        "copd": 0.5575221238938053,
+        "other_respiratory": 0.5587188612099644
+      },
+      "n_test": 1416
+    }
+  ]
+}

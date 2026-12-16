@@ -1,0 +1,123 @@
+# Ternary-Diagnostic: full configuration (values of Sections 5.2-5.8 of the design document).
+# Any value can be overridden on the command line, e.g. --set train.batch_size=16
+
+paths:
+  icbhi_root: ""            # folder with ICBHI_final_database/, ICBHI_Challenge_diagnosis.txt, ICBHI_challenge_train_test.txt
+  kauh_root: ""             # KAUH lung sound folder (Audio Files/*.wav)
+  cxr14_root: ""            # ChestX-ray14: images_*/, Data_Entry_2017.csv, train_val_list.txt, test_list.txt
+  kermany_root: ""          # paediatric chest X-ray: <split>/<NORMAL|PNEUMONIA>/*.jpeg
+  mimic_ed_root: ""         # MIMIC-IV-ED v2.2 (ed/edstays, triage, diagnosis .csv.gz)
+  mimic_patients_csv: ""    # MIMIC-IV hosp/patients.csv.gz, for age
+  nhamcs_root: ""           # open alternative: folder with NHAMCS edYYYY.zip files (CDC, no credentialing)
+  cohort_csv: ""            # extracted cohort; built from mimic_ed_root and/or nhamcs_root when empty
+  output_dir: runs/default
+
+quant:
+  enabled: true             # false trains every branch in full precision (FP32 ablation)
+  activation_bits: 8
+  eps: 1.0e-5
+  fp_warmup_steps: 500      # optimiser steps in full precision before switching to ternary weights
+
+audio:
+  sample_rate: 16000
+  window_seconds: 5.0
+  window_overlap: 0.5
+  sinc_filters: 80
+  sinc_kernel: 251
+  sinc_stride: 10
+  sinc_min_low_hz: 50.0
+  sinc_min_band_hz: 50.0
+  cnn_channels: [96, 128, 192]
+  cnn_kernels: [[7, 5], [5, 3], [3, 3]]
+  d_model: 256
+  ssm_blocks: 4
+  ssm_variant: mamba3       # mamba3 | mamba2 | mamba (original selective scan, the ablation)
+  d_state: 16
+  expand: 2
+  head_dim: 64
+  d_conv: 4
+  chunk_size: 64
+  bidirectional: true
+  pool_hidden: 64
+  embed_dim: 256
+
+image:
+  image_size: 224
+  patch_size: 16
+  in_channels: 1
+  dim: 192
+  depth: 8
+  heads: 3
+  mlp_ratio: 4.0
+  embed_dim: 256
+  dropout: 0.0
+  clahe_clip_limit: 2.0
+  clahe_tile_grid: 8
+
+text:
+  vocab_size: 32
+  max_tokens: 16
+  dim: 256
+  depth: 6
+  heads: 4
+  ffn_dim: 512
+  embed_dim: 256
+  dropout: 0.1
+  teacher_name: emilyalsentzer/Bio_ClinicalBERT
+  teacher_max_length: 96
+  layer_ratio: 2            # student layer l is matched with teacher layer 2l
+  field_dropout: 0.15       # training only: hide each vital sign / age / sex with this probability
+  require_respiratory_complaint: true   # keep only visits that present with a respiratory complaint (removes a label leak)
+  covid_as_other: true      # COVID-19 visits labelled normal are relabelled other respiratory
+  token_scheme: v1          # v1 = the 32-token vocabulary; v2 = finer bands (50 tokens; set vocab_size: 50)
+  extra_train_years: [2016, 2017]   # NHAMCS years used for training only; validation and test stay in the other years
+
+fusion:
+  dim: 256
+  adapter_hidden: 384
+  head_hidden: 128
+  head_dropout: 0.1
+  quality_features: 6
+  reliability_hidden: 64
+  prototype_temperature: 0.1
+  beta: 0.5                 # re-selected on validation data in phase 5
+  conflict_threshold: 0.7
+  modality_dropout: 0.4     # 0.0 for the "without modality dropout" ablation
+  conflict_set_prob: 0.15
+
+loss:
+  kd_temperature: 2.0
+  kd_weight: 1.0
+  feature_weight: 0.5       # 0.0 for the "without layer matching" ablation of the text student
+  layer_loss: sum           # sum (Equation 3, best on validation) | relative (error as a fraction of the target)
+  proto_weight: 0.5
+  aux_weight: 0.5
+  var_weight: 0.04
+  cov_weight: 0.04
+  cycle_weight: 0.5
+  label_smoothing: 0.05
+
+train:
+  seed: 42
+  device: auto
+  amp: true
+  batch_size: 32
+  num_workers: 2
+  lr: 3.0e-4
+  weight_decay: 0.01
+  warmup_steps: 500
+  grad_clip: 1.0
+  patience: 6
+  log_every: 50
+  balanced_sampling: true
+  mixup_alpha: 0.2
+  mixup_prob: 0.5
+  epochs_teacher: 30
+  epochs_student: 30
+  epochs_alignment: 15
+  epochs_fusion: 10
+  epochs_finetune: 3
+  lr_finetune: 2.0e-5
+  text_teacher_lr: 2.0e-5
+  text_teacher_epochs: 4
+  pseudo_sets_per_epoch: 20000

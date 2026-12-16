@@ -1,0 +1,371 @@
+[
+ {
+  "record": {
+   "age": 67,
+   "sex": "male",
+   "resp_rate": 26,
+   "spo2": 91,
+   "temperature_c": 38.4,
+   "heart_rate": 108,
+   "sbp": 132,
+   "chief_complaint": "cough and fever for 3 days"
+  },
+  "tokens": [
+   "age_65_75",
+   "sex_male",
+   "rr_25_30",
+   "spo2_90_92",
+   "temp_38_39",
+   "hr_101_115",
+   "sbp_130_140",
+   "cough",
+   "fever"
+  ],
+  "ids": [
+   5,
+   8,
+   13,
+   17,
+   26,
+   32,
+   37,
+   40,
+   42
+  ],
+  "serialized": "Age 67, male. Respiratory rate 26, SpO2 91%, temperature 38.4 C, heart rate 108, systolic BP 132. Chief complaint: cough and fever for 3 days.",
+  "quality": [
+   1.0,
+   0.2222222222222222,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "logits": [
+   -0.983,
+   1.87758,
+   -0.45048,
+   -0.08047
+  ],
+  "probs": [
+   0.04417,
+   0.77169,
+   0.07523,
+   0.10891
+  ]
+ },
+ {
+  "record": {
+   "age": 58,
+   "sex": "female",
+   "resp_rate": 24,
+   "spo2": 89,
+   "temperature_c": 36.8,
+   "heart_rate": 96,
+   "sbp": 150,
+   "chief_complaint": "SOB, wheezing, COPD exacerbation"
+  },
+  "tokens": [
+   "age_50_65",
+   "sex_female",
+   "rr_21_25",
+   "spo2_88_90",
+   "temp_36.6_37",
+   "hr_90_101",
+   "sbp_140_160",
+   "shortness_of_breath",
+   "wheeze"
+  ],
+  "ids": [
+   4,
+   7,
+   12,
+   16,
+   23,
+   31,
+   38,
+   41,
+   44
+  ],
+  "serialized": "Age 58, female. Respiratory rate 24, SpO2 89%, temperature 36.8 C, heart rate 96, systolic BP 150. Chief complaint: SOB, wheezing.",
+  "quality": [
+   1.0,
+   0.2222222222222222,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "logits": [
+   -0.66885,
+   0.42259,
+   2.69569,
+   0.26776
+  ],
+  "probs": [
+   0.02821,
+   0.08402,
+   0.8158,
+   0.07197
+  ]
+ },
+ {
+  "record": {
+   "age": 25,
+   "sex": "female",
+   "resp_rate": 16,
+   "spo2": 99,
+   "temperature_c": 36.9,
+   "heart_rate": 78,
+   "sbp": 118,
+   "chief_complaint": "sore throat"
+  },
+  "tokens": [
+   "age_lt30",
+   "sex_female",
+   "rr_16_21",
+   "spo2_ge96",
+   "temp_36.6_37",
+   "hr_75_90",
+   "sbp_110_130",
+   "sore_throat"
+  ],
+  "ids": [
+   1,
+   7,
+   11,
+   20,
+   23,
+   30,
+   36,
+   47
+  ],
+  "serialized": "Age 25, female. Respiratory rate 16, SpO2 99%, temperature 36.9 C, heart rate 78, systolic BP 118. Chief complaint: sore throat.",
+  "quality": [
+   1.0,
+   0.1111111111111111,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "logits": [
+   0.79578,
+   -1.73002,
+   -2.31203,
+   2.07674
+  ],
+  "probs": [
+   0.21165,
+   0.01693,
+   0.00946,
+   0.76196
+  ]
+ },
+ {
+  "record": {
+   "age": 44,
+   "sex": "male",
+   "resp_rate": 18,
+   "spo2": 97,
+   "temperature_c": 37.2,
+   "heart_rate": 88,
+   "sbp": 126,
+   "chief_complaint": "chest pain"
+  },
+  "tokens": [
+   "age_40_50",
+   "sex_male",
+   "rr_16_21",
+   "spo2_ge96",
+   "temp_37_37.5",
+   "hr_75_90",
+   "sbp_110_130",
+   "chest_pain"
+  ],
+  "ids": [
+   3,
+   8,
+   11,
+   20,
+   24,
+   30,
+   36,
+   43
+  ],
+  "serialized": "Age 44, male. Respiratory rate 18, SpO2 97%, temperature 37.2 C, heart rate 88, systolic BP 126. Chief complaint: chest pain.",
+  "quality": [
+   1.0,
+   0.1111111111111111,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "logits": [
+   0.73029,
+   -0.35215,
+   -1.47449,
+   -0.48126
+  ],
+  "probs": [
+   0.57248,
+   0.19394,
+   0.06313,
+   0.17045
+  ]
+ },
+ {
+  "record": {
+   "age": 81,
+   "sex": "female",
+   "resp_rate": 32,
+   "spo2": 86,
+   "temperature_c": 39.1,
+   "heart_rate": 121,
+   "sbp": 88,
+   "chief_complaint": "confusion, productive cough with sputum"
+  },
+  "tokens": [
+   "age_ge75",
+   "sex_female",
+   "rr_ge30",
+   "spo2_lt88",
+   "temp_ge39",
+   "hr_ge115",
+   "sbp_lt90",
+   "cough",
+   "sputum",
+   "confusion"
+  ],
+  "ids": [
+   6,
+   7,
+   14,
+   15,
+   27,
+   33,
+   34,
+   40,
+   45,
+   48
+  ],
+  "serialized": "Age 81, female. Respiratory rate 32, SpO2 86%, temperature 39.1 C, heart rate 121, systolic BP 88. Chief complaint: confusion, productive cough with sputum.",
+  "quality": [
+   1.0,
+   0.3333333333333333,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "logits": [
+   -1.01454,
+   1.73258,
+   -0.21815,
+   0.17748
+  ],
+  "probs": [
+   0.04523,
+   0.70549,
+   0.1003,
+   0.14898
+  ]
+ },
+ {
+  "record": {
+   "age": 35,
+   "sex": null,
+   "resp_rate": null,
+   "spo2": null,
+   "temperature_c": null,
+   "heart_rate": null,
+   "sbp": null,
+   "chief_complaint": ""
+  },
+  "tokens": [
+   "age_30_40"
+  ],
+  "ids": [
+   2
+  ],
+  "serialized": "Age 35.",
+  "quality": [
+   0.14285714285714285,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "logits": [
+   0.31937,
+   -0.41975,
+   -2.8387,
+   0.76886
+  ],
+  "probs": [
+   0.32388,
+   0.15466,
+   0.01377,
+   0.50769
+  ]
+ },
+ {
+  "record": {
+   "age": 52,
+   "sex": "male",
+   "resp_rate": 20,
+   "spo2": 95,
+   "temperature_c": 100.9,
+   "heart_rate": 101,
+   "sbp": 139,
+   "chief_complaint": "coughing up blood, difficulty breathing"
+  },
+  "tokens": [
+   "age_50_65",
+   "sex_male",
+   "rr_16_21",
+   "spo2_94_96",
+   "temp_38_39",
+   "hr_101_115",
+   "sbp_130_140",
+   "cough",
+   "shortness_of_breath",
+   "haemoptysis"
+  ],
+  "ids": [
+   4,
+   8,
+   11,
+   19,
+   26,
+   32,
+   37,
+   40,
+   41,
+   46
+  ],
+  "serialized": "Age 52, male. Respiratory rate 20, SpO2 95%, temperature 38.3 C, heart rate 101, systolic BP 139. Chief complaint: coughing up blood, difficulty breathing.",
+  "quality": [
+   1.0,
+   0.3333333333333333,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "logits": [
+   -0.58742,
+   1.23465,
+   0.21931,
+   0.11253
+  ],
+  "probs": [
+   0.08742,
+   0.54067,
+   0.19587,
+   0.17604
+  ]
+ }
+]

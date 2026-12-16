@@ -1,0 +1,558 @@
+% Ternary-Diagnostic: FYP-1 proposal (LaTeX version).
+% Generated from the same source as the Word document. Compile with pdfLaTeX (for example on Overleaf);
+% keep fig1_architecture.png in the same folder as this file.
+\documentclass[12pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}          % Times-style text and mathematics
+\usepackage[letterpaper,top=1in,bottom=1in,left=1.25in,right=1.25in,headheight=15pt,footskip=0.5in]{geometry}
+\usepackage{setspace}
+\usepackage{etoolbox}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks,pdftitle={Ternary-Diagnostic: 1.58-Bit Multimodal Edge Intelligence for Rural Healthcare}]{hyperref}
+
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% ----- colours: black text, grey shading only
+\definecolor{headgray}{HTML}{E7E6E6}
+\definecolor{rowgray}{HTML}{F2F2F2}
+\definecolor{lightrule}{HTML}{BFBFBF}
+\definecolor{boxrule}{HTML}{808080}
+\definecolor{headertext}{HTML}{595959}
+
+% ----- headings
+\titleformat{\section}{\normalfont\fontsize{14}{17}\bfseries}{}{0pt}{}[\vspace{2pt}\titlerule[0.6pt]]
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{}{0pt}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\itshape}{}{0pt}{}
+\titlespacing*{\section}{0pt}{24pt}{10pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
+
+% ----- running header and page numbers
+\fancyhf{}
+\fancyhead[L]{\footnotesize\itshape\color{headertext}Ternary-Diagnostic: FYP-1 Proposal}
+\fancyhead[R]{\footnotesize\color{headertext}NUST SEECS}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{boxrule}\hrule width\headwidth height\headrulewidth\vskip-\headrulewidth}}
+
+% ----- captions, lists, tables, boxes
+\captionsetup{font=small,labelfont=bf,labelsep=colon,skip=4pt}
+\captionsetup[table]{position=top}
+\setlist{itemsep=2pt,topsep=2pt,parsep=0pt}
+\setlength{\aboverulesep}{0pt}
+\setlength{\belowrulesep}{0pt}
+\setlength{\heavyrulewidth}{1.2pt}
+\setlength{\lightrulewidth}{0.4pt}
+\renewcommand{\arraystretch}{1.3}
+\AtBeginEnvironment{table}{\singlespacing}
+\newtcolorbox{calloutbox}{colback=rowgray,colframe=boxrule,boxrule=0.4pt,sharp corners,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,before skip=6pt,after skip=10pt}
+
+\renewcommand{\contentsname}{TABLE OF CONTENTS}
+\renewcommand{\listfigurename}{LIST OF FIGURES}
+\renewcommand{\listtablename}{LIST OF TABLES}
+
+\begin{document}
+
+% ----------------------------------------------------------------- title page
+\begin{titlepage}
+\centering
+\vspace*{0.9in}
+{\setlength{\fboxsep}{0pt}\rule{\textwidth}{1.5pt}\par\vspace{10pt}
+{\fontsize{16}{20}\selectfont\bfseries TERNARY-DIAGNOSTIC: 1.58-BIT MULTIMODAL EDGE INTELLIGENCE FOR RURAL HEALTHCARE\par}
+\vspace{10pt}\rule{\textwidth}{0.6pt}\par}
+\vspace{36pt}
+Final Year Project Proposal\\[4pt]
+by\\[24pt]
+\textbf{Malik Muhammad Hassaan (460233)}\\[4pt]
+\textbf{Furqan Ahmad Basra (462974)}\\[4pt]
+\textbf{Ahmed Ibrahim (464503)}\\[54pt]
+\textbf{Advisor:} Muhammad Khuram Shahzad\\[6pt]
+\textbf{Co-Advisor:} Syed Imran Ali
+\vfill
+School of Electrical Engineering and Computer Science\\
+National University of Sciences and Technology\\
+Islamabad, Pakistan\\[4pt]
+(2026)
+\end{titlepage}
+
+% ----------------------------------------------------------------- front matter
+\pagenumbering{roman}
+\pagestyle{fancy}
+\section*{ABSTRACT}
+\phantomsection\addcontentsline{toc}{section}{ABSTRACT}
+Pneumonia and chronic obstructive pulmonary disease (COPD) are among the leading causes of preventable death in low- and middle-income countries. In rural Pakistan, patients are first seen at Basic Health Units and Rural Health Centres, where specialists, imaging and internet access are often unavailable, while existing diagnostic models are large, depend on a network connection and expect every input to be present. This project proposes Ternary-Diagnostic, an offline respiratory triage system for an ordinary laptop. It accepts any combination of a stethoscope recording, a chest radiograph and a short clinical checklist. Each input is processed by a separate encoder whose weights are restricted to $-$1, 0 and +1 using the 1.58-bit scheme of BitNet b1.58, and an availability-aware fusion module combines whichever inputs are present. The output is limited to probabilities over four classes (normal, pneumonia, COPD and other respiratory abnormality), a confidence score and the evidence from each modality. The complete model is estimated at about 3.4 MB, more than ten times smaller than its full-precision equivalent, and the target is to classify a patient in under half a second on a CPU.
+\vspace{6pt}\textbf{Keywords:} ternary quantization, multimodal learning, missing modalities, respiratory triage, edge computing
+\clearpage
+\tableofcontents
+\clearpage
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+\section*{1. INTRODUCTION}
+\phantomsection\label{Section_1}\addcontentsline{toc}{section}{1. INTRODUCTION}
+Respiratory disease remains one of the main causes of preventable death worldwide. Pneumonia killed 740,180 children under the age of five in 2019, which is 14 percent of all deaths in that age group \cite{who_pneu}, and chronic obstructive pulmonary disease (COPD) causes more than three million deaths each year \cite{who_copd}. In both conditions the outcome depends heavily on early recognition and timely referral. In Pakistan about 61 percent of the population, close to 148 million people, lives in rural areas \cite{pbs2023}, where the first point of care is usually one of more than 5,400 Basic Health Units (BHUs) \cite{pes2025} or a Rural Health Centre (RHC). These facilities are typically staffed by a medical officer, dispensers and lady health workers, and rarely have radiography, specialist support or a dependable internet connection.
+At this level the decision to treat or refer rests largely on a short clinical examination. Auscultation, the main bedside tool for the lungs, is difficult to perform reliably: in a study of 185 physicians and medical students, only pulmonologists recognised recorded respiratory sounds markedly better than the other groups \cite{hafke}. Machine learning models that classify chest radiographs \cite{chexnet}, lung sounds \cite{patchmix} and clinical notes \cite{clinicalbert} already exist, but they were designed for hospitals. They contain tens to hundreds of millions of 32-bit parameters, are often run as cloud services, and assume that every input is available when a prediction is made.
+Two recent lines of research make it possible to close this gap. BitNet b1.58 showed that neural network weights can be restricted to the three values \{$-$1, 0, +1\}, which replaces most multiplications with additions and greatly reduces memory \cite{bitnet158}, while work on multimodal learning with missing modalities studies models that remain useful when some inputs are absent \cite{mlmm}, and recent work shows that unpaired data from other modalities can strengthen the representation of each modality \cite{unpaired}. This project combines the two for respiratory triage. The aim is a single system that runs offline on a laptop, combines lung sounds, chest radiographs and clinical signs, and still works when one or two of these inputs are missing, while being trained only on separate public datasets.
+\section*{2. PROBLEM STATEMENT}
+\phantomsection\label{Section_2}\addcontentsline{toc}{section}{2. PROBLEM STATEMENT}
+\subsection*{2.1 Unmet Need or Problem}
+\phantomsection\label{Section_2_1}\addcontentsline{toc}{subsection}{2.1 Unmet Need or Problem}
+Frontline staff in rural primary care need an objective, low-cost aid that helps them tell pneumonia apart from COPD and other respiratory conditions at the first visit, so that seriously ill patients are referred in time and antibiotics are not prescribed without need. The aid must work without internet access, run on hardware that clinics can afford, keep patient data on the device, and remain usable when only part of the clinical picture is available.
+Existing models do not meet these constraints. Bio\_ClinicalBERT alone has about 110 million parameters, roughly 440 MB in 32-bit floating point \cite{clinicalbert}, and the Audio Spectrogram Transformer and ViT-Base each exceed 80 million parameters \cite{ast,vit}. Three such models cannot run together on a clinic laptop without a server, and none of them is designed for missing inputs.
+\begin{calloutbox}
+\textbf{Problem statement.} There is no offline, low-cost diagnostic aid that tolerates missing inputs and helps frontline workers distinguish pneumonia, COPD and other respiratory abnormalities from normal findings, using whatever combination of lung sounds, chest radiographs and clinical signs is available at the visit.
+\end{calloutbox}
+As a research problem, two questions remain open. Ternary weights have so far been validated mainly on language and natural-image benchmarks \cite{bitnet158,vit158}, and combining separate single-modality datasets into a model that handles missing modalities has been identified as future work in unpaired multimodal learning \cite{unpaired}:
+\begin{calloutbox}
+\textbf{Research questions.} RQ1: Can ternary-weight encoders preserve diagnostic accuracy on clinical audio, chest radiographs and structured clinical data?\par RQ2: How should such encoders be fused when they are trained on disjoint datasets and inputs are missing at test time?
+\end{calloutbox}
+\subsection*{2.2 Who Needs It}
+\phantomsection\label{Section_2_2}\addcontentsline{toc}{subsection}{2.2 Who Needs It}
+\begin{itemize}
+  \item Frontline health workers at the more than 5,400 BHUs and the RHCs of Pakistan \cite{pes2025}, who make triage and referral decisions without specialist support.
+  \item About 148 million rural residents \cite{pbs2023}, who would benefit from earlier recognition of serious illness and fewer unnecessary journeys to district hospitals.
+  \item Provincial health departments and non-governmental programmes, which could add a low-cost offline tool to existing digital health initiatives without paying for cloud services.
+  \item Researchers in medical AI for low-resource settings and in low-bit neural networks, since the project evaluates ternary encoders outside language modelling, where most existing evidence comes from.
+\end{itemize}
+\section*{3. LITERATURE REVIEW}
+\phantomsection\label{Section_3}\addcontentsline{toc}{section}{3. LITERATURE REVIEW}
+\subsection*{3.1 Modality-Specific Diagnosis}
+\phantomsection\label{Section_3_1}\addcontentsline{toc}{subsection}{3.1 Modality-Specific Diagnosis}
+The ICBHI 2017 database is the standard public benchmark for lung sounds, with 920 recordings from 126 subjects and 6,898 annotated respiratory cycles \cite{icbhi}. Most methods convert the audio into log-Mel spectrograms and apply image models; Patch-Mix contrastive learning with the Audio Spectrogram Transformer reported an ICBHI score of 62.37 percent on the official 60/40 split, in which no patient appears in both the training and the test set \cite{ast,patchmix}, but such models are large and fix the time and frequency resolution in advance. Recent disease-level classifiers are heavier still: MFITN-E2NetGA fuses MFCC, Mel-spectrogram and cochleogram features with a transformer before an enhanced EfficientNetV2 classifier \cite{mfitn}, and Han et al. separate heart sounds with non-negative matrix factorisation before a convolutional recurrent network \cite{nmfcrnn}. Both report disease-level accuracy above 96 percent, but such figures are not comparable with the official benchmark. Han et al., for example, split their data by recording, so recordings of the same subject can appear in both training and test sets, and they name subject-independent evaluation and compression for digital stethoscopes and edge devices as future work \cite{nmfcrnn}. This project therefore uses patient-level splits, reports the official ICBHI score, and compares against results obtained on the official split. As an alternative to fixed spectrograms, SincNet learns band-pass filters directly from the raw waveform with two parameters per filter \cite{sincnet}, and selective state-space models such as Mamba and Mamba-3 model long sequences in linear time \cite{mamba,mamba3}.
+For chest radiographs, NIH ChestX-ray14 with 112,120 images \cite{cxr14} and the paediatric dataset of Kermany et al. with 5,856 images \cite{kermany} support models such as CheXNet \cite{chexnet}. ViT-1.58b showed that vision transformers with ternary weights and 8-bit activations stay close to full precision on ImageNet-1k \cite{vit158}, and BitMedViT reported 86 percent accuracy on MedMNIST with a 43-fold smaller model \cite{bitmedvit}. Neither combines radiographs with other clinical inputs.
+For clinical text, Bio\_ClinicalBERT is the usual starting point \cite{clinicalbert}, and the Meerkat models showed that 7- to 8-billion-parameter models trained on medical textbooks outperform larger open models on medical questions \cite{meerkat}, although they still need several gigabytes of memory. At a rural facility, however, the text input is a short structured record of vital signs and danger signs, as in the WHO IMCI guidelines \cite{imci} and the TIMCI study of pulse oximetry and decision support in primary care \cite{timci}.
+\subsection*{3.2 Low-Bit Quantization}
+\phantomsection\label{Section_3_2}\addcontentsline{toc}{subsection}{3.2 Low-Bit Quantization}
+Extreme quantization relies on quantization-aware training with the straight-through estimator \cite{ste}. TernaryBERT showed that distillation-aware training keeps a ternary BERT model close to its full-precision accuracy \cite{ternarybert}. BitNet b1.58 uses ternary weights scaled by their mean absolute value together with 8-bit activations. At 3 billion parameters it matched a full-precision LLaMA model while running 2.71 times faster with 3.55 times less memory, and its authors estimate a 71.4-fold reduction in the energy of matrix multiplication \cite{bitnet158}. The bitnet.cpp kernels reported speed-ups of 1.37 to 5.07 times on ARM and 2.37 to 6.17 times on x86 CPUs \cite{bitnetcpp}, and Bi-Mamba showed that Mamba models tolerate low-bit projections when the state-space parameters keep higher precision \cite{bimamba}.
+\subsection*{3.3 Multimodal Fusion with Missing Modalities}
+\phantomsection\label{Section_3_3}\addcontentsline{toc}{subsection}{3.3 Multimodal Fusion with Missing Modalities}
+Multimodal medical AI combines complementary sources of evidence \cite{acosta}, but many methods assume complete inputs and degrade when a modality is missing \cite{mlmm}. Common remedies include modality dropout during training \cite{moddrop} and set-based architectures that accept a variable number of inputs \cite{deepsets}, and patient representations have been learned from clinical data in which both modalities and labels are missing \cite{muse}. Learning without paired data is a more recent direction. Gupta et al. showed that sharing weights across modalities lets unpaired data from one modality improve the representation of another, and named the combination of separate single-modality datasets with missing modalities as future work \cite{unpaired}; Kim and Kim start from separately pre-trained unimodal models and predict the embedding of a missing modality at inference \cite{kimkim}. In the present setting the public audio, radiograph and text datasets come from different patients, so no training example contains all three modalities.
+For respiratory health, RespLLM combines respiratory audio with demographics, medical history and symptoms inside a multimodal large language model \cite{respllm}, and MultiSense-Pneumo combines cough audio, speech, a symptom questionnaire and chest radiographs for laptop-class hardware, using fusion weights set by hand \cite{multisense}. Neither combines lung auscultation, chest radiographs and structured clinical signs in a compact model with learned, availability-aware fusion.
+\subsection*{3.4 Research Gap}
+\phantomsection\label{Section_3_4}\addcontentsline{toc}{subsection}{3.4 Research Gap}
+\hyperref[Table_1]{Table~1} summarises the main approaches and the gap addressed by this project. Each component has been studied on its own, but not in combination and not for respiratory triage under the constraints of rural primary care.
+\begin{table}[H]
+\centering
+\caption{Existing approaches and the gap addressed by this project}\label{Table_1}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 1.15in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 1.60in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 1.60in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 1.65in-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headgray} \textbf{Area} & \textbf{Representative work} & \textbf{Limitation for rural edge use} & \textbf{Direction in this project} \\
+\midrule
+Lung sound classification & Log-Mel CNNs, AST, Patch-Mix; multi-representation pipelines \cite{ast,patchmix,mfitn,nmfcrnn} & Large full-precision models; fixed spectrogram front end; high accuracy often reported on recording-level splits & Raw-waveform SincNet with ternary CNN and state-space model \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Chest radiographs & CheXNet; ViT-1.58b, BitMedViT \cite{chexnet,vit158,bitmedvit} & Single modality; quantized models not combined with other inputs & Ternary ViT used as one branch of a multimodal system \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Clinical text & Bio\_ClinicalBERT, Meerkat \cite{clinicalbert,meerkat} & 110 million to 8 billion parameters; designed for free text & Six-layer ternary encoder for structured triage data \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Low-bit networks & BitNet b1.58, TernaryBERT, bitnet.cpp, Bi-Mamba \cite{bitnet158,ternarybert,bitnetcpp,bimamba} & Evaluated mainly on language and natural images & Applied to clinical audio, radiographs and structured data \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Multimodal fusion & Concatenation, modality dropout, unpaired learning \cite{mlmm,moddrop,unpaired} & Assumes complete or patient-paired data; unpaired learning leaves missing modalities to future work & Availability-aware set fusion trained on unpaired datasets \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Multimodal respiratory AI & RespLLM, MultiSense-Pneumo \cite{respllm,multisense} & Large language model without radiographs, or cough audio with fixed fusion weights & Auscultation, radiographs and clinical signs in one ternary model with learned reliability weights \\
+\bottomrule
+\end{tabular}
+\end{table}
+\section*{4. PROJECT OVERVIEW AND GOAL}
+\phantomsection\label{Section_4}\addcontentsline{toc}{section}{4. PROJECT OVERVIEW AND GOAL}
+\subsection*{4.1 Goal and Objectives}
+\phantomsection\label{Section_4_1}\addcontentsline{toc}{subsection}{4.1 Goal and Objectives}
+The goal of the project is to design, implement and evaluate an offline respiratory triage system that combines up to three clinical inputs using ternary-weight neural networks. The objectives are:
+\begin{enumerate}[label=\arabic*.]
+  \item To build three encoders, for stethoscope audio, chest radiographs and clinical checklists, with ternary weights and 8-bit activations.
+  \item To align the three encoders in a shared four-class representation space using only unpaired public datasets.
+  \item To develop a fusion module that gives a valid prediction for all seven combinations of available inputs.
+  \item To deliver an offline application for a CPU-only laptop and evaluate it against the baselines and targets in \hyperref[Section_4_4]{Section~4.4}.
+\end{enumerate}
+\subsection*{4.2 Proposed Solution and Value Proposition}
+\phantomsection\label{Section_4_2}\addcontentsline{toc}{subsection}{4.2 Proposed Solution and Value Proposition}
+The final output is software, delivered with its source code and trained model files, that runs entirely on a laptop without a network connection. A health worker enters whatever is available for the patient: an electronic stethoscope recording, a digital chest radiograph and a short checklist of age group, vital signs and symptoms. The system returns probabilities for four classes (normal, pneumonia, COPD and other respiratory abnormality), a confidence score, the prediction of each available modality, and a warning when the modalities disagree. It is packaged as an installable offline application. The hardware is a commodity CPU-only laptop, an electronic stethoscope and a pulse oximeter; GPUs are used only for training.
+The value of the solution lies in four properties. It runs offline, so no patient data leaves the clinic. Its encoders are stored in ternary form, which makes the model more than ten times smaller than its full-precision equivalent. It accepts incomplete inputs by design. Finally, it shows the evidence behind each prediction instead of a single unexplained label.
+\subsection*{4.3 Scope}
+\phantomsection\label{Section_4_3}\addcontentsline{toc}{subsection}{4.3 Scope}
+Within the scope of the project:
+\begin{itemize}
+  \item Four target classes and three input modalities, with ternary weights and 8-bit activations in the encoders.
+  \item Offline inference on commodity laptops, evaluated on public, de-identified datasets.
+  \item Structured outputs only: class probabilities, confidence and per-modality evidence.
+\end{itemize}
+Outside the scope of the project:
+\begin{itemize}
+  \item Microcontrollers and other devices with less than about 2 MB of RAM.
+  \item Free-text generation of diagnoses or treatment advice, which would add hallucination risk.
+  \item Collection of new patient data and clinical trials. The system supports clinical judgement and does not replace it.
+\end{itemize}
+\subsection*{4.4 Baselines and Measurable Targets}
+\phantomsection\label{Section_4_4}\addcontentsline{toc}{subsection}{4.4 Baselines and Measurable Targets}
+The system is compared with the baselines in \hyperref[Table_2]{Table~2}, all trained and tested on the same patient-level splits, and success is judged against the thresholds in \hyperref[Table_3]{Table~3}.
+\begin{table}[H]
+\centering
+\caption{Baseline systems used for comparison}\label{Table_2}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 1.25in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 2.55in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 2.20in-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headgray} \textbf{Aspect} & \textbf{Baseline} & \textbf{Purpose of the comparison} \\
+\midrule
+Numerical precision & The same architecture in 32-bit floating point (teacher), and 8-bit post-training quantization of it & Measures the accuracy lost through ternary quantization \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Audio & Log-Mel spectrogram with ResNet-18 \cite{resnet}; published AST and Patch-Mix results \cite{ast,patchmix} & Raw-waveform design against spectrogram models \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Chest radiographs & Full-precision ResNet-18 and DenseNet-121 \cite{resnet,chexnet} & Ternary ViT against standard convolutional networks \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Clinical data & Fine-tuned Bio\_ClinicalBERT \cite{clinicalbert}; XGBoost on the same triage fields \cite{xgboost} & Large clinical model and strong tabular method \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Fusion & Concatenation with zero imputation; averaging of the available predictions & Common strategies for missing data \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{Measurable targets and success thresholds}\label{Table_3}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 1.20in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 1.55in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 1.55in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 1.70in-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headgray} \textbf{Objective} & \textbf{Metric} & \textbf{Reference point} & \textbf{Success threshold} \\
+\midrule
+Model size & Size on disk of the deployable model & Same architecture in FP32 (39.74 MB) & Under 4 MB and at least ten times smaller than FP32 \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Accuracy retention & Macro-F1 of each branch on its test split & FP32 version of the branch & Drop of no more than 5 percentage points \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Clinical safety & Sensitivity for pneumonia & FP32 version of the branch & Drop of no more than 3 percentage points \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Audio benchmark & ICBHI score on the official split & FP32 audio model; published results \cite{patchmix} & Within 5 points of the FP32 audio model \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Missing inputs & Macro-F1 for each of the seven input combinations & Zero-imputation concatenation; best single branch & Better than concatenation in all six incomplete combinations and never worse than the best available branch \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Latency & Inference time per patient & Not applicable & Under 500 ms on a CPU-only laptop \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection*{4.5 Alignment with the UN Sustainable Development Goals}
+\phantomsection\label{Section_4_5}\addcontentsline{toc}{subsection}{4.5 Alignment with the UN Sustainable Development Goals}
+The project contributes to the Sustainable Development Goals listed in \hyperref[Table_4]{Table~4}.
+\begin{table}[H]
+\centering
+\caption{Alignment with the UN Sustainable Development Goals}\label{Table_4}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 1.70in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 2.00in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 2.30in-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headgray} \textbf{Goal} & \textbf{Relevant target} & \textbf{Contribution of the project} \\
+\midrule
+SDG 3: Good Health and Well-being & 3.2 End preventable deaths of children under five; 3.8 Universal health coverage & Supports earlier recognition and referral of pneumonia and COPD in primary care \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+SDG 9: Industry, Innovation and Infrastructure & 9.5 Enhance scientific research and technological capability & Develops low-bit multimodal models that run without cloud infrastructure \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+SDG 10: Reduced Inequalities & Reduction of inequality of access to services & Brings a diagnostic aid to rural facilities that lack specialists and imaging \\
+\bottomrule
+\end{tabular}
+\end{table}
+\section*{5. PROJECT DEVELOPMENT METHODOLOGY AND ARCHITECTURE}
+\phantomsection\label{Section_5}\addcontentsline{toc}{section}{5. PROJECT DEVELOPMENT METHODOLOGY AND ARCHITECTURE}
+The system consists of three modality encoders, an integration layer and a prediction head (\hyperref[Figure_1]{Figure~1}). Each encoder turns one raw input into a 256-dimensional embedding. The integration layer aligns the embeddings, determines which inputs are present and how far each can be trusted, and fuses them; the prediction head gives the final output. The work is divided into the modules listed in \hyperref[Table_5]{Table~5}.
+\begin{figure}[H]
+\centering
+\includegraphics[width=5.00in]{fig1_architecture.png}
+\caption{High-level architecture of the proposed Ternary-Diagnostic system}\label{Figure_1}
+\end{figure}
+\begin{table}[H]
+\centering
+\caption{Project modules and deliverables}\label{Table_5}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 2.20in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 3.80in-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headgray} \textbf{Module} & \textbf{Deliverable} \\
+\midrule
+M0: Data and label ontology & Curated datasets, patient-level splits and label mapping \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+M1: Audio encoder & Full-precision and ternary audio encoders \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+M2: Chest radiograph encoder & Full-precision and ternary image encoders \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+M3: Clinical text encoder & Clinical tokenizer, teacher model and ternary text encoder \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+M4: Integration and fusion & Shared space, reliability heads and fusion module \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+M5: Application and evaluation & Offline demonstration application and evaluation report \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection*{5.1 Datasets and Label Ontology}
+\phantomsection\label{Section_5_1}\addcontentsline{toc}{subsection}{5.1 Datasets and Label Ontology}
+All work uses the public, de-identified datasets in \hyperref[Table_6]{Table~6}; no new patient data is collected.
+\begin{table}[H]
+\centering
+\caption{Datasets used in the project}\label{Table_6}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 1.00in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 1.55in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 2.35in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 1.10in-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headgray} \textbf{Modality} & \textbf{Dataset} & \textbf{Content} & \textbf{Access} \\
+\midrule
+Audio & ICBHI 2017 \cite{icbhi} & 920 recordings from 126 subjects; eight diagnoses & Open download \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Audio & KAUH lung sounds \cite{kauh} & Recordings from 112 adults: healthy and seven conditions & Open (Mendeley Data) \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Radiograph & NIH ChestX-ray14 \cite{cxr14} & 112,120 frontal images from 30,805 patients; 14 findings & Open download \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Radiograph & Paediatric CXR \cite{kermany} & 5,856 images: normal, bacterial and viral pneumonia & Open download \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Clinical data & MIMIC-IV-ED v2.2 \cite{mimiced} & Over 400,000 emergency visits with triage vital signs, chief complaint and ICD codes & Credentialed (PhysioNet) \\
+\bottomrule
+\end{tabular}
+\end{table}
+The datasets label patients in different ways: ICBHI and KAUH give a diagnosis per subject, ChestX-ray14 gives findings extracted from reports, and MIMIC-IV-ED gives ICD discharge codes. Each label is therefore mapped to four common classes: normal, pneumonia (including other acute lower respiratory infection), COPD (including emphysema), and other respiratory abnormality such as asthma or bronchitis, so that every class is represented in every modality. Splits are made at patient level, and results are reported per dataset because the populations differ in age. Access to MIMIC-IV-ED requires PhysioNet credentialing, and its open demo subset will be used until access is granted.
+\subsection*{5.2 Modality Encoders}
+\phantomsection\label{Section_5_2}\addcontentsline{toc}{subsection}{5.2 Modality Encoders}
+All encoders use the BitLinear scheme of BitNet b1.58 \cite{bitnet158}. For a weight matrix \textit{W} with \textit{n} $\times$ \textit{m} entries, the weights are divided by their mean absolute value \textit{$\gamma$} and rounded to the nearest value in \{$-$1, 0, +1\} (\hyperref[Equation_1]{Equation~1}), and the activations entering each layer are quantized to 8-bit integers using their largest absolute value (\hyperref[Equation_2]{Equation~2}). Matrix products then need only integer additions and subtractions, followed by a single rescaling.
+\begin{equation}
+\gamma = \frac{1}{nm}\sum_{i,j} \lvert W_{ij} \rvert, \qquad \widetilde{W} = \mathrm{RoundClip}\!\left(\frac{W}{\gamma + \varepsilon}, -1, 1\right)
+\label{Equation_1}
+\end{equation}
+\begin{equation}
+\tilde{x} = \mathrm{Clip}\!\left(\mathrm{Round}\!\left(\frac{127\, x}{\max \lvert x \rvert}\right), -128, 127\right)
+\label{Equation_2}
+\end{equation}
+Training uses the straight-through estimator with a full-precision copy of the weights \cite{ste}. After training only the ternary values are kept, stored at 2 bits each. A few layers that hold few parameters but strongly affect accuracy, such as normalisation, embeddings and the integration layer, stay at 8-bit or 16-bit precision \cite{vit158,bimamba}. Each encoder also has its own classifier, so that it can give a prediction when it is the only input available.
+\textit{Audio encoder.} Recordings are resampled to 16 kHz and cut into 5-second windows. A SincNet layer with 80 learnable band-pass filters \cite{sincnet} is followed by three ternary residual 1D convolution blocks that detect short events such as crackles and reduce each window to 1,000 steps. Four bidirectional state-space blocks following Mamba-3 \cite{mamba3} model the breathing cycle, and attentive statistical pooling produces the audio embedding.
+\textit{Chest radiograph encoder.} Radiographs are standardised with CLAHE \cite{clahe} and resized to 224 $\times$ 224 pixels. A vision transformer with 16 $\times$ 16 patches, 8 blocks, 192 dimensions and 3 heads uses ternary attention and MLP weights as in ViT-1.58b \cite{vit158}, and is trained by distillation from a full-precision teacher pre-trained on ChestX-ray14, following the approach of BitMedViT \cite{bitmedvit}.
+\textit{Clinical text encoder.} Each triage record is converted into at most 16 tokens from a 32-token vocabulary covering age group, sex, banded vital signs (respiratory rate, oxygen saturation, temperature, heart rate and blood pressure) and key complaints such as cough, shortness of breath and fever. The variables follow WHO IMCI and TIMCI \cite{imci,timci}, with adult thresholds because MIMIC-IV-ED contains adult visits. A six-layer ternary transformer with 256 dimensions and 4 heads, followed by masked mean pooling, produces the text embedding. It is distilled from a fine-tuned Bio\_ClinicalBERT teacher using soft labels and matching of pooled layer representations \cite{hinton,tinybert}, and occupies about 0.81 MB.
+\subsection*{5.3 Multimodal Integration and Fusion}
+\phantomsection\label{Section_5_3}\addcontentsline{toc}{subsection}{5.3 Multimodal Integration and Fusion}
+Each embedding passes through its own projector and a shared adapter into a common 256-dimensional space. Because the datasets do not share patients, training never creates artificial patients. It alternates single-modality batches and draws samples of the same class from all modalities towards a shared class prototype \cite{protonet}, so that alignment takes place at the level of classes.
+At inference an availability mask records which of the seven possible input combinations is present, and missing inputs are left out rather than replaced by zeros. A small reliability head scores each available input from its embedding, its prediction entropy and simple quality measures, and the fused embedding is the reliability-weighted average of the available embeddings, which accepts one, two or three inputs \cite{deepsets}. The final prediction also takes into account the calibrated predictions of the individual branches \cite{guo}, and a conflict warning is raised when branches disagree strongly. The fusion weights are trained on class-consistent pseudo-sets formed from different patients with modality dropout \cite{moddrop}. Since these are not real multimodal records, this limitation will be stated with all fused results.
+\subsection*{5.4 Training and Evaluation Strategy}
+\phantomsection\label{Section_5_4}\addcontentsline{toc}{subsection}{5.4 Training and Evaluation Strategy}
+Training proceeds in five phases: full-precision teachers and baselines for each modality; ternary students trained by quantization-aware training and distillation; shared alignment; calibration and reliability estimation; and fusion training followed by a short final quantization-aware fine-tuning. Computed from the implemented architecture, the deployable model occupies 3.37 MB, compared with 39.74 MB for the same architecture in 32-bit floating point, a reduction of 11.8 times.
+Each branch is evaluated on the held-out test split of its own dataset using macro-F1, per-class sensitivity and specificity, and AUROC; the audio branch also reports the ICBHI score for comparison with published work \cite{icbhi}. The fused system is evaluated separately for each of the seven input combinations, latency is measured on a CPU-only laptop, and all experiments are repeated with three random seeds.
+\subsection*{5.5 Tools and Technologies}
+\phantomsection\label{Section_5_5}\addcontentsline{toc}{subsection}{5.5 Tools and Technologies}
+The system is implemented in Python with PyTorch \cite{pytorch}, which supports custom ternary layers and runs on Windows and on CPUs; the state-space blocks are written in plain PyTorch to avoid custom GPU kernels. torchaudio, torchvision and OpenCV handle preprocessing, Hugging Face Transformers provides the Bio\_ClinicalBERT teacher, pandas, scikit-learn and XGBoost support data handling and baselines, Gradio or Streamlit provides the offline interface, and Git with GitHub is used for version control.
+\subsection*{5.6 Ethical Considerations and AI Compliance}
+\phantomsection\label{Section_5_6}\addcontentsline{toc}{subsection}{5.6 Ethical Considerations and AI Compliance}
+\begin{itemize}
+  \item Only public, de-identified datasets are used, and MIMIC-IV-ED is used under the PhysioNet data use agreement.
+  \item All processing takes place on the local device, so no patient data is transmitted.
+  \item The system is decision support: every output is intended for review by a health worker, in line with the WHO guidance on the ethics and governance of AI for health \cite{who_ethics}.
+  \item Class imbalance and differences between datasets are handled with class-balanced training and per-class, per-dataset reporting.
+\end{itemize}
+\subsection*{5.7 Risks and Mitigation}
+\phantomsection\label{Section_5_7}\addcontentsline{toc}{subsection}{5.7 Risks and Mitigation}
+The main technical risks and the planned responses are listed in \hyperref[Table_7]{Table~7}.
+\begin{table}[H]
+\centering
+\caption{Technical risks and mitigation}\label{Table_7}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 2.30in-2\tabcolsep\relax}>{\centering\arraybackslash}p{\dimexpr 0.70in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 3.00in-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headgray} \textbf{Risk} & \textbf{Impact} & \textbf{Mitigation} \\
+\midrule
+Small audio datasets lead to overfitting & High & Augmentation, merging with KAUH and patient-level splits \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Ternary training is unstable or loses accuracy & High & Distillation from full-precision teachers and a gradual switch to ternary weights \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Mamba-3 blocks are difficult to quantize & Medium & Fall back to the original Mamba block \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+No patient-paired multimodal data & Medium & Class-level alignment and fallback to calibrated unimodal predictions \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Delay in PhysioNet access & Low & Early ethics course and development on the open demo subset \\
+\bottomrule
+\end{tabular}
+\end{table}
+\section*{6. PROJECT MILESTONES AND DELIVERABLES}
+\phantomsection\label{Section_6}\addcontentsline{toc}{section}{6. PROJECT MILESTONES AND DELIVERABLES}
+The schedule follows the stage gates of the FYDP SOP: the G1 Proposal Defense in Weeks 3 to 4 of Semester 7, the G2 evaluation of the minimum viable solution and documentation at the end of Semester 7 and start of Semester 8, the G3 Industrial Evaluation in Week 12 of Semester 8, and the G4 Complete Project Defense in Week 16 of Semester 8. Progress reports are submitted on TMS every 30 days. The minimum viable solution consists of the three quantized encoders, each giving its own diagnosis, combined by averaging and running offline in a local interface. The milestones are listed in \hyperref[Table_8]{Table~8} and the schedule in \hyperref[Table_9]{Table~9}.
+\begin{table}[H]
+\centering
+\caption{Project milestones and deliverables}\label{Table_8}
+\footnotesize
+\begin{tabular}{>{\centering\arraybackslash}p{\dimexpr 0.50in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 1.35in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 2.75in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 1.40in-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headgray} \textbf{No.} & \textbf{Period} & \textbf{Deliverables} & \textbf{Evaluation} \\
+\midrule
+M1 & Sem 7, Weeks 1--4 & Proposal, dataset access and label ontology & G1 Proposal Defense \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+M2 & Sem 7, Weeks 5--12 & Full-precision teachers and baselines; ternary encoders & Monthly TMS reports \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+M3 & Sem 7, Weeks 13--17 & Minimum viable solution; SRS, SDS and test plan; GitHub repository & G2 submission and evaluation \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+M4 & Sem 8, Weeks 1--8 & Shared alignment, reliability heads and availability-aware fusion & Monthly TMS reports \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+M5 & Sem 8, Weeks 9--11 & Evaluation, CPU benchmarking and offline application & Monthly TMS reports \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+M6 & Sem 8, Week 12 & Demonstration to industry evaluators & G3 Industrial Evaluation \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+M7 & Sem 8, Weeks 13--16 & Final report and reproducibility guide & G4 Complete Project Defense \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{Gantt chart of project activities}\label{Table_9}
+{\centering {\footnotesize \textit{Coloured cells show the planned period of each activity by phase: planning (blue), model development (green), integration, evaluation and application (orange), documentation (gold) and progress reporting (grey). G1 to G4 mark the gate evaluations defined in the FYDP SOP.}\par}}
+\vspace{2pt}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 2.40in-2\tabcolsep\relax}|>{\centering\arraybackslash}p{\dimexpr 0.45in-2\tabcolsep\relax}|>{\centering\arraybackslash}p{\dimexpr 0.45in-2\tabcolsep\relax}|>{\centering\arraybackslash}p{\dimexpr 0.45in-2\tabcolsep\relax}|>{\centering\arraybackslash}p{\dimexpr 0.45in-2\tabcolsep\relax}|>{\centering\arraybackslash}p{\dimexpr 0.45in-2\tabcolsep\relax}|>{\centering\arraybackslash}p{\dimexpr 0.45in-2\tabcolsep\relax}|>{\centering\arraybackslash}p{\dimexpr 0.45in-2\tabcolsep\relax}|>{\centering\arraybackslash}p{\dimexpr 0.45in-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headgray} & \multicolumn{4}{c|}{\textbf{FYDP-I (Semester 7)}} & \multicolumn{4}{c}{\textbf{FYDP-II (Semester 8)}} \\
+\rowcolor{headgray} \multirow{-2}{*}{\textbf{Activity}} & {\scriptsize\textbf{W1--4}} & {\scriptsize\textbf{W5--8}} & {\scriptsize\textbf{W9--12}} & {\scriptsize\textbf{W13--17}} & {\scriptsize\textbf{W1--4}} & {\scriptsize\textbf{W5--8}} & {\scriptsize\textbf{W9--12}} & {\scriptsize\textbf{W13--16}} \\
+\midrule
+Literature review and proposal & \cellcolor[HTML]{2E75B6} &  &  &  &  &  &  &  \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Dataset access and label ontology & \cellcolor[HTML]{2E75B6} & \cellcolor[HTML]{2E75B6} &  &  &  &  &  &  \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Full-precision teachers and baselines &  & \cellcolor[HTML]{70AD47} & \cellcolor[HTML]{70AD47} &  &  &  &  &  \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Ternary encoders (QAT and distillation) &  &  & \cellcolor[HTML]{70AD47} & \cellcolor[HTML]{70AD47} &  &  &  &  \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+MVS, SRS, SDS and test plan &  &  &  & \cellcolor[HTML]{FFC000} &  &  &  &  \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Alignment, reliability heads and fusion &  &  &  &  & \cellcolor[HTML]{ED7D31} & \cellcolor[HTML]{ED7D31} & \cellcolor[HTML]{ED7D31} &  \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Evaluation and CPU benchmarking &  &  &  &  &  &  & \cellcolor[HTML]{ED7D31} & \cellcolor[HTML]{ED7D31} \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Offline application interface &  &  &  & \cellcolor[HTML]{ED7D31} &  &  & \cellcolor[HTML]{ED7D31} &  \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Final report and defense preparation &  &  &  &  &  &  &  & \cellcolor[HTML]{FFC000} \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Monthly progress reports on TMS & \cellcolor[HTML]{A6A6A6} & \cellcolor[HTML]{A6A6A6} & \cellcolor[HTML]{A6A6A6} & \cellcolor[HTML]{A6A6A6} & \cellcolor[HTML]{A6A6A6} & \cellcolor[HTML]{A6A6A6} & \cellcolor[HTML]{A6A6A6} & \cellcolor[HTML]{A6A6A6} \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+\rowcolor{rowgray} \textbf{Gate evaluations} & \cellcolor[HTML]{FFE699}\textbf{G1} &  &  & \cellcolor[HTML]{FFE699}\textbf{G2} & \cellcolor[HTML]{FFE699}\textbf{G2} &  & \cellcolor[HTML]{FFE699}\textbf{G3} & \cellcolor[HTML]{FFE699}\textbf{G4} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\section*{7. WORK DIVISION}
+\phantomsection\label{Section_7}\addcontentsline{toc}{section}{7. WORK DIVISION}
+Each member owns one modality branch from data preparation to its quantized encoder, while the integration layer, evaluation and application are shared. Each member also reviews the code of the other two branches so that the whole team understands the complete code base. The division is shown in \hyperref[Table_10]{Table~10}.
+\begin{table}[H]
+\centering
+\caption{Division of work among group members}\label{Table_10}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 1.70in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 1.30in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 3.00in-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headgray} \textbf{Member (Reg. No.)} & \textbf{Responsibility} & \textbf{Main tasks} \\
+\midrule
+Malik Muhammad Hassaan\newline (460233) & Chest radiograph branch & \textbullet{} Radiograph preprocessing and CLAHE\newline \textbullet{} Full-precision teacher and ternary vision transformer\newline \textbullet{} Radiograph baselines and image quality features \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Furqan Ahmad Basra\newline (462974) & Audio branch & \textbullet{} Waveform preprocessing and augmentation\newline \textbullet{} SincNet, ternary 1D CNN and state-space blocks\newline \textbullet{} Spectrogram baselines and ICBHI evaluation \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Ahmed Ibrahim\newline (464503) & Clinical text branch & \textbullet{} MIMIC-IV-ED cohort and clinical tokenizer\newline \textbullet{} Bio\_ClinicalBERT teacher and ternary student\newline \textbullet{} XGBoost and Bio\_ClinicalBERT baselines \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+All members & Shared modules & \textbullet{} Label ontology, shared space and fusion module\newline \textbullet{} Offline application and CPU benchmarking\newline \textbullet{} SRS, SDS, test plan and final report \\
+\bottomrule
+\end{tabular}
+\end{table}
+\section*{8. COSTING}
+\phantomsection\label{Section_8}\addcontentsline{toc}{section}{8. COSTING}
+Development uses hardware already owned by the group, open-source software and datasets that are free for research use. The cost of the final product is given as the indicative cost of equipping one clinic; these prices are estimates and will be confirmed before any purchase. Both are shown in \hyperref[Table_11]{Table~11}.
+\begin{table}[H]
+\centering
+\caption{Estimated development cost and indicative cost of one deployment unit}\label{Table_11}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 1.75in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 3.00in-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 1.25in-2\tabcolsep\relax}}
+\toprule
+\rowcolor{headgray} \textbf{Item} & \textbf{Description} & \textbf{Estimated cost (PKR)} \\
+\midrule
+\rowcolor{rowgray} \textbf{A. Development} &  &  \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Hardware and software & Team laptops (already owned) and open-source tools & 0 \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Datasets & Public research datasets & 0 \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Cloud GPU (contingency) & Google Colab Pro for up to four months & 12,000 \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Documentation & Printing, binding and open-house poster & 8,000 \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+\rowcolor{rowgray} \textbf{Subtotal A} &  & \textbf{20,000} \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+\rowcolor{rowgray} \textbf{B. One deployment unit (indicative)} &  &  \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Laptop & CPU-only, Intel Core i5 class, 8 GB RAM, or an existing clinic computer & 110,000 -- 160,000 \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Electronic stethoscope & Entry-level digital stethoscope with recording support & 60,000 -- 120,000 \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+Pulse oximeter & Fingertip pulse oximeter & 3,000 -- 6,000 \\
+\arrayrulecolor{lightrule}\midrule\arrayrulecolor{black}
+\rowcolor{rowgray} \textbf{Subtotal B} & \textbf{Per clinic; 63,000 -- 126,000 if a computer is already available} & \textbf{173,000 -- 286,000} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ----------------------------------------------------------------- references
+\clearpage
+\section*{9. REFERENCES}
+\phantomsection\label{Section_9}\addcontentsline{toc}{section}{9. REFERENCES}
+\begingroup
+\renewcommand{\section}[2]{}
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{3pt}
+\bibitem{who_pneu} World Health Organization, ``Pneumonia in children,'' Fact sheet, Nov. 2022. [Online]. Available: \url{https://www.who.int/news-room/fact-sheets/detail/pneumonia}
+\bibitem{who_copd} World Health Organization, ``Chronic obstructive pulmonary disease (COPD),'' Fact sheet, 2024. [Online]. Available: \url{https://www.who.int/news-room/fact-sheets/detail/chronic-obstructive-pulmonary-disease-(copd)}
+\bibitem{pbs2023} Pakistan Bureau of Statistics, \textit{7th Population and Housing Census 2023: The Digital Census, Final Results}. Islamabad, Pakistan, 2023.
+\bibitem{pes2025} Finance Division, Government of Pakistan, ``Health and nutrition,'' in \textit{Pakistan Economic Survey 2024--25}. Islamabad, Pakistan, 2025.
+\bibitem{hafke} H. Hafke-Dys, A. Br\k{e}borowicz, P. Kleka, J. Koci\'nski, and A. Biniakowski, ``The accuracy of lung auscultation in the practice of physicians and medical students,'' \textit{PLoS ONE}, vol. 14, no. 8, Art. no. e0220606, 2019.
+\bibitem{chexnet} P. Rajpurkar et al., ``CheXNet: Radiologist-level pneumonia detection on chest X-rays with deep learning,'' arXiv preprint \href{https://arxiv.org/abs/1711.05225}{arXiv:1711.05225}, 2017.
+\bibitem{patchmix} S. Bae et al., ``Patch-Mix contrastive learning with audio spectrogram transformer on respiratory sound classification,'' in \textit{Proc. Interspeech}, 2023, pp. 5436--5440.
+\bibitem{clinicalbert} E. Alsentzer et al., ``Publicly available clinical BERT embeddings,'' in \textit{Proc. 2nd Clinical Natural Language Processing Workshop}, 2019, pp. 72--78.
+\bibitem{bitnet158} S. Ma et al., ``The era of 1-bit LLMs: All large language models are in 1.58 bits,'' arXiv preprint \href{https://arxiv.org/abs/2402.17764}{arXiv:2402.17764}, 2024.
+\bibitem{mlmm} R. Wu, H. Wang, H.-T. Chen, and G. Carneiro, ``Deep multimodal learning with missing modality: A survey,'' \textit{Transactions on Machine Learning Research}, 2026; arXiv preprint \href{https://arxiv.org/abs/2409.07825}{arXiv:2409.07825}.
+\bibitem{unpaired} S. Gupta, S. Sundaram, C. Wang, S. Jegelka, and P. Isola, ``Better together: Leveraging unpaired multimodal data for stronger unimodal models,'' in \textit{Proc. Int. Conf. Learning Representations (ICLR)}, 2026.
+\bibitem{ast} Y. Gong, Y.-A. Chung, and J. Glass, ``AST: Audio spectrogram transformer,'' in \textit{Proc. Interspeech}, 2021, pp. 571--575.
+\bibitem{vit} A. Dosovitskiy et al., ``An image is worth 16x16 words: Transformers for image recognition at scale,'' in \textit{Proc. Int. Conf. Learning Representations (ICLR)}, 2021.
+\bibitem{vit158} Z. Yuan, R. Zhou, H. Wang, L. He, Y. Ye, and L. Sun, ``ViT-1.58b: Mobile vision transformers in the 1-bit era,'' arXiv preprint \href{https://arxiv.org/abs/2406.18051}{arXiv:2406.18051}, 2024.
+\bibitem{icbhi} B. M. Rocha et al., ``An open access database for the evaluation of respiratory sound classification algorithms,'' \textit{Physiological Measurement}, vol. 40, no. 3, Art. no. 035001, 2019.
+\bibitem{mfitn} M. Jagadish and S. N. Mohanty, ``MFITN-E2NetGA: A transformer-based multi-level fusion framework for multi-class respiratory disease classification from lung sounds,'' \textit{Connection Science}, vol. 37, no. 1, Art. no. 2587472, 2025, \href{https://doi.org/10.1080/09540091.2025.2587472.}{doi: 10.1080/09540091.2025.2587472.}
+\bibitem{nmfcrnn} B. Han, W. Quan, B. Matuszewski, and D. Corbett, ``Respiratory disease classification using NMF-enhanced log-Mel spectrograms and convolutional recurrent neural networks,'' \textit{Sensors}, vol. 26, no. 13, Art. no. 4268, 2026, \href{https://doi.org/10.3390/s26134268.}{doi: 10.3390/s26134268.}
+\bibitem{sincnet} M. Ravanelli and Y. Bengio, ``Speaker recognition from raw waveform with SincNet,'' in \textit{Proc. IEEE Spoken Language Technology Workshop (SLT)}, 2018, pp. 1021--1028.
+\bibitem{mamba} A. Gu and T. Dao, ``Mamba: Linear-time sequence modeling with selective state spaces,'' arXiv preprint \href{https://arxiv.org/abs/2312.00752}{arXiv:2312.00752}, 2023.
+\bibitem{mamba3} A. Lahoti et al., ``Mamba-3: Improved sequence modeling using state space principles,'' in \textit{Proc. Int. Conf. Learning Representations (ICLR)}, 2026.
+\bibitem{cxr14} X. Wang, Y. Peng, L. Lu, Z. Lu, M. Bagheri, and R. M. Summers, ``ChestX-ray8: Hospital-scale chest X-ray database and benchmarks on weakly-supervised classification and localization of common thorax diseases,'' in \textit{Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR)}, 2017, pp. 2097--2106.
+\bibitem{kermany} D. S. Kermany et al., ``Identifying medical diagnoses and treatable diseases by image-based deep learning,'' \textit{Cell}, vol. 172, no. 5, pp. 1122--1131, 2018.
+\bibitem{bitmedvit} M. Walczak, U. Kallakuri, E. Humes, X. Lin, and T. Mohsenin, ``BitMedViT: Ternary-quantized vision transformer for medical AI assistants on the edge,'' in \textit{Proc. IEEE/ACM Int. Conf. Computer-Aided Design (ICCAD)}, 2025.
+\bibitem{meerkat} H. Kim et al., ``Small language models learn enhanced reasoning skills from medical textbooks,'' \textit{npj Digital Medicine}, vol. 8, 2025, \href{https://doi.org/10.1038/s41746-025-01653-8.}{doi: 10.1038/s41746-025-01653-8.}
+\bibitem{imci} World Health Organization, \textit{Integrated Management of Childhood Illness: Chart Booklet}. Geneva, Switzerland: WHO, 2014.
+\bibitem{timci} F. Beynon et al., ``The Tools for Integrated Management of Childhood Illness (TIMCI) study protocol: A multi-country mixed-method evaluation of pulse oximetry and clinical decision support algorithms,'' \textit{Global Health Action}, vol. 17, no. 1, Art. no. 2326253, 2024.
+\bibitem{ste} Y. Bengio, N. L\'eonard, and A. Courville, ``Estimating or propagating gradients through stochastic neurons for conditional computation,'' arXiv preprint \href{https://arxiv.org/abs/1308.3432}{arXiv:1308.3432}, 2013.
+\bibitem{ternarybert} W. Zhang, L. Hou, Y. Yin, L. Shang, X. Chen, X. Jiang, and Q. Liu, ``TernaryBERT: Distillation-aware ultra-low bit BERT,'' in \textit{Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP)}, 2020, pp. 509--521.
+\bibitem{bitnetcpp} J. Wang et al., ``1-bit AI infra: Part 1.1, fast and lossless BitNet b1.58 inference on CPUs,'' arXiv preprint \href{https://arxiv.org/abs/2410.16144}{arXiv:2410.16144}, 2024.
+\bibitem{bimamba} S. Tang, L. Ma, H. Li, M. Sun, and Z. Shen, ``Bi-Mamba: Towards accurate 1-bit state space models,'' \textit{Transactions on Machine Learning Research}, 2025.
+\bibitem{acosta} J. N. Acosta, G. J. Falcone, P. Rajpurkar, and E. J. Topol, ``Multimodal biomedical AI,'' \textit{Nature Medicine}, vol. 28, no. 9, pp. 1773--1784, 2022.
+\bibitem{moddrop} N. Neverova, C. Wolf, G. Taylor, and F. Nebout, ``ModDrop: Adaptive multi-modal gesture recognition,'' \textit{IEEE Trans. Pattern Analysis and Machine Intelligence}, vol. 38, no. 8, pp. 1692--1706, 2016.
+\bibitem{deepsets} M. Zaheer, S. Kottur, S. Ravanbakhsh, B. P\'oczos, R. Salakhutdinov, and A. Smola, ``Deep sets,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 2017.
+\bibitem{muse} Z. Wu, A. Dadu, N. Tustison, B. Avants, M. Nalls, J. Sun, and F. Faghri, ``Multimodal patient representation learning with missing modalities and labels,'' in \textit{Proc. Int. Conf. Learning Representations (ICLR)}, 2024.
+\bibitem{kimkim} D. Kim and T. Kim, ``Missing modality prediction for unpaired multimodal learning via joint embedding of unimodal models,'' in \textit{Proc. European Conf. Computer Vision (ECCV)}, 2024, pp. 171--187.
+\bibitem{respllm} Y. Zhang, T. Xia, A. Saeed, and C. Mascolo, ``RespLLM: Unifying audio and text with multimodal LLMs for generalized respiratory health prediction,'' in \textit{Proc. 4th Machine Learning for Health Symposium}, PMLR, vol. 259, 2025, pp. 1053--1066.
+\bibitem{multisense} D. Jayakody, P. Thenahandi, and C. Dommanige, ``MultiSense-Pneumo: A multimodal learning framework for pneumonia screening in resource-constrained settings,'' arXiv preprint \href{https://arxiv.org/abs/2605.02207}{arXiv:2605.02207}, 2026.
+\bibitem{resnet} K. He, X. Zhang, S. Ren, and J. Sun, ``Deep residual learning for image recognition,'' in \textit{Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR)}, 2016, pp. 770--778.
+\bibitem{xgboost} T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \textit{Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining}, 2016, pp. 785--794.
+\bibitem{kauh} M. Fraiwan, L. Fraiwan, B. Khassawneh, and A. Ibnian, ``A dataset of lung sounds recorded from the chest wall using an electronic stethoscope,'' \textit{Data in Brief}, vol. 35, Art. no. 106913, 2021.
+\bibitem{mimiced} A. Johnson, L. Bulgarelli, T. Pollard, L. A. Celi, R. Mark, and S. Horng, ``MIMIC-IV-ED (version 2.2),'' PhysioNet, 2023, \href{https://doi.org/10.13026/5ntk-km72.}{doi: 10.13026/5ntk-km72.}
+\bibitem{clahe} K. Zuiderveld, ``Contrast limited adaptive histogram equalization,'' in \textit{Graphics Gems IV}, P. S. Heckbert, Ed. San Diego, CA, USA: Academic Press, 1994, pp. 474--485.
+\bibitem{hinton} G. Hinton, O. Vinyals, and J. Dean, ``Distilling the knowledge in a neural network,'' arXiv preprint \href{https://arxiv.org/abs/1503.02531}{arXiv:1503.02531}, 2015.
+\bibitem{tinybert} X. Jiao et al., ``TinyBERT: Distilling BERT for natural language understanding,'' in \textit{Findings of the Association for Computational Linguistics: EMNLP 2020}, 2020, pp. 4163--4174.
+\bibitem{protonet} J. Snell, K. Swersky, and R. Zemel, ``Prototypical networks for few-shot learning,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 2017.
+\bibitem{guo} C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, ``On calibration of modern neural networks,'' in \textit{Proc. Int. Conf. Machine Learning (ICML)}, 2017, pp. 1321--1330.
+\bibitem{pytorch} A. Paszke et al., ``PyTorch: An imperative style, high-performance deep learning library,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 2019, pp. 8024--8035.
+\bibitem{who_ethics} World Health Organization, \textit{Ethics and Governance of Artificial Intelligence for Health: WHO Guidance}. Geneva, Switzerland: WHO, 2021.
+\end{thebibliography}
+\endgroup
+
+\end{document}

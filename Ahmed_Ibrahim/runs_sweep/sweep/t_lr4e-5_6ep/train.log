@@ -1,0 +1,59 @@
+2026-10-14 13:45:26,305 | INFO | ===== phase: teachers =====
+2026-10-14 13:45:27,303 | INFO | text split saved to /content/sweep/t_lr4e-5_6ep/splits/text.json (train: 655 patients, val: 139 patients, test: 139 patients)
+2026-10-14 13:45:27,307 | INFO | text rows: train 14394, val 1964, test 1916
+2026-10-14 13:45:34,551 | INFO | phase 1: text teacher (emilyalsentzer/Bio_ClinicalBERT), 14394 visits
+2026-10-14 13:45:41,411 | INFO | epoch 1 step 50  loss=1.3958
+2026-10-14 13:45:47,448 | INFO | epoch 1 step 100  loss=1.3817
+2026-10-14 13:45:53,519 | INFO | epoch 1 step 150  loss=1.3524
+2026-10-14 13:45:59,596 | INFO | epoch 1 step 200  loss=1.3166
+2026-10-14 13:46:05,726 | INFO | epoch 1 step 250  loss=1.2931
+2026-10-14 13:46:11,941 | INFO | epoch 1 step 300  loss=1.2727
+2026-10-14 13:46:18,047 | INFO | epoch 1 step 350  loss=1.2530
+2026-10-14 13:46:24,209 | INFO | epoch 1 step 400  loss=1.2391
+2026-10-14 13:46:32,321 | INFO | epoch 1  loss=1.2260  macro_f1=0.4760  (best)
+2026-10-14 13:46:38,906 | INFO | epoch 2 step 50  loss=1.1072
+2026-10-14 13:46:45,000 | INFO | epoch 2 step 100  loss=1.1186
+2026-10-14 13:46:51,098 | INFO | epoch 2 step 150  loss=1.1199
+2026-10-14 13:46:57,097 | INFO | epoch 2 step 200  loss=1.1204
+2026-10-14 13:47:03,123 | INFO | epoch 2 step 250  loss=1.1185
+2026-10-14 13:47:09,182 | INFO | epoch 2 step 300  loss=1.1174
+2026-10-14 13:47:15,232 | INFO | epoch 2 step 350  loss=1.1148
+2026-10-14 13:47:21,312 | INFO | epoch 2 step 400  loss=1.1113
+2026-10-14 13:47:29,331 | INFO | epoch 2  loss=1.1117  macro_f1=0.4415
+2026-10-14 13:47:35,445 | INFO | epoch 3 step 50  loss=1.1053
+2026-10-14 13:47:41,535 | INFO | epoch 3 step 100  loss=1.1057
+2026-10-14 13:47:47,625 | INFO | epoch 3 step 150  loss=1.1052
+2026-10-14 13:47:53,696 | INFO | epoch 3 step 200  loss=1.0993
+2026-10-14 13:47:59,818 | INFO | epoch 3 step 250  loss=1.0923
+2026-10-14 13:48:05,905 | INFO | epoch 3 step 300  loss=1.0900
+2026-10-14 13:48:11,960 | INFO | epoch 3 step 350  loss=1.0855
+2026-10-14 13:48:18,049 | INFO | epoch 3 step 400  loss=1.0824
+2026-10-14 13:48:26,026 | INFO | epoch 3  loss=1.0810  macro_f1=0.4847  (best)
+2026-10-14 13:48:32,572 | INFO | epoch 4 step 50  loss=1.0642
+2026-10-14 13:48:38,645 | INFO | epoch 4 step 100  loss=1.0586
+2026-10-14 13:48:44,754 | INFO | epoch 4 step 150  loss=1.0647
+2026-10-14 13:48:50,859 | INFO | epoch 4 step 200  loss=1.0637
+2026-10-14 13:48:56,983 | INFO | epoch 4 step 250  loss=1.0580
+2026-10-14 13:49:03,101 | INFO | epoch 4 step 300  loss=1.0574
+2026-10-14 13:49:09,205 | INFO | epoch 4 step 350  loss=1.0565
+2026-10-14 13:49:15,324 | INFO | epoch 4 step 400  loss=1.0536
+2026-10-14 13:49:23,373 | INFO | epoch 4  loss=1.0528  macro_f1=0.4846
+2026-10-14 13:49:29,461 | INFO | epoch 5 step 50  loss=1.0327
+2026-10-14 13:49:35,553 | INFO | epoch 5 step 100  loss=1.0354
+2026-10-14 13:49:41,674 | INFO | epoch 5 step 150  loss=1.0322
+2026-10-14 13:49:47,801 | INFO | epoch 5 step 200  loss=1.0305
+2026-10-14 13:49:53,901 | INFO | epoch 5 step 250  loss=1.0323
+2026-10-14 13:49:59,962 | INFO | epoch 5 step 300  loss=1.0294
+2026-10-14 13:50:06,046 | INFO | epoch 5 step 350  loss=1.0256
+2026-10-14 13:50:12,176 | INFO | epoch 5 step 400  loss=1.0226
+2026-10-14 13:50:20,222 | INFO | epoch 5  loss=1.0212  macro_f1=0.4733
+2026-10-14 13:50:26,267 | INFO | epoch 6 step 50  loss=0.9841
+2026-10-14 13:50:32,319 | INFO | epoch 6 step 100  loss=0.9844
+2026-10-14 13:50:38,388 | INFO | epoch 6 step 150  loss=0.9940
+2026-10-14 13:50:44,494 | INFO | epoch 6 step 200  loss=0.9911
+2026-10-14 13:50:50,579 | INFO | epoch 6 step 250  loss=0.9905
+2026-10-14 13:50:56,604 | INFO | epoch 6 step 300  loss=0.9915
+2026-10-14 13:51:02,702 | INFO | epoch 6 step 350  loss=0.9938
+2026-10-14 13:51:08,784 | INFO | epoch 6 step 400  loss=0.9945
+2026-10-14 13:51:16,877 | INFO | epoch 6  loss=0.9932  macro_f1=0.4906  (best)
+2026-10-14 13:51:25,221 | INFO | report written to /content/sweep/t_lr4e-5_6ep/reports/teacher_text.json

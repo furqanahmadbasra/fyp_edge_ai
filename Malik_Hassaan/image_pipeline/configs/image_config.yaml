@@ -1,0 +1,30 @@
+# Image branch configuration.
+classes: [Healthy, COPD, Pneumonia, Others]
+
+others_mode: dump            # dump | trained
+conflict_policy: drop        # drop | copd | pneumonia  (Emphysema AND Pneumonia images)
+
+image:
+  size: 224
+  in_chans: 1
+  clahe_clip: 2.0
+
+encoder:
+  patch: 16
+  dim: 192
+  depth: 8
+  heads: 3
+  mlp_ratio: 4
+  emb_dim: 256               # must equal the audio branch embedding_dim
+  act_bits: 8
+
+split:
+  n_splits: 5                # fold 0 -> test, fold 1 -> val, rest -> train
+  seed: 42
+
+# PLACEHOLDERS. Tune on the validation split only, never on test.
+# results/tuned_thresholds.json (validation-tuned) OVERRIDES the class thresholds below in
+# train/evaluate.py and pipeline.py (step5_decision.load_thresholds). Use --thresholds config to force these.
+thresholds:
+  ood: null                  # null disables the OOD check until it is calibrated
+  class: [0.90, 0.70, 0.70]  # Healthy, COPD, Pneumonia

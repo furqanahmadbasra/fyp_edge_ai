@@ -1,0 +1,58 @@
+# Tiny model for checking the whole pipeline end to end on a laptop CPU in minutes (not for results).
+# Point `paths` at small subsets, e.g. the MIMIC-IV-ED demo and a few ICBHI / radiograph files.
+
+paths:
+  output_dir: runs/smoke
+
+quant:
+  fp_warmup_steps: 5
+
+audio:
+  window_seconds: 2.0
+  sinc_filters: 16
+  sinc_kernel: 101
+  cnn_channels: [16, 24, 32]
+  cnn_kernels: [[5, 3], [3, 3], [3, 3]]
+  d_model: 32
+  ssm_blocks: 1
+  d_state: 8
+  head_dim: 16
+  chunk_size: 16
+  pool_hidden: 16
+  embed_dim: 32
+
+image:
+  image_size: 64
+  patch_size: 16
+  dim: 48
+  depth: 2
+  heads: 2
+  embed_dim: 32
+
+text:
+  dim: 32
+  depth: 2
+  heads: 2
+  ffn_dim: 64
+  embed_dim: 32
+  layer_ratio: 6            # 2 student layers matched with teacher layers 6 and 12
+
+fusion:
+  dim: 32
+  adapter_hidden: 48
+  head_hidden: 32
+  reliability_hidden: 16
+
+train:
+  device: cpu
+  batch_size: 8
+  num_workers: 0
+  warmup_steps: 5
+  log_every: 5
+  epochs_teacher: 1
+  epochs_student: 1
+  epochs_alignment: 1
+  epochs_fusion: 1
+  epochs_finetune: 1
+  text_teacher_epochs: 1
+  pseudo_sets_per_epoch: 200

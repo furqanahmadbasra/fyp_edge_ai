@@ -1,0 +1,3432 @@
+THE AUDIO PART IS SAME , BUT TO GET A COMPLET REVIEW THAT HOW WILL THIGNS OVERALL CAN WORK , MAY BE CHANGES WILL BE ITRODUCED LATER , BUT WE GET ONE KIND OF IDEA , HOW THIGNS WORK OVERALL
+
+
+
+https://chatgpt.com/share/6a76f8c6-3ca0-83ee-88c7-d99c5f7f4222
+
+https://chatgpt.com/share/6a76f8dc-e028-83ee-89d7-5982f98cb0fc
+
+
+
+
+
+Your original FYP document currently says that audio is converted into a Mel-spectrogram and processed by the same ViT used for images. That section must be revised because your finalized audio direction is now:
+
+Raw respiratory waveform
+
+→ SincNet
+
+→ ternary 1D CNN
+
+→ quantized Mamba-3
+
+→ audio embedding
+
+Below is the complete corrected architecture from data preparation to final inference.
+
+
+
+1. The complete system at a glance
+
+                   TERNARY-DIAGNOSTIC
+
+
+
+ ┌───────────────────── INPUT ROUTER ─────────────────────┐
+
+ │                                                       │
+
+ │  Raw lung audio     Chest X-ray      Clinical text    │
+
+ │       │                  │                 │           │
+
+ │       ▼                  ▼                 ▼           │
+
+ │ Audio encoder       Image encoder      Text encoder   │
+
+ │       │                  │                 │           │
+
+ │       ▼                  ▼                 ▼           │
+
+ │  Audio embedding    Image embedding   Text embedding  │
+
+ │       │                  │                 │           │
+
+ │  Audio projector    Image projector   Text projector  │
+
+ │       │                  │                 │           │
+
+ └───────┼──────────────────┼─────────────────┼───────────┘
+
+         │                  │                 │
+
+         └──────────┬───────┴────────┬────────┘
+
+                    ▼                ▼
+
+             Shared 256-D semantic space
+
+                    │
+
+             Availability mask
+
+                    │
+
+          Reliability-aware set fusion
+
+                    │
+
+             Fused patient embedding
+
+                    │
+
+             Shared disease classifier
+
+                    │
+
+        Diagnosis + confidence + evidence
+
+Every encoder must also have its own auxiliary classifier:
+
+Audio embedding → audio-only classifier
+
+Image embedding → image-only classifier
+
+Text embedding  → text-only classifier
+
+These auxiliary heads are essential because your model must remain capable when only one modality is available.
+
+
+
+
+
+.
+
+
+
+
+
+2. Stage 0: define one common diagnostic task
+
+This must happen before any model is trained.
+
+Your three datasets will probably have different labels.
+
+For example:
+
+Audio dataset:
+
+Normal, crackle, wheeze, both
+
+
+
+X-ray dataset:
+
+Pneumonia, edema, consolidation, fibrosis, normal
+
+
+
+Text dataset:
+
+Symptoms, diagnosis codes, clinical descriptions
+
+These are not automatically compatible.
+
+You therefore need a common clinical label ontology.
+
+An example might be:
+
+Class 0: Normal
+
+Class 1: Pneumonia / lower respiratory infection
+
+Class 2: COPD-related abnormality
+
+Class 3: Other respiratory abnormality
+
+This is only an example. Your final classes must be selected after checking which labels can genuinely be supported by all three datasets.
+
+Why this is necessary
+
+Suppose:
+
+Audio sample → wheeze
+
+X-ray sample → pleural effusion
+
+Text sample → asthma
+
+These are not the same prediction target. A shared classifier cannot be trained unless you define how these labels relate.
+
+Your first dataset task is therefore:
+
+Original dataset labels
+
+        ↓
+
+Clinical label-mapping rules
+
+        ↓
+
+One common label set
+
+The mapping must be reviewed carefully. You should not force an audio event such as “crackle” to equal an X-ray finding such as “consolidation.” They are related evidence, but not identical clinical concepts.
+
+A realistic alternative is a hierarchical output:
+
+Level 1:
+
+Normal vs abnormal
+
+
+
+Level 2:
+
+Broad respiratory disease category
+
+
+
+Level 3:
+
+Modality-specific findings
+
+Then:
+
+every branch predicts the shared broad diagnosis;
+
+audio also predicts crackle/wheeze;
+
+image also predicts radiological findings;
+
+text may predict symptoms or diagnostic codes.
+
+This is stronger than discarding all modality-specific information.
+
+
+
+3. Stage 1: dataset preparation
+
+The datasets remain separate.
+
+Audio dataset DA:
+
+{audio waveform, audio label}
+
+
+
+Image dataset DI:
+
+{X-ray image, image label}
+
+
+
+Text dataset DT:
+
+{clinical text, text label}
+
+You do not create this:
+
+Audio from patient A
+
++
+
+X-ray from patient B
+
++
+
+Text from patient C
+
+=
+
+one patient record
+
+That would be clinically false.
+
+Instead, the datasets interact through:
+
+the common label ontology;
+
+shared class prototypes;
+
+a small shared semantic adapter;
+
+a shared classifier.
+
+They are aligned at the class-semantic level, not the patient level.
+
+
+
+4. Stage 2: the raw-audio branch
+
+The audio branch does not use FFT, Mel-spectrograms, MFCCs, or image patches.
+
+4.1 Audio input
+
+Raw stethoscope recording
+
+Format: mono waveform
+
+Sampling rate: standardized, for example 16 kHz
+
+Length: fixed training windows, for example 5–8 seconds
+
+Long recordings are divided into overlapping windows:
+
+Recording
+
+├── window 1
+
+├── window 2
+
+├── window 3
+
+└── window 4
+
+All windows from one recording must remain in the same train, validation, or test split. Otherwise, nearly identical segments can leak between training and testing.
+
+4.2 Raw-waveform preprocessing
+
+Raw waveform
+
+    ↓
+
+Resampling
+
+    ↓
+
+DC-offset removal
+
+    ↓
+
+Amplitude normalization
+
+    ↓
+
+Optional silence trimming
+
+    ↓
+
+Fixed-length cropping or padding
+
+Training augmentations can include:
+
+random temporal crop;
+
+small time shift;
+
+gain change;
+
+controlled background noise;
+
+waveform masking;
+
+mild speed perturbation.
+
+Do not apply aggressive augmentation that destroys crackles, wheezes, or short respiratory events.
+
+4.3 SincNet front end
+
+Proposed layer:
+
+Input:
+
+[batch, 1, number_of_samples]
+
+
+
+SincConv1D:
+
+80 trainable band-pass filters
+
+kernel size ≈ 251
+
+stride ≈ 10
+
+padding appropriate to kernel
+
+
+
+Output:
+
+[batch, 80, reduced_time]
+
+Unlike an ordinary convolution, a SincNet filter does not learn hundreds of unrelated filter coefficients. It learns the lower and upper cutoff frequency of a band-pass filter. SincNet was introduced specifically for learning compact filters directly from raw waveforms.
+
+After the Sinc layer:
+
+SincConv1D
+
+    ↓
+
+Absolute-value operation
+
+    ↓
+
+Normalization
+
+    ↓
+
+GELU or LeakyReLU
+
+    ↓
+
+MaxPool1D
+
+Precision
+
+Keep these components at INT8 or FP16:
+
+Sinc cutoff-frequency parameters;
+
+normalization parameters;
+
+initial input scaling.
+
+Do not ternarize the Sinc cutoff frequencies. Their meaning depends on continuous frequency values.
+
+4.4 Ternary local-feature CNN
+
+The Sinc layer creates trainable frequency channels. The CNN then detects short local patterns such as:
+
+crackle-like bursts;
+
+wheeze onset and offset;
+
+repeated respiratory cycles;
+
+local energy changes.
+
+A proposed stack is:
+
+Residual CNN Block 1
+
+Conv1D: 80 → 96 channels
+
+kernel: 7
+
+stride: 2
+
+    ↓
+
+Normalization
+
+    ↓
+
+GELU
+
+    ↓
+
+Conv1D: 96 → 96
+
+kernel: 5
+
+    ↓
+
+Residual connection
+
+Residual CNN Block 2
+
+Conv1D: 96 → 128
+
+kernel: 5
+
+stride: 2
+
+    ↓
+
+Normalization
+
+    ↓
+
+GELU
+
+    ↓
+
+Conv1D: 128 → 128
+
+kernel: 3
+
+    ↓
+
+Residual connection
+
+Residual CNN Block 3
+
+Conv1D: 128 → 192
+
+kernel: 3
+
+stride: 2
+
+    ↓
+
+Normalization
+
+    ↓
+
+GELU
+
+    ↓
+
+Conv1D: 192 → 192
+
+kernel: 3
+
+    ↓
+
+Residual connection
+
+Recommended quantization:
+
+CNN convolution weights: {-1, 0, +1}
+
+CNN activations: INT8
+
+Biases and normalization: INT8 or FP16
+
+BitNet b1.58 provides the general ternary-weight, 8-bit-activation basis, but it was developed for language models. Applying the same numerical principle to respiratory convolutions is your proposed adaptation, not something already proven by BitNet itself.
+
+4.5 Token preparation for Mamba-3
+
+After the CNN:
+
+CNN output:
+
+[batch, 192 channels, T steps]
+
+Transpose it:
+
+[batch, T steps, 192 features]
+
+Then project it:
+
+Linear projection:
+
+192 → 256
+
+
+
+Output:
+
+[batch, T, 256]
+
+Each time step is now a compact audio token. The model is no longer operating on tens of thousands of individual waveform samples.
+
+4.6 Mamba-3 temporal encoder
+
+Proposed configuration:
+
+4 Mamba-3 blocks
+
+model dimension: 256
+
+state dimension: 16 or 32
+
+expansion factor: 2
+
+local convolution kernel: approximately 4
+
+residual connections
+
+RMSNorm
+
+Conceptual block:
+
+Input token sequence
+
+       │
+
+       ├──────────── residual path ────────────┐
+
+       │                                      │
+
+     RMSNorm                                  │
+
+       │                                      │
+
+  Input projection                            │
+
+       │                                      │
+
+  Local causal Conv1D                         │
+
+       │                                      │
+
+ Mamba-3 selective SSM recurrence             │
+
+       │                                      │
+
+      Gate                                    │
+
+       │                                      │
+
+ Output projection                            │
+
+       │                                      │
+
+       └──────────── add residual ─────────────┘
+
+Mamba-3 introduces a more expressive recurrence, complex-valued state updates, and a multi-input/multi-output formulation. However, its published experiments are primarily sequence and language-modeling experiments, not respiratory sound classification. Therefore, using Mamba-3 for lung audio is a research adaptation in your FYP, not an already validated lung-sound result.
+
+Bidirectional processing
+
+A full respiratory recording is available before classification, so strictly causal processing is not required.
+
+You can use:
+
+Forward Mamba-3 stream:
+
+tokens from beginning → end
+
+
+
+Reverse Mamba-3 stream:
+
+tokens from end → beginning
+
+
+
+Concatenate or average both streams
+
+For edge efficiency, share parameters between the forward and reverse streams:
+
+Forward sequence → Mamba-3 ─┐
+
+                            ├→ concatenate → 256-D projection
+
+Reversed sequence → same Mamba-3 ─┘
+
+This is a proposed bidirectional adaptation. It is not the same thing as the paper named Bi-Mamba, where “Bi” refers to binarization.
+
+4.7 Mixed-precision Mamba quantization
+
+Do not quantize every internal value equally.
+
+Recommended:
+
+Input/output projection matrices:
+
+ternary weights, INT8 activations
+
+
+
+Local convolution:
+
+ternary weights, INT8 activations
+
+
+
+SSM recurrence/state parameters:
+
+INT8 or FP16
+
+
+
+Normalization:
+
+INT8 or FP16
+
+
+
+Residual accumulation:
+
+INT8 with sufficient accumulator width, or FP16
+
+Bi-Mamba demonstrates that highly compressed Mamba-family models are possible, but its validation is on large language models rather than medical audio. It supports the feasibility of low-bit Mamba components, not the accuracy of your exact respiratory architecture.
+
+4.8 Temporal pooling
+
+Do not use plain global averaging as the only pooling method because short abnormal events may occupy only a small part of a recording.
+
+Use attentive statistical pooling:
+
+Mamba sequence:
+
+[T, 256]
+
+    ↓
+
+Small attention scorer:
+
+256 → 64 → 1
+
+    ↓
+
+Attention weights over time
+
+    ↓
+
+Weighted mean + weighted standard deviation
+
+    ↓
+
+[512-dimensional recording vector]
+
+    ↓
+
+Linear projection:
+
+512 → 256
+
+Final output:
+
+Audio embedding za ∈ R^256
+
+4.9 Audio-only auxiliary head
+
+Audio embedding, 256
+
+    ↓
+
+LayerNorm
+
+    ↓
+
+Linear: 256 → 128
+
+    ↓
+
+GELU + Dropout
+
+    ↓
+
+Linear: 128 → number of shared classes
+
+The audio branch may also have a modality-specific head:
+
+Audio embedding
+
+    ↓
+
+Crackle / wheeze / normal prediction
+
+This auxiliary task can improve the quality of the audio representation even when the final shared diagnosis uses broader disease classes.
+
+
+
+5. Stage 3: the X-ray branch
+
+The image branch remains separate from the audio branch.
+
+5.1 Input preparation
+
+Chest X-ray
+
+    ↓
+
+Resize while preserving anatomy
+
+    ↓
+
+Crop or pad
+
+    ↓
+
+Intensity normalization
+
+    ↓
+
+Single-channel 224 × 224 image
+
+Use patient-level train/validation/test splitting.
+
+Avoid augmentations that could create medically unrealistic anatomy. Mild rotation, translation, and contrast adjustment are safer than aggressive geometric transformation.
+
+5.2 Image encoder
+
+A practical architecture consistent with your FYP is a small ViT-1.58b-style encoder:
+
+Single-channel X-ray
+
+    ↓
+
+Patch embedding:
+
+16 × 16 patches
+
+
+
+224 / 16 = 14
+
+14 × 14 = 196 patch tokens
+
+    ↓
+
+Add class token
+
+    ↓
+
+197 tokens
+
+Suggested backbone:
+
+8 transformer blocks
+
+embedding dimension: 192
+
+attention heads: 3
+
+MLP ratio: 4
+
+Each block:
+
+LayerNorm
+
+    ↓
+
+Multi-head self-attention
+
+    ↓
+
+Residual addition
+
+    ↓
+
+LayerNorm
+
+    ↓
+
+MLP:
+
+192 → 768 → 192
+
+    ↓
+
+Residual addition
+
+Quantization:
+
+Attention projections: ternary weights
+
+MLP linear layers: ternary weights
+
+Activations: INT8
+
+Patch embedding: INT8 or FP16
+
+LayerNorm: INT8 or FP16
+
+Final image projection: INT8 or FP16
+
+ViT-1.58b uses ternary weights with 8-bit activations and reports competitive results on general image-classification benchmarks. It does not itself prove performance on chest X-rays, so you still need medical-domain pretraining, distillation, and evaluation.
+
+5.3 Image output
+
+ViT class token
+
+    ↓
+
+LayerNorm
+
+    ↓
+
+Linear projection:
+
+192 → 256
+
+    ↓
+
+Image embedding zi ∈ R^256
+
+Auxiliary head:
+
+Image embedding
+
+    ↓
+
+Image-only shared-diagnosis classifier
+
+Optional modality-specific head:
+
+Image embedding
+
+    ↓
+
+Radiological-finding classifier
+
+
+
+6. Stage 4: the clinical-text branch
+
+6.1 Text input
+
+The text branch could receive:
+
+Patient symptoms
+
+Short clinical notes
+
+Structured symptoms converted into text
+
+Medical history
+
+Limit the input to a manageable length, such as 128–256 tokens, for edge inference.
+
+6.2 Text encoder
+
+Use a compact clinical transformer distilled from a stronger medical-language teacher.
+
+Proposed student:
+
+Vocabulary embedding
+
+Hidden size: 256 or 384
+
+6 transformer layers
+
+4–6 attention heads
+
+Feed-forward expansion: 4×
+
+Maximum sequence length: 256
+
+Each block:
+
+LayerNorm
+
+    ↓
+
+Self-attention
+
+    ↓
+
+Residual
+
+    ↓
+
+LayerNorm
+
+    ↓
+
+Feed-forward network
+
+    ↓
+
+Residual
+
+Quantization:
+
+Attention linear weights: ternary
+
+Feed-forward linear weights: ternary
+
+Activations: INT8
+
+Token embeddings: INT8
+
+LayerNorm: INT8 or FP16
+
+Output:
+
+[CLS] token or masked mean pooling
+
+    ↓
+
+Linear projection
+
+    ↓
+
+Text embedding zt ∈ R^256
+
+Auxiliary head:
+
+Text embedding
+
+    ↓
+
+Text-only shared-diagnosis classifier
+
+The stronger teacher can remain FP16 during training and be removed at deployment.
+
+
+
+7. Stage 5: modality-specific projectors
+
+At this point you have:
+
+Audio embedding: za ∈ R^256
+
+Image embedding: zi ∈ R^256
+
+Text embedding:  zt ∈ R^256
+
+Equal dimensionality does not mean semantic alignment.
+
+Each branch therefore receives a small projector:
+
+Audio projector:
+
+256 → 256 → 256
+
+
+
+Image projector:
+
+256 → 256 → 256
+
+
+
+Text projector:
+
+256 → 256 → 256
+
+Each projector:
+
+Linear 256 → 256
+
+    ↓
+
+GELU
+
+    ↓
+
+LayerNorm
+
+    ↓
+
+Linear 256 → 256
+
+    ↓
+
+L2 normalization
+
+Outputs:
+
+za' = normalized audio semantic embedding
+
+zi' = normalized image semantic embedding
+
+zt' = normalized text semantic embedding
+
+The projectors are modality-specific because raw audio, X-rays, and text have very different feature distributions.
+
+
+
+8. Stage 6: shared semantic adapter
+
+After projection, every modality passes through the same small network:
+
+Shared semantic adapter h:
+
+
+
+Linear 256 → 384
+
+    ↓
+
+GELU
+
+    ↓
+
+LayerNorm
+
+    ↓
+
+Linear 384 → 256
+
+    ↓
+
+Residual connection
+
+Therefore:
+
+ea​=h(za′​),ei​=h(zi′​),et​=h(zt′​)
+
+This is the part whose weights are updated by every modality.
+
+Training alternates between batches:
+
+Training step 1:
+
+audio batch → audio encoder → audio projector → shared adapter
+
+
+
+Training step 2:
+
+image batch → image encoder → image projector → same shared adapter
+
+
+
+Training step 3:
+
+text batch → text encoder → text projector → same shared adapter
+
+The samples are not combined into patient tuples.
+
+UML research supports using modality-specific projections followed by shared weights for unpaired multimodal learning. However, the currently available UML results are mainly designed to improve representations or unimodal performance; they do not automatically establish safe clinical fusion between unrelated patients.
+
+Therefore, shared weights alone are not enough. You also need explicit class-level alignment.
+
+
+
+9. Stage 7: class-prototype alignment
+
+For every common class c, maintain a learnable or moving-average prototype:
+
+pc​∈R256
+
+Example:
+
+p_normal
+
+p_pneumonia
+
+p_COPD
+
+p_other
+
+For an audio sample labelled pneumonia:
+
+audio embedding
+
+    ↓
+
+Move toward pneumonia prototype
+
+    ↓
+
+Move away from other prototypes
+
+The same happens independently for image and text samples.
+
+Audio pneumonia embeddings ─┐
+
+Image pneumonia embeddings ─┼→ pneumonia prototype
+
+Text pneumonia embeddings  ─┘
+
+This does not claim that the samples belong to the same patient. It says only that they belong to the same harmonized diagnostic category.
+
+Prototype-based alignment is especially relevant when instance-level correspondence is absent; recent work on fully incomplete views similarly aligns high-level categorical structures rather than pretending that unpaired instances correspond.
+
+Alignment losses
+
+Shared classification loss
+
+Each modality passes through one shared classifier:
+
+y^​m​=C(em​) Lshared-cls​=CE(y^​m​,ym​)
+
+Prototype loss
+
+Lproto​=−log∑c​exp(sim(em​,pc​)/τ)exp(sim(em​,py​)/τ)​
+
+Modality-specific auxiliary loss
+
+Luni​=Laudio​+Limage​+Ltext​
+
+Distribution regularization
+
+Use variance and covariance regularization so that the shared representation does not collapse into constant vectors:
+
+Lvar​+Lcov​
+
+Total alignment-stage loss:
+
+L=λ1​Lshared-cls​+λ2​Lproto​+λ3​Luni​+λ4​Lvar​+λ5​Lcov​
+
+10. Stage 8: modality quality and reliability estimation
+
+Each modality produces two things:
+
+1. Semantic embedding
+
+2. Reliability score
+
+For each modality:
+
+rm​=gm​(em​,qm​)
+
+where qm​ contains modality-quality measurements.
+
+Audio quality examples
+
+Signal-to-noise estimate
+
+Clipping percentage
+
+Silence percentage
+
+Recording length
+
+Prediction entropy
+
+Image quality examples
+
+Exposure quality
+
+Image sharpness
+
+View-position confidence
+
+Prediction entropy
+
+Text quality examples
+
+Text length
+
+Missing-field ratio
+
+Out-of-vocabulary ratio
+
+Prediction entropy
+
+Reliability head:
+
+Embedding + quality features
+
+    ↓
+
+Linear
+
+    ↓
+
+GELU
+
+    ↓
+
+Linear
+
+    ↓
+
+Scalar reliability score
+
+The score is not simply “how confident is the model?” It should also consider whether the input itself appears usable.
+
+
+
+11. Stage 9: availability-aware fusion
+
+This component must accept a set of size one, two, or three.
+
+Let:
+
+S⊆{a,i,t}
+
+be the available modalities.
+
+Examples:
+
+S = {audio}
+
+S = {image, text}
+
+S = {audio, image, text}
+
+11.1 Availability mask
+
+Audio present:  1 or 0
+
+Image present:  1 or 0
+
+Text present:   1 or 0
+
+Examples:
+
+Audio only:
+
+[1, 0, 0]
+
+
+
+Image + text:
+
+[0, 1, 1]
+
+
+
+All three:
+
+[1, 1, 1]
+
+A missing modality is excluded. It is not replaced with a fake patient embedding.
+
+11.2 Reliability normalization
+
+For available modalities:
+
+αm​=∑j∈S​exp(rj​)exp(rm​)​
+
+Only available modalities participate in the softmax.
+
+11.3 Embedding fusion
+
+efused​=m∈S∑​αm​em​
+
+Examples:
+
+Audio only
+
+αa​=1 efused​=ea​
+
+Audio and image
+
+efused​=αa​ea​+αi​ei​
+
+All three
+
+efused​=αa​ea​+αi​ei​+αt​et​
+
+This is naturally subset-aware.
+
+11.4 Why set-based fusion is appropriate
+
+The fusion input is a variable-size set of available modality embeddings, not a fixed concatenation. Deep Sets provides the basic architectural principle for permutation-invariant processing of variable-size sets.
+
+In your architecture, the modality identities remain known, but the fusion output should not depend on the arbitrary order in which available inputs are supplied.
+
+11.5 Fused classifier
+
+Fused 256-D embedding
+
+    ↓
+
+LayerNorm
+
+    ↓
+
+Linear 256 → 128
+
+    ↓
+
+GELU
+
+    ↓
+
+Dropout
+
+    ↓
+
+Linear 128 → number of classes
+
+This produces:
+
+lshared​=C(efused​)
+
+12. Stage 10: safety ensemble of unimodal and fused outputs
+
+Every modality also produces individual logits:
+
+la = audio-only logits
+
+li = image-only logits
+
+lt = text-only logits
+
+Calculate an evidence-level ensemble:
+
+levidence​=m∈S∑​αm​lm​
+
+Then combine it with the fused-embedding classifier:
+
+lfinal​=βlshared​+(1−β)levidence​
+
+where β is selected on validation data.
+
+This gives you two complementary paths:
+
+Path A:
+
+Aligned embeddings → fusion → shared classifier
+
+
+
+Path B:
+
+Calibrated unimodal predictions → weighted ensemble
+
+If the learned shared fusion behaves poorly under a particular subset, the evidence-level route reduces the chance of complete failure.
+
+
+
+13. Why no learnable missing tokens in the primary architecture?
+
+Learnable missing tokens are useful when a fusion network has meaningful multimodal patient records during training.
+
+For example:
+
+Real patient:
+
+audio + image + text
+
+
+
+Training:
+
+replace image with [MISSING_IMAGE]
+
+The network can learn how audio and text behave when that patient's image is missing.
+
+You do not initially have such paired data.
+
+Therefore, a learnable missing token cannot learn the true patient-level relationship between:
+
+this audio
+
+this X-ray
+
+this clinical note
+
+Your primary architecture should use:
+
+Availability mask
+
++
+
+Exclude absent modalities
+
++
+
+Variable-size set fusion
+
+You can later compare this against learnable missing tokens as an ablation, but missing tokens should not be presented as the mechanism that solves disjoint training data.
+
+
+
+14. How the complete model is trained
+
+Phase A: train full-precision unimodal teachers
+
+Train three strong teachers independently:
+
+Audio teacher:
+
+raw waveform → audio model → diagnosis
+
+
+
+Image teacher:
+
+X-ray → medical image model → diagnosis
+
+
+
+Text teacher:
+
+clinical text → medical language model → diagnosis
+
+The teachers do not need to run on the edge.
+
+Their purposes are:
+
+provide strong soft labels;
+
+provide intermediate feature targets;
+
+improve ternary student training.
+
+Phase B: train each quantized student encoder
+
+Train:
+
+Audio student
+
+Image student
+
+Text student
+
+using:
+
+Lstudent​=Lhard-label​+λKD​Ldistillation​+λfeature​Lfeature-match​
+
+Initially:
+
+keep sensitive layers at FP16/INT8;
+
+gradually introduce ternary weights;
+
+use quantization-aware training;
+
+do not simply ternarize a trained FP32 model afterward.
+
+Phase C: train shared semantic alignment
+
+Alternate datasets:
+
+audio batch
+
+image batch
+
+text batch
+
+audio batch
+
+...
+
+Train:
+
+modality projectors;
+
+shared semantic adapter;
+
+common classifier;
+
+class prototypes.
+
+No false patient-level tuples are created.
+
+Phase D: calibrate unimodal outputs
+
+Use a held-out validation split for each dataset.
+
+Apply temperature scaling separately:
+
+Audio temperature Ta
+
+Image temperature Ti
+
+Text temperature Tt
+
+This is needed because a confidence of 0.90 from the audio model may not mean the same thing as 0.90 from the X-ray model.
+
+Phase E: train reliability heads
+
+Train each reliability head to predict whether its modality-specific output is likely to be correct.
+
+Inputs can include:
+
+embedding
+
+softmax entropy
+
+signal/image/text quality indicators
+
+Target:
+
+1 if unimodal prediction is correct
+
+0 if incorrect
+
+This can be trained independently on each modality's validation-style data and does not require paired patients.
+
+Phase F: train or initialize the fusion module
+
+Because you lack patient-paired data, use two levels.
+
+Primary method
+
+Initialize fusion as reliability-weighted embedding and logit averaging.
+
+This does not require fake patient tuples.
+
+Optional weakly supervised experiment
+
+Create class-consistent pseudo-sets:
+
+Audio sample labelled pneumonia
+
+Image sample labelled pneumonia
+
+Text sample labelled pneumonia
+
+Randomly choose subsets:
+
+audio only
+
+image only
+
+text only
+
+audio + image
+
+audio + text
+
+image + text
+
+all three
+
+Train the fusion output toward the shared class.
+
+However, document them as:
+
+Class-consistent pseudo-sets constructed from different patients.
+
+Do not call them multimodal patient records.
+
+Also include hard pseudo-sets with imperfect or conflicting evidence so the fusion network does not learn that every modality always agrees.
+
+Phase G: final quantization-aware fine-tuning
+
+Freeze or nearly freeze sensitive encoder components.
+
+Fine-tune:
+
+ternary projection weights;
+
+shared adapter;
+
+reliability heads;
+
+fusion head;
+
+shared classifier.
+
+Keep the final fusion and reliability layers at INT8. They are small, and forcing them to ternary provides little memory benefit while risking unstable decisions.
+
+
+
+15. Training batches clarified
+
+You previously asked whether the data is sent together or in separate batches.
+
+The correct answer has two parts.
+
+During unimodal and alignment training
+
+Use separate batches:
+
+Audio batch:
+
+only audio samples
+
+
+
+Image batch:
+
+only X-rays
+
+
+
+Text batch:
+
+only text
+
+They update:
+
+their own encoder
+
+their own projector
+
+the shared semantic adapter
+
+the shared classifier
+
+the relevant class prototypes
+
+During optional pseudo-set fusion training
+
+You may construct a temporary class-level set:
+
+audio pneumonia from patient A
+
+image pneumonia from patient B
+
+text pneumonia from patient C
+
+But this is only weak supervision for combining disease-level evidence.
+
+It is not used to learn patient-specific cross-modal correlations.
+
+During real inference
+
+The available modalities should belong to the same current patient:
+
+Patient X:
+
+their audio
+
+their X-ray
+
+their text
+
+The system fuses only what Patient X actually provides.
+
+
+
+16. Inference examples
+
+Case 1: audio only
+
+Raw audio
+
+    ↓
+
+SincNet
+
+    ↓
+
+Ternary CNN
+
+    ↓
+
+Mamba-3
+
+    ↓
+
+Audio embedding
+
+    ↓
+
+Audio projector
+
+    ↓
+
+Shared semantic adapter
+
+    ↓
+
+Availability mask [1,0,0]
+
+    ↓
+
+Fusion weight = 1.0
+
+    ↓
+
+Final classifier
+
+The output is essentially the calibrated audio prediction.
+
+Case 2: X-ray only
+
+X-ray
+
+    ↓
+
+ViT-1.58b
+
+    ↓
+
+Image embedding
+
+    ↓
+
+Shared space
+
+    ↓
+
+Mask [0,1,0]
+
+    ↓
+
+Final prediction
+
+Case 3: text only
+
+Clinical text
+
+    ↓
+
+Quantized text encoder
+
+    ↓
+
+Text embedding
+
+    ↓
+
+Shared space
+
+    ↓
+
+Mask [0,0,1]
+
+    ↓
+
+Final prediction
+
+Case 4: audio and image
+
+Audio embedding ─┐
+
+                 ├→ reliability weighting → fused embedding
+
+Image embedding ─┘
+
+
+
+Mask = [1,1,0]
+
+No text token is inserted.
+
+Case 5: audio and text
+
+Audio embedding ─┐
+
+                 ├→ reliability weighting → fused embedding
+
+Text embedding ──┘
+
+
+
+Mask = [1,0,1]
+
+Case 6: image and text
+
+Image embedding ─┐
+
+                 ├→ reliability weighting → fused embedding
+
+Text embedding ──┘
+
+
+
+Mask = [0,1,1]
+
+Case 7: all three
+
+Audio embedding ─┐
+
+Image embedding ─┼→ reliability-aware fusion → final diagnosis
+
+Text embedding  ─┘
+
+
+
+Mask = [1,1,1]
+
+
+
+17. What should change in the original FYP document?
+
+Replace audio-vision homogenization
+
+Current document:
+
+Audio
+
+→ Mel-spectrogram
+
+→ ViT-1.58b
+
+The document explicitly describes this design.
+
+Replace it with:
+
+Raw respiratory waveform
+
+→ mixed-precision SincNet
+
+→ ternary residual 1D CNN
+
+→ mixed-precision ternary Mamba-3
+
+→ attentive statistical pooling
+
+→ 256-D audio embedding
+
+Replace the vague “shared latent space”
+
+The current diagram shows a shared latent space but does not explain how completely disjoint public datasets enter that space.
+
+Define it explicitly as:
+
+Modality-specific projector
+
++
+
+shared semantic adapter
+
++
+
+common class prototypes
+
++
+
+shared classifier
+
+Replace fixed fusion with subset-aware set fusion
+
+Add:
+
+Availability mask
+
+Reliability head
+
+Weighted set pooling
+
+Calibrated evidence ensemble
+
+Reconsider the decoder
+
+Your current document includes a conditioned 1.58-bit decoder.
+
+For the first working FYP system, the core output should be a classifier:
+
+Diagnosis probabilities
+
+Confidence
+
+Evidence from available modalities
+
+A free-text medical recommendation decoder introduces:
+
+hallucination risk;
+
+additional model size;
+
+evaluation difficulty;
+
+medical-safety concerns.
+
+A safer initial output is:
+
+Predicted category
+
+Confidence
+
+Which modalities were used
+
+Per-modality predictions
+
+Warning when evidence conflicts
+
+Template-based recommendation
+
+Reconsider episodic memory
+
+Your document includes patient-specific episodic memory.
+
+That is not necessary for solving missing modalities. Also, separate public datasets may not contain longitudinal records for the same patient.
+
+Treat episodic memory as:
+
+Optional extension after the core multimodal classifier works
+
+not as part of the first training pipeline.
+
+
+
+18. Final architecture specification
+
+INPUT ROUTER
+
+│
+
+├── Raw audio branch
+
+│   ├── Raw 16-kHz waveform
+
+│   ├── SincConv1D, 80 filters, kernel≈251
+
+│   ├── Abs + normalization + pooling
+
+│   ├── 3 ternary residual Conv1D blocks
+
+│   ├── 192→256 token projection
+
+│   ├── 4 mixed-precision Mamba-3 blocks
+
+│   ├── Forward/reverse sequence processing
+
+│   ├── Attentive statistical pooling
+
+│   └── 256-D audio embedding
+
+│
+
+├── X-ray branch
+
+│   ├── 224×224 single-channel image
+
+│   ├── 16×16 patch embedding
+
+│   ├── Small ViT-1.58b-style encoder
+
+│   ├── CLS-token pooling
+
+│   └── 256-D image embedding
+
+│
+
+└── Text branch
+
+    ├── Clinical text, up to 256 tokens
+
+    ├── Small distilled clinical transformer
+
+    ├── Ternary linear layers + INT8 activations
+
+    ├── CLS/mean pooling
+
+    └── 256-D text embedding
+
+
+
+ALIGNMENT
+
+│
+
+├── Separate 256→256 projectors
+
+├── Shared semantic adapter
+
+├── Common disease prototypes
+
+├── Shared diagnostic classifier
+
+├── Modality-specific auxiliary heads
+
+└── Variance/covariance regularization
+
+
+
+DYNAMIC FUSION
+
+│
+
+├── Availability mask
+
+├── Per-modality quality features
+
+├── Reliability prediction
+
+├── Softmax over available modalities only
+
+├── Weighted embedding pooling
+
+├── Weighted calibrated-logit ensemble
+
+└── Final shared classifier
+
+
+
+OUTPUT
+
+│
+
+├── Final disease probability
+
+├── Confidence/calibration
+
+├── Per-modality prediction
+
+├── Modalities used
+
+├── Conflict warning
+
+└── Optional template-based guidance
+
+The exact research claim you can defend
+
+We propose a mixed-precision, ternary multimodal diagnostic architecture trained from completely disjoint public audio, chest X-ray, and clinical-text datasets. Raw respiratory waveforms are encoded using a SincNet–ternary CNN–Mamba-3 pipeline, while modality-specific encoders are aligned through a shared semantic adapter and class-level prototypes. At inference, an availability-aware reliability-weighted set-fusion module accepts any non-empty subset of audio, image, and text inputs without imputing raw missing modalities or assuming false patient-level correspondence during training.
+
+The important limitation must also be stated:
+
+Because training datasets are not patient-paired, the model learns class-level cross-modal alignment and evidence combination, not full patient-level physiological relationships between lung sounds, radiographs, and clinical notes.
+
+That is the architecture that best matches both your FYP objective and your realistic public-data conditions.
+
+
+
+
+
+
+
+
+
+
+
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+
+
+
+At this stage, we should ignore the internal architecture of SincNet, Mamba-3, ViT, etc.
+
+Instead, we should focus on answering only these questions:
+
+How do three completely different datasets become one AI model?
+
+How are the three modalities connected?
+
+How can the model work with only audio, only image, only text, any two, or all three?
+
+What exactly is flowing through the pipeline?
+
+Below is the architecture I think should appear first in your report.
+
+
+
+Overall Multimodal Pipeline (High Level)
+
+                    TRAINING PHASE
+
+======================================================================
+
+
+
+                 Three Independent Public Datasets
+
+
+
+        Audio Dataset      Image Dataset      Text Dataset
+
+             │                  │                 │
+
+             ▼                  ▼                 ▼
+
+
+
+      Audio Encoder      Image Encoder     Text Encoder
+
+             │                  │                 │
+
+             ▼                  ▼                 ▼
+
+
+
+      Audio Feature      Image Feature     Text Feature
+
+             │                  │                 │
+
+             └──────────────┬───┴──────────────┬──┘
+
+                            │                  │
+
+                            ▼
+
+                 Modality-Specific Projectors
+
+                            │
+
+                            ▼
+
+                 Shared Semantic Space (256-D)
+
+                            │
+
+                            ▼
+
+                 Shared Semantic Adapter
+
+                            │
+
+                            ▼
+
+             Common Disease Representation
+
+                            │
+
+                            ▼
+
+              Shared Disease Classifier
+
+
+
+======================================================================
+
+Notice something important.
+
+The datasets are never merged.
+
+Instead,
+
+they only meet here:
+
+Shared Semantic Space
+
+That is the first place where every modality becomes "comparable."
+
+
+
+What comes out of every stage?
+
+This is actually the important part.
+
+Audio Branch
+
+Raw Lung Audio
+
+        │
+
+        ▼
+
+Audio Encoder
+
+        │
+
+        ▼
+
+Audio Feature Representation
+
+        │
+
+        ▼
+
+Audio Projector
+
+        │
+
+        ▼
+
+256-D Audio Embedding
+
+Output:
+
+za
+
+not
+
+Disease Prediction
+
+
+
+Image Branch
+
+Chest X-ray
+
+        │
+
+        ▼
+
+Image Encoder
+
+        │
+
+        ▼
+
+Image Feature Representation
+
+        │
+
+        ▼
+
+Image Projector
+
+        │
+
+        ▼
+
+256-D Image Embedding
+
+Output
+
+zi
+
+
+
+Text Branch
+
+Clinical Notes
+
+        │
+
+        ▼
+
+Text Encoder
+
+        │
+
+        ▼
+
+Text Feature Representation
+
+        │
+
+        ▼
+
+Text Projector
+
+        │
+
+        ▼
+
+256-D Text Embedding
+
+Output
+
+zt
+
+Notice that all three outputs are now the same type of object:
+
+Audio
+
+↓
+
+
+
+256 numbers
+
+
+
+
+
+Image
+
+↓
+
+
+
+256 numbers
+
+
+
+
+
+Text
+
+↓
+
+
+
+256 numbers
+
+This is why they can later be combined.
+
+
+
+What happens inside the Shared Semantic Space?
+
+This is the step most people misunderstand.
+
+We are NOT saying
+
+audio = image
+
+We are saying
+
+Audio saying "Pneumonia"
+
+
+
+↓
+
+
+
+Embedding close to Pneumonia region
+
+and
+
+Image saying "Pneumonia"
+
+
+
+↓
+
+
+
+Embedding close to SAME region
+
+and
+
+Clinical text saying "Pneumonia"
+
+
+
+↓
+
+
+
+Embedding close to SAME region
+
+Example
+
+Shared Embedding Space
+
+
+
+              Pneumonia
+
+                   ●
+
+
+
+         Audio ●
+
+
+
+     Image ●
+
+
+
+            Text ●
+
+
+
+
+
+Normal
+
+     ●
+
+They are aligned by disease meaning, not because they came from the same patient.
+
+
+
+After Alignment
+
+Now the model has
+
+za
+
+zi
+
+zt
+
+These are called
+
+Semantic Embeddings
+
+Now comes the interesting part.
+
+
+
+Input Availability Detection
+
+During inference,
+
+the model first checks
+
+Which modalities exist?
+
+Example
+
+Patient A
+
+Audio ✔
+
+Image ✘
+
+Text ✘
+
+Availability Mask
+
+[1,0,0]
+
+
+
+Patient B
+
+Audio ✔
+
+
+
+Image ✔
+
+
+
+Text ✘
+
+Mask
+
+[1,1,0]
+
+
+
+Patient C
+
+Audio ✔
+
+
+
+Image ✔
+
+
+
+Text ✔
+
+Mask
+
+[1,1,1]
+
+This mask tells the fusion module exactly what information is available.
+
+
+
+Reliability Estimation
+
+Every available modality is evaluated independently.
+
+Instead of asking
+
+Is audio present?
+
+the model asks
+
+How much should I trust this audio?
+
+Outputs
+
+Audio Reliability
+
+
+
+0.92
+
+Image Reliability
+
+
+
+0.64
+
+Text Reliability
+
+
+
+0.87
+
+These become weights.
+
+
+
+Dynamic Fusion
+
+Now only the available embeddings participate.
+
+Suppose
+
+Audio only
+
+Then
+
+Final Embedding
+
+
+
+=
+
+
+
+Audio Embedding
+
+
+
+Suppose
+
+Audio + Image
+
+Then
+
+Audio Embedding
+
+        │
+
+
+
+Image Embedding
+
+        │
+
+
+
+        ▼
+
+
+
+Weighted Fusion
+
+
+
+        │
+
+
+
+        ▼
+
+
+
+One Patient Representation
+
+Notice
+
+Text is ignored.
+
+No fake text is created.
+
+
+
+Suppose
+
+All three exist
+
+Audio Embedding
+
+
+
+Image Embedding
+
+
+
+Text Embedding
+
+
+
+        │
+
+
+
+        ▼
+
+
+
+Weighted Fusion
+
+
+
+        │
+
+
+
+        ▼
+
+
+
+Unified Patient Representation
+
+
+
+Final Disease Classifier
+
+Only ONE vector leaves the fusion module.
+
+Unified Patient Representation
+
+                │
+
+                ▼
+
+      Shared Disease Classifier
+
+                │
+
+                ▼
+
+       Disease Probabilities
+
+Example
+
+Healthy      0.01
+
+
+
+Pneumonia    0.92
+
+
+
+COPD         0.05
+
+
+
+Asthma       0.02
+
+One prediction.
+
+One classifier.
+
+Regardless of whether one, two, or three modalities were provided.
+
+
+
+Complete High-Level Architecture
+
+                   ┌───────────────────────────────┐
+
+                    │   Independent Public Datasets │
+
+                    └───────────────────────────────┘
+
+                          │          │          │
+
+                          ▼          ▼          ▼
+
+                   Audio     Image      Text
+
+                  Encoder    Encoder    Encoder
+
+                      │          │          │
+
+                      ▼          ▼          ▼
+
+                 Audio      Image      Text
+
+                 Features   Features   Features
+
+                      │          │          │
+
+                      ▼          ▼          ▼
+
+                 Audio      Image      Text
+
+                Projector  Projector  Projector
+
+                      │          │          │
+
+                      └──────┬───┴──────┬───┘
+
+                             ▼
+
+                  Shared Semantic Space
+
+                             │
+
+                             ▼
+
+                 Shared Semantic Adapter
+
+                             │
+
+                             ▼
+
+               Semantic Disease Embeddings
+
+                             │
+
+                Availability Detection
+
+                             │
+
+                     Reliability Estimation
+
+                             │
+
+                             ▼
+
+                   Dynamic Modality Fusion
+
+                             │
+
+                             ▼
+
+              Unified Patient Representation
+
+                             │
+
+                             ▼
+
+               Shared Disease Classifier
+
+                             │
+
+                             ▼
+
+                  Final Disease Prediction
+
+I think this should be your primary architecture diagram. It answers the central research question of your FYP—how independent modalities are aligned, how missing modalities are handled, and how they produce a single diagnosis—without getting distracted by the internal details of each encoder. Once this high-level architecture is clear, you can later dedicate separate sections to the internal design of the audio encoder (SincNet → CNN → Mamba-3), the image encoder, and the text encoder.
+
+give me a rational answer , is it correct or not : Your Complete FYP Pipeline Raw Inputs │ ▼ ========================== ENCODERS ========================== Audio Encoder Image Encoder Text Encoder │ ▼ Modality Embeddings │ ▼ ========================== EXTERNAL (Multimodal Processing) ========================== Projectors Shared Semantic Adapter Prototype Alignment Availability Mask Reliability Estimation Reliability Weighted Fusion │ ▼ Unified Patient Representation │ ▼ ========================== EXTERNAL EPISODIC MEMORY ========================== Retrieve Past Cases Memory Fusion │ ▼ Memory-conditioned Representation │ ▼ ========================== DECODER / PREDICTION HEAD ========================== Disease Classifier Confidence Recommendation This is exactly the organization proposed in your document. Part 1 — What belongs inside the Encoder? The file gives a simple definition: Encoder = Everything from raw input until you obtain one fixed-length embedding. So for your project: Audio Encoder Everything below belongs inside the encoder. Raw Lung Audio │ Preprocessing │ SincNet │ Ternary CNN │ Quantized Mamba-3 │ Pooling │ Audio Embedding The encoder ends here. Output: Audio Embedding Image Encoder Chest X-ray │ Image Preprocessing │ ViT-1.58b │ Pooling │ Image Embedding Encoder ends. Output: Image Embedding Text Encoder Clinical Notes │ Tokenizer │ Medical Language Model │ Pooling │ Text Embedding Encoder ends. Output: Text Embedding Therefore... The encoders have one job only: Raw Data ↓ Embedding Nothing else. Part 2 — What is NOT part of the Encoder? Everything after the embeddings becomes external multimodal processing. This includes: Stage 5 Projectors Audio Embedding ↓ Audio Projector Not encoder. Stage 6 Shared Semantic Adapter Not encoder. Stage 7 Prototype Alignment Not encoder. Stage 8 Reliability Estimation Not encoder. Stage 9 Reliability Weighted Fusion Not encoder. So your architecture becomes Encoders ↓ Embeddings ↓ External Multimodal Processing Exactly as the file explains. Why? Because after Stage 5, the system is no longer processing only Audio or Image or Text. Now it is processing ALL modalities together. Therefore, it is no longer an encoder. Part 3 — What belongs inside the Decoder? According to the file, the decoder begins after memory retrieval. For your FYP, the decoder is actually very small. It consists of: Memory-conditioned Representation ↓ MLP Disease Classifier ↓ Softmax ↓ Disease Probabilities ↓ Confidence Score ↓ Template Recommendation That is your decoder. Notice The decoder does NOT contain CNN ViT Mamba Projectors Semantic Adapter Reliability Module Fusion Those belong earlier. Part 4 — Where does External Episodic Memory go? This is the main addition in the file. It goes AFTER Stage 9 and BEFORE the classifier. Like this Stage 9 ↓ Unified Patient Representation ↓ External Episodic Memory ↓ Memory-conditioned Representation ↓ Classifier This is exactly where the document inserts it. Why HERE? Because Stage 9 has already combined everything available. Suppose the patient has Audio + Text After Stage 9 you already have ONE vector representing this patient. Now memory can search using ONE vector. Instead of searching using three different embeddings. That is much simpler. Part 5 — What exactly happens inside Episodic Memory? Let's go step by step. Input The memory receives Unified Patient Representation This is Stage 9 output. Step 1 Create Query Unified Patient Representation ↓ Query Think of this as "What kind of patient is this?" Step 2 Search Memory Memory contains Patient A Patient B Patient C ... Each stored as Key ↓ Value Step 3 Find Similar Patients Suppose the new patient looks similar to Patient 15 Patient 82 Patient 103 Memory retrieves these cases. Step 4 Retrieve Information For example Previous Diagnosis Previous Visit Previous Audio Previous X-ray Treatment Summary Outcome These become the retrieved memory context. Step 5 Fuse Memory with Current Patient Now Current Patient Representation + Retrieved Memory ↓ Memory-conditioned Representation Now the classifier has MORE information. Not only "What does this patient look like?" but also "What happened in similar patients before?" Part 6 — What Stage is Episodic Memory? If we extend the stages you already learned: Stage 0 Ontology Stage 1 Dataset Stage 2 Audio Encoder Stage 3 Image Encoder Stage 4 Text Encoder Stage 5 Projectors Stage 6 Semantic Adapter Stage 7 Prototype Alignment Stage 8 Reliability Estimation Stage 9 Reliability Weighted Fusion ↓↓↓ Stage 10 External Episodic Memory ↓↓↓ Stage 11 Disease Classifier However, this numbering is my explanation for continuity. The file itself does not renumber the stages. Instead, it groups the system into Encoders → Intermediate Multimodal System → External Episodic Memory → Decoder/Prediction Head. One important thing the file emphasizes The document clearly says episodic memory is not part of the encoder and not part of multimodal fusion. Its role is different. ComponentMain Job EncoderConvert one raw modality into an embedding. Intermediate Multimodal SystemAlign modalities, estimate reliability, handle missing modalities, and fuse them into one unified patient representation. External Episodic MemoryRetrieve relevant historical patient episodes using the unified patient representation as a query, and enrich the current representation with that retrieved context. Decoder / Prediction HeadProduce the final disease probabilities, confidence score, and (optionally) a template-based recommendation. This separation is exactly what the file is trying to clarify.
+
+Overall, I would say it is about 85–90% correct, but there are 3 important conceptual issues that I would change before making it the final FYP architecture.
+
+
+
+What is correct ✅
+
+1. High-level pipeline
+
+This is correct.
+
+Raw Inputs
+
+      ↓
+
+Encoders
+
+      ↓
+
+Embeddings
+
+      ↓
+
+Multimodal Processing
+
+      ↓
+
+Unified Patient Representation
+
+      ↓
+
+External Episodic Memory
+
+      ↓
+
+Memory-conditioned Representation
+
+      ↓
+
+Prediction Head
+
+This is exactly how I would separate the system architecturally.
+
+
+
+2. Encoder definition
+
+This is also correct.
+
+For every modality:
+
+Raw Input
+
+↓
+
+Preprocessing
+
+↓
+
+Feature Extractor
+
+↓
+
+Pooling
+
+↓
+
+Embedding
+
+Encoder ends here.
+
+Everything before the embedding belongs to the encoder.
+
+
+
+3. Projectors outside encoder
+
+Correct.
+
+Projectors are not learning audio, not learning images, and not learning text.
+
+Their job is preparing embeddings for multimodal learning.
+
+So yes,
+
+Encoder
+
+
+
+↓
+
+
+
+Embedding
+
+
+
+↓
+
+
+
+Projector
+
+is the correct separation.
+
+
+
+4. Shared Semantic Adapter
+
+Correct.
+
+It belongs outside the encoder.
+
+
+
+5. Reliability Estimation
+
+Correct.
+
+It belongs after semantic embeddings exist.
+
+
+
+6. Fusion
+
+Correct.
+
+Fusion is definitely outside the encoder.
+
+
+
+7. Decoder
+
+For a classifier-based system,
+
+yes.
+
+The decoder is simply
+
+Memory-conditioned representation
+
+
+
+↓
+
+
+
+Classifier
+
+
+
+↓
+
+
+
+Softmax
+
+
+
+↓
+
+
+
+Recommendation
+
+
+
+Now the problems
+
+These are the important ones.
+
+
+
+Problem 1 (Most Important)
+
+You wrote
+
+Projectors
+
+
+
+↓
+
+
+
+Shared Semantic Adapter
+
+
+
+↓
+
+
+
+Prototype Alignment
+
+This wording is slightly wrong.
+
+Prototype Alignment is not a stage.
+
+It is a training objective.
+
+There is no module sitting in the forward pass saying
+
+Embedding
+
+
+
+↓
+
+
+
+Prototype Alignment
+
+That isn't what happens.
+
+Instead,
+
+during training,
+
+you compute a prototype loss.
+
+For example
+
+Audio embedding
+
+
+
+↓
+
+
+
+Shared Semantic Space
+
+
+
+↓
+
+
+
+Classification Loss
+
+
+
++
+
+
+
+Prototype Loss
+
+
+
+↓
+
+
+
+Update weights
+
+Notice
+
+Prototype Alignment is part of optimization.
+
+Not inference.
+
+Therefore I would change
+
+Prototype Alignment
+
+to
+
+Shared Semantic Space
+
+and then say
+
+inside training,
+
+the shared semantic space is optimized using
+
+classification loss
+
+prototype loss
+
+contrastive loss (optional)
+
+etc.
+
+That is much more accurate.
+
+
+
+Problem 2
+
+You wrote
+
+Reliability Weighted Fusion
+
+This is incomplete.
+
+There is something before it.
+
+Specifically
+
+Availability Mask
+
+is not just another stage.
+
+It is actually controlling the fusion.
+
+Think of it like this.
+
+Semantic Embeddings
+
+
+
+↓
+
+
+
+Availability Detection
+
+
+
+↓
+
+
+
+Select Existing Modalities
+
+
+
+↓
+
+
+
+Reliability Estimation
+
+
+
+↓
+
+
+
+Weighted Fusion
+
+Suppose
+
+Audio missing.
+
+The reliability estimator never even sees audio.
+
+Instead
+
+Availability Mask says
+
+Audio
+
+
+
+×
+
+
+
+Ignore
+
+Only after that
+
+the remaining modalities receive reliability scores.
+
+So I would rewrite it.
+
+
+
+Problem 3 (Biggest Architecture Issue)
+
+This one concerns Episodic Memory.
+
+You wrote
+
+Unified Patient Representation
+
+
+
+↓
+
+
+
+External Memory
+
+
+
+↓
+
+
+
+Memory-conditioned Representation
+
+Architecturally
+
+this is correct.
+
+BUT
+
+there is a research issue.
+
+Remember your datasets.
+
+They are
+
+Audio Dataset
+
+
+
+Hospital A
+
+
+
+Image Dataset
+
+
+
+Hospital B
+
+
+
+Text Dataset
+
+
+
+Hospital C
+
+No paired patients.
+
+So...
+
+What exactly will be inside episodic memory
+
+during training?
+
+Answer:
+
+Almost nothing meaningful.
+
+Because
+
+episodic memory is supposed to remember
+
+previous visits
+
+of
+
+the SAME patient.
+
+Your datasets cannot provide that.
+
+Therefore
+
+episodic memory is not really part of training.
+
+It is part of deployment.
+
+This is a very important distinction.
+
+Training
+
+Encoders
+
+
+
+↓
+
+
+
+Shared Space
+
+
+
+↓
+
+
+
+Fusion
+
+
+
+↓
+
+
+
+Classifier
+
+Deployment
+
+Current Patient
+
+
+
+↓
+
+
+
+Fusion
+
+
+
+↓
+
+
+
+Memory Retrieval
+
+
+
+↓
+
+
+
+Classifier
+
+The memory grows
+
+only after your system starts seeing patients.
+
+So I would never describe episodic memory as
+
+one of the main training stages.
+
+I would describe it as
+
+a deployment enhancement.
+
+That is much more realistic.
+
+
+
+One thing I would change
+
+Instead of
+
+External Multimodal Processing
+
+I would rename it
+
+Multimodal Integration Layer
+
+because
+
+inside it
+
+you're doing
+
+alignment
+
+missing modality handling
+
+confidence estimation
+
+fusion
+
+All of those are integration.
+
+
+
+The architecture I would publish
+
+Raw Inputs
+
+      │
+
+      ▼
+
+=====================================
+
+MODALITY ENCODERS
+
+=====================================
+
+
+
+Audio Encoder
+
+Image Encoder
+
+Text Encoder
+
+
+
+      │
+
+      ▼
+
+
+
+Modality Embeddings
+
+
+
+      │
+
+      ▼
+
+
+
+=====================================
+
+MULTIMODAL INTEGRATION LAYER
+
+=====================================
+
+
+
+Modality Projectors
+
+        │
+
+        ▼
+
+Shared Semantic Space
+
+        │
+
+        ▼
+
+Availability Detection
+
+        │
+
+        ▼
+
+Reliability Estimation
+
+        │
+
+        ▼
+
+Dynamic Reliability-Weighted Fusion
+
+
+
+      │
+
+      ▼
+
+
+
+Unified Patient Representation
+
+
+
+      │
+
+      ▼
+
+
+
+=====================================
+
+OPTIONAL EXTERNAL EPISODIC MEMORY
+
+(Deployment-Time Enhancement)
+
+=====================================
+
+
+
+Memory Query
+
+        │
+
+Retrieve Similar Patient Episodes
+
+        │
+
+Memory Fusion
+
+
+
+      │
+
+      ▼
+
+
+
+Memory-Conditioned Representation
+
+
+
+      │
+
+      ▼
+
+
+
+=====================================
+
+PREDICTION HEAD
+
+=====================================
+
+
+
+Disease Classifier
+
+Confidence Estimation
+
+Template Recommendation
+
+Final assessment
+
+Architecture organization: 9.5/10 — The separation into encoders → multimodal processing → memory → prediction is sound.
+
+Prototype Alignment: Needs correction — treat it as a training objective rather than a standalone forward-pass module.
+
+Availability Mask and Reliability: Needs clearer ordering — availability filtering should occur before reliability weighting and fusion.
+
+Episodic Memory: Needs reframing — with disjoint public datasets, it is much more realistic as an optional deployment-time extension than as a core training component.
+
+With those changes, the architecture would be technically consistent and much easier to defend during your FYP presentation.
+

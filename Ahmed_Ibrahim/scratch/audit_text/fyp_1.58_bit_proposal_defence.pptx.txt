@@ -1,0 +1,175 @@
+--- slide 1
+
+--- slide 2
+Ternary-Diagnostic
+ Research Project
+A 1.58-bit multimodal diagnostic system for offline rural deployment under zero cloud dependency.
+TEAMMalik Muhammad Hassaan (460233)Ahmed Ibrahim (464503)Furqan Ahmad Basra (462974)
+NUSTSEECS
+Advisor : Muhammad Khuram Shahzad, Co-Advisor : Syed Imran Ali
+--- slide 3
+The Rural Respiratory Healthcare Gap
+Fewer than 1 pulmonologist per 100,000 population
+740,000+ preventable child deaths per year (WHO, 2023)
+Rarity of healthcare in rural areas
+Pneumonia vs. COPD misdiagnosed in 30–50% of pediatric cases
+Cloud AI fails, offline environments, low-power devices, missing modalities
+More than 148 million people (61%) lives in rural areas.
+--- slide 4
+Why Human Auscultation Fails
+185-physician study: Only pulmonologists recognised recorded respiratory sounds markedly better than other groups (Hafke-Dys et al., 2019)
+Crackles last <5 ms; human ear resolves only ~20 ms
+16 kHz sampling = 62.5 µs resolution — the ear cannot compete
+Consequence: missed early pneumonia → delayed referral → preventable death; unnecessary antibiotics → antimicrobial resistance
+References: [5] Hafke-Dys et al., PLoS ONE, 2019
+--- slide 5
+Limitations of Existing Respiratory AI
+Large Models
+High-parameter CNNs and Transformers require substantial memory and computation.
+Cloud Dependency
+Many AI systems assume access to powerful hardware or network-connected infrastructure.
+Complete Inputs
+Conventional multimodal fusion often assumes that all modalities are available.
+Separate Dataset
+Audio, imaging and clinical data are often collected in different datasets.
+Research Gap
+An efficient multimodal system that is offline, lightweight and tolerant to missing modalities remains challenging.
+--- slide 6
+Problem statement:
+ There is no offline, low-cost diagnostic aid that tolerates missing inputs and helps frontline workers distinguish pneumonia, COPD and other respiratory abnormalities from normal findings, using whatever combination of lung sounds, chest radiographs and clinical signs is available at the visit.
+Research Questions
+Can ternary-weight encoders preserve diagnostic accuracy on clinical audio, chest radiographs and structured clinical data?
+How can ternary multimodal encoders be fused reliably when one or more modalities are missing at inference time?
+RQ1: [9] BitNet b1.58 , [20] BitMedViT , [26] Bi-Mamba
+RQ2: [10] Missing Modality Survey , [29] Deep Sets, NeurIPS ,
+How can ternary multimodal encoders be jointly trained and fused when the training datasets contain unpaired samples from different modalities?
+[41]  Better Together
+--- slide 7
+Baseline vs proposed : 
+Audio: 
+Baseline : Mel + AST
+Use Mel or log-Mel spectrograms as the main audio representation. 
+Recent models combine CNN, BiLSTM, or Transformer architectures.
+Reported ICBHI accuracy reaches 96.84% 
+Focus mainly on classification accuracy, not lightweight offline deployment.
+Proposed : SincNet + Mamba
+Processes the raw respiratory waveform. 
+Learns frequency patterns directly from the original signal.
+Uses only small number of learnable parameters for frequency filtering
+Mamba: approximately O(L) time and O(L) space. 
+Current Baseline: ViT-Base 
+Large parameters and size in FP32. 
+Uses a Transformer-based architecture for chest X-ray classification. 
+High parameter count increases memory and computation requirements. 
+Not designed specifically for low-resource CPU-only deployment.
+Proposed : Ternary ViT + CLAHE
+Applies CLAHE to improve local X-ray contrast. 
+Uses 1.58-bit ternary weights to reduce model size. 
+Uses knowledge distillation from a full-precision teacher. 
+Produces a compact 256-D image embedding for the final system.
+Image : 
+--- slide 8
+Model Precision: Baseline vs. Proposed
+Proposed — W1.58A8 QAT
+Uses 1.58-bit ternary weights with 8-bit activations. 
+QAT allows quantization effects to be considered during training. 
+Designed to reduce model memory and computation requirements. 
+Uses knowledge distillation to help retain the teacher model's learned information.
+FP32 model: 440 MB, too large for clinic laptops
+Full 32-bit multiplication is energy-heavy
+No existing quantized model combines three clinical modalities
+Bio_ClinicalBERT alone: 110M params (~440 MB FP32)
+Baseline : FP32 
+Multimodal Fusion: Baseline vs. Proposed
+Baseline  Zero-Padding Concatenation
+Up to 90% of real-world clinical samples may have missing modalities (Wu et al., TMLR 2026). 
+Naive zero-imputation can reduce diagnostic performance when a modality is missing. 
+Reported AUROC can drop from approximately 0.88 to 0.63.
+Proposed — Availability-Aware Set Fusion
+Handles missing modalities without zero-imputation. 
+Uses modality availability and reliability during fusion. 
+Designed to support different combinations of available inputs. 
+Target: maintain performance across all 6 incomplete input combinations.
+--- slide 9
+System Architecture
+Audio · X-ray · Symptoms → Encoders → Reliability Head → Set Fusion → 4-class probabilities + confidence + discordance alerts. Fusion + head in INT8/FP16 (~400 KB).
+--- slide 10
+Measurable Improvement Targets
+3.5MB
+Storage Footprint
+10.5× smaller than FP32 teacher
+71.4%
+Energy Reduction
+Matrix op savings on edge hardware
+<=5 pt
+drop
+<=5 pt drop from FP32
+500ms
+Inference Runtime
+Commodity CPU, 100% offline
+--- slide 11
+Feasibility: Data & Compute
+Datasets
+ICBHI 2017  920 recordings, 126 subjects
+KAUH Lung Sounds  112 adults, 8 conditions
+NIH ChestX-ray14  112,120 images, 30,805 patients
+Paediatric CXR (Kermany)  5,856 images
+MIMIC-IV-ED v2.2  400,000+ emergency visits
+Strict patient-level splits throughout
+Compute
+Training: <2.5 GB peak VRAM
+Deployment: laptop (Intel Core i5, 8 GB RAM)
+Stack: PyTorch with custom ternary layers, pure-PyTorch SSM
+100% offline inference, no cloud
+--- slide 12
+Phased Milestones
+--- slide 13
+Ethics, Privacy & Safety
+Data Privacy
+100% offline edge privacy  all processing on device; no patient data transmitted; public de‑identified datasets only.
+Regulatory Alignment
+Patient data is handled according to privacy and data protection principles. 
+The system is intended for research and clinical decision support. 
+It is not designed to provide a standalone diagnosis.
+Clinical Safety
+Decision support, not replacement  every output reviewed by a health worker; conflict warnings and confidence scores included.
+Equity
+Supports SDG targets by bringing diagnostic aid to rural facilities, reducing inequality in specialist access.
+--- slide 14
+Standard Development Goals  UNSDGs
+SDG 3: Good Health and Well-being
+3.2 — End preventable deaths of children under five
+3.8 — Universal health coverage
+SDG 3: SDG 9: Industry, Innovation and Infrastructure
+SDG 10: Reduced Inequalities
+9.5 — Enhance scientific research and technological capability
+10.3 — Ensure equal opportunity and reduce inequalities of outcome.
+--- slide 15
+Conclusion & References
+Ternary-Diagnostic: An offline respiratory triage system for rural primary care.
+Three modalities: lung sounds, chest radiographs, clinical checklist
+Ternary weights {-1, 0, +1}: >10× smaller, CPU-only
+Availability-aware fusion: valid prediction for all 7 input combinations
+Target: 3.5 MB model, <500 ms inference, Macro-F1 >82%, AUROC >0.85
+Decision support for 148 million rural Pakistanis
+References
+[1] WHO, "Pneumonia in children," Fact sheet, 2022.
+[2] WHO, "Chronic obstructive pulmonary disease (COPD)," Fact sheet, 2024.
+[3] Pakistan Bureau of Statistics, 7th Population and Housing Census 2023.
+[4] Finance Division, Govt. of Pakistan, Pakistan Economic Survey 2024–25.
+[5] Hafke-Dys et al., "The accuracy of lung auscultation," PLoS ONE, 2019.
+[6] Rajpurkar et al., "CheXNet," arXiv:1711.05225, 2017.
+[7] Bae et al., "Patch-Mix contrastive learning," Interspeech, 2023.
+[8] Alsentzer et al., "Publicly available clinical BERT," Clinical NLP Workshop, 2019.
+[9] Ma et al., "The era of 1-bit LLMs," arXiv:2402.17764, 2024.
+[10] Wu et al., "Deep multimodal learning with missing modality," TMLR, 2024.
+[14] Rocha et al., "An open access database for respiratory sound," Physiol. Meas., 2019.
+[15] Ravanelli & Bengio, "Speaker recognition from raw waveform with SincNet," SLT, 2018.
+[16] Gu & Dao, "Mamba: Linear-time sequence modeling," arXiv:2312.00752, 2023.
+[17] Lahoti et al., "Mamba-3," ICLR, 2026.
+[18] Wang et al., "ChestX-ray14," CVPR, 2017.
+[19] Kermany et al., "Identifying medical diagnoses," Cell, 2018.
+[20] Walczak et al., "BitMedViT," ICCAD, 2025.
+[22] WHO, Integrated Management of Childhood Illness: Chart Booklet, 2014.
+[25] Wang et al., "1-bit AI infra," arXiv:2410.16144, 2024.
+[40] WHO, Ethics and Governance of AI for Health, 2021.

@@ -1,0 +1,29 @@
+{
+  "visits": 13189,
+  "split_groups": 933,
+  "sources": {
+    "nhamcs": 13189
+  },
+  "label_counts": {
+    "normal": 5139,
+    "pneumonia": 1464,
+    "copd": 1206,
+    "other_respiratory": 5380
+  },
+  "missing_or_implausible_percent": {
+    "age": 0.0,
+    "resp_rate": 4.3,
+    "spo2": 4.5,
+    "temperature_c": 5.6,
+    "heart_rate": 5.3,
+    "sbp": 3.5,
+    "sex": 0.0
+  },
+  "complaints_naming_a_diagnosis_percent": 0.0,
+  "tokens_per_record": {
+    "mean": 8.21,
+    "min": 2,
+    "max": 12,
+    "empty_records": 0
+  }
+}

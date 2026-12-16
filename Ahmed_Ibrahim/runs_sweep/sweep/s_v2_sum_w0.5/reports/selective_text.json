@@ -1,0 +1,55 @@
+{
+  "checkpoint": "/content/sweep/best_student_text.pt",
+  "rows": [
+    {
+      "target_coverage": 1.0,
+      "threshold": null,
+      "test_coverage": 1.0,
+      "answered": 1916,
+      "accuracy": 0.5511482254697286,
+      "macro_f1": 0.4982043910477366,
+      "pneumonia_recall": 0.46153846153846156,
+      "referred_accuracy": NaN
+    },
+    {
+      "target_coverage": 0.8,
+      "threshold": 0.44757574796676636,
+      "test_coverage": 0.8126304801670147,
+      "answered": 1557,
+      "accuracy": 0.5889531149646756,
+      "macro_f1": 0.5321800401130128,
+      "pneumonia_recall": 0.4842105263157895,
+      "referred_accuracy": 0.3871866295264624
+    },
+    {
+      "target_coverage": 0.6,
+      "threshold": 0.5290524959564209,
+      "test_coverage": 0.5960334029227558,
+      "answered": 1142,
+      "accuracy": 0.6418563922942206,
+      "macro_f1": 0.5622130691656133,
+      "pneumonia_recall": 0.5112781954887218,
+      "referred_accuracy": 0.417312661498708
+    },
+    {
+      "target_coverage": 0.5,
+      "threshold": 0.5771844387054443,
+      "test_coverage": 0.4906054279749478,
+      "answered": 940,
+      "accuracy": 0.6787234042553192,
+      "macro_f1": 0.5857730831928716,
+      "pneumonia_recall": 0.5670103092783505,
+      "referred_accuracy": 0.42827868852459017
+    },
+    {
+      "target_coverage": 0.4,
+      "threshold": 0.640596866607666,
+      "test_coverage": 0.38204592901878914,
+      "answered": 732,
+      "accuracy": 0.7158469945355191,
+      "macro_f1": 0.6126205001294927,
+      "pneumonia_recall": 0.6756756756756757,
+      "referred_accuracy": 0.44932432432432434
+    }
+  ]
+}

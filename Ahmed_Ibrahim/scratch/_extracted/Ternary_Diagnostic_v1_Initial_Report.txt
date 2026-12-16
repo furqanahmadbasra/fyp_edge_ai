@@ -1,0 +1,977 @@
+Project Title Ternary-Diagnostic: 1.58-bit Multimodal Edge Intelligence for Rural Healthcare
+Project Scope and Purpose Our main purpose is to build a highly efficient Artificial Intelligence (AI) model that can classify respiratory illnesses like pneumonia and Chronic Obstructive Pulmonary Disease (COPD) directly on cheap local hardware without ever needing cloud internet access. In rural and remote areas internet connectivity is often unavailable so doctors desperately need diagnostic tools that work completely offline. To achieve this our scope involves creating a multimodal system. This means the system will be able to analyze three different types of medical data at the exact same time. It will look at vision data like Chest X-Rays (CXR) it will listen to audio data like stethoscope breathing sounds and it will read text data like Electronic Health Records (EHR) or a patient's physical symptom history. Our ultimate goal is to compress this entire massive system using 1.58-bit quantization. This extreme compression technique allows the model to use 10 times less memory and run incredibly fast on basic edge computing devices like microcontrollers or standard mobile processors.
+First Stage and The Current Problem In our first project stage we are focusing heavily on how to properly extract features from the stethoscope audio inputs and how to successfully apply our extreme quantization strategy without breaking the model. The core problem we are currently facing is known as the Intelligence Gap in edge computing. Standard Artificial Intelligence (AI) models use heavy 16-bit floating point (FP16) math which requires massive central processors and huge amounts of Random Access Memory (RAM). We want to force our model weights to use just three integer values which are -1, 0, or 1. This allows us to replace complex mathematical multiplications with very simple integer addition and subtraction. However the biggest technical challenge here is that when you compress a neural network this aggressively delicate mathematical layers usually collapse and the model completely forgets how to process complex sequential data like raw audio waveforms.
+Methods We Evaluated (Pros and Cons) We researched several different state-of-the-art methods to process the stethoscope audio and feed it into our highly compressed network. Here is a detailed look at what we found:
+Method 1: Raw Audio into SincNet The pro of this specific method is that SincNet uses special mathematical sine wave filters that have very few learnable parameters so it is normally very lightweight and efficient. The major con is that sine waves require highly precise math to keep their shape. If we try to quantize those specific delicate filters into just -1, 0, or 1 they lose their exact curve shape and the filtering accuracy completely breaks down.
+Method 2: Heavy Encoders like Learnable Audio Frontend (LEAF) or YAMNet The pro of using these heavy pre-trained models is that they are already trained on millions of sounds and have amazing out-of-the-box accuracy. The con is that they are extremely heavy and rely on complex mathematical operations like cross-attention. Using these would completely ruin our primary goal of keeping the overall model lightweight enough for low level hardware.
+Method 3: Raw Audio into a 1-Dimensional Convolutional Neural Network (1D CNN) The pro here is that standard 1-Dimensional Convolutional Neural Network (1D CNN) layers handle 1.58-bit quantization much better than SincNet because they do not rely on fragile mathematical curves. The con is that a basic convolution network by itself struggles to remember long temporal patterns like a full human breathing cycle without making the network massive and slow.
+Method 4: Converting Audio to Mel-Spectrograms using Fast Fourier Transform (FFT) The pro of this method is that it uses standard digital signal processing to turn a 1-dimensional sound wave into a 2-dimensional image map of frequencies. This means we do not even need to build or train a separate audio AI. We can just feed the audio images into the exact same vision AI that checks the X-rays. The only con is that it requires a small mathematical preprocessing step before the AI actually sees the data.
+Top Three Methods Selected for Our Project After rigorously testing the technical pros and cons against our extreme hardware constraints here are the three specific methods we will implement to achieve our project goals.
+1. Mel-Spectrogram → 1.58-bit Vision Transformer (ViT) (Audio-Vision Homogenization) We chose this as our absolute primary method because it perfectly solves the multimodal problem through what we call Audio-Vision Homogenization. By using Fast Fourier Transform (FFT) to make the spectrogram you are using fixed deterministic math to extract the frequencies before the neural network gets involved. Furthermore, this is the only method that truly solves your Random Access Memory (RAM) problem. If you use raw audio you must put an Audio Encoder and a Vision Encoder into the edge device memory. By turning audio into an image you send it through the exact same 1.58-bit Vision Transformer (ViT) that processes your X-rays. You cut your parameter count in half making it the ultimate approach for low power edge intelligence.
+2. Raw Audio → 1D CNN → Lightweight Quantized Transformer If your professors demand that you process raw sound waves instead of images this is the absolute best way to do it. Unlike SincNet standard 1-Dimensional Convolutional Neural Network (1D CNN) layers do not look for smooth sine waves. They look for sharp edges and spikes in the data. Sharp edges survive 1.58-bit quantization very well. You can use the Straight-Through Estimator (STE) during training and the 1D CNN will successfully compress down to -1, 0, 1 without its accuracy collapsing.
+3. Raw Audio → SincNet / LEAF → CNN In a traditional paper these are amazing. In a 1.58-bit paper they are a mathematical liability. If you try to apply Quantization Aware Training (QAT) to a SincNet or Learnable Audio Frontend (LEAF) layer the delicate parameterized filters will degrade. If you decide you must use SincNet to sound advanced you will have to leave the SincNet layer in 8-bit or 16-bit format and only quantize the rest of the model. This creates a performance bottleneck and violates your pure 1.58-bit design goal.
+Your project is trying to optimize five things at the same time:
+	
+Lung disease classification 	accuracy. 	
+	
+Edge deployment. 	
+	
+Quantization (possibly 	1.58-bit). 	
+	
+Understanding feature loss and 	preprocessing effects. 	
+	
+Research novelty and defendability. 	
+If we judge the methods fairly using all five goals, my ranking would be slightly different.
+[Heading 1] 🥇 1. Raw Audio → 1D CNN → Lightweight Quantized Transformer
+[Heading 2] Why I put it first
+This is the most balanced solution.
+The 1D CNN acts as a learnable feature extractor:
+It gives you:
+✅ Raw audio processing.
+✅ No handcrafted features.
+✅ Excellent compatibility with transformers.
+✅ Easy quantization.
+✅ Ability to study feature loss.
+✅ Strong research value.
+✅ Good edge deployment potential.
+[Heading 2] Main weakness
+You must carefully design the CNN so that it does not destroy important lung patterns before the transformer sees them.
+[Heading 1] 🥈 2. Raw Audio → SincNet → CNN/Transformer
+[Heading 2] Why it is extremely attractive
+For lung sounds, frequencies matter a lot:
+	
+wheezes; 	
+	
+crackles; 	
+	
+breathing cycles. 	
+SincNet learns frequency bands directly from the waveform.
+This makes it more "medical" than a generic CNN.
+[Heading 2] Why it is not first
+Your concern about 1.58-bit quantization is valid.
+The Sinc filters rely on precise continuous values. Completely ternary quantizing the Sinc layer itself may damage the filtering behavior.
+However:
+you do not need to quantize every layer to 1.58 bits.
+A practical design would be:
+That is still a very strong research contribution.
+[Heading 1] 🥉 3. Mel Spectrogram → Lightweight Quantized ViT
+This is where I disagree with the previous ranking.
+It is definitely the easiest architecture to integrate with X-rays and multimodal transformers.
+But "easiest" does not necessarily mean "best."
+[Heading 2] Strengths
+✅ Perfect compatibility with Vision Transformers.
+✅ Very mature research.
+✅ Easy to quantize.
+✅ Excellent engineering choice.
+[Heading 2] Weaknesses
+❌ You lose some information during FFT and Mel conversion.
+❌ Your thesis question about "feature loss" becomes weaker because the feature engineering happens before the network.
+❌ It is less novel.
+❌ Reviewers may ask:
+"Why use handcrafted audio features in 2026 if your goal is end-to-end edge AI?"
+[Heading 1] 4. Raw Audio → LEAF → CNN/Transformer
+LEAF is scientifically elegant.
+It learns its own spectrogram.
+But for your specific project:
+	
+it is more complicated than 	SincNet; 	
+	
+there are fewer biomedical 	studies; 	
+	
+quantization is harder; 	
+	
+the research story becomes less clear. 	
+I would place it below the previous three.
+[Heading 1] My final ranking for your FYP
+,
+Annex 1 : Details of info or the techniques that are listed above
+[Heading 1] Analysis of Candidate Architectures for Edge Based Lung Disease Classification
+[Heading 2] 1 Introduction
+The goal of this project is to develop a lightweight deep learning system that can analyze respiratory sounds and classify lung diseases on edge devices. The model should be able to process breathing sounds, wheezing, crackles, cough sounds, and other respiratory signals while maintaining high accuracy under limited computational resources.
+Unlike conventional cloud based systems, the proposed solution must satisfy several constraints. The model must have a small memory footprint, low inference time, and low power consumption. In addition, the project investigates the effect of quantization, preprocessing, and feature extraction on the final classification performance.
+Three candidate architectures have been selected for detailed study:
+	
+Raw Audio to One Dimensional 	Convolutional Neural Network to Quantized Transformer 	
+	
+Raw Audio to SincNet to 	Convolutional Neural Network or Transformer 	
+	
+Mel Spectrogram to Quantized Vision Transformer 	
+The following sections present the architecture, working principle, advantages, limitations, and feasibility of each approach.
+[Heading 1] Approach 1
+[Heading 1] Raw Audio to One Dimensional Convolutional Neural Network to Quantized Transformer
+[Heading 2] Overview
+This approach uses raw respiratory audio directly as input. Instead of converting the sound into handcrafted features such as Mel spectrograms, the model learns useful patterns directly from the waveform.
+A lightweight One Dimensional Convolutional Neural Network (1D CNN) acts as the feature extractor, while a Transformer captures long range temporal relationships in the breathing cycle.
+This architecture combines efficient local feature extraction with modern sequence modeling.
+[Heading 2] Architecture
+[Heading 2] Input
+The input consists of raw respiratory audio samples.
+Typical settings are:
+	
+Sampling frequency of 16000 	Hertz 	
+	
+Duration between 3 and 10 	seconds 	
+	
+Pulse Code Modulation values 	
+Example:
+[Heading 2] Output
+The output layer predicts disease categories such as:
+	
+Healthy 	
+	
+Pneumonia 	
+	
+Asthma 	
+	
+Chronic Obstructive Pulmonary 	Disease 	
+	
+Bronchitis 	
+The exact classes depend on the selected dataset.
+[Heading 2] Role of Individual Components
+[Heading 3] Preprocessing
+Preprocessing improves signal quality.
+Tasks include:
+	
+Removing background noise 	
+	
+Normalizing amplitude 	
+	
+Splitting recordings into fixed length segments 	
+[Heading 3] One Dimensional Convolutional Neural Network
+The 1D CNN extracts local acoustic patterns.
+It learns:
+	
+Crackles 	
+	
+Wheezes 	
+	
+Frequency changes 	
+	
+Short respiratory events 	
+[Heading 3] Transformer Encoder
+The Transformer captures long range relationships.
+It learns:
+	
+Breathing cycles 	
+	
+Repeated abnormalities 	
+	
+Temporal dependencies 	
+[Heading 2] Quantization
+Quantization Aware Training (QAT) can be applied to this architecture.
+Possible configurations are:
+	
+Floating Point 32 bit 	
+	
+Integer 8 bit 	
+	
+Four bit 	
+	
+Experimental 1.58 bit 	
+The CNN and Transformer layers are suitable for aggressive quantization.
+[Heading 2] Effect of 1.58 Bit Quantization
+Expected benefits:
+	
+Significant reduction in model 	size 	
+	
+Lower memory usage 	
+	
+Faster inference 	
+	
+Lower power consumption 	
+Expected drawbacks:
+	
+Loss of numerical precision 	
+	
+Possible reduction in 	classification accuracy 	
+	
+Increased training complexity 	
+Quantization Aware Training is recommended because Post Training Quantization may cause larger accuracy degradation.
+[Heading 2] Expected Model Size
+Approximate sizes are:
+	
+Floating Point model: 10 to 30 	megabytes 	
+	
+Integer 8 bit model: 3 to 8 	megabytes 	
+	
+One point five eight bit model: 1 to 3 megabytes 	
+Actual values depend on the number of Transformer layers.
+[Heading 2] Advantages
+	
+End to end learning from raw 	audio 	
+	
+No handcrafted features 	
+	
+Strong compatibility with 	quantization 	
+	
+Good edge deployment capability 	 	
+	
+Captures both local and global 	information 	
+	
+High research value 	
+[Heading 2] Limitations
+	
+Requires careful architecture 	design 	
+	
+Needs sufficient training data 	
+	
+Transformer increases computational cost 	
+[Heading 2] Suitability for the Project
+This approach provides the best balance between accuracy, efficiency, and research novelty. It directly supports the project goals of quantization analysis, feature preservation, and edge deployment.
+[Heading 1] Approach 2
+[Heading 1] Raw Audio to SincNet to Convolutional Neural Network or Transformer
+[Heading 2] Overview
+SincNet is a neural architecture designed specifically for raw audio processing. Unlike ordinary convolution layers, SincNet uses parameterized band pass filters.
+Instead of learning hundreds of filter weights, each filter learns only two values:
+	
+Lower cutoff frequency 	
+	
+Upper cutoff frequency 	
+This allows the network to focus on medically important frequency regions.
+[Heading 2] Architecture
+[Heading 2] Input
+Raw respiratory waveform sampled at:
+	
+16000 Hertz 	
+	
+22050 Hertz 	
+[Heading 2] Output
+Disease labels:
+	
+Healthy 	
+	
+Pneumonia 	
+	
+Asthma 	
+	
+Chronic Obstructive Pulmonary Disease 	
+[Heading 2] Role of Individual Components
+[Heading 3] SincNet Layer
+The SincNet layer acts as a learnable frequency analyzer.
+It automatically identifies:
+	
+Crackle frequencies 	
+	
+Wheeze frequencies 	
+	
+Breathing patterns 	
+[Heading 3] Convolutional Neural Network
+Extracts higher level respiratory features.
+[Heading 3] Transformer
+Captures long term dependencies across breathing cycles.
+[Heading 2] Quantization
+Quantization Aware Training can be applied partially.
+Recommended strategy:
+[Heading 2] Effect of 1.58 Bit Quantization
+The SincNet filters rely on precise mathematical curves.
+Aggressive quantization may:
+	
+Distort frequency filters 	
+	
+Remove important information 	
+	
+Reduce classification performance 	
+Therefore complete 1.58 bit quantization is not recommended.
+Mixed precision quantization is preferred.
+[Heading 2] Expected Model Size
+Approximate sizes:
+	
+Floating Point model: 8 to 20 	megabytes 	
+	
+Integer 8 bit model: 3 to 6 	megabytes 	
+	
+Mixed precision model: 2 to 5 megabytes 	
+[Heading 2] Advantages
+	
+Designed specifically for audio 	 	
+	
+Very small number of parameters 	 	
+	
+Learns meaningful frequencies 	
+	
+Suitable for respiratory 	signals 	
+	
+Good edge performance 	
+[Heading 2] Limitations
+	
+Sensitive to aggressive 	quantization 	
+	
+More difficult to train 	
+	
+Limited biomedical studies 	
+[Heading 2] Suitability for the Project
+This architecture is highly relevant because respiratory diseases are strongly related to frequency patterns. However, the sensitivity of SincNet to extreme quantization introduces additional complexity.
+[Heading 1] Approach 3
+[Heading 1] Mel Spectrogram to Quantized Vision Transformer
+[Heading 2] Overview
+This approach converts respiratory audio into a two dimensional image called a Mel spectrogram. A Vision Transformer then processes the image and predicts the disease category.
+The architecture follows the same principle used in image classification.
+[Heading 2] Architecture
+[Heading 2] Input
+Input audio:
+	
+Respiratory waveform 	
+Converted into:
+	
+Log Mel spectrogram 	
+Typical dimensions:
+	
+128 frequency bins 	
+	
+128 time frames 	
+[Heading 2] Output
+Predicted disease classes:
+	
+Healthy 	
+	
+Pneumonia 	
+	
+Asthma 	
+	
+Chronic Obstructive Pulmonary Disease 	
+[Heading 2] Role of Individual Components
+[Heading 3] Fast Fourier Transform
+Converts time domain signals into frequency domain signals.
+[Heading 3] Mel Filter Bank
+Compresses frequency information according to human hearing characteristics.
+[Heading 3] Vision Transformer
+Processes the spectrogram as an image.
+It learns:
+	
+Texture patterns 	
+	
+Frequency distributions 	
+	
+Temporal relationships 	
+[Heading 2] Quantization
+This architecture is highly compatible with Quantization Aware Training.
+Possible quantization levels:
+	
+Integer 8 bit 	
+	
+Four bit 	
+	
+One point five eight bit 	
+Transformers generally maintain good performance after quantization.
+[Heading 2] Effect of 1.58 Bit Quantization
+Expected benefits:
+	
+Major reduction in model size 	
+	
+Faster inference 	
+	
+Lower memory requirements 	
+Expected drawbacks:
+	
+Reduced representation capacity 	 	
+	
+Potential decrease in classification accuracy 	
+[Heading 2] Expected Model Size
+Approximate sizes:
+	
+Floating Point model: 15 to 40 	megabytes 	
+	
+Integer 8 bit model: 5 to 10 	megabytes 	
+	
+One point five eight bit model: 2 to 4 megabytes 	
+[Heading 2] Advantages
+	
+Mature and well studied 	approach 	
+	
+Excellent compatibility with 	transformers 	
+	
+Easy multimodal integration 	with medical images 	
+	
+Very suitable for quantization 	
+[Heading 2] Limitations
+	
+Requires handcrafted 	preprocessing 	
+	
+Fast Fourier Transform 	increases computational cost 	
+	
+Some information may be lost 	during conversion 	
+	
+Lower research novelty 	
+[Heading 2] Suitability for the Project
+This approach is the strongest engineering solution. It simplifies integration with Vision Transformers and quantization pipelines. However, because the model relies on handcrafted features, it provides less opportunity to study feature loss and raw audio learning.
+[Heading 1] Comparative Analysis
+[Heading 1] Final Recommendation
+Among the three architectures, the Raw Audio to One Dimensional Convolutional Neural Network to Quantized Transformer architecture provides the best balance between accuracy, edge deployment, quantization, and research contribution.
+The Raw Audio to SincNet architecture is the most interesting from a scientific perspective because it directly learns frequency information from respiratory signals. However, its sensitivity to aggressive quantization introduces additional challenges.
+The Mel Spectrogram to Quantized Vision Transformer architecture is the simplest and most mature option. It offers excellent compatibility with transformer based models but depends heavily on handcrafted preprocessing techniques.
+For the first phase of the project, the recommended workflow is:
+This strategy will allow a complete comparison of accuracy, feature preservation, quantization effects, memory usage, and inference performance on edge devices.
+Data and transformation : what features we are actually trying the model to learn , what features of sound are important for us : that will end up making classification :
+All three approaches receive the same input:
+The difference is what features each model extracts from the sound.
+[Heading 1] What information exists inside lung sounds?
+A lung sound is not just "noise". Doctors identify diseases by listening to specific properties of the sound.
+The important features are:
+[Heading 2] 1. Frequency
+This answers:
+Which pitches are present?
+Examples:
+	
+Wheezes often contain higher 	frequencies. 	
+	
+Crackles usually appear in 	lower frequency regions. 	
+	
+Healthy breathing has a different frequency distribution. 	
+The model may learn:
+Purpose:
+	
+Separate diseases. 	
+	
+Ignore irrelevant sounds. 	
+	
+Identify abnormal breathing. 	
+[Heading 2] 2. Time patterns
+This answers:
+When does the sound occur?
+Examples:
+	
+Crackles last for only a few 	milliseconds. 	
+	
+Wheezes continue for longer 	periods. 	
+	
+Some diseases appear only during inhalation. 	
+Purpose:
+	
+Detect breathing cycles. 	
+	
+Understand the order of events. 	 	
+	
+Differentiate short and long abnormalities. 	
+[Heading 2] 3. Energy and amplitude
+This answers:
+How strong is the sound?
+Examples:
+	
+Weak airflow. 	
+	
+Strong cough. 	
+	
+Sudden bursts. 	
+Purpose:
+	
+Detect airway blockage. 	
+	
+Measure breathing intensity. 	
+	
+Identify abnormal energy changes. 	
+[Heading 2] 4. Repetition and rhythm
+This answers:
+Does the abnormality repeat?
+Examples:
+Purpose:
+	
+Understand respiratory cycles. 	
+	
+Detect periodic diseases. 	
+[Heading 2] 5. Texture
+This is the hardest feature to explain.
+Doctors often describe sounds as:
+	
+rough 	
+	
+smooth 	
+	
+coarse 	
+	
+sharp 	
+	
+continuous 	
+Purpose:
+	
+Separate crackles from wheezes. 	 	
+	
+Identify disease signatures. 	
+[Heading 1] Approach 1
+[Heading 1] Raw Audio → 1D CNN → Quantized Transformer
+[Heading 2] What features are we trying to learn?
+[Heading 3] The CNN learns local features:
+	
+crackles 	
+	
+wheezes 	
+	
+bursts 	
+	
+local frequency patterns 	
+	
+short events 	
+The CNN behaves like:
+[Heading 3] The Transformer learns global features:
+	
+breathing cycle 	
+	
+repetition 	
+	
+timing 	
+	
+long dependencies 	
+The Transformer behaves like:
+[Heading 2] What transformations happen?
+[Heading 3] Input
+[Heading 3] Conv1D transformation
+The CNN converts:
+into:
+For example:
+[Heading 3] Transformer transformation
+The Transformer converts:
+into:
+It learns:
+[Heading 2] What do we hope to achieve?
+We hope to obtain:
+	
+automatic feature learning 	
+	
+long-term understanding 	
+	
+small model size 	
+	
+good quantization performance 	
+	
+edge deployment 	
+[Heading 1] Approach 2
+[Heading 1] Raw Audio → SincNet → CNN or Transformer
+[Heading 2] What features are we trying to learn?
+SincNet focuses mainly on frequencies.
+Unlike CNNs, SincNet explicitly learns:
+	
+important frequency bands 	
+	
+lung resonances 	
+	
+wheeze frequencies 	
+	
+crackle frequencies 	
+Suppose:
+It may learn:
+Another filter:
+may learn:
+[Heading 2] What transformations happen?
+[Heading 3] Step 1
+Raw audio:
+[Heading 3] Step 2
+Sinc filters:
+[Heading 3] Step 3
+Feature maps:
+[Heading 3] Step 4
+CNN or Transformer:
+The upper layers combine frequencies into diseases.
+[Heading 2] What do we hope to achieve?
+We hope:
+	
+the model discovers medically 	meaningful frequencies 	
+	
+the model uses fewer parameters 	 	
+	
+the system becomes efficient 	
+	
+we preserve lung information better than Mel spectrograms 	
+[Heading 1] Approach 3
+[Heading 1] Mel Spectrogram → Quantized Vision Transformer
+[Heading 2] What features are we trying to learn?
+The model no longer sees sound.
+Instead, it sees an image.
+The image contains:
+	
+frequency 	
+	
+time 	
+	
+energy 	
+The model learns:
+	
+visual patterns 	
+	
+shapes 	
+	
+textures 	
+	
+bright and dark regions 	
+A wheeze may look like:
+A crackle may look like:
+The Vision Transformer learns these visual structures.
+[Heading 2] What transformations happen?
+[Heading 3] Step 1
+Raw audio:
+[Heading 3] Step 2
+Fast Fourier Transform
+We move from:
+to:
+[Heading 3] Step 3
+Mel transformation
+The system compresses frequencies.
+[Heading 3] Step 4
+Log transformation
+Energy becomes more balanced.
+[Heading 3] Step 5
+Spectrogram image:
+[Heading 3] Step 6
+Vision Transformer
+The image is split into patches:
+The Transformer studies:
+	
+lines 	
+	
+textures 	
+	
+patterns 	
+[Heading 2] What do we hope to achieve?
+We hope:
+	
+to reuse powerful image models 	
+	
+to quantize transformers easily 	 	
+	
+to combine audio and X-rays 	later 	
+	
+to achieve good performance on edge devices 	
+[Heading 1] The real difference between the three methods
+[Heading 1] The most important sentence for your report
+The three approaches differ not in their final objective, since all aim to classify respiratory diseases, but in the way they represent and extract information from lung sounds. The CNN–Transformer architecture learns acoustic features directly from raw waveforms, SincNet emphasizes frequency-specific patterns using learnable filters, and the Mel Spectrogram–Vision Transformer pipeline converts sound into visual representations that can be processed using image-based models.
+[Heading 1] Comparison of Learned Features in Candidate Architectures
+Although all three architectures aim to classify respiratory diseases, they differ significantly in the type of information they extract from lung sounds. The choice of feature representation directly affects classification accuracy, model interpretability, quantization performance, and deployment on edge devices.
+[Heading 2] Raw Audio → One Dimensional Convolutional Neural Network → Quantized Transformer
+This architecture learns features directly from the raw waveform without relying on handcrafted signal processing techniques. The One Dimensional Convolutional Neural Network (1D CNN) extracts local acoustic patterns, while the Transformer learns long-range dependencies across the respiratory cycle.
+[Heading 3] Features learned
+The model attempts to learn:
+	
+Crackles and wheezes 	
+	
+Local frequency patterns 	
+	
+Amplitude variations 	
+	
+Breathing rhythm 	
+	
+Temporal relationships 	
+	
+Interactions between multiple respiratory events 	
+The convolutional layers focus on short-term features, whereas the Transformer captures global patterns that span several seconds.
+[Heading 3] Advantages of the learned features
+	
+No manual feature engineering 	is required. 	
+	
+The network learns 	task-specific features automatically. 	
+	
+Long-range dependencies in 	breathing cycles can be captured effectively. 	
+	
+The learned representations can 	adapt to different diseases and datasets. 	
+	
+The extracted features are 	highly compatible with transformer architectures and quantization 	methods. 	
+	
+The architecture provides strong flexibility for future 	improvements. 	
+[Heading 3] Limitations of the learned features
+	
+The model does not explicitly 	know which frequencies are medically important and must discover 	them during training. 	
+	
+Important respiratory patterns 	may be lost if the convolutional layers compress the signal too 	aggressively. 	
+	
+Large datasets are generally 	required for stable feature learning. 	
+	
+The learned features are more difficult to interpret 	compared to frequency-based approaches. 	
+For this project, this architecture offers the best balance between feature learning capability, edge deployment, and compatibility with Quantization Aware Training (QAT).
+[Heading 2] Raw Audio → SincNet → Convolutional Neural Network or Transformer
+SincNet introduces domain knowledge into the learning process by constraining the first layer to behave as a set of learnable band-pass filters. Instead of learning arbitrary filters, the model learns the frequency ranges that are most relevant to respiratory diseases.
+[Heading 3] Features learned
+The model primarily focuses on:
+	
+Low-frequency breathing sounds 	
+	
+Wheeze frequencies 	
+	
+Crackle frequencies 	
+	
+Harmonic structures 	
+	
+Spectral signatures of diseases 	 	
+	
+Temporal patterns extracted by later layers 	
+Unlike standard convolutional networks, SincNet explicitly emphasizes medically meaningful frequency information.
+[Heading 3] Advantages of the learned features
+	
+Respiratory diseases are 	strongly linked to frequency patterns, making these features highly 	relevant. 	
+	
+The model requires fewer 	trainable parameters in the early layers. 	
+	
+Feature extraction is more 	interpretable from a medical perspective. 	
+	
+Important frequency bands can 	be analyzed and visualized. 	
+	
+The architecture preserves acoustic information that may 	be lost in handcrafted representations. 	
+[Heading 3] Limitations of the learned features
+	
+The feature extraction process 	is heavily dependent on precise filter parameters. 	
+	
+Aggressive quantization may 	distort the learned frequency responses. 	
+	
+The model places greater 	emphasis on spectral information than on long-term temporal 	relationships. 	
+	
+The architecture may require 	additional CNN or Transformer layers to capture breathing cycles 	effectively. 	
+	
+Training can be more sensitive to initialization and 	hyperparameter selection. 	
+For lung disease classification, SincNet provides one of the most medically meaningful feature representations, but its compatibility with extreme quantization remains an important challenge.
+[Heading 2] Mel Spectrogram → Quantized Vision Transformer
+This architecture transforms respiratory audio into a two-dimensional image before classification. The Vision Transformer processes visual patterns rather than the original waveform.
+[Heading 3] Features learned
+The model learns:
+	
+Time-frequency patterns 	
+	
+Spectral textures 	
+	
+Energy distributions 	
+	
+Geometric structures in the 	spectrogram 	
+	
+Relationships between neighboring frequency regions 	
+Instead of learning directly from sound, the model learns from the visual representation produced by the Mel transformation.
+[Heading 3] Advantages of the learned features
+	
+The representation is stable 	and well understood. 	
+	
+Visual patterns are often 	easier to interpret and analyze. 	
+	
+Existing Vision Transformer 	architectures can be reused with minimal modification. 	
+	
+The learned features are highly 	compatible with quantization. 	
+	
+The same transformer architecture can potentially process 	both audio and medical images. 	
+[Heading 3] Limitations of the learned features
+	
+The Mel transformation removes 	part of the original waveform information. 	
+	
+The representation is 	constrained by human-designed signal processing techniques. 	
+	
+Fine temporal details may 	disappear during spectrogram generation. 	
+	
+Important disease 	characteristics outside the selected frequency bands may be 	weakened. 	
+	
+The model learns image patterns rather than the physical 	properties of respiratory sounds. 	
+For practical deployment, this approach offers a mature and reliable feature representation. However, because the features are generated through handcrafted preprocessing, it provides less flexibility for studying information loss and end-to-end feature learning.
+From the perspective of feature extraction, the three architectures represent different philosophies. The CNN–Transformer architecture aims to discover all relevant patterns automatically, SincNet guides the model toward medically meaningful frequency bands, and the Mel Spectrogram–Vision Transformer pipeline converts sound into a visual problem that can leverage advances in computer vision. For this project, the most important question is not which method learns the largest number of features, but which method preserves the respiratory information necessary for accurate diagnosis while remaining suitable for quantization and edge deployment.
+.
+Annex B :
+[Heading 3] Why frequency matters in lung sound diagnosis
+Monitoring and analysis of lung sounds remotely — Explains the acoustic basis for frequency-based classification: wheezes have a pathologic frequency between 400 and 1000 Hz and normal sounds differ in frequency profile from adventitious ones.
+ https://pmc.ncbi.nlm.nih.gov/articles/PMC3157943/ ScienceDirect
+Classification and analysis of non-stationary characteristics of crackle and rhonchus lung adventitious sounds — Gives specific disease-associated frequency bands; the frequency range of pneumonia was determined to be between 300 and 600 Hz.
+ https://www.sciencedirect.com/science/article/abs/pii/S1051200414000384 Frontiers
+Deep auscultation: Predicting respiratory anomalies and diseases via recurrent neural networks — Gives precise, citable frequency ranges: crackles span 60–2000 Hz with most informative content up to 1200 Hz, while wheezes are high-pitched continuous sounds with a dominant frequency of 400 Hz or higher. This is your strongest single citation for the "why frequency" section.
+ https://arxiv.org/pdf/1907.05708 uspto
+Abnormal Respiratory Sounds Classification Using Deep CNN Through Artificial Noise Addition (Frontiers) — Backs up fine-grained distinctions (e.g., fine crackles are short, roughly 5 ms, with high frequencies around 650 Hz), useful if you want to justify why the model needs fine time-frequency resolution, not just coarse features.
+ https://www.frontiersin.org/journals/medicine/articles/10.3389/fmed.2021.714811/full Physiopedia
+[Heading 3] The three architectures
+SincNet — "Speaker Recognition from Raw Waveform with SincNet" (Ravanelli & Bengio, 2018) — The original SincNet paper. Confirms the mechanism your report describes: only low and high cutoff frequencies are directly learned from data, in contrast to standard CNNs which learn every filter element. Cite this, not a blog summary.
+ https://arxiv.org/abs/1808.00158 arxiv
+Attention Is All You Need (Vaswani et al., 2017) — The foundational Transformer paper, needed to cite your Transformer-encoder stage in Approach 1.
+ https://arxiv.org/abs/1706.03762
+An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale (Dosovitskiy et al., 2020) — The original ViT paper for your Mel-spectrogram approach. Important caveat to cite explicitly in your limitations section: ViT attains excellent results only when pre-trained on large amounts of data, and the model is known to lack CNNs' inductive bias, making it data-hungry — directly relevant to your small-dataset problem.
+ https://arxiv.org/abs/2010.11929 OpenReview
+AST: Audio Spectrogram Transformer (Gong, Chung & Glass, 2021) — The direct precedent for feeding spectrograms into a Transformer for audio (not vision) classification; supports your "audio as image" framing.
+ https://arxiv.org/abs/2104.01778
+[Heading 3] Quantization (BitNet / QAT / STE)
+The Era of 1-bit LLMs: All Large Language Models are in 1.58 Bits (Ma et al., 2024) — The core BitNet b1.58 paper. Cite it precisely: it matches half-precision baselines starting from a 3B parameter size, which you should state as the scale at which the claim is validated, since your model is much smaller.
+ https://arxiv.org/abs/2402.17764 Oxen
+Estimating or Propagating Gradients Through Stochastic Neurons for Conditional Computation (Bengio, Léonard & Courville, 2013) — The original Straight-Through Estimator (STE) paper, which your report references when describing how gradients pass through the quantization step during training.
+ https://arxiv.org/abs/1308.3432
+Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference (Jacob et al., 2018) — The standard reference for Quantization-Aware Training (QAT) in general (not ternary-specific); good to cite alongside BitNet to show you understand QAT predates and generalizes beyond 1.58-bit work.
+ https://arxiv.org/abs/1712.05877
+Low-Bit Quantization Favors Undertrained LLMs (2024) — Directly supports the caveat I raised earlier: models with larger sizes or fewer training tokens experience less quantization-induced degradation, whereas smaller, more thoroughly trained models suffer more. Cite this in your limitations/risk section — it's exactly the argument you need for scientific honesty about your small model size.
+ https://arxiv.org/pdf/2411.17691 arxiv
+[Heading 3] LoRA / QLoRA (relevant if you fine-tune any pretrained component)
+LoRA: Low-Rank Adaptation of Large Language Models (Hu et al., 2021) — The original LoRA paper. Relevant if any part of your pipeline (e.g., a pretrained AST or ViT backbone) gets fine-tuned rather than trained from scratch — LoRA lets you adapt it cheaply instead of retraining the whole thing.
+ https://arxiv.org/abs/2106.09685
+QLoRA: Efficient Finetuning of Quantized LLMs (Dettmers et al., 2023) — Shows LoRA combined with 4-bit quantization; relevant precedent if you want to argue for combining your ternary backbone with a small trainable adapter rather than fully retraining from scratch each time.
+ https://arxiv.org/abs/2305.14314
+[Heading 3] Dataset
+A Respiratory Sound Database for the Development of Automated Classification (Rocha et al., 2018/2019) — The mandatory citation for ICBHI 2017 if you use it. This is the official citation given by the challenge organizers.
+ https://link.springer.com/chapter/10.1007/978-981-10-7419-6_6 (original) and https://doi.org/10.1088/1361-6579/ab03ea (Physiological Measurement, 2019 — cite this one per the official challenge page)
+[Heading 3] Directly relevant prior work on your exact task (also useful as "related work" citations)
+Lung-SRAD: Spectral-Aware Regularized Audio DASS for Respiratory Sound Classification (2026) — State space model applied to ICBHI, most recent and closest match to your problem.
+ https://arxiv.org/html/2606.11922v1
+Patch-Mix Contrastive Learning with AST on Respiratory Sound Classification (2023) — Addresses small-dataset ICBHI training directly with augmentation + contrastive learning, reporting state-of-the-art performance on ICBHI, improving on the prior leading score by 4.08%.
+ https://arxiv.org/pdf/2305.14032 arxiv
+some other links :
+https://www.sciencedirect.com/science/article/pii/S1746809424002490?utm_source=chatgpt.com&__cf_chl_f_tk=RU.rcVe4X56lyxeK7L3ntZaOXwgEhjVi6ThwGgCgG4M-1783411728-1.0.1.1-2dR4nvNolN3yqdc49aGOhnCYc0VN7zvahnYOGR30wUo
+https://pmc.ncbi.nlm.nih.gov/articles/PMC9460101/
+https://ieeexplore.ieee.org/stamp/stamp.jsp?arnumber=9672158
+https://www.researchgate.net/publication/379521463_Performance_Analysis_of_Deep_Learning_Model-Compression_Techniques_for_Audio_Classification_on_Edge_Devices
+https://pmc.ncbi.nlm.nih.gov/articles/PMC8074359/
+https://arxiv.org/pdf/2504.17156
+https://www.nature.com/articles/s41598-025-34485-3
+https://www.sciencedirect.com/science/article/pii/S1746809423000137
+Approaches that could beat all three for your specific project:
+1. Lung-SRAD (Spectral-Aware State Space Model for Respiratory Sound Classification)
+ Applies a State Space Model (Mamba-family) instead of a Transformer directly to lung sound spectrograms, adding spectral-aware regularization to better preserve crackle/wheeze-sized local patterns that plain SSMs tend to blur. Built and tested specifically on ICBHI. This is the most directly relevant paper I found — same task, same dataset, more recent (2026).
+ Link: https://arxiv.org/html/2606.11922v1
+2. Patch-Mix Contrastive Learning with Audio Spectrogram Transformer (AST) on ICBHI
+ Doesn't change your architecture family, but solves your biggest unaddressed problem: ICBHI is tiny (~900 recordings) and Transformers are data-hungry. This method mixes spectrogram patches across samples as augmentation plus a contrastive objective, and reports the best published score on ICBHI at the time. Worth adopting as a training strategy regardless of which architecture you pick.
+ Link: https://arxiv.org/pdf/2305.14032
+3. Audio Mamba (AuM) / SSAMBA — Self-attention-free State Space Models for audio
+ Replaces your Transformer stage with a bidirectional Mamba backbone. Linear time/memory complexity instead of the Transformer's quadratic cost, matched or exceeded Transformer accuracy on several audio benchmarks, and is inherently friendlier to edge deployment since there's no attention matrix to quantize or store.
+ Link: https://www.alphaxiv.org/overview/2406.03344v1 (AuM) and https://arxiv.org/html/2405.11831 (SSAMBA)
+4. TC-ResNet / BC-ResNet — lightweight temporal-convolution networks
+ A proven alternative to your 1D CNN + Transformer stack for pure edge deployment. These are purpose-built for real hardware (demonstrated on mobile CPUs and Cortex-M4 microcontrollers), with reported large speedups over standard CNN baselines at equal or better accuracy. If your priority is guaranteed real-device feasibility over research novelty, this family is more de-risked than a from-scratch quantized Transformer.
+ Link: https://arxiv.org/pdf/1904.03814 (TC-ResNet) and https://arxiv.org/pdf/2106.04140 (BC-ResNet)
+5. BTC-ResNet with Stepwise Self-Knowledge Distillation
+ Directly targets your "quantization breaks the model" problem: a binary/extremely-quantized temporal ResNet paired with a distillation scheme specifically designed to recover the accuracy that extreme quantization normally destroys. This is a technique you could bolt onto whichever backbone you choose, not just a standalone architecture.
+ Link: not found as a direct arXiv/public link in my search — referenced in a TinyML biometrics survey (https://www.researchgate.net/publication/335829499) but I couldn't locate the original standalone paper, so treat the name as a search starting point rather than a confirmed citation.
+All of these papers are trying to answer one question:
+"How can we build a small, fast, and accurate model that can recognize diseases from lung sounds and run on edge devices?"
+Each paper solves a different problem.
+[Heading 1] 1. Lung-SRAD (2026)
+[Heading 3] What problem are they trying to solve?
+Normal Transformer models are powerful, but:
+	
+They are large. 	
+	
+They require a lot of memory. 	
+	
+They are expensive to run. 	
+	
+Mamba models are faster, but they sometimes lose small 	details in the sound. 	
+The problem is important because lung diseases are recognized by tiny sound patterns:
+	
+Crackles: 	short popping sounds. 	
+	
+Wheezes: continuous whistling sounds. 	
+If the model misses these sounds, it makes mistakes.
+[Heading 3] What did they do?
+They took:
+Then, they added a special technique called spectral-aware regularization.
+Its job is:
+"Do not forget the important frequencies."
+[Heading 3] What did they achieve?
+They showed that:
+	
+Mamba can work well for lung 	sounds. 	
+	
+It needs less computation than 	Transformers. 	
+	
+It keeps important crackle and wheeze information. 	
+[Heading 1] 2. Patch-Mix + AST
+[Heading 3] What problem are they solving?
+The ICBHI dataset is very small.
+It has only about 900 recordings.
+Transformers usually need millions of examples, so they overfit.
+[Heading 3] What did they do?
+They created new training samples by mixing pieces of two spectrograms.
+For example:
+Instead of:
+or
+they make:
+They also use contrastive learning, which teaches the model:
+	
+Similar sounds should stay 	close. 	
+	
+Different sounds should stay far apart. 	
+[Heading 3] What did they achieve?
+They achieved very high accuracy on the ICBHI dataset.
+The main lesson is:
+Better training methods can improve accuracy even without changing the model.
+[Heading 1] 3. Audio Mamba / SSAMBA
+[Heading 3] What problem are they solving?
+Transformers are slow.
+Suppose you have:
+A Transformer compares every sound sample with every other sample.
+This becomes extremely expensive.
+[Heading 3] What did they do?
+They replaced the Transformer with Mamba.
+So:
+Instead of:
+they use:
+[Heading 3] What did they achieve?
+They showed that:
+	
+Mamba is faster. 	
+	
+Mamba uses less memory. 	
+	
+Accuracy is similar to Transformers. 	
+This makes Mamba better for edge devices.
+[Heading 1] 4. TC-ResNet and BC-ResNet
+[Heading 3] What problem are they solving?
+Researchers asked:
+"Can we make a model that runs on phones and tiny chips?"
+[Heading 3] What did they do?
+They built very small CNN networks.
+Their models use:
+	
+Temporal convolutions. 	
+	
+Residual blocks. 	
+	
+Fewer parameters. 	
+[Heading 3] What did they achieve?
+They made models that:
+	
+Are very small. 	
+	
+Run quickly. 	
+	
+Work on microcontrollers and mobile devices. 	
+These models are safer choices if edge deployment is your highest priority.
+[Heading 1] 5. BTC-ResNet + Knowledge Distillation
+[Heading 3] What problem are they solving?
+When you compress a model:
+accuracy usually drops.
+[Heading 3] What did they do?
+Instead of compressing everything at once, they trained the model step by step:
+Each smaller model learns from the previous one.
+This process is called knowledge distillation.
+[Heading 3] What did they achieve?
+They showed that:
+	
+Extremely small models are 	possible. 	
+	
+Accuracy loss can be reduced. 	
+	
+Quantized models can still work well. 	
+[Heading 1] In one sentence, each paper says:
+	
+Lung-SRAD: 	"Mamba can replace Transformers for lung sounds." 	
+	
+Patch-Mix AST: 	"Good data augmentation solves the small-dataset problem." 	 	
+	
+Audio Mamba: 	"Mamba is faster and lighter than Transformers." 	
+	
+TC-ResNet / BC-ResNet: 	"Tiny CNNs run well on edge devices." 	
+	
+BTC-ResNet: "Smart training can save 	accuracy after quantization."
+https://chatgpt.com/share/6a608d9a-9ac0-83e8-b6aa-9d67a670f78d
+https://claude.ai/share/ea981fee-8b3f-4e67-9b4c-02a88a8e4f69
+https://share.gemini.google/Rz3hMIKv6IWL
+info on diff architecture :
+https://chatgpt.com/share/6a608dcd-9f00-83e8-9524-4c5050f5ec70
+https://chatgpt.com/share/6a608ddd-db50-83ee-b042-d8d64edb5207
+https://chatgpt.com/share/6a608dea-30d4-83e8-aa5e-626604cf3270
+https://chatgpt.com/share/6a608e0e-fda4-83e8-8da6-3e815d5ea4c4
+https://chatgpt.com/share/6a608e27-8554-83ee-8e12-842ff50e9a40
+info on features that we want to learn :
+https://share.gemini.google/zg8yC9DdHbES
+[TABLE]
+Rank | Method | Overall fit 				for your project
+🥇 | Raw Audio → 				1D CNN → Quantized Transformer | Best balance
+🥈 | Raw Audio → 				SincNet → CNN/Transformer | Most 				interesting scientifically
+🥉 | Mel 				Spectrogram → Quantized ViT | Best 				engineering solution
+4 | Raw Audio → 				LEAF → CNN/Transformer | Promising 				but complex
+[TABLE]
+Property | Raw Audio to 				1D CNN to Transformer | Raw Audio to 				SincNet | Mel 				Spectrogram to Vision Transformer
+Raw audio 				processing | Yes | Yes | No
+Uses 				handcrafted features | No | No | Yes
+Transformer 				compatibility | High | Medium | Very high
+Edge 				deployment | High | High | Medium
+Quantization 				support | Excellent | Moderate | Excellent
+One point 				five eight bit compatibility | High | Moderate | High
+Research 				novelty | High | Very high | Moderate
+Implementation 				complexity | Moderate | High | Low
+Medical 				interpretability | High | Very high | Medium
+[TABLE]
+Method | Main feature 				learned | Main goal
+Raw Audio → 				CNN → Transformer | Local sounds 				and breathing patterns | Learn 				everything automatically
+Raw Audio → 				SincNet → CNN | Frequency 				bands and medical sounds | Learn 				medically important frequencies
+Mel 				Spectrogram → ViT | Visual 				patterns in spectrograms | Convert 				sound into images

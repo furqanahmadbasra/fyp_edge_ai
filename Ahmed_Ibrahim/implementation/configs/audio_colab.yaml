@@ -1,0 +1,47 @@
+# Audio branch (lung sounds) on a Colab T4, trained on the preprocessed 5 s chunks of ICBHI + KAUH + BRACETS.
+# Paths come from the command line (see colab/audio_branch.ipynb). The model is the ternary raw-waveform design:
+# SincNet -> ternary residual 1D CNN -> 4 bidirectional state-space blocks -> attentive pooling.
+#
+# Choices, each with the evidence behind it (details in research/AUDIO_AND_PIPELINE_RESEARCH.md):
+#   bandpass 100-2000 Hz    The same band for every dataset. ICBHI has 122 of 126 patients on one device, KAUH's extended mode
+#                           and the 4 kHz vest differ in bandwidth; a raw-waveform model can otherwise recognise the dataset.
+#   dt_bc_precision int8    The projections that set the SSM step size, B and C stay INT8 (about +37 KB). Recurrent-state
+#                           and gate/projection outliers are the documented weak point of low-bit state-space models.
+#   adversarial 0.3         Dataset-adversarial head (gradient reversal): a mitigation, evaluated with the dataset probe and
+#                           leave-one-dataset-out; set 0 to ablate it.
+#   max_windows 2           At inference at most 2 windows (10 s) per recording: measured 462 ms per patient with all
+#                           three inputs on a 6-thread CPU, against 1,176 ms with 4 windows (target: under 500 ms).
+#   cross-validation        tools/audio_cv.py: patient-level folds instead of one 24-patient test set.
+
+paths:
+  output_dir: /content/runs/audio
+
+quant:
+  fp_warmup_steps: 300
+
+audio:
+  bandpass_low_hz: 100.0
+  bandpass_high_hz: 2000.0
+  dt_bc_precision: int8
+  adversarial_source_weight: 0.3
+  num_sources: 4
+  max_windows: 2
+
+loss:
+  label_smoothing: 0.05
+
+train:
+  device: auto
+  amp: true
+  batch_size: 16
+  num_workers: 2
+  lr: 1.0e-4
+  weight_decay: 0.1
+  warmup_steps: 100
+  epochs_teacher: 20
+  epochs_student: 20
+  patience: 6
+  log_every: 50
+  balanced_sampling: true
+  mixup_alpha: 0.2
+  mixup_prob: 0.5

@@ -1,0 +1,38 @@
+{
+  "visits": 14127,
+  "split_groups": 1325,
+  "years": {
+    "2016": 1987,
+    "2017": 1820,
+    "2018": 2440,
+    "2019": 2049,
+    "2020": 1909,
+    "2021": 1976,
+    "2022": 1946
+  },
+  "sources": {
+    "nhamcs": 14127
+  },
+  "label_counts": {
+    "normal": 6281,
+    "pneumonia": 1295,
+    "copd": 1062,
+    "other_respiratory": 5489
+  },
+  "missing_or_implausible_percent": {
+    "age": 0.0,
+    "resp_rate": 4.0,
+    "spo2": 4.0,
+    "temperature_c": 5.4,
+    "heart_rate": 4.7,
+    "sbp": 3.2,
+    "sex": 0.0
+  },
+  "complaints_naming_a_diagnosis_percent": 0.0,
+  "tokens_per_record": {
+    "mean": 8.37,
+    "min": 3,
+    "max": 12,
+    "empty_records": 0
+  }
+}

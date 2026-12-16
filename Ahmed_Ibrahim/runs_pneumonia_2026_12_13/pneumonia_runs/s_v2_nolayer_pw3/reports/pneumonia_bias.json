@@ -1,0 +1,56 @@
+{
+  "run_dir": "/content/drive/MyDrive/fyp_runs/text_pneumonia/s_v2_nolayer_pw3",
+  "margin": 0.03,
+  "teacher_val_pneumonia_recall": 0.5251798561151079,
+  "choice": {
+    "bias": 0.0,
+    "target_reached": true,
+    "target_recall": 0.49517985611510784,
+    "val": {
+      "accuracy": 0.5062376887721602,
+      "macro_f1": 0.45591281957401547,
+      "recall_0": 0.45892351274787535,
+      "recall_1": 0.6330935251798561,
+      "recall_2": 0.5267857142857143,
+      "recall_3": 0.5300353356890459,
+      "pneumonia_caught": 88,
+      "pneumonia_total": 139,
+      "pneumonia_precision": 0.2682926829268293
+    }
+  },
+  "test": {
+    "teacher": {
+      "accuracy": 0.5112994350282486,
+      "macro_f1": 0.4580467802847793,
+      "recall_0": 0.4535073409461664,
+      "recall_1": 0.5234375,
+      "recall_2": 0.584070796460177,
+      "recall_3": 0.5569395017793595,
+      "pneumonia_caught": 67,
+      "pneumonia_total": 128,
+      "pneumonia_precision": 0.2637795275590551
+    },
+    "student_argmax": {
+      "accuracy": 0.4865819209039548,
+      "macro_f1": 0.4351952498704379,
+      "recall_0": 0.44045676998368677,
+      "recall_1": 0.5546875,
+      "recall_2": 0.504424778761062,
+      "recall_3": 0.5177935943060499,
+      "pneumonia_caught": 71,
+      "pneumonia_total": 128,
+      "pneumonia_precision": 0.2282958199356913
+    },
+    "student_biased": {
+      "accuracy": 0.4865819209039548,
+      "macro_f1": 0.4351952498704379,
+      "recall_0": 0.44045676998368677,
+      "recall_1": 0.5546875,
+      "recall_2": 0.504424778761062,
+      "recall_3": 0.5177935943060499,
+      "pneumonia_caught": 71,
+      "pneumonia_total": 128,
+      "pneumonia_precision": 0.2282958199356913
+    }
+  }
+}

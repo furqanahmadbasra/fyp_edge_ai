@@ -1,0 +1,78 @@
+RESEARCH & DEVELOPMENT PROJECT 2026
+Ternary-Diagnostic
+1.58-bit Multimodal Edge Intelligence for Rural Healthcare
+PROJECT LEADS
+Ahmed Ibrahim
+Malik Muhammad Hassaan
+Furqan Ahmad Basra
+INSTITUTION
+School of Electrical Engineering &
+Computer Science (SEECS)
+NUST, Islamabad
+FOCUS AREA
+Efficient Multimodal Transformers
+Edge Quantization (1.58-bit)
+I. Abstract
+The Ternary-Diagnostic project addresses the critical "Intelligence Gap" in decentralized healthcare. We propose a 1.58-
+bit ternary neural network architecture that enables real-time multimodal analysis (Text, Vision, and Audio) on commodity
+hardware. By leveraging W1.58A8 quantization and External Episodic Memory, we demonstrate that high-precision
+medical diagnostics can be achieved offline, ensuring privacy, reducing latency, and democratizing access to clinical
+expertise in rural environments.
+II. Market Evidence & Justification
+📈
+Sector Valuation
+Healthcare AI to reach $164.16B by 2030 (49.1%
+CAGR). Most current solutions are cloud-locked.
+📱
+Edge Transformation
+Edge AI processor market growing to $10.32B by 2032,
+reflecting a shift toward on-device processing.
+🩺
+Adoption Rates
+By late 2026, 80% of initial diagnoses are projected to
+involve AI analysis for precision guidance.
+🌍
+Global Inclusion
+Multi-modal AI is bridging critical data gaps in
+emerging markets where network infrastructure is
+absent.
+III. Theoretical Foundations
+1. The 1.58-bit (Ternary) Paradigm
+Traditional models rely on FP16/BF16 weights, requiring millions of floating-point multiplications. Our system employs the BitNet
+b1.58 standard, constraining weights to {-1, 0, 1}. This reduces the computational complexity from Multiplication to simple
+Integer Addition/Subtraction, cutting energy consumption by up to 90% and memory usage by 10x.
+2. Audio-Vision Homogenization
+To ensure architectural uniformity, heart/lung sounds are pre-processed into Mel-Spectrograms. This allows a 1.58-bit Vision
+Transformer (ViT) to process auditory data as a 2D frequency map, eliminating the need for a separate audio-only architecture and
+simplifying the fusion pipeline.
+IV. System Architecture & Workflow
+
+INPUT_MODALITIES
+FFT Transformation
+Retrieval
+Per-Layer Injection
+Text: Symptoms/Notes Vision: X-Ray/Scan Audio: Stethoscope
+Mel-Spectrogram Map
+BitNet Encoder 1.58b
+ViT-1.58b Encoder
+ViT-1.58b Encoder
+SHARED LATENT SPACE
+Episodic Memory
+Conditioned 1.58-bit 
+Decoder
+Diagnostic 
+Recommendation
+PHASE 1: MULTI-TEACHER DISTILLATION
+Extracting knowledge from 16-bit experts (BioMedLM, Med-ViT) into our
+1.58-bit student model to maintain high accuracy despite compression.
+PHASE 2: EXTERNAL EPISODIC MEMORY
+Storing patient-specific context in a decoupled Key-Value structure,
+allowing the model to reference past scans without cloud syncing.
+V. Core Research References
+BitMar: Low-Bit Multimodal Fusion Read Paper
+ViT-1.58b: 1-bit Vision Transformers Read Paper
+BitNet b1.58: The Ternary LLM Era Read Paper
+FINAL YEAR PROJECT | 2026
+Ahmed Ibrahim • Malik Muhammad Hassaan • Furqan Ahmad Basra
+
+This document is property of the SEECS Research Group | NUST Islamabad
