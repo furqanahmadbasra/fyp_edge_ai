@@ -80,7 +80,8 @@ doc.revision_history([
      "FR-13 verified; Reviewed By table.", "1.3"],
     ["Team Ternary-Diagnostic", "2026-12-15", "Section 1.4 (what this plan is and how it meets the rubric); V-model, "
      "traceability heat map, results and status charts; input-quality and referral tests (258 tests); TC-S01 repeated; "
-     "defects D-15 to D-17; TC-P05 edge footprint of the members' pipelines on the team laptop (Section 6.2).", "1.4"],
+     "defects D-15 to D-17; TC-P05 edge footprint of the members' pipelines on the team laptop (Section 6.2). 16 Dec: "
+     "TC-S06, the members' pipelines run end to end in the engine (268 tests).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -204,6 +205,13 @@ nfr_tc = [
     ["TC-S04", "NFR-09", "Check the interface disclaimer text.", "States decision support, review by a health worker and "
      "no treatment advice.", "Pass"],
     ["TC-S05", "NFR-11", "Run the full suite on Linux (Colab).", "All tests pass.", "Planned"],
+    ["TC-S06", "FR-01, FR-08, FR-09, FR-14, FR-18, FR-21, NFR-08", "Run the members' own pipelines in the engine "
+     "(MemberPipelineEngine, --members): Furqan's audio predictor and Hassaan's radiograph pipeline unchanged, "
+     "checkpoints with random weights in their file formats, plus the text package; files and in-memory inputs; an "
+     "unusable radiograph; an empty request (10 automated tests).", "Branch outputs equal the members' own outputs, "
+     "mapped to the engine class order; the result is their average; referral follows each branch's own rule, the "
+     "quality check and the conflict rule; nothing written to disk.", "Pass (16 Dec, 10 of 10; log: "
+     "g2_documents/evidence/tc_s06/)"],
     ["TC-P01", "NFR-01", "Size report and package export in the deployment configuration.", "< 4 MB and >= 10x smaller "
      "than FP32.", "Pass (3.44 MB, 11.6x)"],
     ["TC-P02", "NFR-02, FR-03", "Median time of a diagnosis with a 20 s recording, a 1024 x 1024 radiograph and a record, "
@@ -375,11 +383,11 @@ doc.p(f"{sum(e['pass'] for e in _S01)} of {len(_S01)} cases passed. The first ru
 # ================================================================ 7
 doc.h1("7. Requirement-to-Test Coverage Matrix")
 tc_of = {r[0]: [f"TC-F{r[0][3:]}"] for r in FR if r[7]}
-extra = {"FR-01": ["TC-S01"], "FR-03": ["TC-P02"], "FR-13": ["TC-S01"], "FR-15": ["TC-E06"], "FR-20": ["TC-E02"],
-         "FR-21": ["TC-E07"], "FR-22": ["TC-E05"], "FR-23": ["TC-E02"],
+extra = {"FR-01": ["TC-S01", "TC-S06"], "FR-08": ["TC-S06"], "FR-09": ["TC-S06"], "FR-14": ["TC-S06"], "FR-18": ["TC-S06"], "FR-03": ["TC-P02"], "FR-13": ["TC-S01"], "FR-15": ["TC-E06"], "FR-20": ["TC-E02"],
+         "FR-21": ["TC-E07", "TC-S06"], "FR-22": ["TC-E05"], "FR-23": ["TC-E02"],
          "NFR-01": ["TC-P01", "TC-P05"], "NFR-02": ["TC-P02", "TC-P05"], "NFR-03": ["TC-E01", "TC-E02", "TC-E03"],
          "NFR-04": ["TC-E01", "TC-E02", "TC-E03"], "NFR-05": ["TC-E04"], "NFR-06": ["TC-E01"], "NFR-07": ["TC-S02"],
-         "NFR-08": ["TC-S03"], "NFR-09": ["TC-S01", "TC-S04"], "NFR-10": ["TC-P03", "TC-P05"], "NFR-11": ["TC-S05"],
+         "NFR-08": ["TC-S03", "TC-S06"], "NFR-09": ["TC-S01", "TC-S04"], "NFR-10": ["TC-P03", "TC-P05"], "NFR-11": ["TC-S05"],
          "NFR-12": ["TC-F17"], "NFR-13": ["TC-P04"]}
 state = {r[0]: ("Pass" if r[7] else "Planned") for r in FR}
 state.update({"FR-13": "Pass (TC-S01, 14 and 15 Dec)"})

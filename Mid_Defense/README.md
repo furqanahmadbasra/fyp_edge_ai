@@ -14,11 +14,11 @@ each member's folder (links below).
 | 2 | **Simulation film** | [2_Presentation/media/Ternary_Diagnostic_Simulation_Film.mp4](2_Presentation/media/Ternary_Diagnostic_Simulation_Film.mp4) (3 min 29 s) · [1.5× version](2_Presentation/media/Ternary_Diagnostic_Simulation_Film_1.5x.mp4) (2 min 19 s) | Recorded walk-through of the pipeline explorer, so nobody has to run anything during the defense |
 | 3 | **SRS + literature review** | [1_Documents/Ternary_Diagnostic_SRS_and_Literature_Review_v1.4.pdf](1_Documents/Ternary_Diagnostic_SRS_and_Literature_Review_v1.4.pdf) | Requirements (FR/NFR with targets), use cases, literature review (Section 7), change log |
 | 4 | **SDS** | [1_Documents/Ternary_Diagnostic_SDS_v1.4.pdf](1_Documents/Ternary_Diagnostic_SDS_v1.4.pdf) | Architecture, every branch step by step (5.11), edge deployment (5.6), design decisions vs alternatives (8) |
-| 5 | **Test Plan** | [1_Documents/Ternary_Diagnostic_Test_Plan_v1.4.pdf](1_Documents/Ternary_Diagnostic_Test_Plan_v1.4.pdf) | Test cases linked to requirements, 258 automated tests, edge benchmark TC-P05, coverage matrix, defect log |
+| 5 | **Test Plan** | [1_Documents/Ternary_Diagnostic_Test_Plan_v1.4.pdf](1_Documents/Ternary_Diagnostic_Test_Plan_v1.4.pdf) | Test cases linked to requirements, 268 automated tests, edge benchmark TC-P05, members' pipelines in the engine (TC-S06), coverage matrix, defect log |
 | 6 | **Baseline / MVS report** | [1_Documents/Ternary_Diagnostic_Baseline_MVS_Report_v1.4.pdf](1_Documents/Ternary_Diagnostic_Baseline_MVS_Report_v1.4.pdf) | What runs today, fallbacks, milestones, individual contributions |
 | 7 | **Literature-to-Design study (new)** | [LITERATURE_TO_DESIGN.md](LITERATURE_TO_DESIGN.md) (read on GitHub) · [1_Documents/…Literature_to_Design_v1.0.pdf](1_Documents/Ternary_Diagnostic_Literature_to_Design_v1.0.pdf) | For every step of every pipeline: which paper, what it showed, what we took, what we did **not** take and why, plus the alternatives we measured |
 | 8 | **Pipeline deep dives** | [3_Deep_Dives/](3_Deep_Dives/) | One per member, for defense Q&A: [Furqan (audio)](3_Deep_Dives/FURQAN_PIPELINE_DEEP_DIVE.pdf) · [Hassaan (X-ray)](3_Deep_Dives/HASSAAN_PIPELINE_DEEP_DIVE.pdf) · [Ahmed (text + engine)](3_Deep_Dives/AHMED_PIPELINE_DEEP_DIVE.pdf) |
-| 9 | Supporting material | [4_Supporting/](4_Supporting/) | Datasets summary, preparation guide, rubric playbook, defense Q&A log |
+| 9 | Supporting material | [4_Supporting/](4_Supporting/) | Datasets summary, preparation guide, rubric playbook, defense Q&A log, [project tracker](4_Supporting/PROJECT_TRACKER.md) (milestones, open items, owners), [stakeholder interview form](4_Supporting/Stakeholder_Interview_Form.md) (TBD-4) |
 
 Every document has a `.docx` (editable) next to the `.pdf`.
 
@@ -37,11 +37,11 @@ The full tables are in [LITERATURE_TO_DESIGN.md](LITERATURE_TO_DESIGN.md). In sh
 
 | Rubric criterion | Slides | Documents |
 |---|---|---|
-| Requirements | Problem and gap, requirements slide | SRS 2–6, Appendix C (19 dated changes) |
+| Requirements | Problem and gap, requirements slide | SRS 2–6, Appendix C (20 dated changes); clinician review form for TBD-4 |
 | Architecture and design | Architecture, decisions, RQ1 | SDS 2–9 (5.11 branch by branch), Literature-to-Design study |
 | Test strategy and traceability | Testing slide | Test Plan 3–8, coverage matrix, defect log |
-| MVS and technical feasibility | MVS, edge benchmark, film (B1) | Baseline/MVS report 4–5, Test Plan TC-P05 |
-| Progress and individual contribution | Progress, commits, team slides | Baseline/MVS report 6, deep dives |
+| MVS and technical feasibility | MVS, edge benchmark, film (B1) | Baseline/MVS report 4–5, Test Plan TC-P05 and TC-S06 (members' pipelines in the engine) |
+| Progress and individual contribution | Progress, commits, team slides | Baseline/MVS report 6, deep dives, project tracker |
 | Documentation quality | — | All: revision history, IEEE references, captions, AI-use disclosure |
 
 Full rubric: [../fyp_uni_rules/FYPD_Mid_Defence_Evaluation_Rubrics.md](../fyp_uni_rules/FYPD_Mid_Defence_Evaluation_Rubrics.md).
@@ -52,10 +52,11 @@ Full rubric: [../fyp_uni_rules/FYPD_Mid_Defence_Evaluation_Rubrics.md](../fyp_un
 |---|---|
 | Audio pipeline (Furqan) | [../Furqan_Basra/project_fyp/](../Furqan_Basra/project_fyp/) (start with its README) |
 | X-ray pipeline (Hassaan) | [../Malik_Hassaan/image_pipeline/](../Malik_Hassaan/image_pipeline/) |
-| Text branch and shared engine (Ahmed) | [../Ahmed_Ibrahim/implementation/](../Ahmed_Ibrahim/implementation/) · app: `python -m ternary_diagnostic app --package <exported .pt>` |
+| Text branch and shared engine (Ahmed) | [../Ahmed_Ibrahim/implementation/](../Ahmed_Ibrahim/implementation/) · app: `python -m ternary_diagnostic app --package <exported .pt>`; with the members' pipelines: `... app --members --audio-checkpoint <audio .pt> --image-checkpoint <image .pt> --package <text .pt>` |
 | Pipeline explorer (interactive, offline) | [../pipeline_explorer/index.html](../pipeline_explorer/index.html): open in a browser; `#tour` plays the guided film |
 | Edge benchmark (TC-P05) | [../Ahmed_Ibrahim/g2_documents/evidence/edge/edge_benchmark.json](../Ahmed_Ibrahim/g2_documents/evidence/edge/edge_benchmark.json) |
-| Test run (258 tests) | [../Ahmed_Ibrahim/g2_documents/build/junit_2026-12-15.xml](../Ahmed_Ibrahim/g2_documents/build/junit_2026-12-15.xml) |
+| Test run (268 tests, 16 Dec) | [../Ahmed_Ibrahim/g2_documents/build/junit_2026-12-16.xml](../Ahmed_Ibrahim/g2_documents/build/junit_2026-12-16.xml) |
+| Members' pipelines in the engine (TC-S06) | [../Ahmed_Ibrahim/g2_documents/evidence/tc_s06/](../Ahmed_Ibrahim/g2_documents/evidence/tc_s06/) |
 | Project status and open issues | [../Ahmed_Ibrahim/PROJECT_STATUS.md](../Ahmed_Ibrahim/PROJECT_STATUS.md) |
 | University rules (SOP, rubric, SRS template) | [../fyp_uni_rules/](../fyp_uni_rules/) |
 

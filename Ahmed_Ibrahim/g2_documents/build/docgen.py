@@ -80,6 +80,7 @@ def _no_split(row) -> None:
 class Doc:
     def __init__(self, title: str, kind: str, version: str = "1.4") -> None:
         self.title, self.kind, self.version = title, kind, version
+        self.captions: list[tuple[str, int, str, object]] = []  # (kind, number as Word will compute it, text, paragraph)
         self.d = Document()
         self._styles()
         section = self.d.sections[0]
@@ -244,8 +245,10 @@ class Doc:
         para.alignment = WD_ALIGN_PARAGRAPH.CENTER
         para.paragraph_format.keep_with_next = kind == "Table"
         para.add_run(f"{kind} ")
-        _field(para, f"SEQ {kind} \\* ARABIC", "1")
+        number = 1 + sum(1 for c in self.captions if c[0] == kind)
+        _field(para, f"SEQ {kind} \\* ARABIC", str(number))
         para.add_run(f": {text}")
+        self.captions.append((kind, number, text, para))
 
     def figure(self, filename: str, caption: str, width_cm: float = 16.0) -> None:
         para = self.d.add_paragraph()
@@ -329,8 +332,70 @@ class Doc:
                                     "takes full responsibility for the document and the code."],
         ], widths=[3.5, 12.5], caption=None)
 
+    def reference_floats(self) -> list[str]:
+        """Make sure every table and figure is referred to in the text (rubric: diagrams referenced in the text).
+
+        A caption whose number no body paragraph mentions gets a reference: "(Table n)" appended to the body paragraph
+        just before it when that paragraph is ordinary text in the same section, otherwise a short sentence
+        "Table n lists ..." / "Figure n shows ..." inserted before it. Returns what was added, for the build log.
+        """
+        import re
+        from docx.text.paragraph import Paragraph
+        cap_ids = {id(c[3]._p) for c in self.captions}
+        body = [p for p in self.d.paragraphs if id(p._p) not in cap_ids]
+        mentioned: set[tuple[str, int]] = set()
+        for p in body:
+            for kind, nums in re.findall(r"\b(Table|Figure)s? ((?:\d+(?:\s*(?:-|–|to|and|,)\s*)?)+)", p.text):
+                parts = [int(x) for x in re.findall(r"\d+", nums)]
+                if re.search(r"\d\s*(?:-|–|to)\s*\d", nums) and len(parts) == 2:
+                    parts = list(range(parts[0], parts[1] + 1))
+                mentioned.update((kind, n) for n in parts)
+        added = []
+        for kind, n, text, para in self.captions:
+            if (kind, n) in mentioned:
+                continue
+            prev = para._p.getprevious()
+            while prev is not None and prev.tag.endswith("}p") and (
+                    not "".join(t.text or "" for t in prev.iter() if t.tag.endswith("}t")).strip()):
+                prev = prev.getprevious()  # skip empty paragraphs and the picture paragraph of a figure
+            target = None
+            if prev is not None and prev.tag.endswith("}p"):
+                pp = Paragraph(prev, para._parent)
+                style = pp.style.name if pp.style is not None else ""
+                if style in ("Normal", "Body Text") and id(prev) not in cap_ids and pp.text.strip():
+                    target = pp
+            ref = f"{kind} {n}"
+            if target is not None:
+                runs = target.runs
+                last = runs[-1]
+                m = re.search(r"([.:;])\s*$", last.text)
+                if m:
+                    last.text = last.text[:m.start()] + f" ({ref})" + m.group(1)
+                else:
+                    target.add_run(f" ({ref})")
+                added.append(f"{ref}: appended to the paragraph before it")
+            else:
+                verb = "lists" if kind == "Table" else "shows"
+                low = lambda x: x[0].lower() + x[1:] if x[:2] != x[:2].upper() else x
+                head, _, tail = text.rstrip(".").partition(": ")
+                if "(" in head and ")" not in head:  # the colon sits inside brackets: do not split there
+                    head, tail = text.rstrip("."), ""
+                if tail:  # "Lung-sound pipeline: alternatives compared" -> "... alternatives compared for the lung-sound pipeline"
+                    phrase = f"{low(tail)} for the {low(head)}"
+                else:
+                    phrase = low(head)
+                if not phrase.split(" ", 1)[0].lower() in ("the", "a", "an", "how", "where", "what", "which", "who"):
+                    phrase = "the " + phrase
+                new = para.insert_paragraph_before(f"{ref} {verb} {phrase}.")
+                new.style = self.d.styles["Normal"]
+                new.paragraph_format.keep_with_next = True
+                added.append(f"{ref}: new sentence")
+        return added
+
     def save(self, name: str) -> Path:
         from paths import DOCS
+        for line in self.reference_floats():
+            print("   ref:", line)
         path = DOCS / name
         self.d.save(path)
         return path

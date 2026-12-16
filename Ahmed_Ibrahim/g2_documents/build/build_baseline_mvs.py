@@ -24,8 +24,8 @@ doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-14", "Local interface demonstrated with the trained text student (TC-S01, 8 of "
      "8 cases); demonstration steps and milestone M3 updated; Reviewed By table.", "1.3"],
     ["Team Ternary-Diagnostic", "2026-12-15", "MVS reports an answer-or-refer decision and the quality of each input; "
-     "258 automated tests; audio results of 13-15 Dec (calibration, referral gate); edge footprint of the members' "
-     "pipelines on the team laptop (Section 5). 16 Dec: results summarised in one table with the full tables kept in the Test Plan only; commit counts updated.", "1.4"],
+     "258 automated tests (268 on 16 Dec, with TC-S06); audio results of 13-15 Dec (calibration, referral gate); edge footprint of the members' "
+     "pipelines on the team laptop (Section 5). 16 Dec: results summarised in one table with the full tables kept in the Test Plan only; commit counts updated; members' pipelines run in the engine (Section 4.2, TC-S06).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -163,18 +163,27 @@ doc.bullets([
     "through all seven input combinations and an empty request on 14 December 2026 (TC-S01, 8 of 8 cases passed; "
     "screenshots in SDS Section 6.4).",
     "The radiograph branch runs end to end with a first trained model (Section 2.3).",
+    "The members' own pipelines run inside the engine (16 December 2026): MemberPipelineEngine passes the recording "
+    "to Furqan's audio predictor and the radiograph to Hassaan's six-step pipeline, both unchanged, maps their classes "
+    "into the engine order, averages the available branches with the text branch and applies the referral rules. "
+    "TC-S06 (10 automated tests) checks that each branch output equals the member's own output and that the result "
+    "is their average; it uses checkpoints with random weights in the members' file formats, because the trained "
+    "files have not yet been handed over for integration.",
     "The MVS assembly tool (tools/build_mvs_package.py) joins three separately trained student checkpoints into one "
     "package with equal fusion weights, i.e. averaging, and is covered by an automated test.",
     "Size, latency and memory meet their targets with the deployment configuration (Section 5).",
 ])
 doc.h2("4.3 Steps to the Live Demonstration")
 doc.table(["Step", "Action", "Owner", "Evidence produced"], [
-    ["1", "Run the text, radiograph and audio Colab notebooks (trial mode first, then full)", "Ahmed, Hassaan, Furqan",
-     "Reports with intervals; student checkpoints on Drive"],
-    ["2", "Download the three student checkpoints", "All", "text, image and audio student files"],
-    ["3", "python tools/build_mvs_package.py --audio ... --image ... --text ... --out mvs.pt", "Ahmed",
+    ["1", "Hand over the trained audio file (best_ternary_1_58bit_audio_encoder_packed.pt, 0.438 MB) and the "
+     "radiograph checkpoint (image_best.pt) on the team Drive", "Furqan, Hassaan", "Both files on Drive"],
+    ["2", "python tools/build_demo_package.py <text student> text.pt (trained text branch)", "Ahmed",
      "Package with reload check"],
-    ["4", "pip install gradio; python -m ternary_diagnostic app --package mvs.pt", "All", "Local interface on 127.0.0.1"],
+    ["3", "pip install gradio; python -m ternary_diagnostic app --members --audio-checkpoint <audio file> "
+     "--image-checkpoint <image file> --package text.pt", "All", "Local interface on 127.0.0.1 with the three "
+     "trained branches"],
+    ["4", "Later, one package: tools/build_mvs_package.py once the branches are retrained in the engine format",
+     "All", "Single-file package"],
     ["5", "Demonstrate all seven combinations, a conflict case, an empty request and the timing with Wi-Fi off",
      "All", "TC-S01, TC-S02, TC-P02 with trained weights"],
 ], widths=[1.2, 7.8, 3.0, 4.0], caption="Steps to the MVS demonstration", size=8.5)
@@ -185,6 +194,9 @@ doc.table(["Risk", "Fallback", "Fallback tested by"], [
      "test_quantization_can_be_switched_off"],
     ["Learned fusion not ready in time", "Averaging of branch outputs (the MVS definition)",
      "test_mvs_package_averages_three_trained_branches"],
+    ["Members' models cannot be converted into one engine package in time", "Run their pipelines unchanged inside the "
+     "engine (MemberPipelineEngine, --members)", "test_all_three_member_pipelines_run_end_to_end and the other TC-S06 "
+     "tests"],
     ["Latency above 500 ms", "Window cap (2, or 1 on slow laptops)", "test_window_cap_is_evenly_spaced; TC-P02"],
     ["Ternary model below target", "INT8 post-training quantization of the teacher", "INT8 tests; end-to-end baseline run"],
     ["Dataset shortcut in audio", "Leave-one-dataset-out as headline; adversarial head",
@@ -209,15 +221,15 @@ doc.figure("pipe_edge_budget.png", "Edge budget of the three branch pipelines on
 # ================================================================ 6
 doc.h1("6. Project Execution")
 doc.h2("6.1 Planned and Completed Milestones")
-doc.table(["Milestone (proposal Table 8)", "Planned", "State on 13 Dec 2026", "Evidence"], [
+doc.table(["Milestone (proposal Table 8)", "Planned", "State on 16 Dec 2026", "Evidence"], [
     ["M1 Proposal, dataset access, label ontology", "Sem 7, Weeks 1-4", "Done", "Proposal defended; ontology module and "
      "tests"],
     ["M2 FP32 teachers and baselines; ternary encoders", "Sem 7, Weeks 5-12", "Text done (reproduced 13 Dec); audio teacher, FP32, "
      "INT8 and ternary done (9 Dec); radiograph first model (12 Dec), FP32 teacher pending", "runs_clean_2026_12_13/, "
      "runs_pneumonia_2026_12_13/, audio pipeline outputs, image results; tests"],
     ["M3 MVS; SRS, SDS, test plan; repository", "Sem 7, Weeks 13-17", "Documents done; repository on GitHub; interface "
-     "tested with the trained text package (14 Dec); one package with all three trained branches waits for the "
-     "adapters that load the audio (C12) and radiograph (C13) models into the engine", "This document set; commits; MVS tool"],
+     "tested with the trained text package (14 Dec); the members' pipelines run in the engine (16 Dec, TC-S06); "
+     "their trained checkpoints still have to be handed over for integration", "This document set; commits; MVS tool"],
     ["M4 Alignment, reliability heads, fusion", "Sem 8, Weeks 1-8", "Implemented and tested; training pending", "Tests"],
     ["M5 Evaluation, CPU benchmarking, application", "Sem 8, Weeks 9-11", "Benchmark and interface implemented", "Section 5; "
      "Test Plan 6.2"],
@@ -234,7 +246,7 @@ doc.table(["Member", "Branch / folder", "Version-control evidence", "Main contri
      "2026", "Six-step radiograph pipeline (input, quality check, CLAHE preprocessing, ternary ViT, decision rule, "
      "output); manifest builder with patient-level splits for ChestX-ray14, Kermany and TBX11K; GPU training with class "
      "weights; first trained model; validation threshold tuning; evaluation; tests"],
-    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "88 commits, 24 Nov to 16 Dec 2026 (earlier work, September to "
+    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "89 commits, 24 Nov to 16 Dec 2026 (earlier work, September to "
      "November, was kept outside version control until 24 November)", "Text branch end to end (NHAMCS cohort, tokenizer, "
      "teacher, ternary student, sweep, pneumonia experiments); integration package (quantization, fusion, export, engine, evaluation); Colab "
      "notebooks; Mid Defense documents"],
@@ -261,9 +273,15 @@ doc.table(["Date", "Decision", "Why it was needed"], [
      "patients"],
 ], widths=[2.0, 7.2, 6.8], caption="Main re-planning decisions", size=8)
 doc.bullets([
-    "**Progress tracking:** milestones are tracked in this report and in the monthly progress reports; work is versioned "
-    "on GitHub in one branch per member. Open defects (Test Plan Section 8) and TBD items (SRS Appendix B) are to be "
-    "entered as GitHub issues so that every item has an owner and a date.",
+    "**Progress tracking:** milestones are tracked in this report, in the monthly progress reports and in "
+    "Mid_Defense/4_Supporting/PROJECT_TRACKER.md, which lists every open item (defects, TBD items, checkpoints) with "
+    "an owner, a due date and its requirement or defect IDs. The tracker is under version control, so its history "
+    "shows how the plan moved; it is to be mirrored as GitHub issues and milestones. Work is versioned on GitHub in "
+    "one branch per member.",
+    "**Coordination:** the members' pipelines meet at two agreed points, the interface contract (SDS Section 6.1) and "
+    "the class order (FR-18), which the member engine now uses in code (TC-S06). Changes to another member's folder "
+    "have so far been made directly, without a review step; from 16 December they go through pull requests "
+    "reviewed by the folder's owner.",
     "**Contingencies:** Colab session limits (results saved to Drive after every phase), unavailable credentialed data "
     "(open NHAMCS used), too few pneumonia recordings (exact intervals, data requests drafted), slow fusion training "
     "(averaging as the MVS fusion).",

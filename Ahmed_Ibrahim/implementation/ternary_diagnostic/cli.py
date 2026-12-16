@@ -101,11 +101,31 @@ def cmd_benchmark(args) -> None:
     print(json.dumps({"threads": torch.get_num_threads(), **stats.as_dict()}, indent=2))
 
 
-def cmd_diagnose(args) -> None:
+def _engine(args):
+    """The engine package, or with --members the members' own audio and radiograph pipelines (export/members.py);
+    then --package, if given, supplies the triage-record branch."""
     from .export import DiagnosisEngine
+
+    if getattr(args, "members", False):
+        from .export.members import MemberPipelineEngine
+
+        return MemberPipelineEngine.from_checkpoints(args.audio_checkpoint, args.image_checkpoint, args.package)
+    if args.package is None:
+        raise SystemExit("--package is required (or --members with member checkpoints)")
+    return DiagnosisEngine.from_package(args.package)
+
+
+def _add_member_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--members", action="store_true",
+                        help="use the members' pipelines: Furqan's audio predictor and Hassaan's radiograph pipeline")
+    parser.add_argument("--audio-checkpoint", default=None, help="with --members: Furqan's packed ternary file")
+    parser.add_argument("--image-checkpoint", default=None, help="with --members: Hassaan's image checkpoint")
+
+
+def cmd_diagnose(args) -> None:
     from .models.text.tokenizer import TriageRecord
 
-    engine = DiagnosisEngine.from_package(args.package)
+    engine = _engine(args)
     fields = (args.age, args.sex, args.resp_rate, args.spo2, args.temperature, args.heart_rate, args.sbp)
     record = None
     if any(v is not None for v in fields) or args.complaint:
@@ -119,7 +139,14 @@ def cmd_diagnose(args) -> None:
 def cmd_app(args) -> None:
     from .app.gradio_app import main
 
-    main(["--package", args.package, "--port", str(args.port)])
+    argv = ["--port", str(args.port)]
+    if args.package:
+        argv += ["--package", args.package]
+    if args.members:
+        argv += ["--members"]
+        argv += ["--audio-checkpoint", args.audio_checkpoint] if args.audio_checkpoint else []
+        argv += ["--image-checkpoint", args.image_checkpoint] if args.image_checkpoint else []
+    main(argv)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -160,7 +187,8 @@ def build_parser() -> argparse.ArgumentParser:
     bench.set_defaults(func=cmd_benchmark)
 
     diagnose = sub.add_parser("diagnose", help="diagnose one patient")
-    diagnose.add_argument("--package", required=True)
+    diagnose.add_argument("--package", default=None, help="exported model package (.pt)")
+    _add_member_arguments(diagnose)
     diagnose.add_argument("--audio", default=None)
     diagnose.add_argument("--image", default=None)
     diagnose.add_argument("--age", type=float)
@@ -174,7 +202,8 @@ def build_parser() -> argparse.ArgumentParser:
     diagnose.set_defaults(func=cmd_diagnose)
 
     app = sub.add_parser("app", help="launch the local interface")
-    app.add_argument("--package", required=True)
+    app.add_argument("--package", default=None)
+    _add_member_arguments(app)
     app.add_argument("--port", type=int, default=7860)
     app.set_defaults(func=cmd_app)
     return parser

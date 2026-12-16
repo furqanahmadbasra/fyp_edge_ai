@@ -20,7 +20,9 @@ doc.revision_history([
      "Sustainable Development Goals (Section 6.4); FR-13 verified by demonstration (TC-S01); Reviewed By table.", "1.3"],
     ["Team Ternary-Diagnostic", "2026-12-15", "FR-07, FR-12 and FR-21 extended and implemented: input-quality status per "
      "input and an answer-or-refer decision with reasons; FR-04 states both resize rules; test counts from the run of "
-     "15 Dec (258 tests); defects D-15 to D-17.", "1.4"],
+     "15 Dec (258 tests); defects D-15 to D-17. 16 Dec: glossary extended (class names, radiograph, MVS, packed "
+     "size, edge device); hardware constraint states the measured footprint; change log entry for the members' "
+     "pipelines in the engine (268 tests).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -144,7 +146,7 @@ doc.table(["Stakeholder", "What they need", "How their input was obtained", "Req
     ["Patient", "Privacy; not being wrongly reassured; a referral when in doubt", "WHO guidance on ethics and governance of "
      "AI for health [49]", "NFR-08, NFR-09, FR-11, FR-21"],
     ["Referral clinician", "To see what each input said, how confident it was and whether the inputs disagree",
-     "Proposal Section 4.2 (result report); direct clinician review is item TBD-4", "FR-11, FR-12, NFR-06"],
+     "Proposal Section 4.2 (result report); direct clinician review is item TBD-4 (interview form: Mid_Defense/4_Supporting/Stakeholder_Interview_Form.md)", "FR-11, FR-12, NFR-06"],
     ["Supervisor and evaluation panel", "Honest evaluation against baselines, on patient-disjoint data, with every change "
      "recorded", "Proposal Defense and the monthly progress reviews", "FR-17, FR-20, FR-22, FR-23, Appendix C"],
     ["Dataset providers", "Use within the published terms, with attribution and no re-identification", "Terms of each "
@@ -374,7 +376,7 @@ _CROWS = [
     ["Dataset terms are respected", "Legal", "Manual review of each dataset's terms (Table 10); only de-identified public "
      "data; NHAMCS used for statistics only, without linkage", "Table 10; data/nhamcs/README.md", "Reviewed"],
     ["Runs on a CPU-only laptop within 4 MB", "Hardware", "Automated size test and CPU measurement",
-     "test_default_model_meets_the_size_targets; 3.44 MB, 462 ms (NFR-01, NFR-02)",
+     "test_default_model_meets_the_size_targets; integration package 3.44 MB, 462 ms; members' pipelines 2.45 MB, 389 ms (TC-P05)",
      _res(["test_default_model_meets_the_size_targets"])],
 ] 
 for _r in _CROWS: _r[3] = _r[3].replace("_", "_​")
@@ -521,6 +523,13 @@ doc.table(["Term", "Meaning"], [
     ["Leave-one-dataset-out", "Training on all datasets but one and testing on the one left out"],
     ["CLAHE", "Contrast-limited adaptive histogram equalisation [47]"],
     ["NHAMCS", "National Hospital Ambulatory Medical Care Survey (US CDC)"],
+    ["Radiograph / chest X-ray", "The same input; the documents use both words. The X-ray branch is owned by Hassaan"],
+    ["Class names", "Audio and X-ray branches: Healthy, COPD, Pneumonia (Others). Text branch and engine: normal, pneumonia, COPD, other respiratory. Healthy = normal; Others = other respiratory; the order adapter is FR-18"],
+    ["Answer or refer", "The system gives a class only when its confidence passes the class threshold; otherwise it refers the patient to a clinician"],
+    ["MVS", "Minimum viable solution: the smallest working system that runs the core use case end to end"],
+    ["State-space model, Mamba", "A sequence model that reads its input step by step through a learned recurrence, in linear time; Mamba makes the recurrence input-dependent"],
+    ["Packed size", "File size with ternary weights stored at 2 bits each (four weights per byte)"],
+    ["Edge device", "The computer at the clinic that runs the system offline; here an ordinary team laptop without a GPU"],
 ], widths=[4.0, 12.0], caption="Glossary")
 doc.h1("Appendix B: To Be Determined List")
 doc.numbered([
@@ -532,11 +541,14 @@ doc.numbered([
     "fields and the referral rule. Planned for Semester 8.",
     "TBD-5: Agreement within the team on how each member's branch pipeline exposes the interface of FR-18 (class order and "
     "256-dimensional embedding). Proposed on 13 December 2026: one class order (normal, pneumonia, COPD, other), "
-    "three-class branches map to it with 'other' not predicted, and the referral flag kept separate from the class.",
+    "three-class branches map to it with 'other' not predicted, and the referral flag kept separate from the class. "
+    "Implemented in the engine on 16 December 2026 (export/members.py, TC-S06); the members still have to confirm it.",
     "TBD-6: Radiograph design for the final system: DeiT-initialised, ChestX-ray14-pretrained encoder (SDS 5.3.2) to "
     "replace the first model trained from scratch; supervisor approval for TBX11K.",
     "TBD-7: Audio input rate at integration: the trained audio branch reads 4 kHz audio while FR-02 states 16 kHz for "
-    "the integration package; FR-02 to be revised when the audio branch is loaded into the engine.",
+    "the integration package. Since 16 December 2026 the engine passes the recording at its own rate to the audio "
+    "pipeline, which resamples it to 4 kHz (TC-S06); FR-02 is to be revised to 4 kHz when the audio branch is "
+    "retrained in the engine format.",
 ])
 doc.h1("Appendix C: Change Log since the Proposal Defense")
 doc.table(["Date", "Change", "Reason", "Affected"], CHANGES, widths=[2.0, 6.6, 5.4, 2.0],

@@ -40,7 +40,7 @@ powershell -File export_docs.ps1 -Dir <repo>\Mid_Defense\3_Deep_Dives -Filter "*
 
 ## Where the numbers come from
 
-- Tests: `build/junit_2026-12-15.xml`, 258 tests (`python -m pytest --junitxml=...` from `../implementation/`);
+- Tests: `build/junit_2026-12-16.xml`, 268 tests (`python -m pytest --junitxml=...` from `../implementation/`);
   the 13 Dec (233) and 4 Dec (227) runs are kept.
 - Audio: Furqan's run outputs under `Furqan_Basra/project_fyp/audio_pipeline/`.
 - Text: `../runs_clean_2026_12_13/` (selected run `s_v2_nolayer`) and `../runs_pneumonia_2026_12_13/`.

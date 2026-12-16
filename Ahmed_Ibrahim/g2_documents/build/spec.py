@@ -11,7 +11,7 @@ from collections import defaultdict
 from pathlib import Path
 
 JUNIT = Path(r"C:/Users/DELL/AppData/Local/Temp/claude/7a0800c8897795a9/28d955af-623b-4a7a-b856-c5b3b6e79583/scratchpad/g2/junit.xml")
-LOCAL_JUNIT = Path(__file__).resolve().parent / "junit_2026-12-15.xml"   # 258 tests; 13 Dec (233) and 4 Dec (227) kept
+LOCAL_JUNIT = Path(__file__).resolve().parent / "junit_2026-12-16.xml"   # 268 tests; 15 Dec (258), 13 Dec (233), 4 Dec (227) kept
 
 # ---------------------------------------------------------------------------------------------------------------
 # Functional requirements: id, feature, statement, priority, source, status, verification, automated test prefixes
@@ -22,7 +22,8 @@ FR = [
      "radiograph and a triage record, and shall reject a request that contains none of them with an explanatory message.",
      "High", "Proposal obj. 3; WHO IMCI workflow", "Implemented", "Test",
      ["test_system_accepts_every_input_combination", "test_engine_diagnoses_any_combination",
-      "test_cli_rejects_a_request_without_inputs"]),
+      "test_cli_rejects_a_request_without_inputs",
+      "test_member_engine_rejects_an_empty_request"]),
     ("FR-02", "Audio input", "The system shall convert a WAV recording of any sample rate and channel count to mono 16 kHz "
      "(integration package; the trained audio branch uses 4 kHz, TBD-7), "
      "apply the common 100-2000 Hz band, normalise the peak amplitude and cut 5 s windows with 50 % overlap; a shorter "
@@ -34,7 +35,8 @@ FR = [
     ("FR-04", "Radiograph input", "The system shall read PNG or JPEG radiographs (8 or 16 bit), convert them to grey "
      "scale, apply CLAHE and bring them to 224 x 224 pixels (integration package: letterbox, aspect ratio kept; trained "
      "radiograph branch: square resize, SDS 5.3).", "High",
-     "Proposal 5.2", "Implemented", "Test", ["test_image_preprocessing_and_augmentation", "test_kermany_patients_and_dataset"]),
+     "Proposal 5.2", "Implemented", "Test", ["test_image_preprocessing_and_augmentation", "test_kermany_patients_and_dataset",
+      "test_member_engine_accepts_in_memory_audio_and_images"]),
     ("FR-05", "Triage record", "The system shall accept age, sex, respiratory rate, SpO2, temperature (Celsius or "
      "Fahrenheit), heart rate, systolic blood pressure, checklist complaints and an optional free-text complaint; values "
      "outside physiological ranges and missing fields shall produce no token instead of an error.", "High",
@@ -67,17 +69,20 @@ FR = [
       "test_final_state_continues_the_scan", "test_mamba3_mixing_matches_explicit_recurrence", "test_ssd_mixer_is_causal",
       "test_selective_scan_mixer_shape_and_causality", "test_bidirectional_layer_sees_both_directions",
       "test_int8_side_projection_option", "test_deit_conversion_splits_qkv_and_sums_the_colour_channels",
-      "test_pretrained_weights_load_into_the_encoder", "test_modality_forward_outputs"]),
+      "test_pretrained_weights_load_into_the_encoder", "test_modality_forward_outputs", "test_audio_branch_is_furqans_predictor",
+      "test_image_branch_is_hassaans_pipeline"]),
     ("FR-09", "Fusion", "The system shall fuse only the available branches, weighting each by a learned reliability score, "
      "without replacing a missing input by zeros or imputed values.", "High", "Proposal obj. 3, RQ2", "Implemented", "Test",
      ["test_weights_are_a_softmax_over_available_modalities_only", "test_fusion_is_invariant_to_the_order_of_the_set",
-      "test_missing_inputs_do_not_influence_the_output", "test_encoders_run_only_on_available_rows"]),
+      "test_missing_inputs_do_not_influence_the_output", "test_encoders_run_only_on_available_rows",
+      "test_all_three_member_pipelines_run_end_to_end"]),
     ("FR-10", "Fusion", "Branch probabilities shall be calibrated by a temperature fitted on validation data, and the "
      "reliability heads shall be trained on validation data only.", "Medium", "Proposal 5.3", "Implemented", "Test",
      ["test_temperature_fit_recovers_overconfidence", "test_reliability_and_member_losses_respect_availability"]),
     ("FR-11", "Safety output", "The system shall raise a conflict warning when at least two available branches predict "
      "different classes, each with a probability of at least 0.7.", "High", "Proposal 4.2", "Implemented", "Test",
-     ["test_conflict_needs_two_confident_disagreeing_branches"]),
+     ["test_conflict_needs_two_confident_disagreeing_branches",
+      "test_conflict_needs_two_confident_branches_that_disagree"]),
     ("FR-12", "Result report", "Each result shall contain the predicted class, its confidence, the four class probabilities, "
      "the inputs used, each branch's probabilities, the fusion weights, the conflict flag, each input's quality status, "
      "the decision (answer or refer) with its reasons and the processing time; the decision is shown first.",
@@ -89,7 +94,8 @@ FR = [
      "Implemented", "Demonstration", []),
     ("FR-14", "Command line", "The system shall diagnose one patient from files given on the command line and print the "
      "result report as JSON.", "Medium", "Developer workflow", "Implemented", "Test",
-     ["test_cli_diagnose_prints_a_complete_report", "test_cli_rejects_a_request_without_inputs"]),
+     ["test_cli_diagnose_prints_a_complete_report", "test_cli_rejects_a_request_without_inputs",
+      "test_cli_diagnose_with_the_members_pipelines"]),
     ("FR-15", "Model package", "The system shall export a package with ternary weights packed at 2 bits and INT8 matrices, "
      "reload it into integer inference mode, and confirm that its probabilities differ from the trained model by less "
      "than 0.05; training-only heads shall not be exported.", "High", "Proposal obj. 4", "Implemented", "Test",
@@ -123,7 +129,8 @@ FR = [
      ["test_icbhi[", "test_kauh[", "test_chestxray14_priority", "test_kermany", "test_icd_codes",
       "test_visit_label_priority_and_normal",
       "test_chunk_pipeline_labels_are_mapped_to_the_ontology_without_swapping_copd_and_pneumonia",
-      "test_findings_vector_and_unmapped_images"]),
+      "test_findings_vector_and_unmapped_images",
+      "test_member_classes_map_into_the_engine_order"]),
     ("FR-19", "Dataset access", "The system shall read ICBHI 2017, KAUH, NIH ChestX-ray14, the Kermany paediatric set, the "
      "NHAMCS emergency-department files (and MIMIC-IV-ED if access is granted) and the preprocessed audio chunks of the "
      "audio pipeline.", "High", "Proposal Table 6, change log", "Implemented", "Test",
@@ -151,7 +158,8 @@ FR = [
      "High", "Safety analysis; Proposal Defense feedback", "Implemented", "Test",
      ["test_accuracy_rises_as_coverage_falls", "test_thresholds_come_from_validation_only",
       "test_good_inputs_without_rules_are_answered", "test_a_poor_input_is_kept_but_the_case_is_referred",
-      "test_low_confidence_is_referred", "test_poor_input_rule_can_be_switched_off"]),
+      "test_low_confidence_is_referred", "test_poor_input_rule_can_be_switched_off",
+      "test_unusable_radiograph_is_referred_not_called_healthy"]),
     ("FR-22", "Baselines", "The baselines of the proposal (FP32 teacher, INT8 post-training quantization, log-Mel ResNet-18, "
      "ResNet-18 and DenseNet-121, gradient-boosted trees, zero-imputation concatenation, probability averaging) and a "
      "product-of-experts fusion shall run on the same splits as the proposed model.", "High", "Proposal Table 2",
@@ -209,7 +217,7 @@ NFR = [
      "Met (automated); demonstration planned", ["test_inference_makes_no_network_connection"]),
     ("NFR-08", "Privacy", "Patient inputs are processed in memory and are not stored or transmitted by the application.",
      "No input written to disk", "High", "Test (TC-S03)", "No file opened for writing during a full diagnosis", "Met",
-     ["test_inference_writes_no_files"]),
+     ["test_inference_writes_no_files", "test_member_engine_writes_no_files"]),
     ("NFR-09", "Safety", "Outputs are structured decision support only: no generated text, no treatment advice, a visible "
      "disclaimer, a conflict warning and a referral option.", "All present in the interface", "High",
      "Test + demonstration", "Disclaimer text and conflict warning tested; since 15 Dec the interface shows the "
@@ -398,6 +406,11 @@ CHANGES = [
      f"{max(v['process_peak_mb'] for v in EDGE['branches'].values()):.0f} MB.",
      "The 4 Dec figures used the engine's reference encoders; the laptop is the target edge device.",
      "NFR-01, NFR-02, NFR-10"],
+    ["2026-12-16", "The members' own pipelines run inside the engine (export/members.py, option --members): "
+     "Furqan's audio predictor and Hassaan's radiograph pipeline unchanged, classes mapped to the engine order, "
+     "branches averaged as in the proposal's MVS, each branch's own referral rule kept (TC-S06).",
+     "The trained audio and radiograph models were built in separate pipelines and could not yet be packed into one "
+     "engine package.", "FR-01, FR-08, FR-09, FR-14, FR-18, FR-21"],
 ]
 
 # ---------------------------------------------------------------------------------------------------------------

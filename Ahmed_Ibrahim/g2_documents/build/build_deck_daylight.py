@@ -599,7 +599,7 @@ squares = "".join(f'<i class="{c}">{t}</i>' for c, t in [("fx", "✓")] * 12 + [
 add(f"""
 <div class="abs dark" style="left:120px;top:80px;width:440px;height:860px;padding:56px 50px">
   <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 15 Dec 2026</div>
-  <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">258</div><div class="lab soft-t">automated tests</div></div>
+  <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">268</div><div class="lab soft-t">automated tests</div></div>
   <div class="reveal" style="margin-top:40px"><div class="big mint-l" style="font-size:150px">0</div><div class="lab soft-t">failures</div></div>
   <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">83 s</div><div class="lab soft-t">full run on a laptop</div></div>
   <div class="reveal" style="margin-top:34px;font-size:20px;line-height:1.45;color:var(--cream);font-weight:600">Four levels: unit, integration, system, evaluation</div></div>
@@ -623,13 +623,13 @@ add(f"""
 # ================================================================ 14 MVS
 works = ["All 7 input combinations, from WAV, PNG, JPEG and typed vital signs to the report, on a CPU",
          "Riskiest idea proven on two branches: ternary text within 1.1 points of its teacher; ternary audio matches its teacher",
-         "Three separately trained branches join into one package by a tested tool",
+         "The members' own audio and X-ray pipelines run inside the engine, averaged with text (16 Dec, 10 tests)",
          "Size, latency, memory and offline targets met"]
 wk_html = "".join(f'<div class="reveal" style="display:flex;gap:22px;margin-bottom:30px;align-items:flex-start"><span class="dot M">✓</span>'
                   f'<p style="font-size:27px;line-height:1.4;color:var(--ink)">{w}</p></div>' for w in works)
 steps = [("Text (13 Dec) and audio (9 Dec) trained; X-ray re-evaluation (D-10)", "Running", "S"),
-         ("Download the three student checkpoints", "Next", "wt"),
-         ("build_mvs_package.py: join, average, reload", "Ready", "M"),
+         ("Members' pipelines in the engine, averaged (--members)", "Done", "M"),
+         ("Hand over the trained audio and X-ray files for integration", "Next", "wt"),
          ("Local interface on 127.0.0.1, tested with the text package", "Done", "M"),
          ("All 7 combinations + empty request: 8/8 (14 Dec); repeat with Wi-Fi off", "Tested", "M")]
 stp = "".join(f"""<div class="reveal" style="display:flex;align-items:center;gap:22px;padding:20px 0;border-top:{'0' if i == 0 else '1px solid rgba(255,255,255,.12)'}">
@@ -645,8 +645,9 @@ add(f"""
 {foot(14, [0, 1, 2])}
 """, "Presenter: Ahmed. The full inference path already runs end to end from real file formats, for all seven "
      "combinations of inputs. The riskiest idea, a ternary encoder that keeps its teacher's accuracy, is proven on the "
-     "text branch. The remaining steps are training runs on Colab; then one command joins the three students into the "
-     "demo package, and that tool is already covered by an automated test.")
+     "text branch. Since 16 December the engine also runs Furqan's audio pipeline and Hassaan's X-ray pipeline "
+     "unchanged and averages them with the text branch; ten automated tests check that. What remains is handing over "
+     "their trained files for integration.")
 
 # ================================================================ 15 risks
 risks = [("Ternary audio state-space model loses accuracy", "8-bit step-size and state projections; plain Mamba scan; full precision [21]",
@@ -712,7 +713,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "54 commits · 4 Oct to 15 
         ("MH", "Malik Muhammad Hassaan", "Chest X-ray branch", "4 commits · 29 Nov to 12 Dec", "S",
          ["Six-step pipeline: quality check, CLAHE, ternary ViT", "Manifests with patient-level splits: ChestX-ray14, Kermany, TBX11K",
           "GPU training, first trained model, tuned thresholds"]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "88 commits · 24 Nov to 16 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "89 commits · 24 Nov to 16 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student", "Quantization, fusion, export, engine, evaluation",
           "Colab notebooks and Mid Defense documents"])]
 tm = "".join(f"""<div class="abs card reveal" style="left:{120 + i * 570}px;top:300px;width:540px;height:610px;padding:40px 42px">
@@ -755,12 +756,12 @@ add(f"""
 # ================================================================ 19 conclusions
 concl = [("01", "One gap", "No compact model diagnoses from whichever of lung sound, X-ray and triage record a clinic has, offline.", "pers-t"),
          ("02", "RQ1, first answer", "Ternary students keep their teachers' accuracy: triage records within 1.1 macro-F1 points, lung sounds 0.678 against 0.672.", "sun-d"),
-         ("03", "A working system", "3.44 MB, 462 ms, 425 MB, no network; 258 tests pass; RQ2 code is ready for Semester 8.", "mint-t")]
+         ("03", "A working system", "3.44 MB, 462 ms, 425 MB, no network; 268 tests pass; RQ2 code is ready for Semester 8.", "mint-t")]
 cc = "".join(f"""<div class="reveal" style="display:flex;gap:28px;margin-bottom:34px"><div class="big {c}" style="font-size:78px;width:96px;font-style:italic">{n}</div>
 <div><div class="ct" style="font-size:44px">{t}</div><p class="cx" style="font-size:25px;margin-top:6px;color:var(--body)">{b}</p></div></div>"""
              for n, t, b, c in concl)
 docs = ["SRS and Literature Review v1.4", "System Design Specification v1.4", "Test Plan v1.4", "Baseline Verification and MVS Report v1.4",
-        "GitHub repository, 258 tests"]
+        "GitHub repository, 268 tests"]
 add(f"""
 {head("Conclusions", "One gap, two questions, and a <em>working system</em> on the way to answering both", w=1020, size=72)}
 <div class="abs" style="left:120px;top:400px;width:1000px">{cc}</div>
@@ -895,7 +896,7 @@ FILM = "media/Ternary_Diagnostic_Simulation_Film.mp4"          # relative to the
 FILM_POSTER = "media/Ternary_Diagnostic_Simulation_Film_poster.jpg"
 film_points = [("1", "One patient through all 21 components: lung sound, chest X-ray, triage record, fusion, report", "P"),
                ("✓", "Real: every preprocessing step as in each member's code, and the trained ternary text student", "M"),
-               ("~", "Simulated and labelled: audio and X-ray branch outputs (their trained models are not yet in the engine), and the reliability scores", "S"),
+               ("~", "Simulated and labelled: audio and X-ray branch outputs (their pipelines run in the engine, but their trained files are not yet handed over), and the reliability scores", "S"),
                ("▶", "3 min 29 s at normal speed; a 2 min 19 s version at 1.5× sits next to it in the media folder", "K")]
 add(f"""
 {head("Backup · simulation film", "One patient through <em>every component</em>, recorded from the pipeline explorer", y=60, size=64)}
@@ -963,7 +964,7 @@ MAIN_NOTES = {
         f"1.58-bit branches take {_packed:.2f} MB against {_fp32:.0f} MB in full precision. Peak memory is {_peak:.0f} MB, "
         f"{EDGE_BASELINE_MB:.0f} MB of which is Python and PyTorch. Honest limit: without a ternary kernel, 1.58-bit "
         "saves size, not time; the speed-up is Semester 8 work (backup slide).",
-    15: "[65 s] Test strategy: four levels, unit, integration, system and evaluation. 258 automated tests, 0 failures, 83 "
+    15: "[65 s] Test strategy: four levels, unit, integration, system and evaluation. 268 automated tests, 0 failures, 83 "
         "seconds on a laptop. Every test is mapped to a requirement ID and the Test Plan tables are generated from the "
         "JUnit report, so they cannot drift from the code. The chain shows one example, the offline requirement. All 37 "
         "requirements map to test cases with pass/fail criteria; the coverage matrix is Test Plan Section 7. Seventeen "
@@ -971,7 +972,8 @@ MAIN_NOTES = {
     16: "[70 s] The minimum viable solution, as defined in the proposal: three quantized encoders, each giving its own "
         "diagnosis, combined by averaging, offline in a local interface. It runs end to end today on real file formats, "
         "WAV, PNG, JPEG and typed vital signs, for all seven input combinations. The riskiest idea, a ternary encoder "
-        "that keeps its teacher's accuracy, is shown on text and audio. Live demo here if time allows; otherwise "
+        "that keeps its teacher's accuracy, is shown on text and audio, and the members' own audio and X-ray pipelines "
+        "now run inside the engine. Live demo here if time allows; otherwise "
         "play the simulation film (backup slide B1), one patient through every component.",
     17: "[45 s] The riskiest component is the ternary audio state-space model, because low-precision scans are fragile in "
         "the literature. Every remaining risk has a fallback that is already implemented and covered by a test, so no "

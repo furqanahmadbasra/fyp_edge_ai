@@ -22,7 +22,8 @@ doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-15", "Section 5.11 added: the three branch pipelines and the engine step by step as built, "
      "with step diagrams; run-time input-quality checks and referral decision (5.11.5); architecture figure shows "
      "the trained branch designs; Section 5.6 rewritten as performance and edge design with the members' pipelines "
-     "measured on the team laptop (Table and Figure 8).", "1.4"],
+     "measured on the team laptop (Section 5.6). 16 Dec: the members' pipelines run in the engine "
+     "(MemberPipelineEngine, component C7, Sections 5.11.4 and 10).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -142,7 +143,8 @@ doc.table(["ID", "Component", "Responsibility", "Code (ternary_diagnostic/)"], [
     ["C5", "Quantization", "Ternary and INT8 layers, integer path, 2-bit packing, size accounting", "quantization/"],
     ["C6", "Integration and fusion", "Projectors, shared adapter, prototypes, temperatures, reliability heads, set fusion, "
      "conflict detection", "models/fusion/, models/system.py"],
-    ["C7", "Runtime and interface", "DiagnosisEngine, Gradio interface, command line", "export/runtime.py, app/, cli.py"],
+    ["C7", "Runtime and interface", "DiagnosisEngine; MemberPipelineEngine (runs the members' own pipelines, C12 and "
+     "C13); Gradio interface; command line", "export/runtime.py, export/members.py, app/, cli.py"],
     ["C8", "Model package", "Export and reload of the deployable model", "export/package.py"],
     ["C9", "Data and splits", "Dataset readers, label ontology, patient-level splits, cross-validation folds, pseudo-sets",
      "data/"],
@@ -397,6 +399,15 @@ doc.h3("5.11.4 Integration engine at run time")
 doc.p("The engine receives whatever inputs the clinic has and runs the seven steps of Figure "
       "18 in order. Steps 4 and 5 use the untrained reliability heads with equal weights until the members' trained "
       "encoders are loaded into the package (Section 10).")
+doc.p("A second engine, MemberPipelineEngine (export/members.py, 16 December 2026), runs the members' own code without "
+      "changing it: the recording goes through Furqan Ahmad Basra's TernaryAudioPredictor (C12) and the radiograph "
+      "through Malik Muhammad Hassaan's ImagePipeline with his validation-tuned thresholds (C13); the triage record "
+      "goes through the text branch of the package. Each branch's classes are mapped into the engine order (FR-18), "
+      "the available branches are averaged, which is the MVS rule of the proposal, and the case is referred when a "
+      "branch's own safety rule refers it, an input fails the quality check or two confident branches disagree. It "
+      "returns the same result report, so the interface and the command line use it with the option --members. "
+      "TC-S06 tests it end to end with checkpoints in the members' file formats.",
+      bold_lead="Members' pipelines in the engine.")
 doc.figure("pipe_engine_runtime.png", "Integration engine: run-time steps from inputs to the answer or referral", 16.0)
 doc.table(["#", "Step", "What happens", "Code"],
           [[str(s["n"]), s["name"], s["what"], s["src"].replace(PIPE_ENGINE_ROOT, "")] for s in PIPE_ENGINE_STEPS],
@@ -584,12 +595,15 @@ doc.table(["Part", "Implemented", "Trained / measured", "Plan"], [
     ["Text branch (C1, C4)", "Yes", "Yes: teacher and ternary student on the clean NHAMCS cohort (reproduced 13 Dec); "
      "runs in the browser demonstration", "Pneumonia-weighted operating point; package with the other branches"],
     ["Audio branch (C12)", "Yes", "Yes: teacher, FP32, INT8 and 1.58-bit students (5-fold CV, 190 patients)",
-     "Adapter (4 kHz input, three classes) and loading into the engine"],
+     "Runs in the engine unchanged through MemberPipelineEngine (16 Dec, TC-S06); the trained 0.438 MB file is still "
+     "to be handed over for integration"],
     ["Audio reference encoder (C2)", "Yes", "No (fallback)", "Kept for comparison"],
     ["Radiograph branch (C13)", "Yes", "First model trained from scratch (12 Dec); evaluation re-run pending (D-10)",
-     "DeiT-initialised training (C3) to remove the dataset shortcut (D-11)"],
+     "Runs in the engine unchanged through MemberPipelineEngine with the tuned thresholds (TC-S06); DeiT-initialised "
+     "training (C3) to remove the dataset shortcut (D-11)"],
     ["Integration, fusion, engine, interface (C6, C7)", "Yes", "Runs end to end with any input combination (random and "
-     "partly trained weights); interface test TC-S01 passed on 14 Dec (8 of 8 cases)", "Fusion training after the three branches"],
+     "partly trained weights); interface test TC-S01 passed on 14 Dec (8 of 8 cases); the members' pipelines run end "
+     "to end in the engine with the MVS averaging rule (TC-S06, 16 Dec)", "Fusion training after the three branches"],
     ["Package, size, latency (C5, C8)", "Yes", "3.44 MB; 462 ms; 425 MB memory", "Repeat with trained weights"],
 ], widths=[3.8, 2.2, 5.6, 4.4], caption="Design and the minimum viable solution", size=8.5)
 

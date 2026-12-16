@@ -31,7 +31,7 @@ def v_model() -> str:
             ("Architecture (SDS 3-4)", "branches, engine, package"),
             ("Detailed design (SDS 5-6)", "layers, interfaces, data")]
     right = [("Evaluation / acceptance", "TC-E01 to TC-E07 on real data"),
-             ("System and performance tests", "TC-S01 to TC-S05, TC-P01 to TC-P04"),
+             ("System and performance tests", "TC-S01 to TC-S06, TC-P01 to TC-P05"),
              ("Integration tests", "training phases, fusion, export"),
              ("Unit tests", "quantizers, encoders, tokenizer, metrics")]
     w, h = 3.3, 0.66

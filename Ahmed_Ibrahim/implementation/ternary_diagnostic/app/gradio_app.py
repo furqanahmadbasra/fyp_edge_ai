@@ -89,10 +89,22 @@ def build_app(engine: DiagnosisEngine):
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Launch the local Ternary-Diagnostic interface")
-    parser.add_argument("--package", required=True, help="exported model package (.pt)")
+    parser.add_argument("--package", default=None, help="exported model package (.pt)")
     parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--members", action="store_true",
+                        help="use the members' pipelines (Furqan's audio, Hassaan's radiograph); --package then "
+                             "supplies the triage-record branch")
+    parser.add_argument("--audio-checkpoint", default=None)
+    parser.add_argument("--image-checkpoint", default=None)
     args = parser.parse_args(argv)
-    engine = DiagnosisEngine.from_package(args.package)
+    if args.members:
+        from ..export.members import MemberPipelineEngine
+
+        engine = MemberPipelineEngine.from_checkpoints(args.audio_checkpoint, args.image_checkpoint, args.package)
+    elif args.package:
+        engine = DiagnosisEngine.from_package(args.package)
+    else:
+        parser.error("--package is required (or --members with member checkpoints)")
     build_app(engine).launch(server_name="127.0.0.1", server_port=args.port, share=False)
 
 

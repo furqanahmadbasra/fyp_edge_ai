@@ -1,0 +1,82 @@
+{
+  "prediction": "pneumonia",
+  "confidence": 0.4483340818405151,
+  "probabilities": {
+    "normal": 0.19623727843761443,
+    "pneumonia": 0.4483340818405151,
+    "copd": 0.32389431066513064,
+    "other_respiratory": 0.031534346441427864
+  },
+  "modalities_used": [
+    "audio",
+    "image",
+    "text"
+  ],
+  "branch_probabilities": {
+    "audio": {
+      "normal": 0.2883,
+      "pneumonia": 0.3171,
+      "copd": 0.3946,
+      "other_respiratory": 0.0
+    },
+    "image": {
+      "normal": 0.2546593248844147,
+      "pneumonia": 0.36572444438934326,
+      "copd": 0.37961626052856445,
+      "other_respiratory": 0.0
+    },
+    "text": {
+      "normal": 0.04575251042842865,
+      "pneumonia": 0.6621778011322021,
+      "copd": 0.1974666714668274,
+      "other_respiratory": 0.0946030393242836
+    }
+  },
+  "fusion_weights": {
+    "audio": 0.3333333333333333,
+    "image": 0.3333333333333333,
+    "text": 0.3333333333333333
+  },
+  "conflict_warning": false,
+  "latency_ms": 231.4025000014226,
+  "decision": "refer",
+  "referral_reasons": [
+    "audio pipeline: Low model confidence (39.5% < 60% safety cutoff). Top tentative class: COPD. Recommend repeat auscultation or physician review.",
+    "radiograph pipeline: the top probability is below its tuned class threshold"
+  ],
+  "input_quality": {
+    "audio": {
+      "status": "good",
+      "issues": [],
+      "notes": [],
+      "measures": {
+        "duration_s": 20.0,
+        "rms_dbfs": -19.5,
+        "clipped_percent": 0.0,
+        "silent_percent": 0.0
+      }
+    },
+    "image": {
+      "status": "good",
+      "issues": [],
+      "notes": [],
+      "measures": {
+        "height_px": 1024.0,
+        "width_px": 1024.0,
+        "pixel_std": 31.9,
+        "black_or_white_percent": 0.0,
+        "colour_spread": 0.0
+      }
+    },
+    "text": {
+      "status": "good",
+      "issues": [],
+      "notes": [],
+      "measures": {
+        "fields_present": 7.0,
+        "fields_total": 7.0,
+        "respiratory_complaint": 1.0
+      }
+    }
+  }
+}
