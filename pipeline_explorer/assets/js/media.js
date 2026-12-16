@@ -1,5 +1,6 @@
 /* Lung-sound and radiograph front ends: synthetic examples, real preprocessing steps of our pipeline
-   (5 s windows with 50 % overlap, window cap, quality features, CLAHE, letterbox, ViT patches). */
+   (Furqan: 4 kHz, non-overlapping 5 s chunks, log-mel; Hassaan: quality flags, CLAHE, square 224 px resize, ViT patches;
+   letterbox and the six quality measures are the integration engine's). */
 (function (g) {
   "use strict";
   // Furqan's audio contract (audio_inference.py): 4 kHz, 5 s chunks of 20,000 samples, no overlap, every chunk read.
