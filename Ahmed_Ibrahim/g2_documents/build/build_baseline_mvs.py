@@ -130,8 +130,8 @@ doc.table(["Module (proposal Table 5)", "Implemented", "Automated tests", "Train
     ["M2 Radiograph encoder", "Six-step image pipeline with ternary ViT, manifest builder and tests (image pipeline); "
      "ternary ViT with ImageNet start and ChestX-ray14 pre-training (integration package)", str(count("test_image_branch")),
      "First model from scratch (12 Dec); re-evaluation pending (D-10)", "Malik Muhammad Hassaan"],
-    ["M3 Clinical text encoder", "NHAMCS cohort, tokenizer, Bio_ClinicalBERT teacher, ternary student, sweep and "
-     "selective prediction", str(count("test_tokenizer")), "Yes", "Ahmed Ibrahim"],
+    ["M3 Clinical text encoder", "Cohort built from NHAMCS; 16-token encoder of the triage form; fine-tuned "
+     "Bio_ClinicalBERT teacher; distilled ternary student; hyper-parameter sweep; answer-or-refer on confidence", str(count("test_tokenizer")), "Yes", "Ahmed Ibrahim"],
     ["M4 Integration and fusion", "Projectors, prototypes, reliability heads, temperature scaling, set fusion, conflict "
      "warning, fusion baselines", str(count("test_fusion_and_system", "test_losses_and_metrics")), "Pending three branches",
      "All"],
@@ -234,7 +234,7 @@ doc.table(["Member", "Branch / folder", "Version-control evidence", "Main contri
      "2026", "Six-step radiograph pipeline (input, quality check, CLAHE preprocessing, ternary ViT, decision rule, "
      "output); manifest builder with patient-level splits for ChestX-ray14, Kermany and TBX11K; GPU training with class "
      "weights; first trained model; validation threshold tuning; evaluation; tests"],
-    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "85 commits, 24 Nov to 16 Dec 2026 (earlier work, September to "
+    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "86 commits, 24 Nov to 16 Dec 2026 (earlier work, September to "
      "November, was kept outside version control until 24 November)", "Text branch end to end (NHAMCS cohort, tokenizer, "
      "teacher, ternary student, sweep, pneumonia experiments); integration package (quantization, fusion, export, engine, evaluation); Colab "
      "notebooks; Mid Defense documents"],

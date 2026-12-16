@@ -57,9 +57,9 @@ doc.p("Pneumonia killed about 740,000 children under five in 2019 [1], and COPD 
       "lung specialists scored clearly above the rest [4].")
 doc.p("Ternary-Diagnostic gives a health worker an objective second opinion on such a visit. It works with whatever the "
       "worker has, in any combination: a digital-stethoscope recording, a chest X-ray, and the triage form of vital signs "
-      "and complaints. It "
-      "returns probabilities for four classes (normal, pneumonia, COPD, other respiratory), the evidence from each input "
-      "and a warning when the inputs disagree. It runs entirely on a CPU-only laptop because every encoder uses ternary "
+      "and complaints. Its answer "
+      "is a probability for each of four outcomes (normal, pneumonia, COPD, other respiratory), together with what each "
+      "input contributed and an alert if the inputs point in different directions. It runs entirely on a CPU-only laptop because every encoder uses ternary "
       "weights {-1, 0, +1} with 8-bit activations, which keeps the whole model under 4 MB (3.44 MB measured for the integration package). The product is decision "
       "support: the health worker makes the decision, and the system never generates treatment advice.")
 doc.p("Objectives (from the proposal [60]): build three ternary encoders; align them in one four-class space using only "
@@ -452,7 +452,8 @@ doc.p("Clinical text models such as Bio_ClinicalBERT (110 million parameters) [1
       "contain triage vital signs and ICD-10 diagnoses and are openly available; MIMIC-IV-ED [24] was planned but requires "
       "credentialed access.")
 doc.h2("7.4 Extreme Low-Bit Networks")
-doc.p("Quantization-aware training with the straight-through estimator [28] makes very low precision trainable. "
+doc.p("Rounding has no useful gradient, so training at very low precision passes the gradient straight through the "
+      "rounding step during quantization-aware training [28]. "
       "TernaryBERT showed that distillation keeps a ternary BERT close to full precision [29]. BitNet b1.58 constrains "
       "weights to {-1, 0, +1} with an absolute-mean scale and quantizes activations to 8 bits per token; its 3-billion-parameter "
       "model performed on par with a full-precision LLaMA of the same size, and matrix multiplication was estimated to use "
@@ -464,14 +465,16 @@ doc.p("Quantization-aware training with the straight-through estimator [28] make
       "design (NFR-01) and motivate the option to keep the step-size and state projections at 8 bits.")
 doc.h2("7.5 Multimodal Learning with Missing or Unpaired Inputs")
 doc.p("Multimodal medical AI combines complementary evidence [44], but most methods assume that every input is present "
-      "and degrade when one is missing [34]. Common remedies are modality dropout during training [37], set-based "
-      "architectures that accept a variable number of inputs [38] and class prototypes for alignment [39]. Learning without "
+      "and degrade when one is missing [34]. Three ideas recur in the fixes: "
+      "randomly hiding inputs while training [37], models that take an unordered set of any size [38], and per-class "
+      "prototypes that pull the encoders into one space [39]. Learning without "
       "paired data is more recent: Gupta et al. found that when encoders share weights, unpaired "
       "data of one kind can still help a model of another kind, and they named the combination with missing modalities as future work [35]; Kim and Kim predict "
       "the embedding of a missing modality from separately trained unimodal models [36]. Trusted multi-view classification "
-      "fuses per-view evidence with Dempster-Shafer theory and provides per-view uncertainty [41]. For respiratory health, "
-      "RespLLM combines audio with demographics and symptoms inside a large language model [42], and MultiSense-Pneumo combines "
-      "cough audio, speech, symptoms and radiographs with hand-set fusion weights [43].")
+      "fuses per-view evidence with Dempster-Shafer theory and provides per-view uncertainty [41]. The two systems closest "
+      "to ours are respiratory: RespLLM feeds breathing audio, patient details and symptoms into a large language model "
+      "[42], while MultiSense-Pneumo merges cough and speech audio, symptoms and chest X-rays using weights chosen by "
+      "hand [43].")
 doc.p("Because the public datasets share no patients, fusion here is trained on pseudo-sets of same-class samples from "
       "different patients. Such sets satisfy, by construction, the assumption that the inputs are independent given the "
       "class, which is exactly the assumption of a naive-Bayes or product-of-experts combination. FR-22 therefore adds that "
