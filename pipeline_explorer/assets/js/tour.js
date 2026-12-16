@@ -210,7 +210,7 @@
       const g2 = grid("Shared space", "same space for all three inputs"); Object.assign(g2.style, at(335, 30, 170));
       const arrow1 = el(b, `<div class="tv-arrow"><b>Projector</b><span>256 → 384 → 256</span></div>`, at(206, 96, 124));
       const cells1 = $$(".g i", g1), cells2 = $$(".g i", g2);
-      const arrow2 = el(b, `<div class="tv-arrow"><b>Head</b><span>÷ temperature</span></div>`, at(510, 96, 84));
+      const arrow2 = el(b, `<div class="tv-arrow"><b>Head</b><span>${m === "audio" ? "softmax, T = 1" : "÷ temperature"}</span></div>`, at(510, 96, 84));
       const pc = probChart(b, 610, 34, 400, row.p, color, real ? "Its own answer · real trained model" : "Its own answer · simulated");
       const rel = el(b, `<div class="tv-rel" style="--c:${color}"><div class="kicker">Reliability score: how far fusion should trust this input</div>
         <div class="terms"><div><span>quality of the data</span><b>${row.q.toFixed(2)}</b><em>× 3</em></div><div><span>top probability</span><b>${row.pmax.toFixed(2)}</b><em>× 2</em></div>
@@ -513,15 +513,15 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
         tech: "audio_inference.py · read WAV → mono → NaN to 0 → resample_poly to 4 kHz" },
       { id: "a_pre", nodes: ["a_pre"], kick: "Lung sound · component 2 of 6", title: n("a_pre"), dur: 13, scene: sAudioPre(D), badge: "real", inL: "80,000 samples", outL: "4 chunks of 20,000 samples", next: "Log-mel → ternary Mamba",
         beats: [[0, "First a band filter keeps 100 to 1,950 Hz, where breath sounds, crackles and wheezes are; heartbeat and hum are removed."], [0.22, "Then the recording is cut into 5-second chunks of 20,000 samples, with no overlap."],
-          [0.5, `The model reads all ${D.audio.starts.length} chunks and averages their scores.`], [0.6, "Inside the model each chunk becomes a log-mel picture: 64 frequency bands by 157 time steps."],
-          [0.74, "Six quality measures (noise, clipping, length, loudness, silence, flatness) are computed by the integration engine to tell fusion how far to trust this sound."]],
-        tech: "resample_poly 4 kHz · Butterworth 100–1,950 Hz zero phase · 5 s chunks, zero-padded tail ≥ 0.5 s · RMS loudness, clip ±10" },
+          [0.5, `The model reads all ${D.audio.starts.length} chunks and averages their scores.`], [0.6, "Inside the model each chunk becomes a log-mel spectrogram, an image of the sound: 64 frequency bands by 157 time steps."],
+          [0.74, "Six quality measures (noise, clipping, length, loudness, silence, flatness) are computed by the integration engine, not by Furqan's model, to tell fusion how far to trust this sound."]],
+        tech: "resample_poly 4 kHz · Butterworth 100–1,950 Hz zero phase · 5 s chunks, zero-padded tail ≥ 0.5 s · loudness: RMS in training, whole-recording z-score in the plug-and-play script (D-16), clip ±10" },
       { id: "a_enc", nodes: ["a_enc"], kick: "Lung sound · component 3 of 6", title: n("a_enc"), dur: 12, scene: sAudioEnc(D), badge: "training", inL: "4 chunks", outL: "256 numbers", next: "Projector and head",
-        beats: [[0, "Each chunk is first turned into a log-mel picture: 64 frequency bands spaced as the ear hears them."], [0.28, "A convolutional stem finds short patterns, such as the click of a crackle, and halves the time steps to 79."],
-          [0.5, "Four ternary Mamba blocks read the sequence, alternating forwards and backwards, to catch longer patterns such as a wheeze."], [0.7, "Mean and top-8 pooling summarise everything in 256 numbers."], [0.84, "Furqan's 1.58-bit model is trained: 77.37 % accuracy, 0.678 macro-F1 at 0.438 MB, level with its teacher. It is not yet loaded here, so this output is simulated."]],
-        tech: "log-mel 64 × 157 · Conv1d 64→192 + BitConv1d stride 2 · 4 ternary Mamba, d_model 192, d_state 16 · pool 0.7 mean + 0.3 top-8 · 1,206,915 parameters, 0.438 MB" },
+        beats: [[0, "Each chunk is first turned into a log-mel spectrogram: 64 frequency bands spaced as the ear hears them."], [0.28, "A 1D convolutional stem finds short patterns, such as the click of a crackle, and halves the time steps to 79."],
+          [0.5, "Four ternary Mamba blocks read the sequence, alternating forwards and backwards, to catch longer patterns such as a wheeze."], [0.7, "Mean and top-8 pooling summarise everything in 256 numbers."], [0.84, "Furqan's 1.58-bit model is trained: 77.37 % accuracy, 0.678 macro-F1 at 0.438 MB, level with its teacher. It runs in the Python engine (TC-S06) but not in this browser site, so this output is simulated."]],
+        tech: "log-mel 64 × 157 · stem.0 Conv1d 64→192 + stem.3 BitConv1d stride 2 · 4 ternary Mamba (in_proj, x_proj, dt_proj, out_proj ternary), d_model 192, d_state 16 · pool 0.7 mean + 0.3 top-8 · stem conv, depthwise conv, norms and classifier stored 16-bit · 1,206,915 parameters, 0.438 MB · 94.1 ms per chunk on our laptop (47.7 ms Colab)" },
       { id: "a_tail", nodes: ["a_proj", "a_head", "a_rel"], kick: "Lung sound · components 4–6", title: "Projector, head and reliability", dur: 11, scene: sTail(D, "audio"), badge: "sim", inL: "256 numbers", outL: "answer + reliability r", next: "Fusion",
-        beats: [[0, "A small projector moves the 256 numbers into a space shared by all three inputs, so they can be compared."], [0.32, "A head gives this input's own answer, calibrated with a temperature."], [0.6, "Finally a reliability score says how far this input should be trusted, from the data quality and how sure the answer is."]],
+        beats: [[0, "A small projector moves the 256 numbers into a space shared by all three inputs, so they can be compared."], [0.32, "A head gives this input's own answer. Its raw softmax is already well calibrated (ECE 0.047), so no temperature is applied yet."], [0.6, "Finally a reliability score says how far this input should be trusted, from the data quality and how sure the answer is."]],
         tech: "engine: adapter 256 → 384 → 256 · audio head Linear 256 → 3, refer if p < 0.60 · r = MLP[z, q, H, p_max]" },
     ]);
     if (has.image) {

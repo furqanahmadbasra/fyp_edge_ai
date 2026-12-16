@@ -131,3 +131,23 @@ A running log of every technical and defense question asked, with exact, code-ve
 1. **It IS fine-tuned into a medical lung specialist first:** `Audio DASS-Small` only *starts* with `AudioSet` (`2M+` general sounds) to learn universal acoustic physics (impulses, harmonics, noise separation) with **0% medical dataset leakage**. In **Stage 3**, we fine-tune it on each fold's clinical lung recordings (`190` patients) where it achieves **`77.37%` Accuracy, `0.6716` Macro-F1, `0.8680` AUROC, and `88.24%` ICBHI score** *before* it teaches the student.
 2. **It beat the medical-pretrained `OPERA-CE` head-to-head by `+24.21%`:** In **Stage 4**, we tested Cambridge's respiratory-pretrained **`OPERA-CE`** (`136k+` lung sounds) on the exact same 5 folds — `OPERA-CE` scored only **`53.16%` Accuracy (`0.4700` Macro-F1)** due to `BatchNorm` cross-hospital drift.
 3. **Backed by Interspeech 2025 (`Niizumi et al., M2D+Resp`):** Across 21 foundation models, Niizumi et al. independently proved **AudioSet pretraining (`0.814` AUROC) outperforms respiratory-only pretraining (`0.733` AUROC)**.
+
+---
+
+## Q11. The original idea mentioned episodic memory, but it is not built. How do we answer if the panel asks?
+
+**Panel-ready spoken answer (about 40 seconds, Ahmed):**
+1. **Scope:** Episodic memory is not in our approved title or scope for this year. The approved proposal left it out so that we could first build the three ternary encoders and the shared embedding space.
+2. **The prerequisite exists:** Every input already becomes `256` numbers in one shared space. A memory needs exactly that.
+3. **Semester 8 plan, a small on-device case memory:** Store the embeddings of past cases as compact binary or ternary codes and look up the `k` most similar ones. It has three uses:
+   * It flags inputs unlike anything seen before. This is defect `D-18`: the trained audio model answers pink noise as COPD with `0.977`.
+   * It helps the rare pneumonia class (`D-07`).
+   * It explains a decision with similar past cases.
+4. **Why not a patient-history memory across visits:** No public lung-sound dataset has repeat visits of the same patient, so we cannot validate it yet.
+
+**If they go deeper:**
+* Nearest-neighbour out-of-distribution detection: Sun et al., ICML 2022.
+* Training-free key-value caches: Tip-Adapter; TDA, CVPR 2024.
+* Retrieval for missing modalities: RAGPT, AAAI 2025.
+
+**Do not say:** That it is already implemented, or any accuracy number for it.
