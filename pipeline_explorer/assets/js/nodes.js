@@ -47,7 +47,7 @@ loudness: RMS of the real samples, clip ±10 (training) · whole-recording z-sco
       <dt>Parameters</dt><dd>1,206,915 · 1,130,496 ternary (93.7 %) · 0.438 MB packed · 47.7 ms per chunk on CPU</dd></dl>
       <div class="eq">h_t = exp(Δ_t A) h_(t−1) + Δ_t B_t u_t
 y_t = C_t h_t + D u_t,   out = out_proj(y_t ⊙ SiLU(z_t))</div>
-      <p>The engine package still holds an older, untrained reference encoder (16 kHz SincNet + CNN + Mamba-2 SSD, 2,274,849 parameters); it is replaced when Furqan's model is connected.</p>`,
+      <p>The engine package still holds an older, untrained reference encoder (16 kHz SincNet + CNN + Mamba-2 SSD, 2,274,849 parameters); since 16 Dec Furqan's trained model runs in the engine instead (--members, TC-S06), and the reference encoder is kept only for comparison.</p>`,
     evidence: `<p>${code("Furqan_Basra/…/actual_usage_plug_and_play/ternary_mamba_model.py", "Furqan_Basra/…/stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59/")}</p><p>Results: <a href="#" data-go="res">Results → Lung sounds</a>.</p>` };
   N.a_proj = { lane: "audio", col: 3, title: "Projector", plain: "Into the shared space", eng: "adapter 256 → 384 → 256", status: "tested",
     what: `<p>Integration engine. Maps the branch embedding into one 256-dimensional space shared by all three inputs, so that "pneumonia" from a sound and "pneumonia" from an X-ray land near the same point.</p>`,
