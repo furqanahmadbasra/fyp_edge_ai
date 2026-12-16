@@ -103,3 +103,31 @@ A running log of every technical and defense question asked, with exact, code-ve
 8. **Teacher (`Audio DASS-Small`) & Knowledge Distillation + QAT:** Parent is `saurabhati/DASS_small_AudioSet_50.1` (`29.5M` params, `112.71 MB`, `768`-D VMamba backbone, pretrained on `2M+` AudioSet clips using `128`-bin Kaldi Log-Mel — no text vocabulary). Fine-tuned leak-free per fold (`77.37%` Acc, `0.6716` F1), then distilled via KL (`T=3.0`) + `768`-D cosine feature alignment into the `1.21M` student (`0.438 MB` in Stage 5B-2 1.58-bit QAT, beating the teacher at `0.6784` F1).
 9. **Input/Output Quality Gates:** Furqan's standalone script uses `valid_samples` masking + Step 13 (`ECE 0.0466`) + Step 14 (`0.60` Referral Gate + `0.35` Pneumonia Alert). Input-quality metrics (`6` SNR/clipping/silence features) live in Ahmed's `input_quality.py` and Hassaan's `step2_quality/`.
 10. **Teacher Sizes & Edge AI Focus:** Teachers (`Audio 29.5M / 112.7 MB`, `Text Bio_ClinicalBERT 110M`, `Image DeiT-Tiny 5.7M`) are **deleted before deployment**. Deployed Edge students are **`0.438 MB` (`47.67 ms` CPU)** for audio, **`0.81 MB` (`13 ms`)** for text, and **`1.06 MB` (`70 ms`)** for X-ray (`~3.4 MB` total, `0` cloud calls).
+
+
+---
+
+## Q9. Why 2 stages of Knowledge Distillation? How do Mamba Blocks 1,3 / 2,4 work? Why 1D CNN instead of patches? Is Furqan's Teacher the same architecture as the Student?
+
+1. **Why 2 Stages of Distillation (`Stage 5A FP32` $\rightarrow$ `Stage 5B-2 1.58-Bit QAT`):**
+   * Jumping straight from random weights to `1.58-bit` ternary (`{-1, 0, +1}`) on `190` patients forces the model to learn lung acoustics and survive ternary rounding noise at the same time.
+   * **Stage 5A** first teaches a smooth `FP32` student (`1.21M` params) what lung diseases sound like from the Teacher (`75.26%` Acc, `0.6570` F1).
+   * **Stage 5B-2** then turns on `1.58-bit` ternary QAT while keeping Teacher distillation active — letting the already-trained weights adapt to `{-1, 0, +1}` cleanly (`77.37%` Acc, `0.6784` F1, `0.438 MB`). *(By contrast, rounding without retraining in Stage 5B-1 INT8 PTQ dropped accuracy `-5.26%` to `70.00%`.)*
+2. **Why Blocks 1 & 3 Read Forward and Blocks 2 & 4 Read Backward:**
+   * A single Mamba block only reads left-to-right (`1 -> 79`), so early frames cannot see future breath sounds. Running both directions inside *every* block doubles CPU latency.
+   * Alternating **Forward (Blocks 1, 3)** and **Backward (Blocks 2, 4)** gives every frame full past + future context across the `5`-second breath at **half the compute cost**.
+3. **What Are "Patches" & Why Use `1D CNN` Instead:**
+   * Vision/AST Transformers chop a `64 × 157` spectrogram into square `16 × 16` tiles ("patches"), which cuts **tall vertical crackles** into broken pieces (`He et al., MVST 2024`).
+   * Our **`1D CNN` (`Conv1d 64 -> 192, k=3`)** reads **all `64` frequency bands together as one intact column** over `3` neighboring time frames (`~96 ms`), keeping crackles whole. Layer 2 (`BitConv1d 192 -> 192, stride=2`) halves frames (`157 -> 79`) so Mamba runs `2×` faster.
+4. **Is Furqan's Teacher the Same Architecture as the Student? (No — and Why):**
+   * **No:** Teacher is **`Audio DASS-Small`** (`29.5M` params, `112.71 MB`, `2D` `VMamba` backbone on `128 × 512` `16 kHz` Kaldi Log-Mel, `768`-D embedding). Student is **`TernaryStudentMamba`** (`1.21M` params, `0.438 MB`, `1D` `Conv1d` + `4` `1D Mamba` blocks on `64 × 157` `4 kHz` Slaney Log-Mel, `256`-D embedding).
+   * **Justification:** Cross-architecture distillation (`Hinton et al., 2015`) only needs matching **output probabilities (`KL` loss, `T=3.0`)** plus a temporary linear projection (`256 <-> 768` cosine loss, deleted after training). Changing the architecture removes `16 kHz` upsampling and `2D` patching so the student is `257×` smaller and runs in `47.67 ms` on CPU.
+
+---
+
+## Q10. `Audio DASS-Small` was pretrained on `AudioSet` (general audio) — so the Teacher is NOT a medical specialist. How do we defend that?
+
+**Panel-Ready Spoken Answer:**
+1. **It IS fine-tuned into a medical lung specialist first:** `Audio DASS-Small` only *starts* with `AudioSet` (`2M+` general sounds) to learn universal acoustic physics (impulses, harmonics, noise separation) with **0% medical dataset leakage**. In **Stage 3**, we fine-tune it on each fold's clinical lung recordings (`190` patients) where it achieves **`77.37%` Accuracy, `0.6716` Macro-F1, `0.8680` AUROC, and `88.24%` ICBHI score** *before* it teaches the student.
+2. **It beat the medical-pretrained `OPERA-CE` head-to-head by `+24.21%`:** In **Stage 4**, we tested Cambridge's respiratory-pretrained **`OPERA-CE`** (`136k+` lung sounds) on the exact same 5 folds — `OPERA-CE` scored only **`53.16%` Accuracy (`0.4700` Macro-F1)** due to `BatchNorm` cross-hospital drift.
+3. **Backed by Interspeech 2025 (`Niizumi et al., M2D+Resp`):** Across 21 foundation models, Niizumi et al. independently proved **AudioSet pretraining (`0.814` AUROC) outperforms respiratory-only pretraining (`0.733` AUROC)**.
