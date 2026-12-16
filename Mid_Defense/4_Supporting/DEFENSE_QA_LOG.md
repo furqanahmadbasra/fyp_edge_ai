@@ -83,7 +83,7 @@ A running log of every technical and defense question asked, with exact, code-ve
 
 * **What UIs/Frontends currently exist in your workspace:**
   1. **`pipeline_explorer/index.html`** *(Offline interactive web app)*: Includes the 3.5-minute animated guided film (`#tour`), interactive 21-component pipeline map, live browser inference running the real trained 1.58-bit ternary text student (`#run`), layer-by-layer ternary weight inspector (`Inside 1.58-bit`), interactive results charts, and test evidence.
-  2. **`Ahmed_Ibrahim/g2_documents/Ternary_Diagnostic_Mid_Defense.html`** *(Offline HTML slide deck)*: Your 25-slide presentation with speaker notes (`N`) and fullscreen (`F`).
+  2. **`Mid_Defense/2_Presentation/Ternary_Diagnostic_Mid_Defense.html`** *(Offline HTML slide deck)*: Your presentation (15 main + 13 backup slides) with speaker notes (`N`) and fullscreen (`F`).
   3. **`Ahmed_Ibrahim/implementation/ternary_diagnostic/app/gradio_app.py`** *(Python local Gradio UI)*: Runs on `127.0.0.1:7860` via `python -m ternary_diagnostic app` for local Python inference.
   4. *(On Furqan's remote `origin/main`, Furqan also added a `datavisulization/` audio signal/results dashboard for his audio experiments.)*
 * **Do you need to build another frontend?**

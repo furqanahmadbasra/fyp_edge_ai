@@ -63,7 +63,7 @@ Rebuild the code zip after any change: `python implementation/tools/make_colab_z
 
 | Document | Status |
 |---|---|
-| `PROJECT_STATUS.md` (this file), `g2_documents/` (Mid Defense documents and deck), `research/AUDIO_AND_PIPELINE_RESEARCH.md`, `implementation/IMAGE_BRANCH.md`, `implementation/AUDIO_BRANCH.md`, `implementation/README.md` | current |
+| `PROJECT_STATUS.md` (this file), `../Mid_Defense/` (Mid Defense documents, deck, film, Literature-to-Design study; built by `g2_documents/build/`), `research/AUDIO_AND_PIPELINE_RESEARCH.md`, `implementation/IMAGE_BRANCH.md`, `implementation/AUDIO_BRANCH.md`, `implementation/README.md` | current |
 | `fyp1/05_proposal_drafts/..._Final_v2.pdf` and `..._Ahmed_Furqan_Hassaan.docx` | the proposal; correct except for the wording items in section 3 |
 | `AUDIT_2026-10-14.md` | still valid; its text-branch results have not been superseded |
 | `FYP_MASTER_CONTEXT.md` | **outdated and contains unsupported claims**; see its banner |

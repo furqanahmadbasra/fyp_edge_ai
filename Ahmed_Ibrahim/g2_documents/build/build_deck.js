@@ -11,7 +11,7 @@ const fa = require("react-icons/fa");
 const md = require("react-icons/md");
 const { applyTheme } = require(process.argv[2]);
 
-const OUT = path.resolve(__dirname, "..", "Ternary_Diagnostic_Mid_Defense_Slides.pptx");
+const OUT = path.resolve(__dirname, "..", "archive", "Ternary_Diagnostic_Mid_Defense_Slides.pptx");  // superseded by build_deck_daylight.py
 
 const THEME = {
   name: "Ternary Clinic",

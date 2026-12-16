@@ -64,7 +64,8 @@ class DeepDive(Doc):
         return t
 
     def save_root(self, name: str) -> Path:
-        path = REPO / name
+        from paths import DEEP_DIVES
+        path = DEEP_DIVES / name
         self.d.save(path)
         return path
 

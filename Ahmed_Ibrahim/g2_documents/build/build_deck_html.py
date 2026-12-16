@@ -16,7 +16,7 @@ from pathlib import Path
 from spec import REFS
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parent / "Ternary_Diagnostic_Mid_Defense_Coral.html"
+OUT = HERE.parent / "archive" / "Ternary_Diagnostic_Mid_Defense_Coral.html"  # superseded by build_deck_daylight.py
 TOTAL = 21
 
 # ---------------------------------------------------------------- helpers

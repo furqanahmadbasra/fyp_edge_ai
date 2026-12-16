@@ -21,9 +21,11 @@ from pptx import Presentation
 from pptx.util import Emu
 
 HERE = Path(__file__).resolve().parent
-DECK = HERE.parent / "Ternary_Diagnostic_Mid_Defense.html"
-PDF = HERE.parent / "Ternary_Diagnostic_Mid_Defense.pdf"
-PPTX = HERE.parent / "Ternary_Diagnostic_Mid_Defense.pptx"
+from paths import PRESENTATION  # noqa: E402
+
+DECK = PRESENTATION / "Ternary_Diagnostic_Mid_Defense.html"
+PDF = PRESENTATION / "Ternary_Diagnostic_Mid_Defense.pdf"
+PPTX = PRESENTATION / "Ternary_Diagnostic_Mid_Defense.pptx"
 BROWSERS = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Google\Chrome\Application\chrome.exe"]

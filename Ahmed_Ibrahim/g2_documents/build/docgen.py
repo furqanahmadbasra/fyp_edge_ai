@@ -330,7 +330,8 @@ class Doc:
         ], widths=[3.5, 12.5], caption=None)
 
     def save(self, name: str) -> Path:
-        path = ROOT / name
+        from paths import DOCS
+        path = DOCS / name
         self.d.save(path)
         return path
 

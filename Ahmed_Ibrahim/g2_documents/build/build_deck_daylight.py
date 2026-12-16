@@ -25,7 +25,9 @@ from spec import CHANGES, REFS
 N_CHANGES = len(CHANGES)
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parent / "Ternary_Diagnostic_Mid_Defense.html"
+from paths import PRESENTATION  # noqa: E402
+
+OUT = PRESENTATION / "Ternary_Diagnostic_Mid_Defense.html"
 import re
 
 # Citations on slides use spec.REFS numbers written as [§n]; they are renumbered in order of first appearance and the
