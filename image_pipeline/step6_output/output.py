@@ -1,6 +1,6 @@
 """Step 6: the result object sent to the fusion step.
 
-Input:  embedding, probabilities, OOD score, decision, reason, quality flags
+Input:  embedding, probabilities (3 or 4 values), OOD score, decision, reason, quality flags
 Output: ImageResult (plain Python types, easy to save as JSON)
 """
 from __future__ import annotations
@@ -23,18 +23,18 @@ class ImageResult:
     quality: dict
 
 
-def build_result(z, probs3, ood_score, decision, reason, quality) -> ImageResult:
+def build_result(z, probs, ood_score, decision, reason, quality) -> ImageResult:
     z = np.asarray(z, dtype=float).reshape(-1)
     if z.shape[0] != EMB_DIM:
         raise ValueError(f"Embedding must have {EMB_DIM} values, got {z.shape[0]}")
-    probs3 = np.asarray(probs3, dtype=float)
-    if probs3.shape != (3,):
-        raise ValueError("probs must have 3 values")
-    if not np.isclose(probs3.sum(), 1.0, atol=1e-3):
+    probs = np.asarray(probs, dtype=float)
+    if probs.ndim != 1 or probs.shape[0] not in (3, 4):
+        raise ValueError("probs must have 3 or 4 values")
+    if not np.isclose(probs.sum(), 1.0, atol=1e-3):
         raise ValueError("probs must sum to 1")
     return ImageResult(
         z_img=z.tolist(),
-        probs=probs3.tolist(),
+        probs=probs.tolist(),
         ood_score=float(ood_score),
         decision=int(decision),
         decision_name=CLASS_NAMES[int(decision)],

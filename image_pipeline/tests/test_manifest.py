@@ -43,6 +43,18 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(set(df["label"]), {HEALTHY, PNEUMONIA})
         self.assertNotIn("retina", " ".join(df["path"]))
 
+    def test_kermany_normal_images_of_one_patient_share_a_group(self):
+        from data_prep.manifest import kermany_patient_id
+        self.assertEqual(kermany_patient_id("IM-0115-0001.jpeg"), kermany_patient_id("IM-0115-0002.jpeg"))
+        self.assertEqual(kermany_patient_id("NORMAL2-IM-0381-0001.jpeg"), "im0381")
+        self.assertNotEqual(kermany_patient_id("IM-0115-0001.jpeg"), kermany_patient_id("IM-0116-0001.jpeg"))
+        self.assertEqual(kermany_patient_id("person7_bacteria_21.jpeg"), "person7")
+        root = self.tmp / "k2"
+        self._touch(root / "chest_xray/train/NORMAL/IM-0001-0001.jpeg")
+        self._touch(root / "chest_xray/test/NORMAL/IM-0001-0002.jpeg")
+        df = kermany_manifest(root)
+        self.assertEqual(df["group_id"].nunique(), 1)
+
     def test_tbx11k_folder_mapping(self):
         root = self.tmp / "tbx"
         self._touch(root / "health/h1.png")

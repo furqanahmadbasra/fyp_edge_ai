@@ -1,0 +1,149 @@
+{
+  "n_images": 26650,
+  "overall": {
+    "per_class": {
+      "0": {
+        "sensitivity": 0.5556292366637194,
+        "specificity": 0.7170821226487231,
+        "support": 13572
+      },
+      "1": {
+        "sensitivity": 0.416403785488959,
+        "specificity": 0.8176891143911439,
+        "support": 634
+      },
+      "2": {
+        "sensitivity": 0.7514498757249378,
+        "specificity": 0.9825492276854144,
+        "support": 1207
+      },
+      "3": {
+        "sensitivity": 0.46782949185725725,
+        "specificity": 0.7538441575293583,
+        "support": 11237
+      }
+    },
+    "macro_f1_4class": 0.4822030303486932,
+    "macro_f1_disease": 0.470191579897101,
+    "accuracy": 0.5241651031894934,
+    "predicted_others_rate": 0.339624765478424,
+    "accuracy_on_kept": 0.4950281265981022,
+    "referral_rate": 0.339624765478424,
+    "auroc": {
+      "0": 0.6880399713082002,
+      "1": 0.7003311296421324,
+      "2": 0.9096026854836522,
+      "3": 0.6751838486274393
+    }
+  },
+  "per_dataset": {
+    "chestxray14": {
+      "per_class": {
+        "0": {
+          "sensitivity": 0.5491389667601121,
+          "specificity": 0.6979871749198433,
+          "support": 12485
+        },
+        "1": {
+          "sensitivity": 0.416403785488959,
+          "specificity": 0.7996880280774731,
+          "support": 634
+        },
+        "2": {
+          "sensitivity": 0.021052631578947368,
+          "specificity": 0.9937681406863582,
+          "support": 285
+        },
+        "3": {
+          "sensitivity": 0.4579493646328451,
+          "specificity": 0.7235153685467025,
+          "support": 10309
+        }
+      },
+      "macro_f1_4class": 0.30756173814467813,
+      "macro_f1_disease": 0.24209911228854894,
+      "accuracy": 0.4995993758697761,
+      "predicted_others_rate": 0.3553746889891621,
+      "accuracy_on_kept": 0.46617820227659296,
+      "referral_rate": 0.3553746889891621,
+      "auroc": {
+        "0": 0.6681791074119725,
+        "1": 0.6773737866220852,
+        "2": 0.6316787679459875,
+        "3": 0.6316560629575076
+      }
+    },
+    "kermany": {
+      "per_class": {
+        "0": {
+          "sensitivity": 0.0972644376899696,
+          "specificity": 0.9945770065075922,
+          "support": 329
+        },
+        "1": {
+          "sensitivity": NaN,
+          "specificity": 0.988009592326139,
+          "support": 0
+        },
+        "2": {
+          "sensitivity": 0.9772234273318872,
+          "specificity": 0.1337386018237082,
+          "support": 922
+        },
+        "3": {
+          "sensitivity": NaN,
+          "specificity": 0.9896083133493205,
+          "support": 0
+        }
+      },
+      "macro_f1_4class": 0.2574255244138904,
+      "macro_f1_disease": 0.34323403255185386,
+      "accuracy": 0.7458033573141487,
+      "predicted_others_rate": 0.010391686650679457,
+      "accuracy_on_kept": 0.7536348949919225,
+      "referral_rate": 0.010391686650679457,
+      "auroc": {
+        "0": 0.8704250703835326,
+        "1": NaN,
+        "2": 0.8441276727610784,
+        "3": NaN
+      }
+    },
+    "tbx11k": {
+      "per_class": {
+        "0": {
+          "sensitivity": 0.8614775725593667,
+          "specificity": 0.6724137931034483,
+          "support": 758
+        },
+        "1": {
+          "sensitivity": NaN,
+          "specificity": 0.9377224199288257,
+          "support": 0
+        },
+        "2": {
+          "sensitivity": NaN,
+          "specificity": 0.9922894424673784,
+          "support": 0
+        },
+        "3": {
+          "sensitivity": 0.5775862068965517,
+          "specificity": 0.9010554089709762,
+          "support": 928
+        }
+      },
+      "macro_f1_4class": 0.3645180600783895,
+      "macro_f1_disease": 0.25383867832847423,
+      "accuracy": 0.7052194543297746,
+      "predicted_others_rate": 0.3623962040332147,
+      "accuracy_on_kept": 0.6074418604651163,
+      "referral_rate": 0.3623962040332147,
+      "auroc": {
+        "0": 0.8503434628332271,
+        "1": NaN,
+        "2": NaN,
+        "3": 0.8638701551269219
+      }
+    }
+  }
+}

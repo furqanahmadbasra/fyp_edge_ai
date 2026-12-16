@@ -1,0 +1,47 @@
+{
+  "pack": {
+    "ternary_params": 3538944,
+    "other_params": 158148,
+    "file_bytes": 1252818,
+    "file_mb": 1.252818,
+    "ideal_158bit_mb": 1.024213,
+    "fp32_equivalent_mb": 14.788368,
+    "ratio_vs_fp32": 11.804083274665594
+  },
+  "verify": {
+    "n": 64,
+    "max_logit_diff_packed_vs_reference": 0.00872337818145752,
+    "max_logit_diff_packed_vs_fp16_reference": 0.004826366901397705,
+    "argmax_agreement_packed_vs_reference": 1.0
+  },
+  "bench_1thread": {
+    "cpu": "x86_64",
+    "threads": 1,
+    "preprocess": {
+      "median_ms": 6.133746999694267,
+      "p95_ms": 6.449171999520331,
+      "runs": 30
+    },
+    "network": {
+      "median_ms": 40.01172549988041,
+      "p95_ms": 41.43766600009258,
+      "runs": 30
+    },
+    "total_median_ms": 46.14547249957468
+  },
+  "bench_all_threads": {
+    "cpu": "x86_64",
+    "threads": 2,
+    "preprocess": {
+      "median_ms": 5.988935000004858,
+      "p95_ms": 6.246167000426794,
+      "runs": 30
+    },
+    "network": {
+      "median_ms": 26.500291000047582,
+      "p95_ms": 28.024532000017643,
+      "runs": 30
+    },
+    "total_median_ms": 32.48922600005244
+  }
+}

@@ -1,18 +1,24 @@
-"""Step 5: dump-rule decision.
+"""Step 5: decision.
 
-Input:  3 class probabilities [Healthy, COPD, Pneumonia], an OOD score, thresholds
-Output: (class_id, reason)
+Four-class mode (current): the decision is the class with the highest probability.
+Others is a real class, so no referral threshold is needed.
 
-Others (3) is returned when:
-  - the OOD score is above its threshold (if the threshold is set), or
-  - the top probability is below that class's threshold.
-A Healthy result is only returned when Healthy clears its own, higher threshold.
+Three-class mode (legacy): kept for old checkpoints only.
+  - OOD score above its threshold -> Others
+  - top probability below that class's threshold -> Others
 """
 from __future__ import annotations
 
 import numpy as np
 
 from common import OTHERS
+
+
+def decide_argmax(probs) -> tuple[int, str]:
+    probs = np.asarray(probs, dtype=float)
+    if probs.shape != (4,):
+        raise ValueError("probs must contain exactly 4 probabilities")
+    return int(np.argmax(probs)), "argmax"
 
 
 def decide(probs3, ood_score: float, thresholds: dict) -> tuple[int, str]:

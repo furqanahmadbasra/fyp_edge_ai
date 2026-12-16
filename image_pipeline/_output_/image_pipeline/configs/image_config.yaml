@@ -1,0 +1,23 @@
+# Image branch configuration. Shared class order with the audio branch.
+classes: [Healthy, COPD, Pneumonia, Others]
+
+others_mode: trained         # Others is a real class (four-class training)
+conflict_policy: drop        # drop | copd | pneumonia  (Emphysema AND Pneumonia images)
+
+image:
+  size: 224
+  in_chans: 1
+  clahe_clip: 2.0
+
+encoder:
+  patch: 16
+  dim: 192
+  depth: 8
+  heads: 3
+  mlp_ratio: 4
+  emb_dim: 256               # must equal the audio branch embedding_dim
+  act_bits: 8
+
+split:
+  n_splits: 5                # fold 0 -> test, fold 1 -> val, rest -> train
+  seed: 42

@@ -36,6 +36,27 @@ def chestxray14_manifest(csv_path, image_dir, conflict_policy: str = "drop") -> 
     return pd.DataFrame(rows, columns=MANIFEST_COLUMNS)
 
 
+_KERMANY_PNEUMONIA_ID = re.compile(r"^(person\d+)", re.IGNORECASE)
+_KERMANY_NORMAL_ID = re.compile(r"^(?:normal\d*-)?im-(\d+)", re.IGNORECASE)
+
+
+def kermany_patient_id(filename: str) -> str:
+    """Patient id from a Kermany file name, so one patient never spans two splits.
+
+    PNEUMONIA files: person1_bacteria_1.jpeg      -> person1
+    NORMAL files:    IM-0115-0001.jpeg            -> im0115
+                     NORMAL2-IM-0381-0001.jpeg    -> im0381
+    Anything else falls back to the file stem (one image = one patient).
+    """
+    m = _KERMANY_PNEUMONIA_ID.match(filename)
+    if m:
+        return m.group(1).lower()
+    m = _KERMANY_NORMAL_ID.match(filename)
+    if m:
+        return "im" + m.group(1)
+    return Path(filename).stem
+
+
 def kermany_manifest(root) -> pd.DataFrame:
     """Kermany chest X-ray set (NORMAL / PNEUMONIA folders).
 
@@ -53,11 +74,10 @@ def kermany_manifest(root) -> pd.DataFrame:
         for img in folder.iterdir():
             if img.suffix.lower() not in IMAGE_EXTS or img.name.startswith("._"):
                 continue
-            m = re.match(r"^(person\d+)", img.name)
             rows.append({
                 "path": str(img),
                 "dataset": "kermany",
-                "group_id": m.group(1) if m else img.stem,
+                "group_id": kermany_patient_id(img.name),
                 "source_label": folder.name,
                 "label": label,
             })
