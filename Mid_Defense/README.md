@@ -14,7 +14,7 @@ each member's folder (links below).
 | 2 | **Simulation film** | [2_Presentation/media/Ternary_Diagnostic_Simulation_Film.mp4](2_Presentation/media/Ternary_Diagnostic_Simulation_Film.mp4) (3 min 29 s) · [1.5× version](2_Presentation/media/Ternary_Diagnostic_Simulation_Film_1.5x.mp4) (2 min 19 s) | Recorded walk-through of the pipeline explorer, so nobody has to run anything during the defense |
 | 3 | **SRS + literature review** | [1_Documents/Ternary_Diagnostic_SRS_and_Literature_Review_v1.4.pdf](1_Documents/Ternary_Diagnostic_SRS_and_Literature_Review_v1.4.pdf) | Requirements (FR/NFR with targets), use cases, literature review (Section 7), change log |
 | 4 | **SDS** | [1_Documents/Ternary_Diagnostic_SDS_v1.4.pdf](1_Documents/Ternary_Diagnostic_SDS_v1.4.pdf) | Architecture, every branch step by step (5.11), edge deployment (5.6), design decisions vs alternatives (8) |
-| 5 | **Test Plan** | [1_Documents/Ternary_Diagnostic_Test_Plan_v1.4.pdf](1_Documents/Ternary_Diagnostic_Test_Plan_v1.4.pdf) | Test cases linked to requirements, 268 automated tests, edge benchmark TC-P05, members' pipelines in the engine (TC-S06), coverage matrix, defect log |
+| 5 | **Test Plan** | [1_Documents/Ternary_Diagnostic_Test_Plan_v1.4.pdf](1_Documents/Ternary_Diagnostic_Test_Plan_v1.4.pdf) | Test cases linked to requirements, 271 automated tests, edge benchmark TC-P05, members' pipelines in the engine (TC-S06), coverage matrix, defect log |
 | 6 | **Baseline / MVS report** | [1_Documents/Ternary_Diagnostic_Baseline_MVS_Report_v1.4.pdf](1_Documents/Ternary_Diagnostic_Baseline_MVS_Report_v1.4.pdf) | What runs today, fallbacks, milestones, individual contributions |
 | 7 | **Literature-to-Design study (new)** | [LITERATURE_TO_DESIGN.md](LITERATURE_TO_DESIGN.md) (read on GitHub) · [1_Documents/…Literature_to_Design_v1.0.pdf](1_Documents/Ternary_Diagnostic_Literature_to_Design_v1.0.pdf) | For every step of every pipeline: which paper, what it showed, what we took, what we did **not** take and why, plus the alternatives we measured |
 | 8 | **Pipeline deep dives** | [3_Deep_Dives/](3_Deep_Dives/) | One per member, for defense Q&A: [Furqan (audio)](3_Deep_Dives/FURQAN_PIPELINE_DEEP_DIVE.pdf) · [Hassaan (X-ray)](3_Deep_Dives/HASSAAN_PIPELINE_DEEP_DIVE.pdf) · [Ahmed (text + engine)](3_Deep_Dives/AHMED_PIPELINE_DEEP_DIVE.pdf) |
@@ -28,7 +28,7 @@ The full tables are in [LITERATURE_TO_DESIGN.md](LITERATURE_TO_DESIGN.md). In sh
 
 | Pipeline | Owner | Papers that set the design | What we deliberately did **not** take |
 |---|---|---|---|
-| Lung sound | Furqan | ICBHI/KAUH/BRACETS data, patient-level leakage paper (0.98 → 0.50), device confound paper, log-Mel input (AST, Patch-Mix), Mamba, DASS teacher + distillation, BitNet b1.58, Bi-Mamba/Quamba precision rules | The 87 M-parameter AST transformer (too big); SincNet (0.652 vs 0.832 on the same patients); OPERA as the model (0.470) |
+| Lung sound | Furqan | ICBHI/KAUH/BRACETS data, patient-level leakage paper (0.98 → 0.50), device confound paper, log-Mel input (AST, Patch-Mix), Mamba, DASS teacher + distillation, BitNet b1.58, Bi-Mamba/Quamba precision rules | The 87 M-parameter AST transformer (too big); SincNet (close to log-Mel from scratch, but 4.8× slower on CPU and does not match the distillation teacher); OPERA as the model (0.470) |
 | Chest X-ray | Hassaan | ChestX-ray14/Kermany/TBX11K data, CLAHE, ViT + DeiT-Tiny shape, ViT-1.58b and BitMedViT for ternary ViTs | CheXNet/ResNet as the deployed model (baseline only); DeiT pre-training not done yet (Semester 8) |
 | Triage record | Ahmed | NHAMCS data, WHO IMCI checklist → 16 tokens, Bio_ClinicalBERT teacher, TernaryBERT + Hinton distillation | MIMIC (no credentialed access); medical LLMs (billions of parameters); TinyBERT layer matching (lower on validation) |
 | Fusion and edge | Ahmed + all | Missing-modality survey, Deep Sets, ModDrop, prototypes, calibration, WHO ethics, bitnet.cpp | Zero-filled concatenation (baseline only); Dempster-Shafer fusion (alternative); inventing missing inputs |
@@ -55,8 +55,9 @@ Full rubric: [../fyp_uni_rules/FYPD_Mid_Defence_Evaluation_Rubrics.md](../fyp_un
 | Text branch and shared engine (Ahmed) | [../Ahmed_Ibrahim/implementation/](../Ahmed_Ibrahim/implementation/) · app: `python -m ternary_diagnostic app --package <exported .pt>`; with the members' pipelines: `... app --members --audio-checkpoint <audio .pt> --image-checkpoint <image .pt> --package <text .pt>` |
 | Pipeline explorer (interactive, offline) | [../pipeline_explorer/index.html](../pipeline_explorer/index.html): open in a browser; `#tour` plays the guided film |
 | Edge benchmark (TC-P05) | [../Ahmed_Ibrahim/g2_documents/evidence/edge/edge_benchmark.json](../Ahmed_Ibrahim/g2_documents/evidence/edge/edge_benchmark.json) |
-| Test run (268 tests, 16 Dec) | [../Ahmed_Ibrahim/g2_documents/build/junit_2026-12-16.xml](../Ahmed_Ibrahim/g2_documents/build/junit_2026-12-16.xml) |
-| Members' pipelines in the engine (TC-S06) | [../Ahmed_Ibrahim/g2_documents/evidence/tc_s06/](../Ahmed_Ibrahim/g2_documents/evidence/tc_s06/) |
+| Test run (271 tests, 16 Dec) | [../Ahmed_Ibrahim/g2_documents/build/junit_2026-12-16.xml](../Ahmed_Ibrahim/g2_documents/build/junit_2026-12-16.xml) |
+| Members' pipelines in the engine (TC-S06; Furqan's trained audio file; noise probe, D-18) | [../Ahmed_Ibrahim/g2_documents/evidence/tc_s06/](../Ahmed_Ibrahim/g2_documents/evidence/tc_s06/) |
+| Furqan's audit of the audio documents (16 Dec) and its fixes | [../Furqan_Basra/project_fyp/Understand_furqan_audio_pipline/ibrahim_git_docs_reports/](../Furqan_Basra/project_fyp/Understand_furqan_audio_pipline/ibrahim_git_docs_reports/) |
 | Project status and open issues | [../Ahmed_Ibrahim/PROJECT_STATUS.md](../Ahmed_Ibrahim/PROJECT_STATUS.md) |
 | University rules (SOP, rubric, SRS template) | [../fyp_uni_rules/](../fyp_uni_rules/) |
 

@@ -80,13 +80,13 @@ AUDIO = {
              detail=["No learned weights (0 parameters).", "SpecAugment masks (up to 8 bands, 12 frames) are "
                      "applied only during training."],
              out="log-mel [N, 64, 157]",
-             why="The log-mel front end with distillation beat raw-waveform SincNet in Furqan's fold-1 "
-                 "ablation (macro-F1 0.832 against 0.652).",
+             why="Fixed, cheap on a CPU and exportable to ONNX; trained from scratch, log-mel and SincNet were "
+                 "close (Section 5.3), and log-mel matches the teacher's input, which distillation needs.",
              src=FURQAN_PLUG + "ternary_mamba_model.py: StudentLogMelFrontend"),
         dict(n=7, name="Convolutional stem", group="Model",
              what="Two 1-D convolutions turn the 64 mel bands into 192 features per frame and halve the number "
                   "of frames.",
-             detail=["Conv1d 64->192, kernel 3 (full precision) + GroupNorm(8) + GELU.",
+             detail=["Conv1d 64->192, kernel 3 (not ternary; stored in 16-bit) + GroupNorm(8) + GELU.",
                      "BitConv1d 192->192, kernel 3, stride 2 (ternary weights, 8-bit activations) + GroupNorm + "
                      "GELU."],
              out="features [N, 79, 192]", why="Finds short local events such as crackles before the sequence model.",
@@ -96,8 +96,8 @@ AUDIO = {
                   "read the sequence backwards, so the stack sees both directions.",
              detail=["d_model 192, inner width 384 (expand 2), state size 16, step-size rank 12, causal "
                      "depthwise convolution of width 4.",
-                     "Projections in_proj, x_proj and out_proj are BitLinear: weights in {-1, 0, +1} with one "
-                     "scale, activations in 8 bits.",
+                     "Projections in_proj, x_proj, dt_proj (12->384, then softplus) and out_proj are BitLinear: "
+                     "weights in {-1, 0, +1} with one scale, activations in 8 bits.",
                      "State update: h_t = exp(delta_t * A) * h_(t-1) + delta_t * B_t * u_t ; y_t = C_t . h_t + D * u_t, "
                      "gated by SiLU(z).", "Each block is residual with a LayerNorm in front."],
              out="sequence [N, 79, 192]",
@@ -117,8 +117,8 @@ AUDIO = {
              why="256 is the shared embedding size of all three branches.",
              src=FURQAN_PLUG + "ternary_mamba_model.py: emb_proj"),
         dict(n=11, name="Classifier", group="Model",
-             what="A full-precision linear layer gives three scores (logits): healthy, COPD, pneumonia.",
-             detail=["Linear 256->3, kept in full precision (part of the 6.3 % non-ternary weights)."],
+             what="An ordinary (not ternary) linear layer gives three scores (logits): healthy, COPD, pneumonia.",
+             detail=["Linear 256->3, stored in 16-bit like the rest of the 6.3 % non-ternary weights."],
              out="logits [N, 3]", why="The last layer is small and sensitive, so it is not quantised.",
              src=FURQAN_PLUG + "ternary_mamba_model.py: classifier"),
         dict(n=12, name="Chunk -> recording -> patient", group="Decision",
@@ -131,7 +131,8 @@ AUDIO = {
         dict(n=13, name="Calibrated probabilities", group="Decision",
              what="Softmax turns the logits into probabilities. The calibration audit recommends the raw softmax "
                   "(temperature 1.0): its expected calibration error is 0.0466.",
-             detail=["Temperature-scaled alternative (mean T* = 1.197, fitted out of fold): ECE 0.0565.",
+             detail=["Temperature scaling (mean T* = 1.197, fitted out of fold) was tried and is optional: "
+                     "ECE 0.0565, so the raw softmax is kept.",
                      "The script loads a temperature only if the audit recommends temperature scaling."],
              out="probabilities [3 classes]", why="Probabilities must mean what they say before a threshold is applied.",
              src=FURQAN_OUT + "stage5b_part2_calibration_and_ece_audit/results/calibration_ece_report.txt"),
@@ -152,8 +153,8 @@ AUDIO = {
              "chunked and merged: 190 patients, 1,601 recordings, 7,434 three-class chunks.",
              out="combined 4 kHz dataset, 679.3 MB zip",
              src=FURQAN_ROOT + "code_and_outputs/preprocessing_combined/build_combined_dataset.py"),
-        dict(n=2, name="Patient-level 5-fold split", what="StratifiedGroupKFold (5 folds, seed 42), grouped by "
-             "patient, stratified by hospital + class. Fold k tests, fold k+1 validates, three folds train.",
+        dict(n=2, name="Patient-level 5-fold split", what="StratifiedGroupKFold (5 folds, split seed 0; seed 42 "
+             "is the training seed), grouped by patient, stratified by hospital + class. Fold k tests, fold k+1 validates, three folds train.",
              out="5 folds, 35-40 test patients each, 0 shared patients",
              src="stage5b_part2 notebook: build_patient_disjoint_folds"),
         dict(n=3, name="Stage 3: FP32 teacher", what="Audio DASS-Small (AudioSet pre-trained, 29.5 M parameters, "
@@ -181,7 +182,7 @@ AUDIO = {
         ("Audio DASS-Small teacher (FP32)", 77.37, 0.6716, 0.8680, 112.71, "our: ..._v3_run15"),
         ("OPERA-CE baseline (FP32)", 53.16, 0.4700, 0.6886, 15.32, "comparison: stage4_opera_ce"),
         ("Mamba from scratch (FP32, no teacher)", 72.11, 0.5693, 0.8448, None, "our: mamba_v2 scratch"),
-        ("Transformer student (FP32, distilled)", 73.16, 0.6358, 0.8369, None, "comparison: transformer_v2 student"),
+        ("Transformer student (FP32, distilled)", 73.16, 0.6358, 0.8369, 4.61, "comparison: transformer_v2 student"),
         ("Mamba student (FP32, distilled)", 75.26, 0.6570, 0.8492, 4.66, "our: stage5_output_distilation"),
         ("Mamba student INT8 (PTQ)", 70.00, 0.6208, 0.8411, 1.75, "our: stage5b_part1"),
         ("Mamba student 1.58-bit (QAT + KD)", 77.37, 0.6784, 0.8625, 0.438, "our: stage5b_part2"),
@@ -194,10 +195,12 @@ AUDIO = {
         "files through both and confirm the probabilities agree, or align the script with training.",
         "Referral cut-off: the script uses 0.60, Furqan's README headline quotes 0.65. Both were read from the "
         "test patients themselves; choose one on validation folds and quote that one only.",
-        "4-class comparison (Others as a fourth class, scratch Mamba, 3 folds, 185 patients): accuracy 51.35 %, "
-        "macro-F1 0.4552. The 4-class teacher log in the repository stops at fold 5, epoch 7 (no final result).",
-        "The trained audio model is not yet loaded into the shared engine; the engine's audio encoder is an "
-        "untrained reference design.",
+        "4-class comparison (Others as a fourth class): the 4-class teacher on folds 1-4 (249 patients) reached "
+        "62.65 % accuracy, macro-F1 0.5584, AUROC 0.8251 (fold 5 stopped at epoch 7); a scratch Mamba on 3 folds "
+        "(185 patients) reached 51.35 %, macro-F1 0.4552. These are other patient sets than the 190-patient "
+        "3-class results, so they are not a like-for-like drop.",
+        "Non-lung sounds (D-18): pink noise is answered as COPD at 0.98 and 4 Hz-modulated noise as healthy at "
+        "0.96; nothing checks that a recording is a lung sound before it is classified.",
     ],
 }
 

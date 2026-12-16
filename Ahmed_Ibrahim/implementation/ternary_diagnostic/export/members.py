@@ -40,6 +40,7 @@ IMAGE_DIR = REPO_ROOT / "Malik_Hassaan" / "image_pipeline"
 MEMBER_TO_ENGINE = {"Healthy": "normal", "COPD": "copd", "Pneumonia": "pneumonia", "Others": "other_respiratory"}
 IMAGE_CLASSES = ("Healthy", "COPD", "Pneumonia")   # order of Hassaan's three probabilities
 CONFLICT_THRESHOLD = 0.7                            # FusionConfig.conflict_threshold
+MAJORITY = 0.5                                      # averaged inputs: refer when no class reaches half
 MIN_AUDIO_SECONDS = 5.0                             # one chunk of Furqan's pipeline
 
 
@@ -111,6 +112,15 @@ def conflict(branch_probs: dict[str, dict[str, float]], threshold: float = CONFL
     """True when at least two branches are confident (top probability >= threshold) and predict different classes."""
     tops = {max(p, key=p.get) for p in branch_probs.values() if max(p.values()) >= threshold}
     return len(tops) >= 2
+
+
+def no_majority(fused: dict[str, float], n_inputs: int, majority: float = MAJORITY) -> bool:
+    """True when two or more inputs were averaged and no class reaches `majority` of the probability.
+
+    A single input is judged by its owner's own gate (audio 0.60, radiograph tuned thresholds, text package). Averaging
+    inputs that point to different classes can give a weak top class that no member gate sees; with no patients that
+    have several inputs to tune a threshold on, the rule asks for a plain majority."""
+    return n_inputs >= 2 and max(fused.values()) < majority
 
 
 def _to_gray(arr: np.ndarray) -> np.ndarray:
@@ -280,6 +290,8 @@ class MemberPipelineEngine:
         reasons += branch_reasons
         if disagree:
             reasons.append("the inputs disagree with high confidence")
+        if no_majority(fused, len(used)):
+            reasons.append(f"after averaging the inputs no class reaches {MAJORITY:.2f} (top: {top} {fused[top]:.2f})")
         return DiagnosisResult(
             prediction=top,
             confidence=fused[top],

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pipeline_figures
 import tp_figures
 from docgen import Doc, cite_only_used
-from spec import (AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_PAIRED, AUDIO_STATS, DEFECTS, IMAGE_RESULTS, TEXT_BASELINES, TEXT_PNEUMONIA, EDGE, EDGE_BASELINE_MB, EDGE_DEVICE, EDGE_HEADERS, EDGE_ROWS, EDGE_SYSTEM_MS, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
+from spec import (AUDIO_BASELINES, AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_PAIRED, AUDIO_STATS, DEFECTS, IMAGE_RESULTS, TEXT_BASELINES, TEXT_PNEUMONIA, EDGE, EDGE_BASELINE_MB, EDGE_DEVICE, EDGE_HEADERS, EDGE_ROWS, EDGE_SYSTEM_MS, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
                   suite_summary, tests_for)
 
 tp_figures.v_model()
@@ -81,7 +81,9 @@ doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-15", "Section 1.4 (what this plan is and how it meets the rubric); V-model, "
      "traceability heat map, results and status charts; input-quality and referral tests (258 tests); TC-S01 repeated; "
      "defects D-15 to D-17; TC-P05 edge footprint of the members' pipelines on the team laptop (Section 6.2). 16 Dec: "
-     "TC-S06, the members' pipelines run end to end in the engine (268 tests).", "1.4"],
+     "TC-S06, the members' pipelines run end to end in the engine, repeated with Furqan's trained audio file "
+     "(271 tests); defect D-18; superseded 16 kHz runs marked (Table 14); audio comparison models added; TC-E07 "
+     "run for audio.", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -117,7 +119,7 @@ doc.table(["Rubric row 3 asks for", "Where it is in this plan"], [
     ["Tests already executed with results recorded", "Section 6 (automated suite, measurements, evaluation, TC-S01)"],
     ["Pass and fail criteria", "Section 3"],
     ["Requirement-to-test coverage matrix", "Section 7 and the traceability heat map"],
-    ["Defects tracked and fixed", "Section 8 (defect log D-01 to D-17)"],
+    ["Defects tracked and fixed", "Section 8 (defect log D-01 to D-18)"],
 ], widths=[7.5, 8.5], caption="How the plan covers the Test Strategy and Traceability rubric", size=9)
 
 # ================================================================ 2
@@ -206,12 +208,13 @@ nfr_tc = [
      "no treatment advice.", "Pass"],
     ["TC-S05", "NFR-11", "Run the full suite on Linux (Colab).", "All tests pass.", "Planned"],
     ["TC-S06", "FR-01, FR-08, FR-09, FR-14, FR-18, FR-21, NFR-08", "Run the members' own pipelines in the engine "
-     "(MemberPipelineEngine, --members): Furqan's audio predictor and Hassaan's radiograph pipeline unchanged, "
-     "checkpoints with random weights in their file formats, plus the text package; files and in-memory inputs; an "
-     "unusable radiograph; an empty request (10 automated tests).", "Branch outputs equal the members' own outputs, "
-     "mapped to the engine class order; the result is their average; referral follows each branch's own rule, the "
-     "quality check and the conflict rule; nothing written to disk.", "Pass (16 Dec, 10 of 10; log: "
-     "g2_documents/evidence/tc_s06/)"],
+     "(MemberPipelineEngine, --members): Furqan's audio predictor with his trained 0.438 MB checkpoint and "
+     "Hassaan's radiograph pipeline (checkpoint with random weights in his format), both unchanged, plus the text "
+     "package; files and in-memory inputs; an unusable radiograph; an empty request; five non-lung sounds (13 "
+     "automated tests).", "Branch outputs equal the members' own outputs, mapped to the engine class order; the "
+     "result is their average; referral follows each branch's own rule, the quality check, the conflict rule and "
+     "the majority rule; nothing written to disk.", "Pass (16 Dec, 13 of 13; log: g2_documents/evidence/tc_s06/); "
+     "the noise probe found D-18"],
     ["TC-P01", "NFR-01", "Size report and package export in the deployment configuration.", "< 4 MB and >= 10x smaller "
      "than FP32.", "Pass (3.44 MB, 11.6x)"],
     ["TC-P02", "NFR-02, FR-03", "Median time of a diagnosis with a 20 s recording, a 1024 x 1024 radiograph and a record, "
@@ -250,7 +253,9 @@ doc.table(["TC", "Req.", "Data and protocol", "Pass criterion", "Status"], [
      "OPERA-CE 0.470); radiograph CNNs not run"],
     ["TC-E06", "FR-15", "Export and reload the trained system", "Probability difference < 0.05", "Planned"],
     ["TC-E07", "FR-21", "Selective prediction with validation thresholds", "Accuracy rises as coverage falls; full-"
-     "coverage row reported", "Run for text (clean cohort): 50.9 % at full coverage, 60.4 % at 62 %, 63.9 % at 52 %"],
+     "coverage row reported", "Run for text (clean cohort): 50.9 % at full coverage, 60.4 % at 62 %, 63.9 % at 52 %. "
+     "Audio (190 patients): 77.4 % at full coverage, 82.9 % at 80 %, 86.7 % at 71 %; its cut-offs were read on test "
+     "patients (D-17)"],
 ], widths=[1.4, 2.6, 5.8, 3.6, 3.2], caption="Evaluation test cases", size=8)
 
 # ================================================================ 6
@@ -277,7 +282,8 @@ doc.p("Tables 10 and 11 were measured on 4 December with the integration package
       "own preprocessing and model, in the form in which it is deployed, on a team laptop. The laptop is the target "
       "device class of the project: a CPU-only consumer computer that works offline. Latency and memory depend on the "
       "architecture and the input size, not on the weight values, so the audio and radiograph models were timed with "
-      "random weights (their trained checkpoints are on Google Drive); the text branch used the trained student.",
+      "random weights (the trained checkpoints were not yet in the repository); the text branch used the trained "
+      "student.",
       bold_lead="Edge footprint of the members' pipelines (TC-P05).")
 doc.table(EDGE_HEADERS, EDGE_ROWS, widths=[3.4, 1.9, 1.4, 1.4, 1.9, 2.2, 2.2, 1.6],
           caption=f"Edge footprint on the team laptop ({EDGE_DEVICE}; TC-P05)", size=7.5)
@@ -312,19 +318,22 @@ doc.p("The clean-cohort figures were measured on 14 October 2026 and reproduced 
       "macro-F1 of 0.448, level with the ternary student (0.447), which shows that the limit is the information in the "
       "record rather than quantization.")
 doc.table(["Run (FP32, 3 classes)", "Macro-F1", "Accuracy", "AUROC", "Macro-F1, validated threshold"], AUDIO_FP32,
-          widths=[6.4, 2.2, 2.2, 2.2, 3.0], caption="Audio FP32 development runs of the audio pipeline (patient-level, pooled "
+          widths=[6.4, 2.2, 2.2, 2.2, 3.0], caption="Superseded 16 kHz audio development runs (patient-level, pooled "
           "out-of-fold)", size=9)
-doc.p("These earlier development runs (29 November to 4 December; up to 193 patients, against 190 in the final runs below) "
-      "chose the architecture; the 3-fold runs cover fewer patients and the transformer variant is a different network.")
+doc.p("These earlier development runs (29 November to 4 December) are superseded and are not comparable with the final "
+      "results: they used 16 kHz audio, at which KAUH (recorded at 4 kHz) had an empty upper band that identified the "
+      "hospital, and up to 193 patients, including three KAUH patients removed later (two with heart failure, one "
+      "duplicate). The 3-fold runs also cover fewer patients, and the transformer variant is a different network. They "
+      "are kept as the record of how the architecture was chosen.")
 doc.table(["Audio model (5-fold, 190 patients)", "Disk (MB)", "CPU ms per 5 s", "Accuracy", "Macro-F1", "AUROC",
-           "Pneumonia sens."], AUDIO_COMPRESSION, widths=[5.6, 1.6, 1.8, 1.7, 1.7, 1.5, 2.1],
-          caption="Audio branch: teacher, FP32, INT8 and 1.58-bit ternary students (pooled out-of-fold, argmax)", size=8)
+           "Pneumonia sens."], AUDIO_COMPRESSION + AUDIO_BASELINES, widths=[5.6, 1.6, 1.8, 1.7, 1.7, 1.5, 2.1],
+          caption="Audio branch: teacher, students and comparison models (pooled out-of-fold, argmax)", size=8)
 doc.p("These runs of the audio pipeline (7 and 9 December 2026) use the same five patient-grouped folds over 190 "
       "patients, checked for zero patient overlap. The 1.58-bit student, packed at 2 bits per weight (0.438 MB, 93.7 % of "
       "its 1.21 M parameters ternary), keeps the accuracy of its FP32 teacher and FP32 student, so NFR-03 and NFR-04 are "
       "met for audio; with 17 pneumonia patients the pneumonia figure is exploratory. CPU time is per 5-second window on "
       "a Colab CPU. This student reads a 64-bin log-Mel spectrogram, not the SincNet filters of the integration "
-      "package's audio encoder, and it is not yet loaded into the integrated engine; that is the next audio step.")
+      "package's audio encoder; since 16 December it runs in the integrated engine unchanged (TC-S06).")
 doc.table(["Audio model (190 patients)", "Macro-F1 (95 % CI)", "Pneumonia (95 % CI)", "ECE"], AUDIO_STATS,
           widths=[5.6, 3.8, 3.8, 2.8], caption="Audio branch: intervals and calibration (patient bootstrap, Wilson)", size=9)
 doc.table(["Pair", "Only first right", "Only second right", "McNemar p", "Macro-F1 difference (95 % CI)"], AUDIO_PAIRED,
@@ -435,10 +444,10 @@ for _r in nfr_tc:
     _groups["System and performance (TC-S, TC-P)"][_k] = _groups["System and performance (TC-S, TC-P)"].get(_k, 0) + 1
 for _st in ["Partly", "Partly", "Partly", "Planned", "Partly", "Planned", "Pass"]:
     _groups["Evaluation (TC-E)"][_st] = _groups["Evaluation (TC-E)"].get(_st, 0) + 1
-doc.figure(tp_figures.case_status(_groups), "State of every test case on 15 December 2026", 14)
+doc.figure(tp_figures.case_status(_groups), "State of every test case on 16 December 2026", 14)
 doc.p("Evaluation cases are counted as partly done when they have run for some branches only: TC-E01 (text, run; one "
       "target not met on the pre-planned run), TC-E02 (audio cross-validation run; leave-one-dataset-out not run), TC-E03 "
-      "(radiograph re-run pending), TC-E05 (baselines run for text and audio only); TC-E07 has run for text.")
+      "(radiograph re-run pending), TC-E05 (baselines run for text and audio only); TC-E07 has run for text and audio.")
 
 # ================================================================ 8
 doc.h1("8. Defect Log")

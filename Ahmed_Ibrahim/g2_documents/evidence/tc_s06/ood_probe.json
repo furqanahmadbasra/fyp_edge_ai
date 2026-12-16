@@ -1,0 +1,41 @@
+[
+  {
+    "input": "white noise",
+    "decision": "answer",
+    "top_class": "normal",
+    "top_probability": 0.764,
+    "referral_reasons": []
+  },
+  {
+    "input": "pink noise",
+    "decision": "answer",
+    "top_class": "copd",
+    "top_probability": 0.977,
+    "referral_reasons": []
+  },
+  {
+    "input": "440 Hz tone",
+    "decision": "refer",
+    "top_class": "pneumonia",
+    "top_probability": 0.515,
+    "referral_reasons": [
+      "audio pipeline: Low model confidence (51.5% < 60% safety cutoff). Top tentative class: Pneumonia. Recommend repeat auscultation or physician review."
+    ]
+  },
+  {
+    "input": "noise modulated at 4 Hz",
+    "decision": "answer",
+    "top_class": "normal",
+    "top_probability": 0.959,
+    "referral_reasons": []
+  },
+  {
+    "input": "near silence",
+    "decision": "refer",
+    "top_class": "normal",
+    "top_probability": 0.556,
+    "referral_reasons": [
+      "audio pipeline: Low model confidence (55.6% < 60% safety cutoff). Top tentative class: Healthy. Recommend repeat auscultation or physician review."
+    ]
+  }
+]

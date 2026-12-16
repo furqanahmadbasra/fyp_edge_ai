@@ -2,13 +2,17 @@
 
     python g2_documents/evidence/tc_s06/run_tc_s06.py
 
-What runs: Furqan's TernaryAudioPredictor and Hassaan's ImagePipeline, unchanged, and the trained text student
-(runs_clean_2026_12_13/.../s_v2_nolayer). The trained audio and radiograph files are not in the repository yet, so
-this run writes checkpoints with random weights in exactly their file formats: the audio and radiograph
-probabilities below carry no clinical meaning; the run shows the integration (loading, preprocessing, class mapping,
-averaging, referral), not accuracy. The recording and radiograph are synthetic test files.
+What runs: Furqan's TernaryAudioPredictor with his trained 0.438 MB checkpoint (committed by him on 16 Dec), Hassaan's
+ImagePipeline, unchanged, and the trained text student (runs_clean_2026_12_13/.../s_v2_nolayer). Hassaan's trained
+radiograph file is not in the repository yet, so this run writes a radiograph checkpoint with random weights in
+exactly his file format: the radiograph probabilities carry no clinical meaning. The recording and radiograph are
+synthetic test files, so the run shows the integration (loading, preprocessing, class mapping, averaging, referral),
+not accuracy.
 
-Writes result.json (the engine's report) and run.json (what was run) next to this script.
+A second part feeds five sounds that are not lung sounds (noise, a tone, near silence) to the trained audio model
+alone and records whether it answers or refers (defect D-18).
+
+Writes result.json (the engine's report), ood_probe.json (the second part) and run.json (what was run).
 """
 import json
 import subprocess
@@ -26,38 +30,50 @@ IMPL = HERE.parents[2] / "implementation"
 TEXT_CKPT = HERE.parents[2] / "runs_clean_2026_12_13/results/s_v2_nolayer/checkpoints/students/text.pt"
 sys.path.insert(0, str(IMPL))
 
-from ternary_diagnostic.export.members import (AUDIO_DIR, IMAGE_DIR, add_member_paths,  # noqa: E402
+from ternary_diagnostic.export.members import (AUDIO_DIR, IMAGE_DIR, REPO_ROOT,  # noqa: E402
+                                               MemberPipelineEngine, add_member_paths,
                                                install_torchaudio_stand_in)
 
+AUDIO_CKPT = (REPO_ROOT / "Furqan_Basra/project_fyp/audio_pipeline/final_organized_ipynb_pipelines/"
+              "outputs_of_those_ipynb_files/outputs_our_fyp_pipline/stage5b_part2_ternary_1_58bit_5fold_results_"
+              "2026_12_09_09_59/best_ternary_1_58bit_audio_encoder_packed.pt")
 
-def pack_2bit(q: torch.Tensor) -> torch.Tensor:
-    codes = (q.reshape(-1) + 1).to(torch.uint8)
-    codes = torch.cat([codes, torch.ones((-len(codes)) % 4, dtype=torch.uint8)]).reshape(-1, 4)
-    return codes[:, 0] | (codes[:, 1] << 2) | (codes[:, 2] << 4) | (codes[:, 3] << 6)
+
+def ood_probe() -> list[dict]:
+    """Five non-lung sounds through the trained audio model alone (10 s at 4 kHz, peak 0.3)."""
+    engine = MemberPipelineEngine.from_checkpoints(audio_checkpoint=str(AUDIO_CKPT), image_checkpoint=None,
+                                                   text_package=None)
+    sr, n = 4000, 40000
+    rng = np.random.default_rng(1)
+    t = np.arange(n) / sr
+    f = np.fft.rfftfreq(n)
+    spec = np.fft.rfft(rng.standard_normal(n))
+    spec[1:] /= np.sqrt(f[1:])
+    spec[0] = 0
+    cases = {"white noise": rng.standard_normal(n), "pink noise": np.fft.irfft(spec, n),
+             "440 Hz tone": np.sin(2 * np.pi * 440 * t),
+             "noise modulated at 4 Hz": rng.standard_normal(n) * (0.5 + 0.5 * np.sin(2 * np.pi * 4 * t)),
+             "near silence": rng.standard_normal(n) * 1e-4}
+    rows = []
+    for name, x in cases.items():
+        r = engine.diagnose(audio=((0.3 * x / np.max(np.abs(x))).astype(np.float32), sr))
+        p = r.branch_probabilities["audio"]
+        top = max(p, key=p.get)
+        rows.append({"input": name, "decision": r.decision, "top_class": top, "top_probability": round(p[top], 3),
+                     "referral_reasons": r.referral_reasons})
+    return rows
 
 
 def main() -> None:
     add_member_paths()
     install_torchaudio_stand_in()
     from step4_encoder.model import ImageBranch
-    from ternary_mamba_model import BitConv1d, BitLinear, TernaryStudentMamba
 
     torch.manual_seed(0)
     rng = np.random.default_rng(0)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        audio = TernaryStudentMamba(num_classes=3, d_model=192, d_state=16, n_layers=4, emb_dim=256)
-        tern = {f"{n}.weight" for n, m in audio.named_modules() if isinstance(m, (BitLinear, BitConv1d))}
-        packed, fp16 = {}, {}
-        for name, v in audio.state_dict().items():
-            if name in tern:
-                g = v.abs().mean().clamp(min=1e-5)
-                packed[name] = {"packed": pack_2bit((v / g).round().clamp(-1, 1)), "shape": list(v.shape),
-                                "gamma": g.half()}
-            else:
-                fp16[name] = v.half() if v.is_floating_point() else v
-        audio_ckpt = tmp / "best_ternary_1_58bit_audio_encoder_packed.pt"
-        torch.save({"packed_ternary": packed, "fp16_tensors": fp16}, audio_ckpt)
+        audio_ckpt = AUDIO_CKPT
         image_ckpt = tmp / "image_best.pt"
         torch.save({"num_classes": 3, "emb_dim": 256, "encoder_kwargs": {},
                     "state_dict": ImageBranch(num_classes=3, emb_dim=256).state_dict()}, image_ckpt)
@@ -81,18 +97,22 @@ def main() -> None:
                              text=True, check=True).stdout
     result = json.loads(out)
     (HERE / "result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    probe = ood_probe()
+    (HERE / "ood_probe.json").write_text(json.dumps(probe, indent=2), encoding="utf-8")
     (HERE / "run.json").write_text(json.dumps({
         "date": "2026-12-16",
         "command": "python -m ternary_diagnostic " + " ".join(a if not a.endswith((".pt", ".wav", ".png")) else
                                                               "<" + Path(a).name + ">" for a in argv),
         "audio_branch": f"Furqan's TernaryAudioPredictor ({AUDIO_DIR.relative_to(HERE.parents[3]).as_posix()}), "
-                        "random weights in his packed format",
+                        "his trained 0.438 MB packed checkpoint (stage5b_part2 ... 2026_12_09_09_59)",
         "image_branch": f"Hassaan's ImagePipeline ({IMAGE_DIR.relative_to(HERE.parents[3]).as_posix()}), random "
                         "weights in his checkpoint format, his tuned thresholds",
         "text_branch": "trained text student, runs_clean_2026_12_13/results/s_v2_nolayer",
         "inputs": "synthetic 20 s recording at 8 kHz; synthetic 1024 x 1024 radiograph; typed triage record",
+        "ood_probe": "five non-lung sounds, 10 s at 4 kHz, through the trained audio model alone (ood_probe.json)",
     }, indent=2), encoding="utf-8")
     print(json.dumps(result, indent=2))
+    print(json.dumps(probe, indent=2))
 
 
 if __name__ == "__main__":

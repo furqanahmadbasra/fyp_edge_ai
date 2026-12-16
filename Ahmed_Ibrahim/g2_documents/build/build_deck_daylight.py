@@ -392,7 +392,7 @@ events = [("6 Oct", "Text data: MIMIC-IV-ED → NHAMCS", "MIMIC needs credential
           ("14 Oct", "Cleaner triage cohort", "A missing complaint revealed the label (defect D-06)", "M"),
           ("1 Dec", "One class order everywhere", "Audio chunks had pneumonia and COPD swapped (D-02)", "M"),
           ("4 Dec", "Latency stated for ≤ 2 audio windows", "Four windows took 1,176 ms (D-01)", "S"),
-          ("7 Dec", "Audio: log-Mel + distillation", "Beat raw-waveform SincNet on the same patients; 16 kHz exposed the hospital", "P"),
+          ("7 Dec", "Audio: log-Mel + distillation", "From scratch SincNet was close; log-Mel is faster and suits distillation; 16 kHz exposed the hospital", "P"),
           ("13 Dec", "Three classes for audio and X-ray", "'Other' via text and referral; 4-class audio lowered normal and COPD recall", "S")]
 ev = ""
 for i, (d, t, why, k) in enumerate(events):
@@ -459,7 +459,7 @@ add(f"""
 decs = [("T", "Ternary training with distillation", "instead of INT8 post-training quantization",
          "11.6× smaller than FP32 overall. INT8 stays as a baseline, so the ternary claim is tested.", 1),
         ("S", "Log-Mel + Mamba, distilled from Audio DASS", "instead of raw-waveform SincNet or a transformer (AST, 87 M)",
-         "Same 37 patients: 0.832 macro-F1 with log-Mel and distillation vs 0.652 for SincNet from scratch; linear time.", 1),
+         "From scratch the front ends were close; log-Mel is 4.8× faster on CPU and matches the teacher. Same teacher: Mamba 0.657 vs transformer 0.636.", 1),
         ("F", "Availability-aware set fusion", "instead of zero-imputation concatenation",
          "Any subset of inputs works; zeros are never presented to the model as evidence.", 2),
         ("P", "Pseudo-sets from separate datasets", "instead of paired data, which does not exist",
@@ -586,7 +586,7 @@ add(f"""
      "patient and test leave-one-dataset-out. On 190 patients the 1.58-bit ternary audio student "
      "reaches 0.678 macro-F1 and 0.863 AUROC at 0.438 MB, against 0.672 for its 112.7 MB FP32 teacher and 0.657 for the "
      "FP32 student; pneumonia sensitivity stays at 52.9 percent, on only 17 pneumonia patients, so we call it exploratory. "
-     "It is not yet loaded into the integrated engine.")
+     "Since 16 December the trained file is in the repository and runs inside the integrated engine.")
 
 # ================================================================ 13 testing
 chain = [("Requirement", "NFR-07 · 0 network calls during a diagnosis", "P"), ("Test case", "TC-S02 · system level", "S"),
@@ -595,41 +595,42 @@ ch = "".join(f"""<div class="abs card reveal" style="left:0;top:{i * 146}px;widt
 <span class="dot {k}">{i + 1}</span><div><div class="lab">{a}</div><div style="font-size:26px;margin-top:6px;font-weight:700">{b}</div></div></div>"""
              for i, (a, b, k) in enumerate(chain))
 ch += "".join(f'<div class="vline" style="left:52px;top:{116 + i * 146}px"></div>' for i in range(3))
-squares = "".join(f'<i class="{c}">{t}</i>' for c, t in [("fx", "✓")] * 12 + [("mi", "~"), ("mi", "~")] + [("op", "!")] * 3)
+squares = "".join(f'<i class="{c}">{t}</i>' for c, t in [("fx", "✓")] * 12 + [("mi", "~"), ("mi", "~")] + [("op", "!")] * 4)
 add(f"""
 <div class="abs dark" style="left:120px;top:80px;width:440px;height:860px;padding:56px 50px">
-  <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 15 Dec 2026</div>
-  <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">268</div><div class="lab soft-t">automated tests</div></div>
+  <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 16 Dec 2026</div>
+  <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">271</div><div class="lab soft-t">automated tests</div></div>
   <div class="reveal" style="margin-top:40px"><div class="big mint-l" style="font-size:150px">0</div><div class="lab soft-t">failures</div></div>
-  <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">83 s</div><div class="lab soft-t">full run on a laptop</div></div>
+  <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">70 s</div><div class="lab soft-t">full run on a laptop</div></div>
   <div class="reveal" style="margin-top:34px;font-size:20px;line-height:1.45;color:var(--cream);font-weight:600">Four levels: unit, integration, system, evaluation</div></div>
 {head("Test strategy and traceability", "Every requirement traces to a <em>test case, a test and a result</em>", x=640, w=1160, size=72)}
 <div class="abs" style="left:640px;top:350px;width:740px;height:560px">{ch}</div>
 <div class="abs reveal" style="left:1440px;top:350px;width:360px">
-  <div class="lab">17 defects logged</div><div class="sq">{squares}</div>
+  <div class="lab">18 defects logged</div><div class="sq">{squares}</div>
   <p class="cx" style="font-size:20px;margin-top:16px;line-height:1.4"><b class="mint-t">12 fixed</b> (D-10: re-run pending).
   <b style="color:var(--sun-d)">2 mitigated:</b> D-01 audio latency; D-07 pneumonia, not significant.
-  <b class="pers-t">3 open:</b> D-11 X-ray dataset shortcut; D-16 audio train/serve mismatch; D-17 audio cut-offs read on test patients.</p>
+  <b class="pers-t">4 open:</b> D-11 X-ray dataset shortcut; D-16 audio train/serve mismatch; D-17 audio cut-offs read on test patients; D-18 audio answers some non-lung sounds.</p>
   <p class="cx" style="font-size:20px;margin-top:14px">37 of 37 requirements map to test cases with pass/fail criteria (matrix: Test Plan §7).</p></div>
 {foot(13, [0, 1, 2])}
 """, "Presenter: Ahmed. Traceability is automated: each test is mapped to a requirement ID, and the Test Plan tables are "
      "generated from the JUnit report, so they cannot drift from the code. The chain in the middle is one example: the "
-     "offline requirement, its test case, the test that blocks every socket during a diagnosis, and the result. Seventeen "
+     "offline requirement, its test case, the test that blocks every socket during a diagnosis, and the result. Eighteen "
      "defects are logged: twelve are fixed (the X-ray threshold fix still needs its re-run), D-01 (audio latency) is mitigated "
      "by capping the audio at two windows, D-07 (text pneumonia) is investigated and not significant, and D-11, the X-ray "
      "model recognising pneumonia only on children's images, is open, as are D-16 (the audio inference script normalises "
-     "differently from training) and D-17 (audio cut-offs were read on test patients).")
+     "differently from training), D-17 (audio cut-offs were read on test patients) and D-18 (found on 16 December by "
+     "feeding noise to the trained audio model: it answers some non-lung sounds, so a lung-sound check comes next).")
 
 # ================================================================ 14 MVS
 works = ["All 7 input combinations, from WAV, PNG, JPEG and typed vital signs to the report, on a CPU",
          "Riskiest idea proven on two branches: ternary text within 1.1 points of its teacher; ternary audio matches its teacher",
-         "The members' own audio and X-ray pipelines run inside the engine, averaged with text (16 Dec, 10 tests)",
+         "The members' own audio and X-ray pipelines run inside the engine, averaged with text; Furqan's trained audio file included (16 Dec, 13 tests)",
          "Size, latency, memory and offline targets met"]
 wk_html = "".join(f'<div class="reveal" style="display:flex;gap:22px;margin-bottom:30px;align-items:flex-start"><span class="dot M">✓</span>'
                   f'<p style="font-size:27px;line-height:1.4;color:var(--ink)">{w}</p></div>' for w in works)
 steps = [("Text (13 Dec) and audio (9 Dec) trained; X-ray re-evaluation (D-10)", "Running", "S"),
          ("Members' pipelines in the engine, averaged (--members)", "Done", "M"),
-         ("Hand over the trained audio and X-ray files for integration", "Next", "wt"),
+         ("Trained audio file runs in the engine (16 Dec); X-ray file next", "Half", "S"),
          ("Local interface on 127.0.0.1, tested with the text package", "Done", "M"),
          ("All 7 combinations + empty request: 8/8 (14 Dec); repeat with Wi-Fi off", "Tested", "M")]
 stp = "".join(f"""<div class="reveal" style="display:flex;align-items:center;gap:22px;padding:20px 0;border-top:{'0' if i == 0 else '1px solid rgba(255,255,255,.12)'}">
@@ -646,8 +647,8 @@ add(f"""
 """, "Presenter: Ahmed. The full inference path already runs end to end from real file formats, for all seven "
      "combinations of inputs. The riskiest idea, a ternary encoder that keeps its teacher's accuracy, is proven on the "
      "text branch. Since 16 December the engine also runs Furqan's audio pipeline and Hassaan's X-ray pipeline "
-     "unchanged and averages them with the text branch; ten automated tests check that. What remains is handing over "
-     "their trained files for integration.")
+     "unchanged and averages them with the text branch; thirteen automated tests check that. Furqan's trained audio "
+     "file is in the repository and runs in the engine; what remains is Hassaan's trained X-ray file.")
 
 # ================================================================ 15 risks
 risks = [("Ternary audio state-space model loses accuracy", "8-bit step-size and state projections; plain Mamba scan; full precision [21]",
@@ -707,13 +708,13 @@ add(f"""
      "run PyTorch, and results are saved to Drive after every phase.")
 
 # ================================================================ 17 contributions
-team = [("FB", "Furqan Ahmad Basra", "Audio branch", "54 commits · 4 Oct to 15 Dec", "P",
+team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 Dec", "P",
          ["4 kHz preprocessing for ICBHI, KAUH and BRACETS", "DASS teacher, FP32 and INT8 students, 1.58-bit student at 0.44 MB",
           "Patient-grouped cross-validation, ablations, data requests"]),
         ("MH", "Malik Muhammad Hassaan", "Chest X-ray branch", "4 commits · 29 Nov to 12 Dec", "S",
          ["Six-step pipeline: quality check, CLAHE, ternary ViT", "Manifests with patient-level splits: ChestX-ray14, Kermany, TBX11K",
           "GPU training, first trained model, tuned thresholds"]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "89 commits · 24 Nov to 16 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "90 commits · 24 Nov to 16 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student", "Quantization, fusion, export, engine, evaluation",
           "Colab notebooks and Mid Defense documents"])]
 tm = "".join(f"""<div class="abs card reveal" style="left:{120 + i * 570}px;top:300px;width:540px;height:610px;padding:40px 42px">
@@ -724,7 +725,7 @@ tm = "".join(f"""<div class="abs card reveal" style="left:{120 + i * 570}px;top:
 add(f"""
 {head("Individual contribution", "Each member owns one branch, and all three meet in <em>one integration package</em>", size=74)}
 {tm}
-{src("Coordination: one class order and one branch interface (SDS Section 6.1); cross-member reviews found D-11, D-16 and D-17; every member's pipeline re-measured on a team laptop (TC-P05). Commits from the shared GitHub repository (main, image-pipeline, Ahmed-ibrahim, integration branch), as of 15 Dec.")}
+{src("Coordination: one class order and one branch interface (SDS Section 6.1); cross-member reviews found D-11, D-16 and D-17, and Furqan audited the audio documents (16 Dec); every member's pipeline re-measured on a team laptop (TC-P05). Commits from the shared GitHub repository (main, image-pipeline, Ahmed-ibrahim, integration branch), as of 16 Dec.")}
 {foot(17, [0])}
 """, "Each member speaks for 20 seconds about their own card. The branches meet at two agreed points: one class order "
      "(0 normal, 1 pneumonia, 2 COPD, 3 other) and the branch interface contract in the SDS. Commit counts differ "
@@ -756,12 +757,12 @@ add(f"""
 # ================================================================ 19 conclusions
 concl = [("01", "One gap", "No compact model diagnoses from whichever of lung sound, X-ray and triage record a clinic has, offline.", "pers-t"),
          ("02", "RQ1, first answer", "Ternary students keep their teachers' accuracy: triage records within 1.1 macro-F1 points, lung sounds 0.678 against 0.672.", "sun-d"),
-         ("03", "A working system", "3.44 MB, 462 ms, 425 MB, no network; 268 tests pass; RQ2 code is ready for Semester 8.", "mint-t")]
+         ("03", "A working system", "3.44 MB, 462 ms, 425 MB, no network; 271 tests pass; RQ2 code is ready for Semester 8.", "mint-t")]
 cc = "".join(f"""<div class="reveal" style="display:flex;gap:28px;margin-bottom:34px"><div class="big {c}" style="font-size:78px;width:96px;font-style:italic">{n}</div>
 <div><div class="ct" style="font-size:44px">{t}</div><p class="cx" style="font-size:25px;margin-top:6px;color:var(--body)">{b}</p></div></div>"""
              for n, t, b, c in concl)
 docs = ["SRS and Literature Review v1.4", "System Design Specification v1.4", "Test Plan v1.4", "Baseline Verification and MVS Report v1.4",
-        "GitHub repository, 268 tests"]
+        "GitHub repository, 271 tests"]
 add(f"""
 {head("Conclusions", "One gap, two questions, and a <em>working system</em> on the way to answering both", w=1020, size=72)}
 <div class="abs" style="left:120px;top:400px;width:1000px">{cc}</div>
@@ -896,7 +897,7 @@ FILM = "media/Ternary_Diagnostic_Simulation_Film.mp4"          # relative to the
 FILM_POSTER = "media/Ternary_Diagnostic_Simulation_Film_poster.jpg"
 film_points = [("1", "One patient through all 21 components: lung sound, chest X-ray, triage record, fusion, report", "P"),
                ("✓", "Real: every preprocessing step as in each member's code, and the trained ternary text student", "M"),
-               ("~", "Simulated and labelled: audio and X-ray branch outputs (their pipelines run in the engine, but their trained files are not yet handed over), and the reliability scores", "S"),
+               ("~", "Simulated and labelled: audio and X-ray branch outputs (the trained audio model runs in the Python engine, not in the browser film), and the reliability scores", "S"),
                ("▶", "3 min 29 s at normal speed; a 2 min 19 s version at 1.5× sits next to it in the media folder", "K")]
 add(f"""
 {head("Backup · simulation film", "One patient through <em>every component</em>, recorded from the pipeline explorer", y=60, size=64)}
@@ -964,7 +965,7 @@ MAIN_NOTES = {
         f"1.58-bit branches take {_packed:.2f} MB against {_fp32:.0f} MB in full precision. Peak memory is {_peak:.0f} MB, "
         f"{EDGE_BASELINE_MB:.0f} MB of which is Python and PyTorch. Honest limit: without a ternary kernel, 1.58-bit "
         "saves size, not time; the speed-up is Semester 8 work (backup slide).",
-    15: "[65 s] Test strategy: four levels, unit, integration, system and evaluation. 268 automated tests, 0 failures, 83 "
+    15: "[65 s] Test strategy: four levels, unit, integration, system and evaluation. 271 automated tests, 0 failures, about 70 "
         "seconds on a laptop. Every test is mapped to a requirement ID and the Test Plan tables are generated from the "
         "JUnit report, so they cannot drift from the code. The chain shows one example, the offline requirement. All 37 "
         "requirements map to test cases with pass/fail criteria; the coverage matrix is Test Plan Section 7. Seventeen "

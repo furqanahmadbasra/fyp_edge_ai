@@ -1,10 +1,10 @@
 {
-  "prediction": "pneumonia",
-  "confidence": 0.4483340818405151,
+  "prediction": "normal",
+  "confidence": 0.428230722228686,
   "probabilities": {
-    "normal": 0.19623727843761443,
-    "pneumonia": 0.4483340818405151,
-    "copd": 0.32389431066513064,
+    "normal": 0.428230722228686,
+    "pneumonia": 0.3423422464529673,
+    "copd": 0.1978927072286606,
     "other_respiratory": 0.031534346441427864
   },
   "modalities_used": [
@@ -14,15 +14,15 @@
   ],
   "branch_probabilities": {
     "audio": {
-      "normal": 0.2883,
-      "pneumonia": 0.3171,
-      "copd": 0.3946,
+      "normal": 0.7765,
+      "pneumonia": 0.009,
+      "copd": 0.2145,
       "other_respiratory": 0.0
     },
     "image": {
-      "normal": 0.2546593248844147,
-      "pneumonia": 0.36572444438934326,
-      "copd": 0.37961626052856445,
+      "normal": 0.4624396562576294,
+      "pneumonia": 0.35584893822669983,
+      "copd": 0.18171145021915436,
       "other_respiratory": 0.0
     },
     "text": {
@@ -38,11 +38,10 @@
     "text": 0.3333333333333333
   },
   "conflict_warning": false,
-  "latency_ms": 231.4025000014226,
+  "latency_ms": 219.87670000089565,
   "decision": "refer",
   "referral_reasons": [
-    "audio pipeline: Low model confidence (39.5% < 60% safety cutoff). Top tentative class: COPD. Recommend repeat auscultation or physician review.",
-    "radiograph pipeline: the top probability is below its tuned class threshold"
+    "after averaging the inputs no class reaches 0.50 (top: normal 0.43)"
   ],
   "input_quality": {
     "audio": {

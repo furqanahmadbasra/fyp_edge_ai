@@ -22,7 +22,7 @@ doc.revision_history([
      "input and an answer-or-refer decision with reasons; FR-04 states both resize rules; test counts from the run of "
      "15 Dec (258 tests); defects D-15 to D-17. 16 Dec: glossary extended (class names, radiograph, MVS, packed "
      "size, edge device); hardware constraint states the measured footprint; change log entry for the members' "
-     "pipelines in the engine (268 tests).", "1.4"],
+     "pipelines in the engine (271 tests); FR-21 adds the majority rule for averaged inputs; defect D-18.", "1.4"],
 ])
 doc.review_table()
 doc.start_body()

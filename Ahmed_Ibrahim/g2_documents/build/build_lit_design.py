@@ -68,8 +68,9 @@ PIPELINES = [
          ("4b. Alternative input: SincNet", r(9),
           "SincNet learns its own band-pass filters, two numbers each, directly from the raw waveform.",
           "It was the proposal's design and is still the engine's tested reference encoder (fallback).",
-          "Not in the trained branch: on the same 37 patients, SincNet trained from scratch scored 0.652 macro-F1 "
-          "against 0.832 for log-Mel with distillation.", "Not adopted"),
+          "Not in the trained branch: trained from scratch on the same 37 patients, SincNet and log-Mel were close "
+          "(SincNet ahead with the Mamba, log-Mel ahead with a transformer), but SincNet ran 4.8 times slower on the "
+          "CPU and does not match the log-Mel teacher needed for distillation.", "Not adopted"),
          ("5. Big audio models", r(50, 53),
           "General and respiratory foundation models (OPERA, pretrained on about 136,000 samples) reach the ICBHI "
           "baseline when used as fixed feature extractors.",
@@ -264,12 +265,18 @@ COMPARE = {
     "audio": (["Approach", "Source", "Size", "Macro-F1", "Tested on", "Decision"], [
         ["AST / Patch-Mix " + r(7, 8), "Literature", "~87 M parameters, FP32", "ICBHI score 62.37 %",
          "ICBHI official split (other metric)", "Too large"],
-        ["OPERA-CE " + r(50), "Our run", "Large, FP32", "0.470", "190 patients", "Baseline only"],
-        ["SincNet from scratch " + r(9), "Our run", "Small", "0.652", "Fold 1, 37 patients", "Rejected"],
+        ["OPERA-CE " + r(50), "Our run", "15.32 MB, FP32", "0.470", "190 patients", "Baseline only"],
+        ["Transformer from scratch: log-Mel / SincNet", "Our run", "Small", "0.750 / 0.660", "Fold 1, 37 patients",
+         "Compared"],
+        ["Mamba from scratch: log-Mel / SincNet " + r(9), "Our run", "Small", "0.553 / 0.652", "Fold 1, 37 patients",
+         "SincNet 4.8x slower"],
         ["Dual-window STFT + distillation", "Our run", "Small", "0.814", "Fold 1, 37 patients", "Close second"],
         ["Log-Mel + distillation", "Our run", "Small", "0.832", "Fold 1, 37 patients", "Chosen"],
         ["Audio DASS-Small teacher " + r(REF_DASS), "Our run", "29.5 M, 112.71 MB", "0.672", "190 patients, 5-fold",
          "Teacher only"],
+        ["Mamba from scratch (no teacher)", "Our run", "1.21 M", "0.569", "190 patients, 5-fold", "Below distilled"],
+        ["Transformer student (same teacher)", "Our run", "1.21 M, 4.61 MB", "0.636", "190 patients, 5-fold",
+         "Not adopted"],
         ["FP32 student", "Our run", "1.21 M, 4.66 MB", "0.657", "190 patients, 5-fold", "Reference"],
         ["INT8 student (post-training)", "Our run", "1.75 MB", "0.621", "190 patients, 5-fold", "Rejected"],
         ["1.58-bit student (final)", "Our run", "0.438 MB", "0.678", "190 patients, 5-fold", "Deployed"],
@@ -384,7 +391,8 @@ doc = Doc("LIT", "Literature-to-Design Study", version=VERSION)
 doc.contents()
 doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-16", "First version: every pipeline step linked to the papers behind it, what "
-     "we took, what we did not take and why, and a comparison of the alternatives we measured.", "1.0"],
+     "we took, what we did not take and why, and a comparison of the alternatives we measured. Same day, after "
+     "Furqan's audit: the log-Mel/SincNet comparison shows the from-scratch results of both backbones.", "1.0"],
 ])
 doc.review_table()
 doc.start_body()

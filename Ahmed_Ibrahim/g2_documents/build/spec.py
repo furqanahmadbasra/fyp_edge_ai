@@ -11,7 +11,7 @@ from collections import defaultdict
 from pathlib import Path
 
 JUNIT = Path(r"C:/Users/DELL/AppData/Local/Temp/claude/7a0800c8897795a9/28d955af-623b-4a7a-b856-c5b3b6e79583/scratchpad/g2/junit.xml")
-LOCAL_JUNIT = Path(__file__).resolve().parent / "junit_2026-12-16.xml"   # 268 tests; 15 Dec (258), 13 Dec (233), 4 Dec (227) kept
+LOCAL_JUNIT = Path(__file__).resolve().parent / "junit_2026-12-16.xml"   # 271 tests; 15 Dec (258), 13 Dec (233), 4 Dec (227) kept
 
 # ---------------------------------------------------------------------------------------------------------------
 # Functional requirements: id, feature, statement, priority, source, status, verification, automated test prefixes
@@ -64,6 +64,7 @@ FR = [
      "four classes, using ternary weights and 8-bit activations in its main layers.", "High", "Proposal obj. 1",
      "Implemented", "Test",
      ["test_audio_encoder_shapes_and_token_count", "test_default_audio_window_gives_1000_tokens", "test_image_encoder_shape",
+      "test_furqans_trained_checkpoint_runs_in_the_engine",
       "test_text_encoder_ignores_padding_and_order", "test_text_encoder_handles_empty_records_and_hidden_states",
       "test_sinc_filters_are_band_pass_and_within_nyquist", "test_segsum_definition", "test_chunked_scan_matches_recurrence",
       "test_final_state_continues_the_scan", "test_mamba3_mixing_matches_explicit_recurrence", "test_ssd_mixer_is_causal",
@@ -153,10 +154,12 @@ FR = [
     ("FR-21", "Referral", "The system shall support selective prediction: confidence thresholds chosen on validation data "
      "decide which cases are answered and which are referred, and the report shall always include the full-coverage row. "
      "At run time a case shall be referred, with the reason stated, when its confidence is below the threshold carried "
-     "in the model package, when an input fails the quality check (FR-07) or when confident inputs conflict (FR-11); no "
-     "input is dropped, and each rule can be switched off in the configuration.",
+     "in the model package, when an input fails the quality check (FR-07) or when confident inputs conflict (FR-11); "
+     "when the members' own pipelines are averaged, a case is also referred when no class reaches half of the averaged "
+     "probability. No input is dropped, and each rule can be switched off in the configuration.",
      "High", "Safety analysis; Proposal Defense feedback", "Implemented", "Test",
      ["test_accuracy_rises_as_coverage_falls", "test_thresholds_come_from_validation_only",
+      "test_averaged_inputs_without_a_majority_are_referred",
       "test_good_inputs_without_rules_are_answered", "test_a_poor_input_is_kept_but_the_case_is_referred",
       "test_low_confidence_is_referred", "test_poor_input_rule_can_be_switched_off",
       "test_unusable_radiograph_is_referred_not_called_healthy"]),
@@ -317,6 +320,13 @@ AUDIO_COMPRESSION = [
     ["1.58-bit ternary student (QAT + distillation)", "0.438", "47.7", "77.4 %", "0.678", "0.863", "52.9 %"],
 ]
 
+# Comparison models on the same 190 patients and folds (Furqan's comparison runs, 12-14 Dec); "-" = not in the run log
+AUDIO_BASELINES = [
+    ["OPERA-CE baseline (FP32 CNN, from scratch)", "15.32", "-", "53.2 %", "0.470", "0.689", "41.2 %"],
+    ["Mamba from scratch (FP32, no teacher)", "-", "23.1", "72.1 %", "0.569", "0.845", "17.6 %"],
+    ["Transformer student (FP32, same teacher)", "4.61", "-", "73.2 %", "0.636", "0.837", "47.1 %"],
+]
+
 # Audio statistics from the per-fold patient predictions (code/stats/audio_statistics.py in the audio pipeline)
 AUDIO_STATS = [
     ["FP32 teacher (Audio DASS-Small)", "0.672 (0.591-0.744)", "8/17 (26-69 %)", "0.055"],
@@ -411,6 +421,11 @@ CHANGES = [
      "branches averaged as in the proposal's MVS, each branch's own referral rule kept (TC-S06).",
      "The trained audio and radiograph models were built in separate pipelines and could not yet be packed into one "
      "engine package.", "FR-01, FR-08, FR-09, FR-14, FR-18, FR-21"],
+    ["2026-12-16", "Furqan's trained 0.438 MB audio checkpoint is in the repository and runs in the engine (TC-S06 "
+     "repeated); averaged inputs are referred when no class reaches 0.5; audio documents corrected after Furqan's "
+     "audit (split seed 0, dt_proj ternary, 16-bit storage, fair log-mel/SincNet comparison).",
+     "Furqan committed the checkpoint; his audit found errors in the audio descriptions; the first TC-S06 run "
+     "answered a case whose averaged confidence was 0.43.", "FR-08, FR-21"],
 ]
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -461,6 +476,11 @@ DEFECTS = [
     ["D-17", "2026-12-15", "Audio referral cut-offs (0.60 in the script, 0.65 in the README) were read from the 190 test "
      "patients, so the accuracies on the answered patients are optimistic.", "Major",
      "Choose the cut-off on the validation folds and report it once on test.", "Open"],
+    ["D-18", "2026-12-16", "The trained audio model answers sounds that are not lung sounds: pink noise as COPD (0.98), "
+     "4 Hz-modulated noise as healthy (0.96), white noise as healthy (0.76); a tone and near silence are referred "
+     "(TC-S06 probe).", "Major",
+     "Add a lung-sound check before classification (band-energy rule or a trained detector) and test it on "
+     "non-lung recordings.", "Open"],
 ]
 
 # ---------------------------------------------------------------------------------------------------------------

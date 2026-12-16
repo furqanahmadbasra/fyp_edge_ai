@@ -1,8 +1,9 @@
 {
   "date": "2026-12-16",
   "command": "python -m ternary_diagnostic diagnose --members --audio-checkpoint <best_ternary_1_58bit_audio_encoder_packed.pt> --image-checkpoint <image_best.pt> --package <text.pt> --audio <recording.wav> --image <radiograph.png> --age 67 --sex male --resp-rate 26 --spo2 91 --temperature 38.4 --heart-rate 108 --sbp 132 --complaint cough and shortness of breath",
-  "audio_branch": "Furqan's TernaryAudioPredictor (Furqan_Basra/project_fyp/audio_pipeline/final_organized_ipynb_pipelines/outputs_of_those_ipynb_files/actual_usage_plug_and_play), random weights in his packed format",
+  "audio_branch": "Furqan's TernaryAudioPredictor (Furqan_Basra/project_fyp/audio_pipeline/final_organized_ipynb_pipelines/outputs_of_those_ipynb_files/actual_usage_plug_and_play), his trained 0.438 MB packed checkpoint (stage5b_part2 ... 2026_12_09_09_59)",
   "image_branch": "Hassaan's ImagePipeline (Malik_Hassaan/image_pipeline), random weights in his checkpoint format, his tuned thresholds",
   "text_branch": "trained text student, runs_clean_2026_12_13/results/s_v2_nolayer",
-  "inputs": "synthetic 20 s recording at 8 kHz; synthetic 1024 x 1024 radiograph; typed triage record"
+  "inputs": "synthetic 20 s recording at 8 kHz; synthetic 1024 x 1024 radiograph; typed triage record",
+  "ood_probe": "five non-lung sounds, 10 s at 4 kHz, through the trained audio model alone (ood_probe.json)"
 }

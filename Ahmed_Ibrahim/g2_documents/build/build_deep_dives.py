@@ -267,7 +267,12 @@ def build_audio() -> Path:
          "pipeline that Furqan trained and packaged; the other two are listed separately in Section 9.",
          "Every inference step is taken from the plug-and-play package (audio_inference.py, ternary_mamba_model.py) "
          "and the training preprocessing; where the two differ, both are given.",
-         "The calibration audit, the referral gate and the 4-class comparison of 9-15 Dec are included."])
+         "The calibration audit, the referral gate and the 4-class comparison of 9-15 Dec are included.",
+         "Corrected on 16 Dec after Furqan's review: the folds use split seed 0; dt_proj is ternary; the non-ternary "
+         "weights are stored in 16-bit; the log-mel/SincNet comparison gives the from-scratch results of both "
+         "backbones; the temperature-scaled calibration values, the 4-class teacher result and the comparison "
+         "models' sizes and pneumonia counts are filled in from his result files; the trained checkpoint now "
+         "runs in the engine, and a noise probe found defect D-18."])
 
     doc.h1("2 The branch at a glance")
     doc.p(A["one_line"])
@@ -286,7 +291,8 @@ def build_audio() -> Path:
                   f"on the team laptop (Section 7.1); {pr['cpu_ms']} ms on a Colab CPU (Furqan's measurement)"),
         ("Accuracy", "77.37 % (147 of 190 patients), macro-F1 0.6784, AUROC 0.8625, out-of-fold over 5 folds"),
         ("Referral", "Answers when confidence >= 0.60: 152 of 190 patients answered, 82.89 % correct"),
-        ("Status", "Trained and packaged as a CPU module; not yet loaded into the integration engine"),
+        ("Status", "Trained and packaged as a CPU module; the 0.438 MB file is in the repository and runs in the "
+                   "integration engine (TC-S06, 16 Dec)"),
     ], "Lung-sound branch in numbers")
     doc.figure("pipe_audio_shapes.png", "Tensor shapes from the recording to the logits", 16)
 
@@ -304,8 +310,8 @@ def build_audio() -> Path:
         ["Combined", "0 shared patients, 0 duplicate files (CRC32)", "190 (68 healthy, 105 COPD, 17 pneumonia)",
          "1,601 recordings, 7,434 five-second chunks"],
     ], widths=[2.6, 5.4, 3.2, 4.8], caption="Lung-sound datasets after cleaning", size=9)
-    doc.p("Splitting. Patients, not chunks, are split: StratifiedGroupKFold with 5 folds and seed 42, grouped by "
-          "patient and stratified by hospital and class. In round k, fold k is the test set, fold k+1 the "
+    doc.p("Splitting. Patients, not chunks, are split: StratifiedGroupKFold with 5 folds and split seed 0 (seed 42 "
+          "is the separate seed for training), grouped by patient and stratified by hospital and class. In round k, fold k is the test set, fold k+1 the "
           "validation set and the other three folds the training set. Every one of the 190 patients is therefore "
           "a test patient exactly once, and every reported number is out-of-fold.", bold_lead="")
     doc.note("Only 17 patients have pneumonia, 3 or 4 per test fold. One patient more or less changes pooled "
@@ -329,26 +335,35 @@ def build_audio() -> Path:
     doc.equation("h_t = exp(Δ_t A) · h_(t-1) + Δ_t B_t u_t", "1")
     doc.equation("y_t = C_t · h_t + D · u_t ,  output = out_proj( y_t ⊙ SiLU(z_t) )", "2")
     doc.p("Here u_t is the frame after the depthwise convolution, Δ_t (step size), B_t and C_t are computed "
-          "from u_t by x_proj, A and D are learned per channel and kept in 16-bit, and z_t is the gate branch. "
+          "from u_t by x_proj (Δ_t through dt_proj and softplus), A and D are learned per channel and kept in 16-bit, and z_t is the gate branch. "
           "Blocks 2 and 4 flip the sequence before the scan and flip it back after, so the stack reads the "
           "recording in both directions.")
     doc.h2("5.2 Where the bits go")
     doc.figure("pipe_param_split.png", "Share of ternary weights in each trained branch", 14)
     doc.table(["Part", "Precision", "Why"], [
-        ["Stem BitConv1d, in_proj, x_proj, out_proj, emb_proj", "Ternary weights, 8-bit activations",
+        ["Stem BitConv1d, in_proj, x_proj, dt_proj, out_proj, emb_proj", "Ternary weights, 8-bit activations",
          "These hold almost all parameters"],
-        ["First stem Conv1d (64 → 192)", "Full precision", "Input boundary: the mel picture is not yet a "
+        ["First stem Conv1d (64 → 192)", "16-bit (not ternary)", "Input boundary: the mel picture is not yet a "
                                                                "learned feature"],
-        ["A_log, D, step-size bias, LayerNorm and GroupNorm", "16-bit", "Tiny but numerically sensitive"],
-        ["Classifier (256 → 3)", "Full precision", "771 parameters; rounding the final layer costs accuracy "
+        ["A_log, D, dt_proj bias, depthwise conv, LayerNorm and GroupNorm", "16-bit", "Tiny but numerically sensitive"],
+        ["Classifier (256 → 3)", "16-bit (not ternary)", "771 parameters; rounding the final layer costs accuracy "
                                                         "for no saving"],
     ], widths=[6.2, 4.2, 5.6], caption="Precision of each part of the audio model", size=9)
     doc.h2("5.3 Why these numbers")
     doc.bullets([nice(x) for x in [
         "**4 kHz:** 99.95-99.99 % of lung-sound energy is below 2 kHz (Furqan's FFT audit), and KAUH is recorded at "
         "4 kHz, so a higher rate would leave an empty band that tells the model which hospital a file came from.",
-        "**Log-mel instead of SincNet:** on the same 37 fold-1 patients, log-mel with distillation scored macro-F1 "
-        "0.832, dual-window STFT 0.814 and a fixed 4 kHz SincNet from scratch 0.652.",
+        "**Log-mel instead of SincNet:** trained from scratch on the same 37 fold-1 patients, the two front ends "
+        "were close and neither won every measure. With a Transformer, log-mel scored macro-F1 0.750 (81.1 %) "
+        "against 0.660 (73.0 %) for SincNet. With the Mamba, SincNet scored higher on accuracy and macro-F1 "
+        "(78.4 % and 0.652 against 67.6 % and 0.553) and the AUROCs were level (0.888 against 0.891). Log-mel was "
+        "kept because it ran 4.8 times faster on the CPU (23 ms against 110 ms), has no learned filters, uses only "
+        "standard operators for ONNX export (SincNet needs a sinc operator ONNX lacks) and matches the teacher's input, which distillation needs. "
+        "Distillation, not the front end, gave the main gain: log-mel with distillation reached 0.832 on the "
+        "same fold (dual-window STFT 0.814).",
+        "**Mamba instead of a Transformer:** with the same teacher and the same 190 patients, the distilled "
+        "Mamba student reached macro-F1 0.6570 and the distilled Transformer student 0.6358 (73.16 %), at a "
+        "similar size (1.21 M parameters each).",
         "**d_model 192:** 128 (458 k parameters) scored 73.50 % / 0.5649; 256 was too heavy; 192 divides evenly "
         "into 8 GroupNorm groups and runs in about 34-36 ms in FP32.",
         "**Mean + top-8 pooling:** the mean describes the whole chunk; the top-8 term keeps short events such as "
@@ -381,11 +396,12 @@ def build_audio() -> Path:
     doc.figure("pipe_audio_results.png", "All audio models on the same 190 patients (deployed model highlighted)", 16)
     rows = []
     sens = {"Audio DASS-Small teacher (FP32)": "8/17", "OPERA-CE baseline (FP32)": "7/17",
+            "Mamba from scratch (FP32, no teacher)": "3/17", "Transformer student (FP32, distilled)": "8/17",
             "Mamba student (FP32, distilled)": "9/17", "Mamba student INT8 (PTQ)": "11/17",
             "Mamba student 1.58-bit (QAT + KD)": "9/17"}
     for name, acc, f1, auc, mb, src in A["results"]:
-        rows.append([name, f"{acc:.2f} %", f"{f1:.4f}", f"{auc:.4f}", f"{mb:g} MB" if mb else "not reported",
-                     sens.get(name, "not reported")])
+        rows.append([name, f"{acc:.2f} %", f"{f1:.4f}", f"{auc:.4f}", f"{mb:g} MB" if mb else "not in run log",
+                     sens.get(name, "not in run log")])
     doc.table(["Model", "Accuracy", "Macro-F1", "AUROC", "Size", "Pneumonia found"], rows,
               widths=[5.4, 2.0, 1.8, 1.8, 2.4, 2.6], caption="Audio results, 190 patients, 5-fold out-of-fold",
               size=9)
@@ -398,19 +414,24 @@ def build_audio() -> Path:
     doc.p("Pneumonia. 9 of 17 pneumonia patients are found (52.9 %), and 9 of 29 pneumonia alarms are right "
           "(31 % precision). This is the weakest part of the branch and the reason for the pneumonia alert in "
           "Step 14.", bold_lead="")
-    doc.p("Four classes instead of three. A Mamba trained from scratch with 'Others' as a fourth class (3 folds, "
-          "185 patients) reached 51.35 % accuracy and macro-F1 0.4552 (ECE 0.1628). The 4-class teacher log in the "
-          "repository stops in fold 5 and has no final result.", bold_lead="")
+    doc.p("Four classes instead of three. With 'Others' as a fourth class, the Audio DASS teacher reached 62.65 % "
+          "accuracy (156 of 249), macro-F1 0.5584 and mean AUROC 0.8251 on folds 1-4 (249 patients; the fifth fold "
+          "stopped at epoch 7). COPD recall fell to 61.3 %, with 20 of 80 COPD patients called 'Others'. A Mamba "
+          "trained from scratch with four classes (3 folds, 185 patients) reached 51.35 % and macro-F1 0.4552 "
+          "(ECE 0.1628). These runs use other patients than the 190 of the three-class results, so they show the "
+          "direction (the 'Others' class is hard to separate from COPD), not an exact drop. The deployed branch "
+          "therefore stays at three classes.", bold_lead="")
 
     edge_section(doc, "audio", "7.1")
     doc.h1("8 Confidence and referral")
     doc.table(["Measure", "Raw softmax (T = 1.0)", "Temperature-scaled"], [
-        ["ECE, 10 bins", "0.0466", "0.0565"], ["ECE, 15 bins", "0.0731", "not reported"],
-        ["Maximum calibration error", "0.2826", "not reported"], ["Brier score", "0.3461", "not reported"],
-        ["Negative log-likelihood", "0.6597", "not reported"], ["Fold temperatures", "1.0", "about 1.20 (mean 1.197)"],
+        ["ECE, 10 bins", "0.0466", "0.0565"], ["ECE, 15 bins", "0.0731", "0.0671"],
+        ["Maximum calibration error", "0.2826", "0.1202"], ["Brier score", "0.3461", "0.3522"],
+        ["Negative log-likelihood", "0.6597", "0.6570"], ["Fold temperatures", "1.0", "about 1.20 (mean 1.197)"],
     ], widths=[5.5, 5.0, 5.5], caption="Calibration audit of the 1.58-bit student (190 patients)", size=9.5)
-    doc.p("The raw softmax is already well calibrated and temperature scaling made it slightly worse, so the audit "
-          "recommends using the raw probabilities. The plug-and-play script therefore uses T = 1.0.")
+    doc.p("Temperature scaling lowered the worst-bin error (MCE) and the log-likelihood slightly but raised the "
+          "10-bin ECE and the Brier score. The audit recommends the raw probabilities, the simpler choice with the "
+          "lowest ECE, so the plug-and-play script uses T = 1.0.")
     doc.table(["Confidence cut-off", "Patients answered", "Accuracy on answered", "Macro-F1 on answered"], [
         ["none", "190 / 190 (100 %)", "77.37 %", "0.6784"],
         ["0.60 (used in the script)", "152 / 190 (80 %)", "82.89 %", "0.6905"],
@@ -428,9 +449,10 @@ def build_audio() -> Path:
 
     doc.h1("9 How the branch connects to the integration engine")
     doc.p("The integration engine (Ahmed Ibrahim's part) expects every branch to hand over a 256-number embedding "
-          "and its own class probabilities. Furqan's model already produces both. The engine package, however, "
-          "still contains an untrained reference audio encoder that was written before Furqan's final design. "
-          "The two must not be confused:")
+          "and its own class probabilities. Furqan's model produces both. Since 16 December his trained 0.438 MB "
+          "checkpoint is in the repository and runs inside the engine through MemberPipelineEngine (TC-S06), "
+          "unchanged. The engine package also contains an older, untrained reference audio encoder written before "
+          "Furqan's final design; it is not used in the demonstration, and the two must not be confused:")
     doc.table(["Aspect", "Engine reference encoder (untrained)", "Furqan's final model (trained)"], [
         ["Sample rate", "16 kHz", "4 kHz"], ["Band-pass", "100-2,000 Hz", "100-1,950 Hz"],
         ["Windows", "5 s, 50 % overlap, at most 2 windows", "5 s, no overlap, every chunk"],
@@ -441,16 +463,17 @@ def build_audio() -> Path:
         ["Classes", "4 (engine order: normal, pneumonia, COPD, other)", "3 (Healthy, COPD, Pneumonia)"],
         ["Parameters", "2,274,849", "1,206,915"], ["Result", "None (never trained)", "77.37 %, macro-F1 0.6784"],
     ], widths=[3.0, 6.5, 6.5], caption="Engine reference audio encoder against Furqan's final model", size=9)
-    doc.p("To connect the trained model: wrap predict_audio_patient so the engine receives the patient embedding "
-          "and the probabilities; map the classes (Healthy → normal, COPD → COPD, Pneumonia → "
-          "pneumonia; the audio branch never votes for 'other'); then fit the engine's reliability head and "
-          "fusion on patients that have more than one input.")
+    doc.p("How it is connected: the engine calls Furqan's TernaryAudioPredictor and maps the classes (Healthy → "
+          "normal, COPD → COPD, Pneumonia → pneumonia; the audio branch never votes for 'other'). His 0.60 "
+          "gate still refers uncertain recordings. Still to do: fit the engine's reliability head and learned "
+          "fusion on patients that have more than one input, and add a check that a recording is a lung sound "
+          "(D-18).")
 
     doc.h1("10 Known issues and next steps")
     doc.issues(A["notes"], [
         ("Stale comments: some KAUH and BRACETS docstrings still say 80,000 samples (the 16 kHz length).", "Open", ""),
-        ("Documents said seed 0 for the folds; the code uses seed 42. Corrected here.", "Fixed in docs", ""),
-        ("Checkpoints are not in the repository; leave-one-dataset-out testing has not been run.", "Open", ""),
+        ("The trained 0.438 MB checkpoint is in the repository (16 Dec) and runs in the engine (TC-S06); "
+         "leave-one-dataset-out testing has not been run.", "Open", ""),
     ])
 
     doc.h1("11 Source files")

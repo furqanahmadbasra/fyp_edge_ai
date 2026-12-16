@@ -124,10 +124,10 @@ def training_flow(pipe: dict) -> str:
                 fontweight="bold")
         ax.text(x + 0.4, y + bh - 0.2, _wrap(s["name"], 24), fontsize=7.6, fontweight="bold", color=INK, va="center")
         what = s["what"] if len(s["what"]) <= 110 else s["what"][:107].rsplit(" ", 1)[0] + " ..."
-        ax.text(x + 0.12, y + bh - 0.42, _wrap(what, 44), fontsize=6.0, color=MUTED, va="top", linespacing=1.25)
+        ax.text(x + 0.12, y + bh - 0.42, _wrap(what, 41), fontsize=6.0, color=MUTED, va="top", linespacing=1.25)
         ax.add_patch(FancyBboxPatch((x + 0.08, y + 0.07), bw - 0.16, 0.42, boxstyle="round,pad=0,rounding_size=0.04",
                                     facecolor="white", edgecolor="none"))
-        ax.text(x + 0.14, y + 0.28, _wrap(s["out"], 36), fontsize=6.6, color=INK, va="center", linespacing=1.2,
+        ax.text(x + 0.14, y + 0.28, _wrap(s["out"], 34), fontsize=6.6, color=INK, va="center", linespacing=1.2,
                 fontweight="bold")
     for i in range(len(pos) - 1):
         (x0, y0), (x1, y1) = pos[i], pos[i + 1]
@@ -259,7 +259,7 @@ def parameter_split() -> str:
                 fontweight="bold")
     ax.set_yticks(range(3), [d[0] for d in data[::-1]], fontsize=8.5, color=INK)
     ax.set_xlim(0, 100)
-    ax.set_xlabel("Share of parameters (grey: full precision - stems, norms, embeddings, classifiers)", fontsize=8)
+    ax.set_xlabel("Share of parameters (grey: not ternary, 16-bit or higher - stems, norms, embeddings, classifiers)", fontsize=8)
     ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
     _save(fig, "pipe_param_split.png")
@@ -361,7 +361,7 @@ def engine_runtime() -> str:
 
 def audio_mamba_block() -> str:
     """Inside one ternary Mamba block (Furqan's ternary_mamba_model.py)."""
-    W, H = 12.4, 4.1
+    W, H = 14.0, 4.1
     fig, ax = plt.subplots(figsize=(W, H))
     ax.set_xlim(0, W)
     ax.set_ylim(0, H)
@@ -370,28 +370,33 @@ def audio_mamba_block() -> str:
     bw = 1.25
     items = [(0.1, 1.5, "x [79, 192]", "white"), (1.5, 1.5, "LayerNorm", "white"),
              (2.9, 1.5, "in_proj\nBitLinear\n192 -> 2x384", t), (4.6, 2.35, "x branch:\ndepthwise\nconv k4 + SiLU", "white"),
-             (6.2, 2.35, "x_proj\nBitLinear\n-> delta, B, C", t), (7.8, 2.35, "selective\nscan\nstate 16", "white"),
-             (4.6, 0.55, "z branch:\nSiLU(z) gate", "white"), (9.45, 1.5, "y * SiLU(z)\nout_proj\nBitLinear\n384 -> 192", t),
-             (11.05, 1.5, "+ residual\n[79, 192]", "white")]
+             (6.2, 2.35, "x_proj\nBitLinear\n-> dt, B, C", t),
+             (7.8, 2.35, "dt_proj\nBitLinear 12->384\n+ softplus\n-> delta", t),
+             (9.4, 2.35, "selective\nscan\nstate 16", "white"),
+             (4.6, 0.55, "z branch:\nSiLU(z) gate", "white"), (11.05, 1.5, "y * SiLU(z)\nout_proj\nBitLinear\n384 -> 192", t),
+             (12.65, 1.5, "+ residual\n[79, 192]", "white")]
     boxes = []
     for x, y, txt, face in items:
         _rbox(ax, x, y, bw, 0.85, face, edge=c)
         ax.text(x + bw / 2, y + 0.425, txt, ha="center", va="center", fontsize=6.8, color=INK)
         boxes.append((x, y))
-    seq = [(0, 1), (1, 2), (3, 4), (4, 5), (7, 8)]
+    seq = [(0, 1), (1, 2), (3, 4), (4, 5), (5, 6), (8, 9)]
     for a, b in seq:
         (x0, y0), (x1, y1) = boxes[a], boxes[b]
         _arrow(ax, (x0 + bw, y0 + 0.425), (x1, y1 + 0.425), colour=c)
+    ax.plot([6.82, 6.82, 10.02], [3.2, 3.33, 3.33], color=c, linewidth=1.0)   # B and C go straight to the scan
+    _arrow(ax, (10.02, 3.33), (10.02, 3.2), colour=c)
+    ax.text(8.42, 3.37, "B, C", ha="center", fontsize=6.5, color=MUTED)
     _arrow(ax, (4.15, 2.2), (4.6, 2.75), colour=c)
     _arrow(ax, (4.15, 1.65), (4.6, 1.0), colour=c)
-    _arrow(ax, (9.05, 2.75), (9.45, 2.2), colour=c)
-    _arrow(ax, (5.85, 0.97), (9.45, 1.7), colour=c)
-    ax.plot([0.72, 0.72, 11.67], [1.5, 0.3, 0.3], color=NEUTRAL, linewidth=1.0)
-    _arrow(ax, (11.67, 0.3), (11.67, 1.5), colour=NEUTRAL)
+    _arrow(ax, (10.65, 2.75), (11.05, 2.2), colour=c)
+    _arrow(ax, (5.85, 0.97), (11.05, 1.7), colour=c)
+    ax.plot([0.72, 0.72, 13.27], [1.5, 0.3, 0.3], color=NEUTRAL, linewidth=1.0)
+    _arrow(ax, (13.27, 0.3), (13.27, 1.5), colour=NEUTRAL)
     ax.text(3.0, 0.36, "residual (skip) connection", fontsize=6.8, color=MUTED)
-    ax.text(6.2, 3.85, "Ternary Mamba block (x4; blocks 2 and 4 read the sequence reversed)", ha="center",
+    ax.text(7.0, 3.85, "Ternary Mamba block (x4; blocks 2 and 4 read the sequence reversed)", ha="center",
             fontsize=10, fontweight="bold", color=INK)
-    ax.text(6.2, 3.5, "h_t = exp(delta_t A) h_(t-1) + delta_t B_t u_t      y_t = C_t h_t + D u_t      "
+    ax.text(7.0, 3.6, "h_t = exp(delta_t A) h_(t-1) + delta_t B_t u_t      y_t = C_t h_t + D u_t      "
             "(shaded: ternary weights, 8-bit activations)", ha="center", fontsize=7.5, color=MUTED,
             family="DejaVu Sans Mono")
     _save(fig, "pipe_audio_mamba_block.png")

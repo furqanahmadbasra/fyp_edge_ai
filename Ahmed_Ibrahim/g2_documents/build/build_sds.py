@@ -23,7 +23,9 @@ doc.revision_history([
      "with step diagrams; run-time input-quality checks and referral decision (5.11.5); architecture figure shows "
      "the trained branch designs; Section 5.6 rewritten as performance and edge design with the members' pipelines "
      "measured on the team laptop (Section 5.6). 16 Dec: the members' pipelines run in the engine "
-     "(MemberPipelineEngine, component C7, Sections 5.11.4 and 10).", "1.4"],
+     "(MemberPipelineEngine, component C7, Sections 5.11.4 and 10); after Furqan's audit: distillation weights per "
+     "stage (5.3.1), BRACETS in Table 5, audio trade-off in Section 8, C12 traced to FR-21, NFR-02, NFR-06; "
+     "Furqan's trained audio file runs in the engine.", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -197,7 +199,9 @@ doc.table(["Item", "Type / shape", "Meaning"], [
 doc.h2("4.4 Label Ontology")
 doc.table(["Source", "normal (0)", "pneumonia (1)", "COPD (2)", "other respiratory (3)", "excluded"], [
     ["ICBHI", "Healthy", "Pneumonia, LRTI", "COPD", "URTI, bronchiectasis, bronchiolitis, asthma", "-"],
-    ["KAUH", "N (normal)", "Pneumonia", "COPD", "Asthma, bronchitis/BRON, pleural effusion, lung fibrosis", "Heart failure"],
+    ["KAUH", "N (normal)", "Pneumonia", "COPD", "Asthma, bronchitis/BRON, pleural effusion, lung fibrosis",
+     "Heart failure (KAUH_005, KAUH_007 also have COPD); KAUH_076 (copy of KAUH_077)"],
+    ["BRACETS", "Healthy", "Infection (a broad proxy)", "COPD", "-", "Other diagnoses (audio branch, 46 patients kept)"],
     ["ChestX-ray14", "No Finding", "Pneumonia, Consolidation", "Emphysema", "Effusion, Infiltration, Atelectasis, "
      "Fibrosis", "Only other findings"],
     ["Kermany", "NORMAL", "PNEUMONIA (bacterial, viral)", "-", "-", "-"],
@@ -245,9 +249,10 @@ doc.p("Recordings of ICBHI [5], KAUH [6] and BRACETS [" + str(REF_BRACETS) + "] 
       "masked pooling (0.7 x mean + 0.3 x mean of the top 8 steps) ignores padding; a linear layer gives the 256-value "
       "embedding and a head the three classes normal, COPD and pneumonia. A recording's logits are averaged from window to "
       "channel to recording to patient. The FP32 student (1.21 M parameters, 4.66 MB) is distilled per fold from an Audio "
-      "DASS-Small teacher [" + str(REF_DASS) + "] (29.5 M parameters, AudioSet-pretrained, 112.71 MB) with 0.45 x "
-      "logit-adjusted cross-entropy [" + str(REF_LOGIT_ADJ) + "] + 0.55 x KL divergence (T = 3) + 0.30 x cosine feature "
-      "alignment and a 0.20-weighted crackle/wheeze auxiliary head. Quantization-aware training then moves 93.7 % of the "
+      "DASS-Small teacher [" + str(REF_DASS) + "] (29.5 M parameters, AudioSet-pretrained, 112.71 MB) with 0.50 x "
+      "logit-adjusted cross-entropy [" + str(REF_LOGIT_ADJ) + "] + 0.50 x KL divergence (T = 3) + 0.30 x cosine feature "
+      "alignment and a 0.20-weighted crackle/wheeze auxiliary head; the 1.58-bit stage shifts the weights to 0.45 x "
+      "cross-entropy + 0.55 x KL. Quantization-aware training then moves 93.7 % of the "
       "weights to {-1, 0, +1} over a four-epoch ramp, with 8-bit activations; the 2-bit packed file is 0.438 MB.", bold_lead="As built and trained (C12).")
 doc.p("This is the proposal's original raw-waveform "
       "design, kept implemented and tested as the fallback and for the comparison with the trained branch:", bold_lead="Reference encoder in the integration package (C2, not trained).")
@@ -404,9 +409,11 @@ doc.p("A second engine, MemberPipelineEngine (export/members.py, 16 December 202
       "through Malik Muhammad Hassaan's ImagePipeline with his validation-tuned thresholds (C13); the triage record "
       "goes through the text branch of the package. Each branch's classes are mapped into the engine order (FR-18), "
       "the available branches are averaged, which is the MVS rule of the proposal, and the case is referred when a "
-      "branch's own safety rule refers it, an input fails the quality check or two confident branches disagree. It "
-      "returns the same result report, so the interface and the command line use it with the option --members. "
-      "TC-S06 tests it end to end with checkpoints in the members' file formats.",
+      "branch's own safety rule refers it, an input fails the quality check, two confident branches disagree or no "
+      "class reaches half of the averaged probability. It returns the same result report, so the interface and the "
+      "command line use it with the option --members. TC-S06 tests it end to end with Furqan's trained 0.438 MB "
+      "checkpoint (in the repository since 16 December) and a radiograph checkpoint in Hassaan's file format; a probe "
+      "with non-lung sounds found defect D-18.",
       bold_lead="Members' pipelines in the engine.")
 doc.figure("pipe_engine_runtime.png", "Integration engine: run-time steps from inputs to the answer or referral", 16.0)
 doc.table(["#", "Step", "What happens", "Code"],
@@ -488,8 +495,8 @@ doc.p("The explorer has six tabs: a guided film, the pipeline (Figure 21: every 
       "trained on real data, implemented and tested, or measured), a patient run (Figure 22), the inside of a 1.58-bit "
       "layer, results and engineering evidence. In the patient run the triage record is read by the real trained ternary "
       "text student, exported from PyTorch and checked against it; the audio and radiograph outputs are simulated and "
-      "labelled 'Simulated, editable' on screen, because the trained models of those branches are not yet loaded into "
-      "the engine. The run tab names the checkpoint file its text weights come from.", bold_lead="Pipeline Explorer.")
+      "labelled 'Simulated, editable' on screen, because only the text student has been exported to run in the "
+      "browser (the trained audio model runs in the Python engine, TC-S06). The run tab names the checkpoint file its text weights come from.", bold_lead="Pipeline Explorer.")
 doc.figure("fig_ui_explorer_pipeline.png", "Pipeline Explorer: the pipeline tab", 15.0)
 doc.figure("fig_ui_explorer_run.png", "Pipeline Explorer: running one patient (text branch: real ternary model)", 15.0)
 doc.h2("6.5 Screen Objects and Actions")
@@ -537,9 +544,11 @@ doc.h1("8. Design Decisions and Alternatives")
 doc.table(["Decision", "Alternatives considered", "Reason for the choice", "Requirements"], [
     ["Audio: 4 kHz log-Mel front end, Conv1d stem, bidirectional Mamba, distilled from Audio DASS", "16 kHz raw-waveform "
      "SincNet (proposal); fixed 4 kHz SincNet; dual-window STFT; transformer of equal size; OPERA-CE CNN; AST [7]",
-     "Same 37 fold-1 patients: log-Mel + distillation 0.832 macro-F1, dual-window STFT + distillation 0.814, SincNet from "
-     "scratch 0.652; OPERA-CE 0.470 over 190 patients; AST about 87 M parameters. Log-Mel is simpler and has no learned "
-     "front-end parameters", "FR-08, NFR-01, NFR-03"],
+     "From scratch on the same 37 fold-1 patients the front ends were close (Transformer: log-Mel 0.750 vs SincNet "
+     "0.660 macro-F1; Mamba: SincNet 0.652 vs log-Mel 0.553, AUROC level); log-Mel runs 4.8x faster on CPU, has no "
+     "learned front end and matches the teacher's input. With distillation log-Mel reached 0.832 (dual-window STFT "
+     "0.814). Same teacher, 190 patients: Mamba student 0.657 vs Transformer student 0.636. OPERA-CE 0.470; AST about "
+     "87 M parameters", "FR-08, NFR-01, NFR-03"],
     ["Audio and radiograph predict three classes; 'other' via text and referral", "Four trained classes in every branch",
      "A four-class audio model learned 'other' above chance but lowered normal and COPD recall; few 'other' patients per "
      "disease in the audio datasets", "FR-08, FR-18, FR-21"],
@@ -576,9 +585,9 @@ trace = {
     "FR-01": ["C6", "C7"], "FR-02": ["C1", "C12"], "FR-03": ["C7"], "FR-04": ["C1", "C13"], "FR-05": ["C1", "C4"], "FR-06": ["C1", "C4"],
     "FR-07": ["C1"], "FR-08": ["C2", "C3", "C4", "C5", "C12", "C13"], "FR-09": ["C6"], "FR-10": ["C6", "C10"], "FR-11": ["C6"],
     "FR-12": ["C7"], "FR-13": ["C7"], "FR-14": ["C7"], "FR-15": ["C5", "C8"], "FR-16": ["C10"], "FR-17": ["C9"],
-    "FR-18": ["C9"], "FR-19": ["C9"], "FR-20": ["C11"], "FR-21": ["C11", "C13"], "FR-22": ["C11"], "FR-23": ["C2", "C9", "C11", "C12"],
-    "FR-24": ["C9", "C10"], "NFR-01": ["C5", "C8", "C12"], "NFR-02": ["C2", "C7"], "NFR-03": ["C5", "C10", "C12", "C13"], "NFR-04": ["C10", "C11", "C12"],
-    "NFR-05": ["C6", "C11"], "NFR-06": ["C6"], "NFR-07": ["C7"], "NFR-08": ["C7"], "NFR-09": ["C6", "C7"],
+    "FR-18": ["C9"], "FR-19": ["C9"], "FR-20": ["C11"], "FR-21": ["C7", "C11", "C12", "C13"], "FR-22": ["C11"], "FR-23": ["C2", "C9", "C11", "C12"],
+    "FR-24": ["C9", "C10"], "NFR-01": ["C5", "C8", "C12"], "NFR-02": ["C2", "C7", "C12"], "NFR-03": ["C5", "C10", "C12", "C13"], "NFR-04": ["C10", "C11", "C12"],
+    "NFR-05": ["C6", "C11"], "NFR-06": ["C6", "C12"], "NFR-07": ["C7"], "NFR-08": ["C7"], "NFR-09": ["C6", "C7"],
     "NFR-10": ["C7"], "NFR-11": ["C2", "C10"], "NFR-12": ["C9", "C10"], "NFR-13": ["C11"],
 }
 rows = [[rid] + ["x" if c in trace[rid] else "" for c in comps] for rid in [r[0] for r in FR] + [r[0] for r in NFR]]
@@ -595,8 +604,8 @@ doc.table(["Part", "Implemented", "Trained / measured", "Plan"], [
     ["Text branch (C1, C4)", "Yes", "Yes: teacher and ternary student on the clean NHAMCS cohort (reproduced 13 Dec); "
      "runs in the browser demonstration", "Pneumonia-weighted operating point; package with the other branches"],
     ["Audio branch (C12)", "Yes", "Yes: teacher, FP32, INT8 and 1.58-bit students (5-fold CV, 190 patients)",
-     "Runs in the engine unchanged through MemberPipelineEngine (16 Dec, TC-S06); the trained 0.438 MB file is still "
-     "to be handed over for integration"],
+     "Trained 0.438 MB file in the repository; runs in the engine unchanged through MemberPipelineEngine (16 Dec, "
+     "TC-S06); add a lung-sound check (D-18)"],
     ["Audio reference encoder (C2)", "Yes", "No (fallback)", "Kept for comparison"],
     ["Radiograph branch (C13)", "Yes", "First model trained from scratch (12 Dec); evaluation re-run pending (D-10)",
      "Runs in the engine unchanged through MemberPipelineEngine with the tuned thresholds (TC-S06); DeiT-initialised "

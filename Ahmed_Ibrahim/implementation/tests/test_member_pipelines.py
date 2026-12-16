@@ -16,7 +16,7 @@ from ternary_diagnostic.cli import main as cli_main
 from ternary_diagnostic.constants import CLASS_NAMES
 from ternary_diagnostic.export import export_package
 from ternary_diagnostic.export.members import (AUDIO_DIR, IMAGE_DIR, MemberPipelineEngine, add_member_paths,
-                                               conflict, install_torchaudio_stand_in, to_engine_order)
+                                               conflict, no_majority, install_torchaudio_stand_in, to_engine_order)
 from ternary_diagnostic.models import TernaryDiagnostic
 from ternary_diagnostic.models.text.tokenizer import TriageRecord
 
@@ -102,6 +102,14 @@ def test_conflict_needs_two_confident_branches_that_disagree():
     assert not conflict({"audio": normal, "image": dict(normal)})
 
 
+def test_averaged_inputs_without_a_majority_are_referred():
+    weak = {"normal": 0.43, "pneumonia": 0.34, "copd": 0.20, "other_respiratory": 0.03}
+    clear = {"normal": 0.62, "pneumonia": 0.20, "copd": 0.18, "other_respiratory": 0.0}
+    assert no_majority(weak, 3)
+    assert not no_majority(clear, 3)
+    assert not no_majority(weak, 1)    # one input: its owner's gate decides
+
+
 def test_all_three_member_pipelines_run_end_to_end(audio_checkpoint, image_checkpoint, text_package, patient):
     engine = MemberPipelineEngine.from_checkpoints(audio_checkpoint, image_checkpoint, text_package)
     wav, png, record = patient
@@ -119,6 +127,8 @@ def test_all_three_member_pipelines_run_end_to_end(audio_checkpoint, image_check
     assert result.fusion_weights == pytest.approx({"audio": 1 / 3, "image": 1 / 3, "text": 1 / 3})
     assert result.decision in {"answer", "refer"}
     assert (result.decision == "refer") == bool(result.referral_reasons)
+    if result.confidence < 0.5:
+        assert any("no class reaches" in r for r in result.referral_reasons)
 
 
 def test_audio_branch_is_furqans_predictor(audio_checkpoint, patient):
@@ -205,3 +215,33 @@ def test_cli_diagnose_with_the_members_pipelines(audio_checkpoint, image_checkpo
     report = json.loads(capsys.readouterr().out)
     assert report["modalities_used"] == ["audio", "image", "text"]
     assert list(report["probabilities"]) == list(CLASS_NAMES)
+
+
+TRAINED_AUDIO = (AUDIO_DIR.parent / "outputs_our_fyp_pipline" / "stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59"
+                 / "best_ternary_1_58bit_audio_encoder_packed.pt")
+
+
+@pytest.mark.skipif(not TRAINED_AUDIO.exists(), reason="Furqan's trained checkpoint is not in this checkout")
+def test_furqans_trained_checkpoint_runs_in_the_engine(patient):
+    engine = MemberPipelineEngine.from_checkpoints(audio_checkpoint=TRAINED_AUDIO)
+    result = engine.diagnose(audio=patient[0])
+    assert result.modalities_used == ["audio"]
+    assert sum(result.probabilities.values()) == pytest.approx(1.0, abs=1e-4)
+    assert result.probabilities["other_respiratory"] == 0.0
+
+
+@pytest.mark.skipif(not TRAINED_AUDIO.exists(), reason="Furqan's trained checkpoint is not in this checkout")
+def test_d18_trained_audio_model_answers_pink_noise():
+    """Defect D-18 (open): pink noise is answered as COPD with high confidence instead of being referred.
+    When an input check for non-lung sounds is added, this test must be inverted."""
+    rng = np.random.default_rng(1)
+    n = 40000
+    f = np.fft.rfftfreq(n)
+    spec = np.fft.rfft(rng.standard_normal(n))
+    spec[1:] /= np.sqrt(f[1:])
+    spec[0] = 0
+    x = np.fft.irfft(spec, n)
+    engine = MemberPipelineEngine.from_checkpoints(audio_checkpoint=TRAINED_AUDIO)
+    result = engine.diagnose(audio=((0.3 * x / np.abs(x).max()).astype(np.float32), 4000))
+    assert result.prediction == "copd" and result.confidence > 0.9
+    assert result.decision == "answer"

@@ -17,7 +17,7 @@ Verdicts: ✅ Adopted · 🔧 Adapted · 📊 Baseline only · 🗓 Planned · �
 | 2. How we test | [4] | If one patient's breathing cycles sit in both training and test, a model looks almost perfect: the same model fell from 0.98 to 0.50 macro-F1 when the split was by patient. | Patient-grouped 5-fold cross-validation over 190 patients. We only compare with patient-level results. | Splitting by breathing cycle, and the high published scores that rely on it. | ✅ Adopted |
 | 3. Same sound for every device | [5] | 122 of ICBHI's 126 patients were recorded with one device, so a model can learn the device instead of the disease. | One 4 kHz sample rate and one 100–1,950 Hz band for every dataset; results reported per dataset; leave-one-dataset-out is the next check. | Giving the model the device name as an input, as that paper does: a clinic has one stethoscope, and we want the model to ignore the device, not rely on it. | 🔧 Adapted |
 | 4. Input picture: log-Mel | [6], [7] | The strongest ICBHI results turn sound into a log-Mel spectrogram and use a large pretrained transformer; Patch-Mix reached an ICBHI score of 62.37 %. | The log-Mel input: 64 Slaney bands from 50 to 2,000 Hz, where crackles and wheezes lie. | The transformer itself: about 87 M parameters, far beyond the size an offline laptop model should have. | 🔧 Adapted |
-| 4b. Alternative input: SincNet | [8] | SincNet learns its own band-pass filters, two numbers each, directly from the raw waveform. | It was the proposal's design and is still the engine's tested reference encoder (fallback). | Not in the trained branch: on the same 37 patients, SincNet trained from scratch scored 0.652 macro-F1 against 0.832 for log-Mel with distillation. | ❌ Not adopted |
+| 4b. Alternative input: SincNet | [8] | SincNet learns its own band-pass filters, two numbers each, directly from the raw waveform. | It was the proposal's design and is still the engine's tested reference encoder (fallback). | Not in the trained branch: trained from scratch on the same 37 patients, SincNet and log-Mel were close (SincNet ahead with the Mamba, log-Mel ahead with a transformer), but SincNet ran 4.8 times slower on the CPU and does not match the log-Mel teacher needed for distillation. | ❌ Not adopted |
 | 5. Big audio models | [9], [10] | General and respiratory foundation models (OPERA, pretrained on about 136,000 samples) reach the ICBHI baseline when used as fixed feature extractors. | OPERA-CE as a comparison baseline on our patients. | As the deployed model: large, and OPERA-CE reached only 0.470 macro-F1 on our 190 patients. | 📊 Baseline only |
 | 6. Backbone: Mamba | [11] | Selective state-space models (Mamba) read long sequences in linear time, unlike attention. | Four ternary Mamba blocks of width 192 that alternate forward and backward reading (bidirectional). | The official GPU kernels: our target is a Windows laptop CPU, so the scan is written in plain PyTorch. | ✅ Adopted |
 | 6b. Mamba-3 changes | [12] | Mamba-3 adds an exponential-trapezoidal update and complex-valued state tracking. | Two Mamba-3 changes in the engine's reference audio encoder. | Not in Furqan's trained student, which uses the original Mamba scan; the full Mamba-3 (MIMO, no short convolution) is not implemented. | 🔧 Adapted |
@@ -33,11 +33,14 @@ Verdicts: ✅ Adopted · 🔧 Adapted · 📊 Baseline only · 🗓 Planned · �
 | Approach | Source | Size | Macro-F1 | Tested on | Decision |
 | --- | --- | --- | --- | --- | --- |
 | AST / Patch-Mix [6], [7] | Literature | ~87 M parameters, FP32 | ICBHI score 62.37 % | ICBHI official split (other metric) | Too large |
-| OPERA-CE [9] | Our run | Large, FP32 | 0.470 | 190 patients | Baseline only |
-| SincNet from scratch [8] | Our run | Small | 0.652 | Fold 1, 37 patients | Rejected |
+| OPERA-CE [9] | Our run | 15.32 MB, FP32 | 0.470 | 190 patients | Baseline only |
+| Transformer from scratch: log-Mel / SincNet | Our run | Small | 0.750 / 0.660 | Fold 1, 37 patients | Compared |
+| Mamba from scratch: log-Mel / SincNet [8] | Our run | Small | 0.553 / 0.652 | Fold 1, 37 patients | SincNet 4.8x slower |
 | Dual-window STFT + distillation | Our run | Small | 0.814 | Fold 1, 37 patients | Close second |
 | Log-Mel + distillation | Our run | Small | 0.832 | Fold 1, 37 patients | Chosen |
 | Audio DASS-Small teacher [13] | Our run | 29.5 M, 112.71 MB | 0.672 | 190 patients, 5-fold | Teacher only |
+| Mamba from scratch (no teacher) | Our run | 1.21 M | 0.569 | 190 patients, 5-fold | Below distilled |
+| Transformer student (same teacher) | Our run | 1.21 M, 4.61 MB | 0.636 | 190 patients, 5-fold | Not adopted |
 | FP32 student | Our run | 1.21 M, 4.66 MB | 0.657 | 190 patients, 5-fold | Reference |
 | INT8 student (post-training) | Our run | 1.75 MB | 0.621 | 190 patients, 5-fold | Rejected |
 | 1.58-bit student (final) | Our run | 0.438 MB | 0.678 | 190 patients, 5-fold | Deployed |

@@ -12,9 +12,9 @@ Updated: 2026-12-13. If another document disagrees with this one, this one is ne
 | Audio branch, ternary pipeline | done, tested on synthetic data | **No.** Needs Colab and Furqan's chunks | `implementation/AUDIO_BRANCH.md`, `colab/audio_branch.ipynb` |
 | Audio branch, Furqan's FP32 model | his own code | **Yes**, FP32, 3 classes, patient-level cross-validation: 5 folds, 193 patients, macro-F1 0.570, accuracy 74.6 %, AUROC 0.834 (29 Nov); 5 folds, 113 patients, macro-F1 0.653 (30 Nov). Later variants: compact v2 (3 Dec, 3 folds, 117 patients, 0.614) and transformer v1 (3 folds, 113 patients, 0.671). Different network from the ternary one | `Furqan_Basra/project_fyp/audio_pipeline/code/audio/output_of_runnings/` |
 | Radiograph branch, Hassaan's pipeline (`Malik_Hassaan/image_pipeline`) | his own code, 3 classes | **First model (12 Dec), from scratch.** Saved summaries used placeholder thresholds and must be re-run (`results/README.md`). Adult pneumonia 1/261, COPD 18/449 on test; pneumonia works only on Kermany children (95 %), a dataset shortcut. Runs in the engine unchanged through `export/members.py` (`--members`, TC-S06, 16 Dec) | `Malik_Hassaan/image_pipeline/results/` |
-| Audio branch, Furqan's 1.58-bit model | his own code, 3 classes | **Yes (9 Dec).** 5 folds, 190 patients: ternary macro-F1 0.678 (95 % CI 0.601-0.749), level with FP32 student 0.657 and teacher 0.672 (McNemar p 0.39 / 1.00); 0.438 MB, 47.7 ms CPU. Runs in the engine unchanged through `export/members.py` (`--members`, TC-S06, 16 Dec); trained checkpoint not yet handed over | `Furqan_Basra/project_fyp/` |
+| Audio branch, Furqan's 1.58-bit model | his own code, 3 classes | **Yes (9 Dec).** 5 folds, 190 patients: ternary macro-F1 0.678 (95 % CI 0.601-0.749), level with FP32 student 0.657 and teacher 0.672 (McNemar p 0.39 / 1.00); 0.438 MB, 47.7 ms CPU. Trained 0.438 MB checkpoint committed by Furqan (16 Dec) and run in the engine unchanged through `export/members.py` (`--members`, TC-S06). Open: D-16, D-17, D-18 (answers some non-lung sounds, e.g. pink noise as COPD 0.98) | `Furqan_Basra/project_fyp/` |
 | Fusion, reliability heads, calibration, app, export, latency | done, tested on synthetic data | **No** real-data result | `implementation/` |
-| Tests | 268 pass locally (62.6 s on 16 Dec, `g2_documents/build/junit_2026-12-16.xml`; earlier runs 4, 13 and 15 Dec kept) | n/a | `implementation/tests/` |
+| Tests | 271 pass locally (69.8 s on 16 Dec, `g2_documents/build/junit_2026-12-16.xml`; earlier runs 4, 13 and 15 Dec kept) | n/a | `implementation/tests/` |
 
 ## 2. Datasets (sizes)
 
@@ -57,7 +57,8 @@ Rebuild the code zip after any change: `python implementation/tools/make_colab_z
 3. Save the clean-cohort text results from Colab into this folder and make them the text headline.
 4. Done: the Mid Defense documents and deck (`g2_documents/`) are rebuilt from `g2_documents/build/spec.py`. Rebuild them after any new result.
 5. Data requests for pneumonia audio (PERCH, Bangladesh, Malawi) are drafted; sending them is the only way to change section 3, point 1.
-6. Open verification items are listed in `research/AUDIO_AND_PIPELINE_RESEARCH.md` (Quamba, Mamba-3 paper, OPERA tables, original ICBHI paper).
+6. D-18: add a lung-sound check before the audio classifier (TC-S06 noise probe, `g2_documents/evidence/tc_s06/ood_probe.json`).
+7. Open verification items are listed in `research/AUDIO_AND_PIPELINE_RESEARCH.md` (Quamba, Mamba-3 paper, OPERA tables, original ICBHI paper).
 
 ## 6. Which document to trust
 
