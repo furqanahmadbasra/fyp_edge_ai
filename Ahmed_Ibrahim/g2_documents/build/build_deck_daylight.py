@@ -339,7 +339,7 @@ def rq(n, part, q, now, mark, ref):
 add(f"""
 {head("Research questions", "The two questions approved at the <em>Proposal Defense</em>")}
 {rq(1, "1.58-bit, offline", "Can ternary-weight encoders preserve diagnostic accuracy on clinical audio, chest radiographs and structured clinical data?",
-    "Triage records and lung sounds: yes. Each ternary student is at most 1.1 macro-F1 points below its teacher. X-ray: not yet measured.",
+    "Triage records and lung sounds: yes, at most 1.1 macro-F1 points below the teacher. X-ray: first run (16 Dec) agrees; not yet verified.",
     "Macro-F1 drop of at most 5 points", "NFR-03")}
 {rq(2, "any subset", "How should such encoders be fused when they are trained on disjoint datasets and inputs are missing at test time?",
     "Any subset of the three inputs already gives a report: the branches are averaged. The learned fusion is Semester 8.",
@@ -350,8 +350,8 @@ add(f"""
 {foot(5, [0, 1, 2])}
 """, "Presenter: Ahmed. These are the two research questions approved at the Proposal Defense, word for word. RQ1 is "
      "about the 1.58-bit part of the gap. For triage records and lung sounds the answer so far is yes: each ternary "
-     "student is at most 1.1 macro-F1 points below its full-precision teacher, well inside the 5-point limit. The X-ray comparison is "
-     "not done yet. RQ2 is about the missing-input part. Today the system already gives a report from any subset of "
+     "student is at most 1.1 macro-F1 points below its full-precision teacher, well inside the 5-point limit. For X-ray, Hassaan's first "
+     "teacher-student run on 16 December points the same way, but it is one run and we have not verified it yet. RQ2 is about the missing-input part. Today the system already gives a report from any subset of "
      "the inputs by averaging the branches; the learned fusion, and the test against zero-filling, are Semester 8. "
      "The dark bar holds the constraints that come from the clinic setting.")
 
@@ -717,7 +717,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 
         ("MH", "Malik Muhammad Hassaan", "Chest X-ray branch", "4 commits · 29 Nov to 12 Dec", "S",
          ["Six-step pipeline: quality check, CLAHE, ternary ViT", "Manifests with patient-level splits: ChestX-ray14, Kermany, TBX11K",
           "GPU training, first trained model, tuned thresholds"]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "93 commits · 24 Nov to 16 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "94 commits · 24 Nov to 16 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student", "Quantization, fusion, export, engine, evaluation",
           "Colab notebooks and Mid Defense documents"])]
 tm = "".join(f"""<div class="abs card reveal" style="left:{120 + i * 570}px;top:300px;width:540px;height:610px;padding:40px 42px">
@@ -759,7 +759,7 @@ add(f"""
 
 # ================================================================ 19 conclusions
 concl = [("01", "One gap", "No compact model diagnoses from whichever of lung sound, X-ray and triage record a clinic has, offline.", "pers-t"),
-         ("02", "RQ1, first answer", "For triage records and lung sounds, each ternary student is at most 1.1 macro-F1 points below its teacher. X-ray is next.", "sun-d"),
+         ("02", "RQ1, first answer", "For triage records and lung sounds, each ternary student is at most 1.1 macro-F1 points below its teacher. X-ray's first run agrees.", "sun-d"),
          ("03", "A working system", "Offline, 3.44 MB, under half a second; any subset of inputs gives a report. The learned fusion for RQ2 is next.", "mint-t")]
 cc = "".join(f"""<div class="reveal" style="display:flex;gap:28px;margin-bottom:34px"><div class="big {c}" style="font-size:78px;width:96px;font-style:italic">{n}</div>
 <div><div class="ct" style="font-size:44px">{t}</div><p class="cx" style="font-size:25px;margin-top:6px;color:var(--body)">{b}</p></div></div>"""
@@ -938,7 +938,7 @@ MAIN_NOTES = {
     7: "[55 s] These are the two research questions approved at the Proposal Defense. RQ1: can ternary-weight "
        "encoders preserve diagnostic accuracy on clinical audio, chest radiographs and structured clinical data? For "
        "triage records and lung sounds, yes: each ternary student is at most 1.1 macro-F1 points below its teacher, "
-       "well inside the 5-point limit. X-ray is not measured yet. RQ2: how should such encoders be fused when they are trained on "
+       "well inside the 5-point limit. X-ray: the first run agrees, not yet verified. RQ2: how should such encoders be fused when they are trained on "
        "disjoint datasets and inputs are missing at test time? Today any subset of inputs gives a report by averaging; "
        "the learned fusion is Semester 8. The dark bar holds the constraints set by the clinic.",
     8: "[70 s] Requirements: 24 functional and 13 non-functional, each with an ID, a priority, the stakeholder it came "
