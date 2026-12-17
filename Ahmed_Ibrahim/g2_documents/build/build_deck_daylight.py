@@ -745,7 +745,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 
           "Teacher and distilled ternary student, 1.25 MB (16 Dec)"],
          [("M1", "ChestX-ray14, Kermany, TBX11K manifests"), ("M2", "X-ray teacher and ternary student", "lead"),
           ("M3", "X-ray pipeline report")]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "106 commits · 24 Nov to 17 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "107 commits · 24 Nov to 17 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student",
           "Audio encoder code (SincNet, state-space) with Furqan",
           "Quantization, fusion, export, engine"],
@@ -938,7 +938,7 @@ FILM_POSTER = "media/Ternary_Diagnostic_Simulation_Film_poster.jpg"
 film_points = [("1", "One patient through all 21 components: lung sound, chest X-ray, triage record, fusion, report", "P"),
                ("✓", "Real: every preprocessing step as in each member's code, and the trained ternary text student", "M"),
                ("~", "Simulated and labelled: audio and X-ray branch outputs (the trained audio model runs in the Python engine, not in the browser film), and the reliability scores", "S"),
-               ("▶", "3 min 29 s at normal speed; a 2 min 19 s version at 1.5× sits next to it in the media folder", "K")]
+               ("▶", "3 min 27 s at normal speed (recorded 17 Dec); a 1.5× version and a 7 min full walkthrough of every page sit next to it in the media folder", "K")]
 add(f"""
 {head("Backup · simulation film", "One patient through <em>every component</em>, recorded from the pipeline explorer", y=60, size=64)}
 <div class="abs card" style="left:120px;top:250px;width:1200px;height:675px;padding:0;overflow:hidden" data-video="{FILM}">
