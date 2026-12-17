@@ -58,6 +58,17 @@ def main() -> None:
         pngs.append(png)
     images = [Image.open(p).convert("RGB") for p in pngs]
     images[0].save(PDF, save_all=True, append_images=images[1:], resolution=144)
+    try:   # make the same boxes clickable in the PDF (1920 px at 144 dpi = 960 pt, so half a point per pixel)
+        import pymupdf
+        pdf = pymupdf.open(PDF)
+        for page, link in zip(pdf, links):
+            for *box, target in link:
+                if target.startswith("http"):
+                    x, y, w, h = (int(v) / 2 for v in box)
+                    page.insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(x, y, x + w, y + h), "uri": target})
+        pdf.saveIncr()
+    except ImportError:
+        pass
     prs = Presentation()
     prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)  # 16:9
     for png, note, video, link in zip(pngs, notes, videos, links):

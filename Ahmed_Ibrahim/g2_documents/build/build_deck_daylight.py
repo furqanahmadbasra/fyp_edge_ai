@@ -65,10 +65,11 @@ def src(text: str, x: int = 120, w: int = 1680) -> str:
     return f'<div class="src" style="left:{x}px;width:{w}px">{text}</div>'
 
 
-SIM = "simulation/index.html"   # copy of pipeline_explorer next to the deck, made by copy_simulation()
+SIM = "https://furqanahmadbasra.github.io/fyp_edge_ai/pipeline_explorer/"   # GitHub Pages; the slides are opened from the portal
+SIM_SHORT = "furqanahmadbasra.github.io/fyp_edge_ai/pipeline_explorer"
 
 
-def sim_btn(x: int, y: int, w: int, sub: str = "Runs offline in Edge or Chrome, no internet needed") -> str:
+def sim_btn(x: int, y: int, w: int, sub: str = SIM_SHORT) -> str:
     """Clickable box that opens the interactive simulation; export_deck.py turns it into a PowerPoint hyperlink."""
     return (f'<a class="abs simlink" style="left:{x}px;top:{y}px;width:{w}px;height:72px;" data-link="{SIM}" '
             f'href="{SIM}" target="_blank"><b>&#9654;&nbsp; Open the live simulation</b><span>{sub}</span></a>')
@@ -743,7 +744,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 
           "Teacher and distilled ternary student, 1.25 MB (16 Dec)"],
          [("M1", "ChestX-ray14, Kermany, TBX11K manifests"), ("M2", "X-ray teacher and ternary student", "lead"),
           ("M3", "X-ray pipeline report")]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "101 commits · 24 Nov to 17 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "102 commits · 24 Nov to 17 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student",
           "Audio encoder code (SincNet, state-space) with Furqan",
           "Quantization, fusion, export, engine"],
@@ -943,8 +944,8 @@ add(f"""
   <video src="{FILM}" poster="{FILM_POSTER}" controls preload="metadata" style="width:100%;height:100%;display:block;background:#fff"></video></div>
 <div class="abs" style="left:1370px;top:262px;width:430px">
 {''.join(f'<div class="reveal" style="display:flex;gap:18px;margin-bottom:26px;align-items:flex-start"><span class="dot {k} sm">{g}</span><p style="font-size:21px;line-height:1.42;color:var(--ink)">{t}</p></div>' for g, t, k in film_points)}</div>
-{sim_btn(1370, 841, 430, "Interactive version, offline")}
-{src("Recorded frame by frame from pipeline_explorer/index.html (case: older man, fever, cough, low SpO2). Interactive version: the button opens the copy in the simulation folder next to this deck.")}
+{sim_btn(1370, 841, 430, "Interactive version, online")}
+{src("Recorded frame by frame from pipeline_explorer/index.html (case: older man, fever, cough, low SpO2). Interactive version: the button opens it online at furqanahmadbasra.github.io/fyp_edge_ai/pipeline_explorer.")}
 {foot(0, [0, 1, 2])}
 """, "The film from the pipeline explorer, for anyone who will not run it. Use it in the demonstration slot, or "
      "show the 1.5x version if time is short. Every frame says whether it is real processing, the real trained text "
