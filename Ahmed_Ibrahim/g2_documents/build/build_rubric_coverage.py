@@ -4,7 +4,7 @@ the top levels ask for, where the evidence is (document section, table or figure
     python build_rubric_coverage.py   # Mid_Defense/1_Documents/Ternary_Diagnostic_Rubric_Coverage_v1.0.docx
 
 Section, table and figure numbers refer to the v1.4 documents (SRS, SDS, Test Plan, Baseline Verification and MVS
-Report) and the Literature-to-Design Study v1.0; slide numbers to the 15 main slides of the Mid Defense deck (B: backup slide).
+Report) and the Literature-to-Design Study v1.0; slide numbers to the 15 main slides of the Mid Defense deck (no backup slides; a dash means the evidence is in the documents only).
 Statuses are stated honestly: "Shown" means the evidence exists today; "Partly" and "On the day" say what is missing.
 """
 
@@ -141,8 +141,8 @@ PD = [
          "service, among others)", "7", "Shown"),
     ]),
     ("7. Presentation and Communication (GA-7)", [
-        ("Clear, organised, confident delivery; articulate answers", "15 main slides with timed speaker notes; backup "
-         "slides and a rubric-coverage slide for the questions", "1-15", "On the day"),
+        ("Clear, organised, confident delivery; articulate answers", "15 talk slides in the order the evaluators set, with timed "
+         "speaker notes, and one reference slide", "1-15", "On the day"),
     ]),
     ("8. Project Planning and Organisation (GA-6)", [
         ("Clear timeline with milestones; roles distributed; tool-based tracking", f"{MVS} 6.1 and 6.2; milestones M1 to M7 "
@@ -163,8 +163,8 @@ PD = [
 ]
 
 # Deck restructured 17 Dec to the evaluators' order; old main-slide numbers map to the new ones (B = backup slide).
-_REMAP = {"1": "1", "2": "2", "3": "3", "4": "B2", "5": "B3", "6": "6", "7": "7", "8": "9", "9": "10", "10": "11",
-          "11": "12", "12": "B4", "13": "14", "14": "15", "15": "B5"}
+_REMAP = {"1": "1", "2": "2", "3": "3", "4": "3, 8", "5": "5", "6": "6", "7": "7", "8": "9", "9": "10", "10": "11",
+          "11": "12", "12": "-", "13": "14", "14": "15", "15": "-"}
 _EXTRA = {"Change log maintained since the Proposal Defense": "5", "Timeline and role division": "8",
           "The riskiest technical component is implemented and shown to work": "13",
           "Good range of relevant, recent sources; gaps in existing work identified": "5",
@@ -177,7 +177,13 @@ def _remap(row):
         sl = ", ".join(_REMAP.get(x.strip(), x.strip()) for x in sl.split(","))
     if what in _EXTRA:
         sl = _EXTRA[what] + ", " + sl
-    return (what, ev.replace("Slide 12 rates", "Backup slide B4 rates"), sl, st)
+    if sl not in ("1-15",):
+        seen = []
+        for x in sl.replace(" ", "").split(","):
+            if x and x not in ("-", "backup") and x not in seen:
+                seen.append(x)
+        sl = ", ".join(sorted(seen, key=lambda v: (not v.isdigit(), int(v) if v.isdigit() else 0, v))) or "-"
+    return (what, ev.replace("Slide 12 rates", "SDS Section 11 rates"), sl, st)
 
 
 MID = [(n, [_remap(r) for r in rows]) for n, rows in MID]
@@ -238,7 +244,7 @@ doc.p("This matrix lets the evaluation committee find, for every criterion, the 
       "table or figure) and the main slide that shows it.")
 doc.p("Documents: Software Requirements Specification and Literature Review v1.4 (SRS), System Design Specification "
       "v1.4 (SDS), Test Plan v1.4, Baseline Verification and MVS Report v1.4 (MVS Report), and the Literature-to-Design "
-      "Study v1.0. Slides: the 15 main slides of the Mid Defense presentation, in the order the evaluators set (B2 to B5 are backup slides: requirements, change log, risks, conclusions).")
+      "Study v1.0. Slides: the 15 main slides of the Mid Defense presentation, in the order the evaluators set; there are no backup slides, so a dash means the evidence is in the documents only.")
 doc.table(["Status", "Meaning"], [
     ["Shown", "The evidence exists today in the documents, the repository or the slides."],
     ["Partly", "Part of what the level asks for is shown; the missing part is named in the same row and in Section 4."],

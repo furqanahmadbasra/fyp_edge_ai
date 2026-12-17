@@ -772,7 +772,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 
           "Teacher and distilled ternary student, 1.25 MB (16 Dec)"],
          [("M1", "ChestX-ray14, Kermany, TBX11K manifests"), ("M2", "X-ray teacher and ternary student", "lead"),
           ("M3", "X-ray pipeline report")]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "112 commits · 24 Nov to 17 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "113 commits · 24 Nov to 17 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student",
           "Audio encoder code (SincNet, state-space) with Furqan",
           "Quantization, fusion, export, engine"],
@@ -925,7 +925,7 @@ r_text = rcard(1260, "M", "✎", "Triage record", "Ahmed", f"""
 add(f"""
 {head("Result · RQ1 on all three branches", "Ternary students keep their teachers' accuracy on <em>all three inputs</em>; X-ray testing exposed a shortcut", size=62)}
 {r_audio}{r_xray}{r_text}
-{src("RQ1 pass mark: macro-F1 drop ≤ 5 points (NFR-03). Text detail and evaluation design: backup slides. X-ray: one seed, 16 Dec (results file on branch image-pipeline).")}
+{src("RQ1 pass mark: macro-F1 drop ≤ 5 points (NFR-03). Text detail: Test Plan Section 6.3. X-ray: one seed, 16 Dec (results file on branch image-pipeline).")}
 {foot(10, [1])}
 """, "")
 
@@ -1060,7 +1060,7 @@ add(f"""
 <table class="grid" style="font-size:18px"><thead><tr><th style="width:260px">Question</th><th style="width:430px">Our answer</th>
 <th style="width:340px">Code</th><th style="width:300px">Data</th><th>Cross-check and reference</th></tr></thead>
 <tbody>{rb}</tbody></table></div>
-{src(f"Also asked: how wide the literature study was: 60 sources, 22 from 2024–26, 17 published audio results audited (backup). All {N_CHANGES} changes since the Proposal Defense, each with its reason: SRS Appendix C (backup). Code paths under Ahmed_Ibrahim/implementation/ternary_diagnostic.")}
+{src(f"Also asked: how wide the literature study was: 60 sources, 22 from 2024–26, 17 published audio results audited (SRS Section 7, Literature-to-Design study). All {N_CHANGES} changes since the Proposal Defense, each with its reason: SRS Appendix C. Code paths under Ahmed_Ibrahim/implementation/ternary_diagnostic.")}
 {foot(5, [0, 2])}
 """, "Presenter: Ahmed. Q1, unpaired data: we never pretend two datasets are the same person. We pair by disease: a "
      "pneumonia lung sound, a pneumonia X-ray and a pneumonia triage record from three different people form one "
@@ -1129,8 +1129,9 @@ add(f"""
 # Main deck: 15 slides for a 15-minute talk, one per rubric point; the rest are backup for questions.
 # Order set by the evaluators (Dec 2026): pitch, objectives, Proposal Defense questions and rebuttal in the first five
 # minutes; then architecture, features with % done, results, demo, roadmap, and task division last.
-MAIN = [0, 25, 7, 31, 32, 10, 11, 33, 26, 13, 15, 16, 29, 18, 19]
-BACKUP = [28, 30, 8, 9, 17, 21, 20, 3, 4, 5, 6, 12, 14, 24, 27, 22, 23]
+# No backup slides (team decision, 17 Dec): 15 talk slides, then one reference slide for the numbered citations.
+MAIN = [0, 25, 7, 31, 32, 10, 11, 33, 26, 13, 15, 16, 29, 18, 19, 22]
+BACKUP: list[int] = []
 assert len(slides) == 34 and not set(MAIN) & set(BACKUP)
 
 # Speaker notes for the main deck: about 14.5 minutes in total, seconds per slide in brackets.
@@ -1142,7 +1143,7 @@ MAIN_NOTES = {
         "Which inputs exist changes per visit: a stethoscope recording, sometimes an X-ray, nearly always a triage "
         "record. The gap has three parts, each with a colour used on every slide: all three inputs together, small "
         "enough to run offline at 1.58 bits, and working with any subset. Each part exists in the literature; no system "
-        "has all three. The full comparison table is a backup slide.",
+        "has all three. The full comparison table is SRS Table 14.",
     7: "[45 s] These are the two research questions approved at the Proposal Defense. RQ1: can ternary-weight "
        "encoders preserve diagnostic accuracy on clinical audio, chest radiographs and structured clinical data? For "
        "triage records and lung sounds, yes: each ternary student is at most 1.1 macro-F1 points below its teacher, "
@@ -1187,7 +1188,7 @@ MAIN_NOTES = {
         f"them. One patient with all three inputs takes {EDGE_SYSTEM_MS:.0f} ms, under the 500 ms target. The three "
         f"1.58-bit branches take {_packed:.2f} MB against {_fp32:.0f} MB in full precision. Peak memory is {_peak:.0f} MB, "
         f"{EDGE_BASELINE_MB:.0f} MB of which is Python and PyTorch. Honest limit: without a ternary kernel, 1.58-bit "
-        "saves size, not time; the speed-up is Semester 8 work (backup slide).",
+        "saves size, not time; the speed-up is Semester 8 work.",
     15: "[45 s] Test strategy: four levels, unit, integration, system and evaluation. 272 automated tests, 0 failures, about 73 "
         "seconds on a laptop. Every test is mapped to a requirement ID and the Test Plan tables are generated from the "
         "JUnit report, so they cannot drift from the code. The chain shows one example, the offline requirement. All 37 "
@@ -1224,7 +1225,7 @@ for k, _ in picked:
         if int(n) not in order:
             order.append(int(n))
 num = {n: i for i, n in enumerate(order, 1)}
-half = (len(order) + 1) // 2
+half = len(order) if 23 not in MAIN else (len(order) + 1) // 2
 lists = ["".join(f'<li><b>[{num[n]}]</b> {esc(REFS[n - 1])}</li>' for n in chunk) for chunk in (order[:half], order[half:])]
 
 titles = {k: re.sub(r"<[^>]+>", "", (re.search(r'<h2 class="title[^>]*>(.*?)</h2>', slides[k][0], re.S) or [None, ""])[1])
@@ -1251,7 +1252,7 @@ for pos, (k, main) in enumerate(picked, 1):
         inner = inner.replace("@@N@@<span> / @@T@@</span>", f"{'B' + str(b) if b else 'B'}<span> · backup</span>")
         nt = "Backup. " + strip_presenter(nt)
     inner = (re.sub(r"\[§(\d+)\]", lambda m: f"[{num[int(m.group(1))]}]", inner)
-             .replace("@@REFS1@@", lists[0]).replace("@@REFS2@@", lists[1]))
+             .replace("@@REFS1@@", lists[0]).replace("<em>(1 of 2)</em>", "" if 23 not in MAIN else "<em>(1 of 2)</em>").replace("@@REFS2@@", lists[1]))
     out.append((inner, nt))
 slides = out
 print(len(order), "references cited on slides;", len(MAIN), "main +", len(BACKUP), "backup slides")
