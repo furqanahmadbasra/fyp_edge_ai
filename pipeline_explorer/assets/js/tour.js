@@ -656,7 +656,7 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
     const beat = s.beats.filter((x) => p >= x[0]).pop() || s.beats[0]; const key = s.id + beat[0];
     if (key !== beatKey) {
       beatKey = key; const cap = $("#tvCap"); cap.classList.remove("in"); void cap.offsetWidth; cap.textContent = beat[1]; cap.classList.add("in");
-      if (narrate && playing && window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(beat[1].replace(/…/g, ", ")); u.rate = 1.02 * Math.min(speed, 1.4); speechSynthesis.speak(u); }
+      if (narrate && playing && window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(beat[1].replace(/…/g, ", ")); u.rate = 1.02 * Math.min(speed, 1.7); speechSynthesis.speak(u); }
     }
     $(".fill", $("#tvTime")).style.width = (t / total * 100) + "%"; $(".head", $("#tvTime")).style.left = (t / total * 100) + "%";
     $("#tvClock").textContent = `${mmss(t)} / ${mmss(total)} · step ${i + 1} of ${S.length}`;
