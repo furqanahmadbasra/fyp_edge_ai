@@ -356,7 +356,7 @@ def rq(n, part, q, now, mark, ref):
 
 
 add(f"""
-{head("Research questions", "The two questions approved at the <em>Proposal Defense</em>")}
+{head("Objectives and research questions", "Four objectives and the two <em>approved</em> research questions")}
 {rq(1, "1.58-bit, offline", "Can ternary-weight encoders preserve diagnostic accuracy on clinical audio, chest radiographs and structured clinical data?",
     "So far, yes: each ternary student is at most 1.1 macro-F1 points below its teacher. X-ray is on one seed and has a dataset shortcut.",
     "Macro-F1 drop of at most 5 points", "NFR-03")}
@@ -364,15 +364,18 @@ add(f"""
     "Any subset of the three inputs already gives a report: the branches are averaged. The learned fusion is Semester 8.",
     "Better than zero-filling the missing inputs", "NFR-05")}
 <div class="abs dark reveal" style="left:120px;top:850px;width:1680px;height:110px;display:flex;align-items:center;gap:26px;padding:0 44px">
-  <div class="serif" style="font-size:44px;font-style:italic;color:var(--sun);white-space:nowrap;margin-right:10px">Set by the clinic</div>
-  {pill("model &lt; 4 MB", "wt")}{pill("answer &lt; 500 ms on a laptop CPU", "wt")}{pill("0 network calls", "wt")}{pill("&lt; 2 GB memory", "wt")}</div>
+  <div class="serif" style="font-size:44px;font-style:italic;color:var(--sun);white-space:nowrap;margin-right:10px">Objectives</div>
+  {pill("1 · three ternary encoders", "wt")}{pill("2 · one 4-class space, unpaired data", "wt")}{pill("3 · fuse any of 7 input sets", "wt")}{pill("4 · offline app, tested on a laptop", "wt")}</div>
 {foot(5, [0, 1, 2])}
 """, "Presenter: Ahmed. These are the two research questions approved at the Proposal Defense, word for word. RQ1 is "
      "about the 1.58-bit part of the gap. For triage records and lung sounds the answer so far is yes: each ternary "
      "student is at most 1.1 macro-F1 points below its full-precision teacher, well inside the 5-point limit. For X-ray, Hassaan's "
      "teacher-student run of 16 December agrees, but it is one seed and the model still partly recognises the dataset. RQ2 is about the missing-input part. Today the system already gives a report from any subset of "
      "the inputs by averaging the branches; the learned fusion, and the test against zero-filling, are Semester 8. "
-     "The dark bar holds the constraints that come from the clinic setting.")
+     "The dark bar holds the four objectives of the proposal: three ternary encoders, one four-class space learned "
+     "from unpaired public datasets, fusion of any of the seven input combinations, and an offline application "
+     "evaluated on a laptop against the baselines. Objectives 1 and 4 are largely done, 2 and 3 run today by "
+     "averaging, and the learned versions are Semester 8.")
 
 
 # ================================================================ 6 requirements
@@ -380,14 +383,14 @@ def tag(text, kind):
     return pill(text, {"met": "m", "bad": "P", "pend": "s"}[kind], "font-size:17px;padding:6px 14px")
 
 
-req_rows = [("NFR-01 Size", "< 4 MB, ≥ 10× smaller", "3.44 MB, 11.6×", tag("Met", "met")),
-            ("NFR-02 Latency", "Median < 500 ms", "462 ms (2 windows)", tag("Met", "met")),
-            ("NFR-03 Accuracy kept", "Drop ≤ 5 points", "1.1 (text) · none (audio, X-ray)", tag("Met · X-ray on one seed", "met")),
-            ("NFR-04 Pneumonia", "Drop ≤ 3 points", "7.0 text (p = 0.078) · weighted +7.0 · none (audio)", tag("Inconclusive · text", "pend")),
-            ("NFR-05 Missing inputs", "Beat concatenation", "Code tested", tag("Pending", "pend")),
-            ("NFR-07 Offline", "0 network calls", "0 in automated test", tag("Met", "met")),
-            ("NFR-10 Memory", "< 2 GB", "425 MB", tag("Met", "met"))]
-rtr = "".join(f"<tr><td class='w'>{esc(a)}</td><td>{esc(b)}</td><td>{esc(c)}</td><td>{d}</td></tr>" for a, b, c, d in req_rows)
+req_rows = [("NFR-01 Size", "High", "< 4 MB, ≥ 10× smaller", "3.44 MB, 11.6×", tag("Met", "met")),
+            ("NFR-02 Latency", "High", "Median < 500 ms", "462 ms (2 windows)", tag("Met", "met")),
+            ("NFR-03 Accuracy kept", "High", "Drop ≤ 5 points", "1.1 (text) · none (audio, X-ray)", tag("Met · X-ray on one seed", "met")),
+            ("NFR-04 Pneumonia", "High", "Drop ≤ 3 points", "7.0 text (p = 0.078) · weighted +7.0 · none (audio)", tag("Inconclusive · text", "pend")),
+            ("NFR-05 Missing inputs", "High", "Beat concatenation", "Code tested", tag("Pending", "pend")),
+            ("NFR-07 Offline", "High", "0 network calls", "0 in automated test", tag("Met", "met")),
+            ("NFR-10 Memory", "Medium", "< 2 GB", "425 MB", tag("Met", "met"))]
+rtr = "".join(f"<tr><td class='w'>{esc(a)}</td><td>{esc(pr)}</td><td>{esc(b)}</td><td>{esc(c)}</td><td>{d}</td></tr>" for a, pr, b, c, d in req_rows)
 bigs = [("24", "functional requirements", "23 implemented, 1 partial", "pers-t"),
         ("13", "non-functional", "each with a numeric target", "sun-t"),
         (str(N_CHANGES), "changes since the PD", "with reasons, SRS App. C", "mint-t")]
@@ -399,7 +402,7 @@ add(f"""
 {head("Requirements", "The gap became 24 functional and 13 <em>measurable</em> non&#8209;functional requirements", w=1500)}
 <div class="abs" style="left:120px;top:330px;width:460px;height:580px">{big6}</div>
 <div class="abs tcard reveal" style="left:620px;top:330px;width:1180px">
-<table class="grid"><thead><tr><th>Requirement</th><th>Target</th><th>Measured, 4–13 Dec</th><th style="width:170px">Status</th></tr></thead>
+<table class="grid"><thead><tr><th>Requirement</th><th>Priority</th><th>Target</th><th>Measured, 4–17 Dec</th><th style="width:170px">Status</th></tr></thead>
 <tbody>{rtr}</tbody></table></div>
 {src("Every requirement has an ID, priority, stakeholder source (SRS Table 2) and verification method; privacy, safety, legal and ethical constraints are each checked by a test (SRS Table 10). Size, latency and memory here: integration package (TC-P01 to P03); members' own pipelines: TC-P05.", x=620, w=1180)}
 {foot(6, [0, 1, 2])}
@@ -430,7 +433,7 @@ add(f"""
 {ev}
 {src(f"Six of the {N_CHANGES} shown; the full change log, each entry with date, reason and affected requirements: SRS Appendix C.")}
 {foot(7, [0, 2])}
-""", "Presenter: Ahmed. The rubric asks for changes since the Proposal Defense. These six are the main ones; all fifteen, "
+""", f"Presenter: Ahmed. The rubric asks for changes since the Proposal Defense. These six are the main ones; all {N_CHANGES}, "
      "with reasons, are in SRS Appendix C. Each was forced by evidence: data access, a label leak, a defect found by a "
      "test, or a latency measurement.")
 
@@ -480,8 +483,8 @@ add(f"""
 # ================================================================ 9 decisions
 decs = [("T", "Ternary training with distillation", "instead of INT8 post-training quantization",
          "11.6× smaller than FP32 overall. INT8 stays as a baseline, so the ternary claim is tested.", 1),
-        ("S", "Log-Mel + Mamba, distilled from Audio DASS", "instead of raw-waveform SincNet or a transformer (AST, 87 M)",
-         "From scratch the front ends were close; log-Mel is 4.8× faster on CPU and matches the teacher. Same teacher: Mamba 0.657 vs transformer 0.636.", 1),
+        ("S", "Log-Mel + Mamba, distilled from Audio DASS", "instead of raw-waveform SincNet or AST (87 M)",
+         "Log-Mel is 4.8× faster on CPU and matches the teacher. Same teacher: Mamba 0.657 vs transformer 0.636.", 1),
         ("F", "Availability-aware set fusion", "instead of zero-imputation concatenation",
          "Any subset of inputs works; zeros are never presented to the model as evidence.", 2),
         ("P", "Pseudo-sets from separate datasets", "instead of paired data, which does not exist",
@@ -491,7 +494,7 @@ dec = "".join(f"""<div class="abs card reveal" style="left:{120 + (i % 2) * 860}
 <div class="ct">{t}</div><div class="alt">{a}</div></div>{pill(GAP[p], GK[p], "font-size:16px;padding:6px 14px")}</div>
 <p class="cx" style="margin-top:22px;font-size:25px;color:var(--body)">{w}</p></div>""" for i, (g, t, a, w, p) in enumerate(decs))
 add(f"""
-{head("Design decisions", "Each design choice answers one part of the gap, <em>against a named alternative</em>", size=74)}
+{head("Methodology and design decisions", "Each design choice answers one part of the gap, <em>against a named alternative</em>", size=74)}
 {dec}
 {src("Fifteen decisions, each with alternatives, reasons and the requirements it serves: SDS Section 8. Requirements mapped to components: SDS Section 9.")}
 {foot(9, [0, 1, 2])}
@@ -568,7 +571,7 @@ add(f"""
 <div class="abs" style="left:120px;top:290px;width:1680px;height:150px">{st11h}</div>
 <div class="abs card reveal" style="left:120px;top:470px;width:820px;height:450px;padding:28px 36px"><div class="lab">Model size per branch</div>{size_chart}</div>
 <div class="abs card reveal" style="left:980px;top:470px;width:820px;height:450px;padding:28px 36px"><div class="lab">Median latency (ms) on the laptop CPU</div>{lat_chart}</div>
-{src(f"Measured {EDGE['date'][:10]}, Intel Core i7-9850H laptop, 16 GB, no GPU, 6 threads (Test Plan TC-P05, tools/edge_benchmark.py): each member's own preprocessing and model, 3 sessions × 150 runs, one patient {_lo:.0f}–{_hi:.0f} ms across sessions; lung sound = 20 s recording, all 4 chunks. X-ray size computed (no packed file yet). 1.58-bit saves size today; speed-up needs a ternary kernel (Semester 8).")}
+{src(f"Measured {EDGE['date'][:10]} on an Intel Core i7-9850H laptop, 16 GB, no GPU (TC-P05): each member's own pipeline, 3 × 150 runs, one patient {_lo:.0f}–{_hi:.0f} ms; lung sound = 20 s, 4 chunks. X-ray timed with its first, three-class head (four-class packed file: 1.25 MB). Speed-up needs a ternary kernel (Semester 8).")}
 {foot(11, [1])}
 """, "Presenter: Ahmed. Our laptops are the edge devices: CPU only, offline, ordinary hardware. We measured each member's "
      f"own pipeline on one of them. One patient with all three inputs takes {EDGE_SYSTEM_MS:.0f} milliseconds, under "
@@ -612,7 +615,7 @@ add(f"""
 
 # ================================================================ 13 testing
 chain = [("Requirement", "NFR-07 · 0 network calls during a diagnosis", "P"), ("Test case", "TC-S02 · system level", "S"),
-         ("Automated test", "test_inference_makes_no_network_connection", "M"), ("Result", "Pass · JUnit report, 4 Dec 2026", "K")]
+         ("Automated test", "test_inference_makes_no_network_connection", "M"), ("Result", "Pass · JUnit report, 17 Dec 2026", "K")]
 ch = "".join(f"""<div class="abs card reveal" style="left:0;top:{i * 146}px;width:740px;height:116px;padding:18px 28px;display:flex;gap:22px;align-items:center">
 <span class="dot {k}">{i + 1}</span><div><div class="lab">{a}</div><div style="font-size:26px;margin-top:6px;font-weight:700">{b}</div></div></div>"""
              for i, (a, b, k) in enumerate(chain))
@@ -700,14 +703,15 @@ add(f"""
 gx, gw, weeks = 800, 960, 33
 MS_OWN = {m: o for m, _, _, _, o in mrows}
 wk = gw / weeks
-ms = [("M1 Proposal, data access, ontology", 0, 4, "done"), ("M2 Teachers, baselines, ternary encoders", 4, 12, "prog"),
-      ("M3 MVS, SRS, SDS, test plan, repository", 12, 17, "prog"), ("M4 Alignment, reliability, fusion", 17, 25, "plan"),
-      ("M5 Evaluation, CPU benchmark, app", 25, 28, "plan"), ("M6 Industrial evaluation", 28, 29, "plan"),
-      ("M7 Final report, reproducibility guide", 29, 33, "plan")]
+ms = [("M1 Proposal, data, ontology", 0, 4, "done", "S7 wk 1–4"), ("M2 Teachers, ternary encoders", 4, 12, "prog", "S7 wk 5–12"),
+      ("M3 MVS, SRS, SDS, test plan", 12, 17, "prog", "S7 wk 13–17"), ("M4 Alignment, reliability, fusion", 17, 25, "plan", "S8 wk 1–8"),
+      ("M5 Evaluation, benchmark, app", 25, 28, "plan", "S8 wk 9–11"), ("M6 Industrial evaluation", 28, 29, "plan", "S8 wk 12"),
+      ("M7 Final report, guide", 29, 33, "plan", "S8 wk 13–16")]
 g = ""
-for i, (name, a, b, k) in enumerate(ms):
+for i, (name, a, b, k, wkl) in enumerate(ms):
     y = 380 + i * 68
-    g += f'<div class="abs gname reveal" style="left:150px;top:{y}px;width:500px">{name}</div>'
+    g += (f'<div class="abs gname reveal" style="left:150px;top:{y}px;width:500px">{name} '
+          f'<span style="font-size:17px;font-weight:600;color:var(--mute);margin-left:8px">{wkl}</span></div>')
     g += f'<div class="abs reveal" style="left:660px;top:{y - 2}px;width:130px;white-space:nowrap">{owners(*MS_OWN[name[:2]])}</div>'
     g += f'<div class="abs gbar {k} reveal" style="left:{gx + a * wk:.0f}px;top:{y + 4}px;width:{(b - a) * wk:.0f}px"></div>'
 WEEK1 = date(2026, 9, 7)  # Monday of semester week 1
@@ -725,7 +729,7 @@ add(f"""
 <div class="abs gleg" style="left:150px;top:880px"><span><i class="gbar done"></i>Done</span><span><i class="gbar prog"></i>In progress</span>
 <span><i class="gbar plan"></i>Planned (code for M4 and M5 already written and tested)</span></div>
 <div class="abs" style="left:1230px;top:884px;font-size:17px;font-weight:600;color:var(--mute);white-space:nowrap">Lead first: {owners("FB")}Furqan {owners("MH")}Hassaan {owners("AI")}Ahmed</div>
-{src("Re-planned since the PD: training moved to Colab with results saved to Drive after every phase; X-ray teacher and student about one week late (16 Dec); averaging is the fallback fusion. Milestones tracked in the monthly progress reports and on GitHub.")}
+{src("Re-planned since the PD: training moved to Colab with results saved to Drive after every phase; X-ray teacher and student about one week late (16 Dec); averaging is the fallback fusion. Dated milestones and action items, each with an owner, tracked on GitHub (Mid_Defense/4_Supporting/PROJECT_TRACKER.md) and in the monthly progress reports.")}
 {foot(16, [0, 1, 2])}
 """, "Presenter: Hassaan. Planned against done, from proposal Table 8. M1 is complete. M2 is done for text and for audio, "
      "where the 1.58-bit student finished on 9 December; the X-ray teacher and ternary student followed on 16 December, "
@@ -745,7 +749,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 
           "Teacher and distilled ternary student, 1.25 MB (16 Dec)"],
          [("M1", "ChestX-ray14, Kermany, TBX11K manifests"), ("M2", "X-ray teacher and ternary student", "lead"),
           ("M3", "X-ray pipeline report")]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "109 commits · 24 Nov to 17 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "110 commits · 24 Nov to 17 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student",
           "Audio encoder code (SincNet, state-space) with Furqan",
           "Quantization, fusion, export, engine"],
