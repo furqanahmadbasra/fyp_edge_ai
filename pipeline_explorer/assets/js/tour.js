@@ -583,7 +583,7 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
   }
 
   // ------------------------------------------------------------------ the player
-  const BADGE = { real: ["st-trained", "real processing"], trained: ["st-trained", "real trained model"], training: ["st-training", "student training"], sim: ["st-sim", "output simulated"], tested: ["st-tested", "trained in audio pipeline · not yet in engine"], mixed: ["st-tested", "real + simulated"] };
+  const BADGE = { real: ["st-trained", "real processing"], trained: ["st-trained", "real trained model"], training: ["st-training", "student training"], sim: ["st-sim", "output simulated"], tested: ["st-tested", "trained · runs in Python engine, not in this site"], mixed: ["st-tested", "real + simulated"] };
   let D = null, S = [], starts = [], total = 0, t = 0, playing = false, speed = 1, cur = -1, upd = null, chrome = null, lastTs = 0, beatKey = "", stopEach = false, narrate = false;
   const root = () => $("#page-tour");
   function fit() {
