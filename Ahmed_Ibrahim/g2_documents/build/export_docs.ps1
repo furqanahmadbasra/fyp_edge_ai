@@ -17,5 +17,6 @@ try {
     }
     $doc.Save(); $doc.ExportAsFixedFormat([IO.Path]::ChangeExtension($_.FullName, ".pdf"), 17)
     "{0}: {1} pages" -f $_.Name, $doc.ComputeStatistics(2); $doc.Close()
+    python (Join-Path $PSScriptRoot "link_pdfs.py") ([IO.Path]::ChangeExtension($_.FullName, ".pdf"))   # Word writes web addresses as plain text
   }
 } finally { $word.Quit() }
