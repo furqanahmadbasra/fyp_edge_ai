@@ -270,12 +270,12 @@ doc.table(["Member", "Branch / folder", "Version-control evidence", "Main contri
      "preprocessing for ICBHI, KAUH and BRACETS at 4 kHz; SincNet, transformer and OPERA-CE comparisons; Audio DASS teacher; "
      "log-Mel Mamba student with distillation; INT8 and 1.58-bit students (0.438 MB); front-end ablations; audio "
      "documentation and data-access requests; audio data dashboard"],
-    ["Malik Muhammad Hassaan", "Malik_Hassaan/image_pipeline; branch image-pipeline", "6 commits, 29 Nov to 17 Dec "
+    ["Malik Muhammad Hassaan", "Malik_Hassaan/image_pipeline; branch image-pipeline", "12 commits, 29 Nov to 17 Dec "
      "2026 (the last 2 on branch image-pipeline)", "Six-step radiograph pipeline (input, quality check, CLAHE preprocessing, ternary ViT, decision rule, "
      "output); manifest builder with patient-level splits for ChestX-ray14, Kermany and TBX11K; GPU training with class "
      "weights; first trained model; validation threshold tuning; evaluation; ChestX-ray14 pre-training, FP32 teacher and distilled "
      "ternary student with a packed 1.25 MB file (16 Dec); tests"],
-    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "103 commits, 24 Nov to 17 Dec 2026 (earlier work, September to "
+    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "104 commits, 24 Nov to 17 Dec 2026 (earlier work, September to "
      "November, was kept outside version control until 24 November)", "Text branch end to end (NHAMCS cohort, tokenizer, "
      "teacher, ternary student, sweep, pneumonia experiments); integration package (quantization, fusion, export, engine, evaluation); Colab "
      "notebooks; Mid Defense documents"],
