@@ -258,15 +258,19 @@ doc.table(["Member", "Branch / folder", "Version-control evidence", "Main contri
      "log-Mel Mamba student with distillation; INT8 and 1.58-bit students (0.438 MB); front-end ablations; audio "
      "documentation and data-access requests; audio data dashboard"],
     ["Malik Muhammad Hassaan", "Malik_Hassaan/image_pipeline; branch image-pipeline", "12 commits, 29 Nov to 17 Dec "
-     "2026 (the last 2 on branch image-pipeline)", "Six-step radiograph pipeline (input, quality check, CLAHE preprocessing, ternary ViT, decision rule, "
+     "2026 (8 of them on branch image-pipeline)", "Six-step radiograph pipeline (input, quality check, CLAHE preprocessing, ternary ViT, decision rule, "
      "output); manifest builder with patient-level splits for ChestX-ray14, Kermany and TBX11K; GPU training with class "
      "weights; first trained model; validation threshold tuning; evaluation; ChestX-ray14 pre-training, FP32 teacher and distilled "
      "ternary student with a packed 1.25 MB file (16 Dec); tests"],
-    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "105 commits, 24 Nov to 17 Dec 2026 (earlier work, September to "
+    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "106 commits, 24 Nov to 17 Dec 2026 (earlier work, September to "
      "November, was kept outside version control until 24 November)", "Text branch end to end (NHAMCS cohort, tokenizer, "
      "teacher, ternary student, sweep, pneumonia experiments); integration package (quantization, fusion, export, engine, evaluation); Colab "
      "notebooks; Mid Defense documents"],
 ], widths=[3.0, 3.6, 3.8, 5.6], caption="Individual contributions", size=8)
+doc.p("Commit counts reflect how each member commits, not the size of the work: Hassaan commits whole stages at once "
+      "(his 12 commits add about 9,600 lines, one of them 5,598), while Ahmed commits small steps. The work is divided by "
+      "branch, and each member takes one encoder from raw data to a trained ternary student; integration and the "
+      "documents are Ahmed's additional share.", bold_lead="Workload. ")
 doc.p("Every member can run the whole system from the repository and the notebooks. The branch interface contract in "
       "SDS Section 6.1 and the class-order adapter (FR-18) are the points where the members' pipelines meet; agreeing on "
       "them is item TBD-5 of the SRS.")
@@ -291,13 +295,14 @@ doc.table(["Date", "Decision", "Why it was needed"], [
 doc.bullets([
     "**Progress tracking:** milestones are tracked in this report, in the monthly progress reports and in "
     "Mid_Defense/4_Supporting/PROJECT_TRACKER.md, which lists every open item (defects, TBD items, checkpoints) with "
-    "an owner, a due date and its requirement or defect IDs. The tracker is under version control, so its history "
-    "shows how the plan moved; it is to be mirrored as GitHub issues and milestones. Work is versioned on GitHub in "
-    "one branch per member.",
+    "an owner, a due date and its requirement or defect IDs. The tracker is under version control on GitHub, so its "
+    "dated history shows how the plan moved. Work is versioned on GitHub in one branch per member.",
     "**Coordination:** the members' pipelines meet at two agreed points, the interface contract (SDS Section 6.1) and "
-    "the class order (FR-18), which the member engine now uses in code (TC-S06). Changes to another member's folder "
-    "have so far been made directly, without a review step; from 16 December they go through pull requests "
-    "reviewed by the folder's owner.",
+    "the class order (FR-18), which the member engine now uses in code (TC-S06). Members review each "
+    "other's work: Furqan audited the Mid Defense documents and the audio descriptions (16 December; his corrections "
+    "are applied and listed in the revision histories); reviewing the radiograph results found D-10 and D-11, and "
+    "reviewing the audio pipeline found D-16 and D-17. Hassaan's code enters the integration unchanged, and his own 80 "
+    "tests are run on it. Review through pull requests is planned for Semester 8.",
     "**Contingencies:** Colab session limits (results saved to Drive after every phase), unavailable credentialed data "
     "(open NHAMCS used), too few pneumonia recordings (exact intervals, data requests drafted), slow fusion training "
     "(averaging as the MVS fusion).",

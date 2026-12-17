@@ -630,7 +630,7 @@ add(f"""
 <div class="abs reveal" style="left:1440px;top:350px;width:360px">
   <div class="lab">18 defects logged</div><div class="sq">{squares}</div>
   <p class="cx" style="font-size:20px;margin-top:16px;line-height:1.4"><b class="mint-t">12 fixed</b>.
-  <b style="color:var(--sun-d)">2 mitigated:</b> D-01 audio latency; D-07 pneumonia, not significant.
+  <b style="color:var(--sun-d)">2 handled:</b> D-01 audio latency (mitigated); D-07 pneumonia, not significant (investigated).
   <b class="pers-t">4 open:</b> D-11 X-ray dataset shortcut; D-16 audio train/serve mismatch; D-17 audio cut-offs read on test patients; D-18 audio answers some non-lung sounds.</p>
   <p class="cx" style="font-size:20px;margin-top:14px">37 of 37 requirements map to test cases with pass/fail criteria (matrix: Test Plan §7).</p></div>
 {foot(13, [0, 1, 2])}
@@ -745,7 +745,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 
           "Teacher and distilled ternary student, 1.25 MB (16 Dec)"],
          [("M1", "ChestX-ray14, Kermany, TBX11K manifests"), ("M2", "X-ray teacher and ternary student", "lead"),
           ("M3", "X-ray pipeline report")]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "105 commits · 24 Nov to 17 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "106 commits · 24 Nov to 17 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student",
           "Audio encoder code (SincNet, state-space) with Furqan",
           "Quantization, fusion, export, engine"],
@@ -1013,7 +1013,7 @@ MAIN_NOTES = {
         "seconds on a laptop. Every test is mapped to a requirement ID and the Test Plan tables are generated from the "
         "JUnit report, so they cannot drift from the code. The chain shows one example, the offline requirement. All 37 "
         "requirements map to test cases with pass/fail criteria; the coverage matrix is Test Plan Section 7. Eighteen "
-        "defects are tracked: 12 fixed, 2 mitigated, 4 open, and we name the open ones.",
+        "defects are tracked: 12 fixed, 1 mitigated, 1 investigated, 4 open, and we name the open ones.",
     16: "[70 s] The minimum viable solution, as defined in the proposal: three quantized encoders, each giving its own "
         "diagnosis, combined by averaging, offline in a local interface. It runs end to end today on real file formats, "
         "WAV, PNG, JPEG and typed vital signs, for all seven input combinations. The riskiest idea, a ternary encoder "

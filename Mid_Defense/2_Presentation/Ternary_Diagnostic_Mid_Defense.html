@@ -458,7 +458,7 @@ looking and asking: respiratory triage from lung sounds, chest X-rays and triage
 <div class="foot"><div class="tracker"><b><i></i>The gap</b><span class="gt off">3 inputs</span><span class="gt s">1.58-bit, offline</span><span class="gt off">any subset</span></div><div class="count">09<span> / 15</span></div></div>
 </section>
 <!-- ======================= SLIDE 10 ======================= -->
-<section class="slide bg0" data-notes="[65 s] Test strategy: four levels, unit, integration, system and evaluation. 272 automated tests, 0 failures, about 73 seconds on a laptop. Every test is mapped to a requirement ID and the Test Plan tables are generated from the JUnit report, so they cannot drift from the code. The chain shows one example, the offline requirement. All 37 requirements map to test cases with pass/fail criteria; the coverage matrix is Test Plan Section 7. Eighteen defects are tracked: 12 fixed, 2 mitigated, 4 open, and we name the open ones." aria-label="Slide 10">
+<section class="slide bg0" data-notes="[65 s] Test strategy: four levels, unit, integration, system and evaluation. 272 automated tests, 0 failures, about 73 seconds on a laptop. Every test is mapped to a requirement ID and the Test Plan tables are generated from the JUnit report, so they cannot drift from the code. The chain shows one example, the offline requirement. All 37 requirements map to test cases with pass/fail criteria; the coverage matrix is Test Plan Section 7. Eighteen defects are tracked: 12 fixed, 1 mitigated, 1 investigated, 4 open, and we name the open ones." aria-label="Slide 10">
 <div class="abs dark" style="left:120px;top:80px;width:440px;height:860px;padding:56px 50px">
   <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 17 Dec 2026</div>
   <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">272</div><div class="lab soft-t">automated tests</div></div>
@@ -474,7 +474,7 @@ looking and asking: respiratory triage from lung sounds, chest X-rays and triage
 <div class="abs reveal" style="left:1440px;top:350px;width:360px">
   <div class="lab">18 defects logged</div><div class="sq"><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="fx">✓</i><i class="mi">~</i><i class="mi">~</i><i class="op">!</i><i class="op">!</i><i class="op">!</i><i class="op">!</i></div>
   <p class="cx" style="font-size:20px;margin-top:16px;line-height:1.4"><b class="mint-t">12 fixed</b>.
-  <b style="color:var(--sun-d)">2 mitigated:</b> D-01 audio latency; D-07 pneumonia, not significant.
+  <b style="color:var(--sun-d)">2 handled:</b> D-01 audio latency (mitigated); D-07 pneumonia, not significant (investigated).
   <b class="pers-t">4 open:</b> D-11 X-ray dataset shortcut; D-16 audio train/serve mismatch; D-17 audio cut-offs read on test patients; D-18 audio answers some non-lung sounds.</p>
   <p class="cx" style="font-size:20px;margin-top:14px">37 of 37 requirements map to test cases with pass/fail criteria (matrix: Test Plan §7).</p></div>
 <div class="foot"><div class="tracker"><b><i></i>The gap</b><span class="gt p">3 inputs</span><span class="gt s">1.58-bit, offline</span><span class="gt m">any subset</span></div><div class="count">10<span> / 15</span></div></div>
@@ -545,7 +545,7 @@ looking and asking: respiratory triage from lung sounds, chest X-rays and triage
 <div style="font-size:18px;line-height:1.35;margin-top:6px;color:var(--body)"><b style="color:var(--ink)">M1</b> ChestX-ray14, Kermany, TBX11K manifests</div><div style="font-size:18px;line-height:1.35;margin-top:6px;color:var(--body)"><b style="color:var(--ink)">M2</b> X-ray teacher and ternary student <span class="pill M" style="font-size:12px;padding:2px 8px;margin-left:4px">lead</span></div><div style="font-size:18px;line-height:1.35;margin-top:6px;color:var(--body)"><b style="color:var(--ink)">M3</b> X-ray pipeline report</div></div></div><div class="abs card reveal" style="left:1260px;top:300px;width:540px;height:610px;padding:40px 42px">
 <div style="display:flex;gap:22px;align-items:center"><span class="dot M xl">AI</span><div>
 <div class="ct" style="font-size:38px">Ahmed Ibrahim</div><div class="lab" style="margin-top:6px">Text branch and integration</div></div></div>
-<span class="pill g" style="margin-top:26px;font-size:17px;padding:6px 14px">105 commits · 24 Nov to 17 Dec</span>
+<span class="pill g" style="margin-top:26px;font-size:17px;padding:6px 14px">106 commits · 24 Nov to 17 Dec</span>
 <ul class="dash"><li>NHAMCS cohort, tokenizer, teacher and ternary student</li><li>Audio encoder code (SincNet, state-space) with Furqan</li><li>Quantization, fusion, export, engine</li></ul>
 <div class="abs" style="left:42px;right:42px;bottom:34px;border-top:1px solid var(--line);padding-top:16px">
 <div class="lab" style="margin-bottom:8px">Milestones delivered</div>
