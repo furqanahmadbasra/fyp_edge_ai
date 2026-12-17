@@ -483,7 +483,7 @@ add(f"""
 
 # ================================================================ 9 decisions
 decs = [("T", "Ternary training with distillation", "instead of INT8 post-training quantization",
-         "11.6× smaller than FP32 overall. INT8 stays as a baseline, so the ternary claim is tested.", 1),
+         "Audio: 0.678 macro-F1 at 0.44 MB, against INT8 0.621 at 1.75 MB. INT8 stays a baseline, so the claim is tested.", 1),
         ("S", "Log-Mel + Mamba, distilled", "instead of raw-waveform SincNet or AST (87 M); teacher: Audio DASS",
          "Log-Mel is 4.8× faster on CPU and matches the teacher. Same teacher: Mamba 0.657 vs transformer 0.636.", 1),
         ("F", "Availability-aware set fusion", "instead of zero-imputation concatenation",
@@ -772,7 +772,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 
           "Teacher and distilled ternary student, 1.25 MB (16 Dec)"],
          [("M1", "ChestX-ray14, Kermany, TBX11K manifests"), ("M2", "X-ray teacher and ternary student", "lead"),
           ("M3", "X-ray pipeline report")]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "113 commits · 24 Nov to 17 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "114 commits · 24 Nov to 17 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student",
           "Audio encoder code (SincNet, state-space) with Furqan",
           "Quantization, fusion, export, engine"],
@@ -896,13 +896,19 @@ def rcard(x, k, g, name, owner, body):
             f'{body}</div>')
 
 
+ABL = [("OPERA-CE CNN", 0.470), ("Mamba from scratch", 0.569), ("INT8 Mamba", 0.621),
+       ("Distilled FP32 Mamba", 0.657), ("Teacher (112.7 MB)", 0.672), ("1.58-bit Mamba", 0.678)]
+abl = "".join(f'<div style="display:flex;align-items:center;gap:10px;margin-top:7px;font-size:16px">'
+              f'<div style="width:190px;color:{"var(--pers)" if i == 5 else "var(--body)"};font-weight:{700 if i == 5 else 500}">{n}</div>'
+              f'<div style="flex:1;height:12px;background:var(--line);border-radius:6px;position:relative">'
+              f'<div style="position:absolute;left:0;top:0;bottom:0;width:{v * 100:.0f}%;border-radius:6px;background:{"var(--pers)" if i == 5 else "#cfc6b8"}"></div></div>'
+              f'<div style="width:50px;text-align:right;font-weight:700;color:var(--ink)">{v:.3f}</div></div>' for i, (n, v) in enumerate(ABL))
 r_audio = rcard(120, "P", "♪", "Lung sound", "Furqan", f"""
-<div class="lab" style="margin-top:26px">1.58-bit student · macro-F1</div>
-<div class="big pers-t" style="font-size:120px;margin-top:6px">0.678</div>
-<p class="cx" style="margin-top:6px;font-size:21px">FP32 teacher <b style="color:var(--ink)">0.672</b> (112.7 MB) · FP32 student 0.657</p>
-<div style="display:flex;gap:34px;margin-top:20px"><div><div class="big" style="font-size:58px">0.44<span style="font-size:28px"> MB</span></div>
-<div class="lab">on disk</div></div><div><div class="big" style="font-size:58px">257×</div><div class="lab">smaller than teacher</div></div></div>
-<p class="cx" style="margin-top:18px;font-size:19px">190 patients, patient-grouped 5-fold cross-validation. Splitting by breathing cycle would turn 0.50 into 0.98 [18].</p>
+<div class="lab" style="margin-top:22px">1.58-bit student · macro-F1 · 0.44 MB</div>
+<div class="big pers-t" style="font-size:96px;margin-top:4px">0.678</div>
+<div class="lab" style="margin-top:8px">Every baseline, same 190 patients</div>
+{abl}
+<p class="cx" style="margin-top:14px;font-size:17px">Patient-grouped 5-fold cross-validation. Splitting by breathing cycle would turn 0.50 into 0.98 [18].</p>
 <div style="position:absolute;left:38px;bottom:30px">{pill("RQ1 met · no loss", "M", "font-size:16px;padding:6px 14px")}</div>""")
 r_xray = rcard(690, "S", "◐", "Chest X-ray", "Hassaan", f"""
 <div class="lab" style="margin-top:26px">Ternary student · macro-F1</div>
@@ -962,12 +968,12 @@ add("@@BACKUP_INDEX@@", "Backup slides for questions. Jump to one by its number 
 # ================================================================ 26 backup: the simulation film (video, also embedded in the PPTX)
 FILM = "media/Ternary_Diagnostic_Simulation_Film.mp4"          # relative to the deck file
 FILM_POSTER = "media/Ternary_Diagnostic_Simulation_Film_poster.jpg"
-film_points = [("1", "One patient through all 21 components: lung sound, chest X-ray, triage record, fusion, report", "P"),
-               ("✓", "Real: every preprocessing step as in each member's code, and the trained ternary text student", "M"),
-               ("~", "Simulated and labelled: audio and X-ray branch outputs (the trained audio model runs in the Python engine, not in the browser film), and the reliability scores", "S"),
-               ("▶", "3 min 27 s at normal speed (recorded 17 Dec); a 1.5× version and a 7 min full walkthrough of every page sit next to it in the media folder", "K")]
+film_points = [("1", "Live, in the local app: add a lung sound, a chest X-ray and a triage record from the test split", "P"),
+               ("2", "Read the report: each branch's scores, the decision and its reason", "M"),
+               ("3", "Remove the X-ray and run again: same patient, two inputs, compare the reports", "S"),
+               ("▶", "If live fails: this film, one patient through all 21 components (3 min 27 s; 1.5× version in the media folder). In the browser film the audio and X-ray outputs are simulated and labelled", "K")]
 add(f"""
-{head("Demo", "Demo: one patient through <em>every component</em>; the live version is one click away", y=60, size=64)}
+{head("Demo", "Demo: <em>all three inputs</em>, then the same patient <em>without the X-ray</em>", y=60, size=64)}
 <div class="abs card" style="left:120px;top:250px;width:1200px;height:675px;padding:0;overflow:hidden" data-video="{FILM}">
   <video src="{FILM}" poster="{FILM_POSTER}" controls preload="metadata" style="width:100%;height:100%;display:block;background:#fff"></video></div>
 <div class="abs" style="left:1370px;top:262px;width:430px">
@@ -1177,8 +1183,9 @@ MAIN_NOTES = {
         "percentage can be checked. The three branches are trained and run in one engine. Fusion is half done: averaging "
         "works on any input set today, and the learned fusion is written and tested but not yet trained. What is left in "
         "each row is the Semester 8 work on the roadmap.",
-    26: "[75 s] First evidence for RQ1 on all three branches. Lung sound: the 1.58-bit audio student reaches 0.678 "
-        "macro-F1 against 0.672 for its 112.7 MB teacher, at 0.44 MB, evaluated by patient, which matters because "
+    26: "[75 s] First evidence for RQ1 on all three branches. Lung sound (Furqan): the 1.58-bit audio student reaches 0.678 "
+        "macro-F1 against 0.672 for its 112.7 MB teacher, at 0.44 MB; the bars show every baseline on the same 190 "
+        "patients, from the published OPERA-CE CNN at 0.470 to INT8 at 0.621. It is evaluated by patient, which matters because "
         "splitting by breathing cycle inflates the same model from 0.50 to 0.98. Chest X-ray: the ternary student is "
         "1.8 points above its teacher on one seed, but it catches pneumonia in 97.7 percent of children and 6 of 285 "
         "adults; it partly learned the dataset, not the disease. Our per-dataset test found this; the next run trains on "
@@ -1197,9 +1204,11 @@ MAIN_NOTES = {
     16: "[45 s] The minimum viable solution, as defined in the proposal: three quantized encoders, each giving its own "
         "diagnosis, combined by averaging, offline in a local interface. It runs end to end on real file formats for all "
         "seven input combinations, and all three trained models run in the engine.",
-    29: "[75 s] Demo. Play the film at 1.5x from the 2_Presentation media folder (also on Google Drive), or click the "
-        "button for the live explorer if there is time. Say which parts are real processing and the real trained text "
-        "model, and which branch outputs are simulated in the browser; the Python engine runs all three trained models.",
+    29: "[75 s] Demo, live in the local Python app with the three trained models. Step 1: add a lung sound, a chest X-ray "
+        "and a triage record from the test split. Step 2: read the report: each branch's scores, the decision and its "
+        "reason. Step 3: remove the X-ray and run the same patient again; the report still comes, from two inputs. If the "
+        "live app fails, play this film (1.5x version in the media folder, also on Google Drive) and say that in the browser "
+        "film the audio and X-ray outputs are simulated; the Python engine runs all three trained models.",
     18: "[50 s] Remaining tasks and roadmap. M1 is complete; M2 is done for text and audio, and the X-ray teacher and "
         "student came about a week late, on 16 December; M3 is this defense. Semester 8: M4 alignment and learned fusion, "
         "M5 evaluation and app, M6 clinician review, M7 final report, with the weeks shown. The code for M4 and M5 is "
