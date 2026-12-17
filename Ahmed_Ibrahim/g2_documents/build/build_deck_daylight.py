@@ -774,7 +774,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 
           "Teacher and distilled ternary student, 1.25 MB (16 Dec)"],
          [("M1", "ChestX-ray14, Kermany, TBX11K manifests"), ("M2", "X-ray teacher and ternary student", "lead"),
           ("M3", "X-ray pipeline report")]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "116 commits · 24 Nov to 17 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "117 commits · 24 Nov to 17 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student",
           "Audio encoder code (SincNet, state-space) with Furqan",
           "Quantization, fusion, export, engine"],
@@ -1128,6 +1128,30 @@ add(f"""
      "Fusion is half done: averaging works on any input set today and the learned fusion is written and tested, but not "
      "yet trained. What is left in each row is the Semester 8 work on the roadmap.")
 
+# ================================================================ 34 challenges and difficulties
+CHAL = [("P", "1", "No paired patients", "No dataset has one patient with a lung sound, an X-ray and a triage record.",
+         "Paired by disease, not by person: class-consistent pseudo-sets and one shared point per class."),
+        ("S", "2", "Data access", "MIMIC-IV-ED needs credentialed access, which the team did not get (6 Oct).",
+         "Switched to the open CDC NHAMCS emergency-department files, which have the same fields."),
+        ("M", "3", "Hidden shortcuts", "Splitting by breathing cycle turns 0.50 into 0.98; 16 kHz audio revealed the hospital; X-ray learned the dataset (D-11).",
+         "Patient-level splits, all audio at 4 kHz, a test per dataset; D-11 open and named."),
+        ("K", "4", "1.58-bit audio is fragile", "Published work shows low-precision state-space scans lose accuracy.",
+         "Distilled from a teacher, 8-bit step-size option: 0.678, matching the 0.672 teacher."),
+        ("P", "5", "Laptop could not run PyTorch", "Windows blocked PyTorch on the team laptop for weeks in Oct to Dec.",
+         "Training moved to Colab, results saved to Drive after every phase; X-ray one week late."),
+        ("S", "6", "Three branches, one system", "Each member built a branch in their own way; audio had pneumonia and COPD swapped (D-02).",
+         "One class order and one interface contract for all; 14 tests run the members' own pipelines.")]
+chal = "".join(f"""<div class="abs card reveal" style="left:{120 + (i % 3) * 570}px;top:{262 + (i // 3) * 330}px;width:540px;height:306px;padding:28px 32px">
+<div style="display:flex;gap:16px;align-items:center"><span class="dot {k}">{n}</span><div class="ct" style="font-size:31px">{t}</div></div>
+<p class="cx" style="margin-top:14px;font-size:19px;line-height:1.4"><b class="pers-t">Difficulty:</b> {d}</p>
+<p style="margin-top:10px;font-size:19px;line-height:1.4;color:var(--ink)"><b class="mint-t">What we did:</b> {w}</p></div>""" for i, (k, n, t, d, w) in enumerate(CHAL))
+add(f"""
+{head("Challenges and difficulties", "Six difficulties we hit, and <em>what we did about each one</em>", size=74)}
+{chal}
+{src(f"Recorded in the change log (SRS Appendix C, {N_CHANGES} entries), the defect log (Test Plan Section 8), the risk register (SDS Section 11) and the re-planning table (MVS Report Table 8).")}
+{foot(15, [0, 1, 2])}
+""", "Challenges and difficulties.")
+
 # ---------------------------------------------------------------- deck order
 # Creation order above: 0 cover, 1 gap, 2 why, 3 gap evidence, 4 review breadth, 5 review evolution, 6 milestones,
 # 7 RQs, 8 requirements, 9 change log, 10 architecture, 11 decisions, 12 text RQ1, 13 edge, 14 evaluation design,
@@ -1137,17 +1161,17 @@ add(f"""
 # Main deck: 15 slides for a 15-minute talk, one per rubric point; the rest are backup for questions.
 # Order set by the evaluators (Dec 2026): pitch, objectives, Proposal Defense questions and rebuttal in the first five
 # minutes; then architecture, features with % done, results, demo, roadmap, and task division last.
-# No backup slides (team decision, 17 Dec): 17 talk slides (requirements and risks kept in the talk for Mid Defense
+# No backup slides (team decision, 17 Dec): 18 talk slides (requirements and risks kept in the talk for Mid Defense
 # criteria 1 and 4), then one reference slide for the numbered citations.
-MAIN = [0, 25, 7, 31, 32, 10, 11, 8, 33, 26, 13, 15, 16, 29, 17, 18, 19, 22]
+MAIN = [0, 25, 7, 31, 32, 10, 11, 8, 33, 26, 13, 15, 16, 29, 34, 17, 18, 19, 22]
 BACKUP: list[int] = []
-assert len(slides) == 34 and not set(MAIN) & set(BACKUP)
+assert len(slides) == 35 and not set(MAIN) & set(BACKUP)
 
 # Speaker notes for the main deck: about 14.5 minutes in total, seconds per slide in brackets.
 MAIN_NOTES = {
     0: "[15 s] Introduce the team and the one-line idea: a small offline model for respiratory triage that uses whichever "
        "inputs a rural clinic has. Every weight in our encoders is -1, 0 or +1, which is why it is called 1.58-bit.",
-    25: "[55 s] The problem. Pneumonia and COPD are the two big respiratory killers, and 61 percent of Pakistan lives in "
+    25: "[50 s] The problem. Pneumonia and COPD are the two big respiratory killers, and 61 percent of Pakistan lives in "
         "rural areas where the first contact is a Basic Health Unit: no radiologist, no pulmonologist, weak internet. "
         "Which inputs exist changes per visit: a stethoscope recording, sometimes an X-ray, nearly always a triage "
         "record. The gap has three parts, each with a colour used on every slide: all three inputs together, small "
@@ -1162,7 +1186,7 @@ MAIN_NOTES = {
        "scope: four respiratory classes from three inputs, offline on a laptop, as decision support and not a diagnosis.",
     31: "[25 s] The four questions from the Proposal Defense, as phrases: unpaired datasets, fusing data from different "
         "people, proof that fusion works, and whether the system states its confidence. The next slide answers each one.",
-    32: "[110 s] Q1: we pair by disease, not by person; same-class samples from different datasets form a training "
+    32: "[100 s] Q1: we pair by disease, not by person; same-class samples from different datasets form a training "
         "set, aligned to one shared point per class (pseudo_sets.py, alignment.py). Q2: at the clinic every input is from "
         "one patient; different people meet only in training. Each branch gives the same four classes, so fusion learns "
         "how much to trust each branch; 40 percent of inputs are dropped and 15 percent of sets conflict in training. Ages: "
@@ -1182,7 +1206,7 @@ MAIN_NOTES = {
         "tools, each chosen against an alternative: plain PyTorch so it runs on any CPU, our own 2-bit package because "
         "ONNX cannot store 2-bit weights, a local Gradio interface so nothing leaves the laptop, Colab only for training, "
         "and pytest with JUnit so every test maps to a requirement.",
-    33: "[70 s] Six features, each with the percentage of its planned steps that is done, and every step listed so the "
+    33: "[60 s] Six features, each with the percentage of its planned steps that is done, and every step listed so the "
         "percentage can be checked. The three branches are trained and run in one engine. Fusion is half done: averaging "
         "works on any input set today, and the learned fusion is written and tested but not yet trained. What is left in "
         "each row is the Semester 8 work on the roadmap.",
@@ -1191,11 +1215,18 @@ MAIN_NOTES = {
        "report the weak one openly: text pneumonia recall drops 7 points against a target of 3, defect D-07, not "
        "significant at p = 0.078. Privacy, safety, legal and ethical constraints are each validated by an automated test "
        "(SRS Table 11), and all changes since the Proposal Defense are in the change log, SRS Appendix C.",
-    17: "[45 s] The remaining technical risks, each rated by likelihood and impact, and each with a fallback that is "
+    34: "[60 s] The difficulties we hit, each with what we did. One: no dataset has the same patient with all three "
+        "inputs, so we pair by disease, not by person. Two: MIMIC needed credentialed access we did not get, so we moved "
+        "to the open NHAMCS data. Three: shortcuts: splitting by breathing cycle inflates 0.50 to 0.98, 16 kHz audio "
+        "gave away the hospital, and the X-ray model learned the dataset; our own tests caught all three. Four: ternary "
+        "state-space audio is fragile in the literature; with distillation it now matches its teacher. Five: Windows "
+        "blocked PyTorch on our laptop, so training moved to Colab. Six: three members' branches had to become one "
+        "system; one class order and one interface contract fixed that.",
+    17: "[35 s] The remaining technical risks, each rated by likelihood and impact, and each with a fallback that is "
         "already implemented and tested, so no single risk can stop the project. The riskiest component, the ternary "
         "audio state-space model, now matches its teacher, so its likelihood is low. The dark band shows the safeguards "
         "for privacy, safety, ethics, law and society, each checked by a test or a review.",
-    26: "[75 s] First evidence for RQ1 on all three branches. Lung sound (Furqan): the 1.58-bit audio student reaches 0.678 "
+    26: "[70 s] First evidence for RQ1 on all three branches. Lung sound (Furqan): the 1.58-bit audio student reaches 0.678 "
         "macro-F1 against 0.672 for its 112.7 MB teacher, at 0.44 MB; the bars show every baseline on the same 190 "
         "patients, from the published OPERA-CE CNN at 0.470 to INT8 at 0.621. It is evaluated by patient, which matters because "
         "splitting by breathing cycle inflates the same model from 0.50 to 0.98. Chest X-ray: the ternary student is "
@@ -1203,12 +1234,12 @@ MAIN_NOTES = {
         "adults; it partly learned the dataset, not the disease. Our per-dataset test found this; the next run trains on "
         "adult images only. Triage record: the ternary student is "
         "1.1 points below its 110 M parameter teacher with 35 times fewer parameters.",
-    13: "[40 s] Our laptops are the edge devices: CPU only, offline. We measured each member's own pipeline on one of "
+    13: "[35 s] Our laptops are the edge devices: CPU only, offline. We measured each member's own pipeline on one of "
         f"them. One patient with all three inputs takes {EDGE_SYSTEM_MS:.0f} ms, under the 500 ms target. The three "
         f"1.58-bit branches take {_packed:.2f} MB against {_fp32:.0f} MB in full precision. Peak memory is {_peak:.0f} MB, "
         f"{EDGE_BASELINE_MB:.0f} MB of which is Python and PyTorch. Honest limit: without a ternary kernel, 1.58-bit "
         "saves size, not time; the speed-up is Semester 8 work.",
-    15: "[45 s] Test strategy: four levels, unit, integration, system and evaluation. 272 automated tests, 0 failures, about 73 "
+    15: "[40 s] Test strategy: four levels, unit, integration, system and evaluation. 272 automated tests, 0 failures, about 73 "
         "seconds on a laptop. Every test is mapped to a requirement ID and the Test Plan tables are generated from the "
         "JUnit report, so they cannot drift from the code. The chain shows one example, the offline requirement. All 37 "
         "requirements map to test cases with pass/fail criteria; the coverage matrix is Test Plan Section 7. Eighteen "
@@ -1216,7 +1247,7 @@ MAIN_NOTES = {
     16: "[45 s] The minimum viable solution, as defined in the proposal: three quantized encoders, each giving its own "
         "diagnosis, combined by averaging, offline in a local interface. It runs end to end on real file formats for all "
         "seven input combinations, and all three trained models run in the engine.",
-    29: "[75 s] Demo, live in the local Python app with the three trained models. Step 1: add a lung sound, a chest X-ray "
+    29: "[65 s] Demo, live in the local Python app with the three trained models. Step 1: add a lung sound, a chest X-ray "
         "and a triage record from the test split. Step 2: read the report: each branch's scores, the decision and its "
         "reason. Step 3: remove the X-ray and run the same patient again; the report still comes, from two inputs. If the "
         "live app fails, play this film (1.5x version in the media folder, also on Google Drive) and say that in the browser "
