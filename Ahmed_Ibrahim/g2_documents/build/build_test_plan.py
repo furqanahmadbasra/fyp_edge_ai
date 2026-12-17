@@ -5,7 +5,7 @@ from __future__ import annotations
 import pipeline_figures
 import tp_figures
 from docgen import Doc, cite_only_used
-from spec import (AUDIO_BASELINES, AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_PAIRED, AUDIO_STATS, DEFECTS, IMAGE_HEADERS, IMAGE_RESULTS, TEXT_BASELINES, TEXT_PNEUMONIA, EDGE, EDGE_BASELINE_MB, EDGE_DEVICE, EDGE_HEADERS, EDGE_ROWS, EDGE_SYSTEM_MS, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
+from spec import (EDGE_IMAGE_NOTE, AUDIO_BASELINES, AUDIO_COMPRESSION, AUDIO_FP32, AUDIO_PAIRED, AUDIO_STATS, DEFECTS, IMAGE_HEADERS, IMAGE_RESULTS, TEXT_BASELINES, TEXT_PNEUMONIA, EDGE, EDGE_BASELINE_MB, EDGE_DEVICE, EDGE_HEADERS, EDGE_ROWS, EDGE_SYSTEM_MS, ENV, FR, LATENCY_ROWS, NFR, REFS, SIZE_ROWS, TEXT_RESULTS, by_file, load_tests,
                   suite_summary, tests_for)
 
 tp_figures.v_model()
@@ -287,6 +287,7 @@ doc.p("Tables 10 and 11 were measured on 4 December with the integration package
       bold_lead="Edge footprint of the members' pipelines (TC-P05).")
 doc.table(EDGE_HEADERS, EDGE_ROWS, widths=[3.4, 1.9, 1.4, 1.4, 1.9, 2.2, 2.2, 1.6],
           caption=f"Edge footprint on the team laptop ({EDGE_DEVICE}; TC-P05)", size=7.5)
+doc.p(EDGE_IMAGE_NOTE, bold_lead="Note.")
 doc.figure(pipeline_figures.edge_budget(), "Edge budget of the three branch pipelines on the team laptop (TC-P05)", 16.0)
 doc.bullets([
     f"One patient with all three inputs takes {EDGE_SYSTEM_MS:.0f} ms (sessions: "

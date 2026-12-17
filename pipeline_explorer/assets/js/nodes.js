@@ -82,16 +82,16 @@ refer  if max p < 0.60          pneumonia alert  if p_pneumonia ≥ 0.35</div><p
       <p><b>Trained in three stages in Hassaan's pipeline (16 Dec, one seed):</b> an FP32 encoder pre-trained on the 14 ChestX-ray14 findings, an FP32 teacher on Healthy, COPD, Pneumonia and Others, and this ternary student distilled from it. Student macro-F1 0.482 against the teacher's 0.464 on 26,650 test images. It finds pneumonia on children's X-rays (97.7 %) but rarely on adults' (6 of 285), so it partly learned the dataset style (defect D-11). It is not loaded into this site, so the X-ray output here is simulated.</p>`,
     inside: `<dl class="kv"><dt>Shape</dt><dd>Conv2d patch 16 → 196 tokens + class token; dim 192, depth 8, 3 heads, MLP 768</dd>
       <dt>Precision</dt><dd>qkv, attention output and both MLP layers BitLinear (ternary, 8-bit activations); patch embedding, norms, projection 192→256 and classifier full precision</dd>
-      <dt>Parameters</dt><dd>3,696,835 · 3,538,944 ternary (95.7 %)</dd></dl>
+      <dt>Parameters</dt><dd>3,697,092 · 3,538,944 ternary (95.7 %)</dd></dl>
       <p>The engine's untrained reference encoder has the same shape but keeps biases and is meant to start from ImageNet DeiT-Tiny weights (verified cosine 1.00000), the planned fix for D-11.</p>`,
     evidence: `<p>${code("Malik_Hassaan/image_pipeline/step4_encoder/model.py", "Malik_Hassaan/image_pipeline/train/train.py")}</p>` };
   N.i_proj = { ...N.a_proj, lane: "image", title: "Projector", eng: "adapter 256 → 384 → 256" };
-  N.i_head = { lane: "image", col: 4, title: "Head + thresholds", plain: "X-ray's own diagnosis", eng: "Linear 256 → 3 · per-class thresholds",
+  N.i_head = { lane: "image", col: 4, title: "Head (4 classes)", plain: "X-ray's own diagnosis", eng: "Linear 256 → 4 · most probable class",
     status: "tested",
-    what: `<p>Gives the X-ray's own opinion over Healthy, COPD and Pneumonia. The top class is accepted only if its probability reaches that class's threshold (tuned on validation: Healthy 0.35, COPD 0.65, Pneumonia 0.85); otherwise the image goes to <b>Others (referred)</b>.</p>`,
+    what: `<p>Gives the X-ray's own opinion over all four classes: Healthy, COPD, Pneumonia and <b>Others</b> (any other finding, learned since 16 Dec). The decision is the most probable class; only an image that failed the quality check is referred by the branch itself.</p>`,
     inside: `<div class="eq">k = argmax p
-decision = k  if p_k ≥ threshold_k  else  Others (low confidence)</div><p>The out-of-distribution score is a placeholder (0.0) and no temperature is fitted yet.</p>`,
-    evidence: `<p>${code("Malik_Hassaan/image_pipeline/step5_decision/decision.py", "Malik_Hassaan/image_pipeline/results/tuned_thresholds.json")}</p>` };
+decision = k   (Healthy, COPD, Pneumonia or Others)</div><p>The first model (12 Dec) had three classes and per-class thresholds; it is superseded. The out-of-distribution score is a placeholder (0.0) and no temperature is fitted yet.</p>`,
+    evidence: `<p>${code("Malik_Hassaan/image_pipeline/step5_decision/decision.py", "Malik_Hassaan/image_pipeline/results_s0/comparison.json")}</p>` };
   N.i_rel = { ...N.a_rel, lane: "image", what: `<p>Scores how far this X-ray can be trusted, from its embedding, its quality measures and its certainty. An under-exposed or blurred image gets a low score.</p>` };
 
   // ----------------------------------------------------------------- text lane

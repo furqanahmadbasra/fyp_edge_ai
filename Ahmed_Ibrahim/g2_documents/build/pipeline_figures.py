@@ -6,6 +6,7 @@ Run: python pipeline_figures.py   -> writes pipe_*.png into ../figures/
 from __future__ import annotations
 
 import textwrap
+from pathlib import Path
 
 import matplotlib
 
@@ -219,7 +220,7 @@ def selective_chart() -> str:
     ax.set_ylabel("Accuracy on the answered (%)", fontsize=8.5)
     ax.grid(True, color=GRID, linewidth=0.7)
     ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(fontsize=7.5, frameon=False, loc="lower right")
+    ax.legend(fontsize=7.5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.32), ncol=2)
     ax.set_title("Selective prediction: refer the least confident, answer the rest", fontsize=10, loc="left",
                  fontweight="bold", color=INK)
     fig.tight_layout()
@@ -228,18 +229,28 @@ def selective_chart() -> str:
 
 
 def image_thresholds() -> str:
-    classes, thr = ["Healthy", "COPD", "Pneumonia"], [0.35, 0.65, 0.85]
-    fig, ax = plt.subplots(figsize=(6.5, 2.3))
-    ax.barh([2, 1, 0], [1, 1, 1], color="#f4eff7", height=0.6)
-    ax.barh([2, 1, 0], thr, color=P.IMAGE["colour"], height=0.6, edgecolor="white", linewidth=2)
-    for yi, t in zip([2, 1, 0], thr):
-        ax.text(t / 2, yi, f"refer below {t:.2f}", ha="center", va="center", color="white", fontsize=8)
-        ax.text((1 + t) / 2, yi, "accept", ha="center", va="center", color=INK, fontsize=8)
-    ax.set_yticks([2, 1, 0], classes, fontsize=8.5, color=INK)
-    ax.set_xlim(0, 1)
-    ax.set_xlabel("Probability of the top class", fontsize=8.5)
+    """Per-class test sensitivity of Hassaan's 16 Dec four-class teacher and student (results_s0/comparison.json)."""
+    import json
+    cmp_ = json.loads((Path(__file__).resolve().parents[3] / "Malik_Hassaan" / "image_pipeline" / "results_s0" /
+                       "comparison.json").read_text(encoding="utf-8"))
+    classes = ["Healthy", "COPD", "Pneumonia", "Others"]
+    t = [cmp_["teacher"]["overall"]["per_class"][str(k)]["sensitivity"] * 100 for k in range(4)]
+    st = [cmp_["student"]["overall"]["per_class"][str(k)]["sensitivity"] * 100 for k in range(4)]
+    n = [cmp_["student"]["overall"]["per_class"][str(k)]["support"] for k in range(4)]
+    fig, ax = plt.subplots(figsize=(6.5, 3.0))
+    ys = [3, 2, 1, 0]
+    ax.barh([y + 0.19 for y in ys], t, height=0.36, color=NEUTRAL, edgecolor="white", linewidth=2, label="FP32 teacher")
+    ax.barh([y - 0.19 for y in ys], st, height=0.36, color=P.IMAGE["colour"], edgecolor="white", linewidth=2,
+            label="Ternary student (in the engine)")
+    for y, a, b in zip(ys, t, st):
+        ax.text(a + 1, y + 0.19, f"{a:.1f} %", va="center", fontsize=7.5, color=INK)
+        ax.text(b + 1, y - 0.19, f"{b:.1f} %", va="center", fontsize=7.5, color=INK)
+    ax.set_yticks(ys, [f"{c}  (n = {k:,})" for c, k in zip(classes, n)], fontsize=8.5, color=INK)
+    ax.set_xlim(0, 100)
+    ax.set_xlabel("Sensitivity on the test split (26,650 images, one seed)", fontsize=8.5)
     ax.spines[["top", "right"]].set_visible(False)
-    ax.set_title("X-ray decision: per-class thresholds tuned on validation", fontsize=10, loc="left",
+    ax.legend(fontsize=7.5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.32), ncol=2)
+    ax.set_title("X-ray: four learned classes, decision = most probable class", fontsize=10, loc="left",
                  fontweight="bold", color=INK)
     fig.tight_layout()
     _save(fig, "pipe_image_thresholds.png")
@@ -527,7 +538,7 @@ def build_all() -> list[str]:
     made.append(tensor_strip(P.IMAGE, [("[H, W] uint8", "PNG / JPEG"), ("[H, W]", "CLAHE"),
                                        ("[1, 224, 224]", "resize, [-1, 1]"), ("[197, 192]", "196 patches + CLS"),
                                        ("[197, 192]", "8 ViT blocks"), ("[256]", "CLS -> z_img"),
-                                       ("[3]", "probabilities")], "pipe_image_shapes.png"))
+                                       ("[4]", "probabilities")], "pipe_image_shapes.png"))
     made.append(tensor_strip(P.TEXT, [("record", "7 fields + text"), ("<=16 ids", "vocabulary 50"),
                                       ("[L, 256]", "embedding"), ("[L, 256]", "6 blocks"),
                                       ("[256]", "masked mean"), ("[4]", "probabilities")], "pipe_text_shapes.png"))

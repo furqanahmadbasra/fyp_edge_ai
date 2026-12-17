@@ -22,7 +22,7 @@ doc.revision_history([
      "input and an answer-or-refer decision with reasons; FR-04 states both resize rules; test counts from the run of "
      "15 Dec (258 tests); defects D-15 to D-17. 16 Dec: glossary extended (class names, radiograph, MVS, packed "
      "size, edge device); hardware constraint states the measured footprint; change log entry for the members' "
-     "pipelines in the engine (271 tests); FR-21 adds the majority rule for averaged inputs; defect D-18. 17 Dec: NFR-03 and NFR-04 updated with the radiograph teacher-student run of 16 Dec; TBD-6 and change log updated. Feature descriptions of Section 4 expanded (priority, rationale, referral step). 17 Dec (later): change log entry for the trained radiograph student in the engine.", "1.4"],
+     "pipelines in the engine (271 tests); FR-21 adds the majority rule for averaged inputs; defect D-18. 17 Dec: NFR-03 and NFR-04 updated with the radiograph teacher-student run of 16 Dec; TBD-6 and change log updated. Feature descriptions of Section 4 expanded (priority, rationale, referral step). 17 Dec (later): change log entry for the trained radiograph student in the engine; class count stated consistently (four system classes; audio three, radiograph and text four).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -366,13 +366,15 @@ doc.table(["Dataset", "Modality", "Size", "Classes used", "Access and terms"], [
      "pneumonia, COPD (emphysema), other", "Open; attribution required"],
     ["Kermany paediatric [13]", "Radiographs", "5,856 images", "normal, pneumonia", "Open (Kaggle / Mendeley)"],
     ["TBX11K [" + str(REF_TBX11K) + "]", "Radiographs", "About 11,200 images", "healthy (normal); sick and tuberculosis "
-     "(referred as 'others')", "Open; use in the radiograph pipeline awaits supervisor approval (TBD-6)"],
+     "(class 'others', learned since 16 December)", "Open; use in the radiograph pipeline awaits supervisor approval (TBD-6)"],
     ["NHAMCS ED 2016-2022 [23]", "Triage records", "18,274 visits; 14,127 after the cohort policy", "From ICD-10 "
      "discharge codes", "Open (CDC); statistical use only, no linkage"],
 ], widths=[3.0, 2.2, 3.6, 4.2, 3.0], caption="Datasets", size=8.5)
 doc.p("As trained on 13 December 2026, the audio branch uses 190 patients in three classes (ICBHI 96, KAUH 48, BRACETS 46; "
-      "17 with pneumonia, where BRACETS 'infection' counts as pneumonia) and leaves the 'other' recordings out; the "
-      "radiograph branch trains three classes and refers the rest; the text branch uses all four classes.")
+      "17 with pneumonia, where BRACETS 'infection' counts as pneumonia) and leaves the 'other' recordings out, so its "
+      "'other respiratory' probability is 0 in the system's four classes. Since 16 December the radiograph branch trains "
+      "all four classes ('others' is learned from the other ChestX-ray14 findings and TBX11K), and the text branch uses "
+      "all four classes. The system therefore always reports four classes: normal, pneumonia, COPD, other respiratory.")
 doc.h2("6.2 Legal, Ethical and Regulatory Requirements")
 doc.bullets([
     "Only de-identified public data is used; no attempt shall be made to identify individuals or hospitals.",
@@ -554,7 +556,7 @@ doc.table(["Term", "Meaning"], [
     ["CLAHE", "Contrast-limited adaptive histogram equalisation [47]"],
     ["NHAMCS", "National Hospital Ambulatory Medical Care Survey (US CDC)"],
     ["Radiograph / chest X-ray", "The same input; the documents use both words. The X-ray branch is owned by Hassaan"],
-    ["Class names", "Audio branch: Healthy, COPD, Pneumonia (Others). X-ray branch: the same, with Others learned since 16 December. Text branch and engine: normal, pneumonia, COPD, other respiratory. Healthy = normal; Others = other respiratory; the order adapter is FR-18"],
+    ["Class names", "The system always reports four classes. Audio branch: Healthy, COPD, Pneumonia (three classes; Others is 0). X-ray branch: Healthy, COPD, Pneumonia, Others (four, all learned since 16 December). Text branch and engine: normal, pneumonia, COPD, other respiratory. Healthy = normal; Others = other respiratory; the order adapter is FR-18"],
     ["Answer or refer", "The system gives a class only when its confidence passes the class threshold; otherwise it refers the patient to a clinician"],
     ["MVS", "Minimum viable solution: the smallest working system that runs the core use case end to end"],
     ["State-space model, Mamba", "A sequence model that reads its input step by step through a learned recurrence, in linear time; Mamba makes the recurrence input-dependent"],
@@ -571,7 +573,7 @@ doc.numbered([
     "fields and the referral rule. Planned for Semester 8.",
     "TBD-5: Agreement within the team on how each member's branch pipeline exposes the interface of FR-18 (class order and "
     "256-dimensional embedding). Proposed on 13 December 2026: one class order (normal, pneumonia, COPD, other), "
-    "three-class branches map to it with 'other' not predicted, and the referral flag kept separate from the class. "
+    "the audio branch (three classes) maps to it with 'other' set to 0, and the referral flag kept separate from the class. "
     "Implemented in the engine on 16 December 2026 (export/members.py, TC-S06); the members still have to confirm it.",
     "TBD-6: Radiograph design for the final system. ChestX-ray14 pre-training with a teacher was done on 16 December "
     "2026 (one seed); still open: removing the dataset shortcut (D-11), whether to add ImageNet (DeiT) initialisation, "

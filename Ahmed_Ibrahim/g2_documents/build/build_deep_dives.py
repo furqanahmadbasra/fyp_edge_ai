@@ -236,6 +236,11 @@ def edge_section(doc, key: str, number: str) -> None:
         ("One patient", f"{EDGE_SYSTEM_MS:.0f} ms for all three branches in sequence (target 500 ms)"),
         ("Form timed", b["form"]),
     ]
+    if key == "image":
+        rows[1] = ("Parameters", f"{b['parameters']:,} as timed on 13 Dec (three-class head); the four-class student "
+                                 "has 3,697,092, of which 95.7 % ternary")
+        rows[2] = ("Size", f"1.25 MB packed (measured file deploy_s0/model_ternary.npz) against {b['fp32_mb']:.2f} MB in "
+                           "FP32 (parameters x 4 bytes)")
     doc.keypoints(rows, "Edge footprint of this branch (Test Plan TC-P05)")
     doc.figure("pipe_edge_budget.png", "Edge budget of the three branch pipelines on the team laptop", 16)
     notes = {
@@ -501,15 +506,17 @@ def build_image() -> Path:
         "This document explains, component by component, the chest X-ray branch built by Malik Muhammad Hassaan in "
         "Malik_Hassaan/image_pipeline (commit 919af88 of 12 Dec 2026), and summarises his three-stage teacher-student run "
         "of 16 Dec (commit 3c9da40, branch image-pipeline) in Section 7. Since 17 Dec that four-class code and the trained "
-        "student are in Malik_Hassaan/image_pipeline and the student runs in the engine; Sections 2 to 6 still describe the "
-        "12 Dec code. It is written for the evaluation panel and for the team.",
+        "student are in Malik_Hassaan/image_pipeline and the student runs in the engine; Sections 2 to 9 describe that "
+        "four-class model, and the first, three-class model of 12 Dec is kept only as history. It is written for the evaluation panel and for the team.",
         ["The earlier version described a DeiT-shaped encoder with ImageNet initialisation and letterboxing; those "
          "belong to the engine's reference image encoder, not to Hassaan's pipeline. This version describes "
          "Hassaan's own model: a ternary ViT trained from scratch with a square resize.",
          "The first trained model (12 Dec), the tuned thresholds and the per-dataset test findings are included.",
          "17 Dec: the teacher-student run of 16 Dec added, checked against its results file (comparison.json).",
          "17 Dec (later): Hassaan pushed the trained checkpoints; the student (trained/student_s0_best.pt) runs in the "
-         "engine (TC-S06)."])
+         "engine (TC-S06).",
+         "17 Dec (class count): Sections 2 to 9 now describe the four-class model that runs in the engine (four "
+         "probabilities, decision = most probable class); the 12 Dec three-class model with thresholds is history."])
 
     doc.h1("2 The branch at a glance")
     doc.p(I["one_line"])
@@ -517,13 +524,12 @@ def build_image() -> Path:
     pr = I["params"]
     doc.keypoints([
         ("Input", "One chest X-ray, PNG or JPEG (DICOM is rejected)"),
-        ("Output", "Healthy / COPD / Pneumonia probabilities, a decision (0-3, where 3 = Others / referred), the "
+        ("Output", "Healthy / COPD / Pneumonia / Others probabilities, a decision (0-3, the most probable class), the "
                    "reason, quality flags and a 256-number embedding"),
         ("Model", "TernaryViTEncoder: 16 × 16 patches, 8 transformer blocks, width 192, 3 heads"),
         ("Parameters", f"{pr['total']:,} in total, {pr['ternary']:,} ternary ({pr['ternary_pct']} %)"),
-        ("Training", "12 Dec: from scratch, three classes. 16 Dec: ChestX-ray14 pre-training, FP32 four-class teacher, "
-                     "distilled ternary student"),
-        ("Validation (12 Dec)", "Macro-F1 0.516 with 21.1 % referred and healthy sensitivity 80.4 % (tuned thresholds)"),
+        ("Classes", "Four, all learned: Healthy, COPD, Pneumonia, Others (since 16 Dec; the 12 Dec model had three)"),
+        ("Training", "16 Dec: ChestX-ray14 pre-training, FP32 four-class teacher, distilled ternary student"),
         ("Status", "Teacher and ternary student trained 16 Dec (one seed, macro-F1 0.464 and 0.482); dataset shortcut "
                    "remains (D-11); trained student in the repository and running in the engine (17 Dec)"),
     ], "X-ray branch in numbers")
@@ -540,7 +546,8 @@ def build_image() -> Path:
                                                                        "approval (not yet given)"],
     ], widths=[4.6, 6.2, 5.2], caption="X-ray datasets and label mapping", size=9)
     doc.p("Splitting. StratifiedGroupKFold (5 folds, seed 42) over composite group IDs (dataset + patient): fold 0 "
-          "is the test set (25,043 images), fold 1 the validation set (24,859 images), folds 2-4 the training set. "
+          "is the test set (26,650 images in the 16 Dec run), fold 1 the validation set (24,169 images), folds 2-4 the "
+          "training set. "
           "The manifest builder stops with an error if any patient appears in two splits.", bold_lead="")
     doc.note("Pneumonia comes almost entirely from Kermany (children) and COPD only from ChestX-ray14 emphysema "
              "labels (adults). A model can therefore separate the classes by image style instead of disease, which "
@@ -567,19 +574,20 @@ def build_image() -> Path:
         ["          LayerNorm → BitLinear 192→768 → GELU → BitLinear 768→192 (+ residual)",
          "[197, 192]", "Ternary weights, 8-bit activations"],
         ["Final LayerNorm on the class token, Linear 192→256", "[256] = z_img", "Full"],
-        ["Classifier Linear 256→3, softmax", "[3]", "Full"],
+        ["Classifier Linear 256→4, softmax", "[4]", "Full"],
     ], widths=[9.0, 3.6, 3.4], caption="TernaryViTEncoder layer by layer", size=9)
     doc.equation("Attention(Q, K, V) = softmax( Q Kᵀ / √64 ) V", "1")
     doc.equation("W_q = clamp( round( W / γ ), -1, 1 ),  γ = max( mean|W|, 1e-5 )", "2")
     doc.figure("pipe_param_split.png", "Share of ternary weights in each trained branch", 14)
 
     doc.h1("6 How the model was built")
-    doc.figure("pipe_image_training.png", "From the image datasets to the tuned thresholds", 16)
+    doc.figure("pipe_image_training.png", "From the image datasets to the packed ternary student", 16)
     doc.stage_table(I["training"], "Training stages of the X-ray branch")
-    doc.p("Tests. 11 test files with 44 cases cover every step on synthetic images: input and DICOM rejection (6), "
-          "quality flags (4), CLAHE (3), BitLinear values and gradients (3), decision thresholds (7), output "
-          "checks (4), ChestX-ray14 label policy (7), Kermany/TBX11K manifest and split isolation (4), metrics (3), "
-          "a one-epoch training smoke test (1) and the end-to-end pipeline (2).", bold_lead="")
+    doc.p("Tests. 21 test files with 80 cases (all pass on 17 Dec) cover every step on synthetic images, among them "
+          "input and DICOM rejection (6), quality flags (4), CLAHE (3), the encoder (3), the argmax decision (2) and "
+          "the older threshold decision (7), output checks (4), label policy (7), manifest and split isolation (5), "
+          "metrics (5), ChestX-ray14 pre-training (2), checkpoints and distillation (6), packing (4), a training "
+          "smoke test (1) and the end-to-end pipeline (2).", bold_lead="")
 
     doc.h1("7 Results")
     doc.table(["Measure", "Value", "Set"], [
@@ -599,26 +607,27 @@ def build_image() -> Path:
              "in children but rarely in adults (D-11).", "Read with care.")
 
     edge_section(doc, "image", "7.1")
-    doc.h1("8 Confidence and referral")
-    doc.figure("pipe_image_thresholds.png", "Per-class acceptance thresholds", 13)
-    doc.p("The top class is accepted only if its probability reaches that class's threshold; otherwise the image "
-          "is referred as 'Others (low_confidence)'. The thresholds were tuned on the validation fold for at most "
-          "30 % referral and at least 80 % healthy sensitivity. An out-of-distribution score is part of the "
-          "result object but is fixed at 0.0 and has no threshold yet, and temperature scaling is not "
-          "implemented.")
-    doc.note("The design rule says a wrong 'healthy' is the costliest error, which argues for the strictest "
-             "healthy threshold; tuning produced the loosest one (0.35). The team must decide which rule wins.",
-             "Open question.")
+    doc.h1("8 Decision and referral")
+    doc.figure("pipe_image_thresholds.png", "Per-class test sensitivity of the four-class teacher and student", 14)
+    doc.p("The branch predicts all four classes and its decision is the most probable class; 'Others' is learned "
+          "from the other ChestX-ray14 findings and TBX11K, not produced by a confidence rule. Only an image that "
+          "fails the quality check is referred by the branch itself (reason 'poor_quality'). Uncertainty is handled "
+          "by the integration engine: its fusion and referral rule send a weak or conflicting case to a clinician. "
+          "An out-of-distribution score is part of the result object but is fixed at 0.0, and temperature scaling "
+          "is not applied.")
+    doc.note("The first model (12 Dec) had three classes and accepted the top class only above a per-class "
+             "threshold (healthy 0.35, COPD 0.65, pneumonia 0.85), referring the rest as 'Others'. It is superseded "
+             "by the four-class model and no longer runs anywhere.", "History.")
 
     doc.h1("9 How the branch connects to the integration engine")
-    doc.p("ImageResult already carries what the engine needs: z_img (256 numbers) and three probabilities. The "
+    doc.p("ImageResult already carries what the engine needs: z_img (256 numbers) and four probabilities. The "
           "engine package contains its own untrained reference image encoder, which differs from Hassaan's model:")
     doc.table(["Aspect", "Engine reference encoder (untrained)", "Hassaan's model (trained)"], [
         ["Resize", "Aspect-preserving letterbox to 224", "Square resize to 224 (aspect ratio not kept)"],
         ["Initialisation", "Planned: ImageNet DeiT-Tiny, then ChestX-ray14 pre-training", "From scratch (12 Dec); ChestX-ray14 "
          "pre-training (16 Dec)"],
         ["Biases", "Kept (needed to match DeiT-Tiny exactly)", "BitLinear without bias"],
-        ["Parameters", "3,696,064", "3,696,835"], ["Classes", "4 (engine order)", "3 + referral (12 Dec); 4 learned (16 Dec)"],
+        ["Parameters", "3,696,064", "3,697,092"], ["Classes", "4 (engine order)", "4 learned (Healthy, COPD, Pneumonia, Others)"],
         ["Result", "None (never trained)", "Test macro-F1 0.482 (16 Dec student, one seed)"],
     ], widths=[3.0, 6.5, 6.5], caption="Engine reference image encoder against Hassaan's model", size=9)
     doc.p("ChestX-ray14 pre-training with a teacher (16 Dec) did not remove the dataset bias of Section 7. The next "

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from docgen import Doc, cite_only_used
 from pipelines import AUDIO as PIPE_AUDIO, ENGINE as PIPE_ENGINE_ROOT, ENGINE_STEPS as PIPE_ENGINE_STEPS, IMAGE as PIPE_IMAGE, TEXT as PIPE_TEXT
-from spec import EDGE, EDGE_BASELINE_MB, EDGE_DEVICE, EDGE_HEADERS, EDGE_ROWS, EDGE_SYSTEM_MS, FR, N_TESTS, NFR, REF_BRACETS, REF_DASS, REF_LOGIT_ADJ, REF_TBX11K, REFS, SIZE_ROWS
+from spec import EDGE_IMAGE_NOTE, EDGE, EDGE_BASELINE_MB, EDGE_DEVICE, EDGE_HEADERS, EDGE_ROWS, EDGE_SYSTEM_MS, FR, N_TESTS, NFR, REF_BRACETS, REF_DASS, REF_LOGIT_ADJ, REF_TBX11K, REFS, SIZE_ROWS
 
 doc = Doc("SDS", "System Design Specification")
 doc.contents()
@@ -25,7 +25,7 @@ doc.revision_history([
      "measured on the team laptop (Section 5.6). 16 Dec: the members' pipelines run in the engine "
      "(MemberPipelineEngine, component C7, Sections 5.11.4 and 10); after Furqan's audit: distillation weights per "
      "stage (5.3.1), BRACETS in Table 5, audio trade-off in Section 8, C12 traced to FR-21, NFR-02, NFR-06; "
-     "Furqan's trained audio file runs in the engine. 17 Dec: radiograph teacher-student run of 16 Dec (Section 5.3.2, decisions, MVS table). Diagrams of Sections 3.3, 3.4, 4.1, 4.2 and 5.1 explained in full; data model figure redrawn. Hassaan's trained radiograph student runs in the engine (17 Dec).", "1.4"],
+     "Furqan's trained audio file runs in the engine. 17 Dec: radiograph teacher-student run of 16 Dec (Section 5.3.2, decisions, MVS table). Diagrams of Sections 3.3, 3.4, 4.1, 4.2 and 5.1 explained in full; data model figure redrawn. Hassaan's trained radiograph student runs in the engine (17 Dec); radiograph branch described as the four-class model (Section 5.3.2, its pipeline table, decisions).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -307,7 +307,8 @@ doc.p("Recordings of ICBHI [5], KAUH [6] and BRACETS [" + str(REF_BRACETS) + "] 
       "where crackles and wheezes lie. A two-layer Conv1d stem with GroupNorm (148,224 parameters) halves the time axis to "
       "79 steps of 192 channels; four Mamba blocks [10] alternate forward and backward direction (1,007,616 parameters); "
       "masked pooling (0.7 x mean + 0.3 x mean of the top 8 steps) ignores padding; a linear layer gives the 256-value "
-      "embedding and a head the three classes normal, COPD and pneumonia. A recording's logits are averaged from window to "
+      "embedding and a head the three classes normal, COPD and pneumonia (in the system's four classes, other "
+      "respiratory is 0 for this branch). A recording's logits are averaged from window to "
       "channel to recording to patient. The FP32 student (1.21 M parameters, 4.66 MB) is distilled per fold from an Audio "
       "DASS-Small teacher [" + str(REF_DASS) + "] (29.5 M parameters, AudioSet-pretrained, 112.71 MB) with 0.50 x "
       "logit-adjusted cross-entropy [" + str(REF_LOGIT_ADJ) + "] + 0.50 x KL divergence (T = 3) + 0.30 x cosine feature "
@@ -333,18 +334,18 @@ doc.p("A PNG or JPEG radiograph is read as 8-bit grey scale; a quality step flag
       "[47] is applied, the image is resized to 224 x 224 (the aspect ratio is not kept) and scaled to [-1, 1]. A ternary "
       "ViT (16 x 16 patches, 8 blocks, 192 dimensions, 3 heads, MLP ratio 4) uses absmean ternary weights and 8-bit "
       "activations in its attention and MLP layers, with the patch embedding, normalisation, position embedding, projection "
-      "and classifier in full precision; a projection gives the 256-value embedding. It is trained from scratch with a "
-      "class-weighted loss on three classes (normal, COPD from the emphysema finding, pneumonia) from ChestX-ray14 [12], "
-      "Kermany [13] and TBX11K [" + str(REF_TBX11K) + "], split by patient (fold 0 test, fold 1 validation). The decision "
-      "step returns 'Others' (referral) when the top probability is below its class threshold, tuned on validation; the "
-      "out-of-distribution check is a placeholder. First results and their limits are in the Test Plan (D-10, D-11).", bold_lead="As built and trained (C13).")
-doc.p("In his branch (image-pipeline) the same ViT is trained in three stages: the "
-      "FP32 encoder is pre-trained on the 14 ChestX-ray14 findings, an FP32 teacher learns the four classes ('Others' is "
-      "a learned class, and the decision is the most probable class), and the ternary student starts from the teacher, "
-      "switches to ternary weights over three rounds and learns from the labels and the teacher (weights 0.5 and 0.5, "
-      "temperature 2). The packed file holds the ternary weights at 2 bits and the rest at 16 bits: 1.25 MB, 11.8 times "
-      "smaller than FP32. Results and limits are in the Test Plan (TC-E03, D-11). Since 17 December this code and the trained "
-      "student are in Malik_Hassaan/image_pipeline, and the student runs in the engine (TC-S06).", bold_lead="Teacher-student run of 16 December.")
+      "and classifier in full precision; a projection gives the 256-value embedding and a linear head four probabilities: "
+      "normal, COPD (from the emphysema finding), pneumonia and 'Others' (any other finding, including TB), all four "
+      "learned. The decision is the most probable class; only an image that fails the quality step is referred by the "
+      "branch, and the out-of-distribution check is a placeholder. Data: ChestX-ray14 [12], Kermany [13] and TBX11K "
+      "[" + str(REF_TBX11K) + "], split by patient (fold 0 test, fold 1 validation). Training has three stages: the FP32 "
+      "encoder is pre-trained on the 14 ChestX-ray14 findings, an FP32 teacher learns the four classes, and the ternary "
+      "student starts from the teacher, switches to ternary weights over three rounds and learns from the labels and the "
+      "teacher (weights 0.5 and 0.5, temperature 2). The packed file holds the ternary weights at 2 bits and the rest at "
+      "16 bits: 1.25 MB, 11.8 times smaller than FP32. Since 17 December the trained student is in "
+      "Malik_Hassaan/image_pipeline and runs in the engine (TC-S06); results and limits are in the Test Plan (TC-E03, "
+      "D-11). The first model (12 December) was trained from scratch on three classes and referred the rest by per-class "
+      "thresholds; it is superseded.", bold_lead="As built and trained (C13).")
 doc.p("The target design, which addresses the "
       "weaknesses of training a small ViT from scratch:", bold_lead="Reference encoder in the integration package (C3, not trained).")
 doc.p("The radiograph is enhanced with CLAHE [47] and letterboxed to 224 x 224. A 16 x 16 patch embedding (INT8) feeds "
@@ -408,6 +409,7 @@ doc.p(f"The members' own pipelines were measured on a team laptop on {EDGE['date
       bold_lead="Measured on the edge device.")
 doc.table(EDGE_HEADERS, EDGE_ROWS, widths=[3.4, 1.9, 1.4, 1.4, 1.9, 2.2, 2.2, 1.6],
           caption="Edge footprint of the members' pipelines on the team laptop (Test Plan TC-P05)", size=7.5)
+doc.p(EDGE_IMAGE_NOTE, bold_lead="Note.")
 doc.figure("pipe_edge_budget.png", "Edge budget of the three branch pipelines on the team laptop", 16.0)
 doc.p("The 2-bit weights are unpacked to floating point when the package is loaded and multiplied with ordinary "
       "PyTorch kernels, because PyTorch has no ternary kernel. The design therefore saves storage and download size "
@@ -616,11 +618,12 @@ doc.table(["Decision", "Alternatives considered", "Reason for the choice", "Requ
      "learned front end and matches the teacher's input. With distillation log-Mel reached 0.832 (dual-window STFT "
      "0.814). Same teacher, 190 patients: Mamba student 0.657 vs Transformer student 0.636. OPERA-CE 0.470; AST about "
      "87 M parameters", "FR-08, NFR-01, NFR-03"],
-    ["Audio and radiograph predict three classes; 'other' via text and referral", "Four trained classes in every branch",
+    ["Audio predicts three classes ('other respiratory' = 0); radiograph and text predict all four",
+     "Four trained classes in the audio branch too",
      "A four-class audio model learned 'other' above chance but lowered normal and COPD recall; few 'other' patients per "
      "disease in the audio datasets", "FR-08, FR-18, FR-21"],
     ["Radiograph: ChestX-ray14 pre-training without ImageNet initialisation; four learned classes", "DeiT + ImageNet "
-     "initialisation (C3); three classes", "A teacher and student exist since 16 December; the dataset shortcut (D-11) "
+     "initialisation (C3); the first, three-class model (12 Dec)", "A teacher and student exist since 16 December; the dataset shortcut (D-11) "
      "remains and is the next target, ahead of ImageNet initialisation", "FR-08, NFR-03"],
     ["State-space scan in plain PyTorch", "Official Mamba CUDA kernels", "Runs on Windows and CPU; slower training is "
      "acceptable", "NFR-11"],

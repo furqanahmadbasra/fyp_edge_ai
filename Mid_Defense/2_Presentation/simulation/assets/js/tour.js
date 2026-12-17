@@ -275,7 +275,7 @@
       const more = el(b, `<div class="tv-lab">… + 186 more patches = <b>196 tokens</b> + 1 class token, each a vector of 192 numbers</div>`, at(380, 395, 600));
       const blocks = [...Array(8)].map((_, i) => el(b, `<div class="tv-block" style="--c:${HEX.image}"><span>Block ${i + 1}</span><em>attention · MLP · ternary</em></div>`, at(380 + (i % 4) * 155, 40 + Math.floor(i / 4) * 70, 145)));
       const pk = packet(b, HEX.image);
-      const info = el(b, `<div class="tv-lab">Ternary ViT: 8 blocks, 3 heads, dim 192 · qkv, attention output and MLP weights ternary · 3,696,835 parameters, 95.7 % ternary</div>`, at(380, 190, 610));
+      const info = el(b, `<div class="tv-lab">Ternary ViT: 8 blocks, 3 heads, dim 192 · qkv, attention output and MLP weights ternary · 3,697,092 parameters, 95.7 % ternary</div>`, at(380, 190, 610));
       const status = note(b, `<b>Where this stands:</b> Hassaan's ternary ViT student is distilled from an FP32 teacher (16 Dec, macro-F1 0.482 against 0.464); it recognises pneumonia on children's X-rays far more than on adults'. It is not loaded here, so the next output is <b>simulated</b>.`, 380, 236, 610, HEX.image);
       return (p) => {
         ctx.drawImage(pr, 0, 0, 448, 448);
@@ -535,9 +535,9 @@ missing input → α = 0, not zero-filled</div>`, at(660, 34, 350));
           tech: "step2_quality · step3_preprocess: CLAHE clip 2.0, 8 × 8 tiles · square resize 224 (INTER_AREA) · scale to [−1, 1]" },
         { id: "i_enc", nodes: ["i_enc"], kick: "Chest X-ray · component 3 of 6", title: n("i_enc"), dur: 12, scene: sImageEnc(D), badge: "training", inL: "224 × 224 image", outL: "192 → 256 numbers", next: "Projector and head",
           beats: [[0, "The vision transformer cuts the image into 196 squares of 16 by 16 pixels."], [0.16, "Each square becomes one token, like a word in a sentence."], [0.46, "Eight ternary transformer blocks let every square look at every other square: is this shadow next to a rib, or inside the lung?"], [0.82, "Hassaan's ternary student is trained (16 Dec); it is not loaded in this site, so this output is simulated."]],
-          tech: "step4_encoder: patch 16, 196 + 1 tokens, dim 192, depth 8, 3 heads · qkv, attention output, MLP ternary · 3,696,835 parameters" },
+          tech: "step4_encoder: patch 16, 196 + 1 tokens, dim 192, depth 8, 3 heads · qkv, attention output, MLP ternary · 3,697,092 parameters" },
         { id: "i_tail", nodes: ["i_proj", "i_head", "i_rel"], kick: "Chest X-ray · components 4–6", title: "Projector, head and reliability", dur: 10, scene: sTail(D, "image"), badge: "sim", inL: "encoder output", outL: "answer + reliability r", next: "Fusion",
-          beats: [[0, "The same three steps as for the sound: into the shared space…"], [0.32, "…the X-ray's own answer…"], [0.6, "…and how far to trust it."]], tech: "engine: adapter 256 → 384 → 256 · X-ray head Linear 256 → 3, thresholds 0.35 / 0.65 / 0.85 · r = MLP[z, q, H, p_max]" },
+          beats: [[0, "The same three steps as for the sound: into the shared space…"], [0.32, "…the X-ray's own answer…"], [0.6, "…and how far to trust it."]], tech: "engine: adapter 256 → 384 → 256 · X-ray head Linear 256 → 4, most probable class · r = MLP[z, q, H, p_max]" },
       ]);
     }
     if (has.text) {

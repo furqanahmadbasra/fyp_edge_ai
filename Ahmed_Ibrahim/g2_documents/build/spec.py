@@ -294,6 +294,10 @@ def _edge_rows() -> list[list[str]]:
 
 
 EDGE_ROWS = _edge_rows()
+EDGE_IMAGE_NOTE = ("The X-ray row was timed on 13 December with the first, three-class head. The four-class student "
+                   "that runs in the engine has 3,697,092 parameters (257 more in its last layer, which does not change "
+                   "the time or the memory), and its packed file (Malik_Hassaan/image_pipeline/deploy_s0/"
+                   "model_ternary.npz) measures 1.25 MB.")
 EDGE_HEADERS = ["Branch (member's own code)", "Parameters", "Ternary", "FP32 (MB)", "1.58-bit (MB)",
                 "Model (ms, median / p95)", "End to end (ms, median / p95)", "Memory above runtime (MB)"]
 EDGE_SYSTEM_MS = EDGE["system"]["sequential_end_to_end_median_ms"]
@@ -395,7 +399,8 @@ CHANGES = [
      "Kermany and TBX11K, three trained classes, 'Others' by a confidence rule (referral).",
      "First trained baseline; the DeiT-initialised four-class design remains the target (TBD-6).", "FR-04, FR-08, FR-21"],
     ["2026-12-13", "Class scope per branch: audio and radiograph predict normal, COPD and pneumonia; text predicts all "
-     "four classes; 'other respiratory' reaches the system through text and the referral rule.",
+     "four classes; 'other respiratory' reaches the system through text and the referral rule. (Superseded for the "
+     "radiograph on 16 December: it now learns all four classes; audio stays at three.)",
      "A four-class audio model trained from scratch learned 'other' above chance (45.6 %) but lowered normal and COPD "
      "recall; the audio datasets hold few 'other' patients per disease.", "FR-08, FR-18"],
     ["2026-12-13", "Text: clean-cohort run reproduced from the release notebook; pneumonia-weighted label loss and a "

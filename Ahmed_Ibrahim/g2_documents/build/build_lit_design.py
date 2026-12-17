@@ -123,15 +123,15 @@ PIPELINES = [
      ]),
     ("image", "Chest X-ray pipeline", "Malik Muhammad Hassaan",
      "PNG or JPEG → grey image → quality check (size, blank) → CLAHE → 224 × 224 → ternary ViT (patch 16, 192 dims, "
-     "8 blocks) → healthy / COPD / pneumonia → refer below the class threshold",
+     "8 blocks) → healthy / COPD / pneumonia / others → most probable class",
      [
          ("1. Data", r(12, 13, REF_TBX11K),
           "ChestX-ray14: 112,120 adult radiographs with 14 findings. Kermany: 5,856 child radiographs, normal or "
           "pneumonia. TBX11K: about 11,200 radiographs including healthy and tuberculosis cases.",
-          "All three, with patient-level splits in the manifests; three classes: healthy, COPD (emphysema), "
-          "pneumonia.",
-          "The other ChestX-ray14 findings as outputs: they go to referral. Lesson learned: pneumonia came mostly "
-          "from children (Kermany), so the model learned the source (defect D-11).", "Adopted"),
+          "All three, with patient-level splits in the manifests; four classes: healthy, COPD (emphysema), "
+          "pneumonia and others (the other ChestX-ray14 findings and TBX11K sick or TB).",
+          "Nothing left out, but a lesson learned: pneumonia came mostly from children (Kermany), so the model "
+          "learned the source (defect D-11).", "Adopted"),
          ("2. Contrast", r(47),
           "CLAHE (contrast-limited adaptive histogram equalisation) brings out local detail without boosting noise.",
           "CLAHE with clip limit 2.0 on 8 × 8 tiles, then a 224 × 224 resize.", "Nothing left out.", "Adopted"),
@@ -159,9 +159,10 @@ PIPELINES = [
           "Their large training budgets: we train on our own three datasets.", "Adopted"),
          ("7. Answer or refer", r(49, 40),
           "WHO: AI for health needs human oversight. Guo et al.: a confidence must be calibrated before it is trusted.",
-          "Per-class thresholds tuned on validation (healthy 0.35, COPD 0.65, pneumonia 0.85); below the threshold "
-          "the image is referred.",
-          "Forcing a diagnosis for every image.", "Adopted"),
+          "An unusable image (too small or blank) is referred by the branch; with four learned classes the branch "
+          "takes the most probable class, and the engine's referral rule refers weak or conflicting cases.",
+          "Forcing a diagnosis for every case. The per-class thresholds of the first model (12 Dec) are superseded.",
+          "Adapted"),
      ]),
     ("text", "Triage-record pipeline", "Ahmed Ibrahim",
      "Triage form → at most 16 tokens from a 50-word vocabulary → 6-layer ternary transformer (no position "
@@ -395,7 +396,7 @@ doc.contents()
 doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-16", "First version: every pipeline step linked to the papers behind it, what "
      "we took, what we did not take and why, and a comparison of the alternatives we measured. Same day, after "
-     "Furqan's audit: the log-Mel/SincNet comparison shows the from-scratch results of both backbones. 17 Dec: X-ray rows updated with the teacher-student run of 16 Dec. The trained X-ray student runs in the engine (17 Dec).", "1.0"],
+     "Furqan's audit: the log-Mel/SincNet comparison shows the from-scratch results of both backbones. 17 Dec: X-ray rows updated with the teacher-student run of 16 Dec. The trained X-ray student runs in the engine (17 Dec); X-ray rows describe its four learned classes and argmax decision.", "1.0"],
 ])
 doc.review_table()
 doc.start_body()

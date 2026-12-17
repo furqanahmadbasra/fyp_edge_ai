@@ -212,9 +212,9 @@ IMAGE = {
     "colour": "#2F5D8A",
     "tint": "#E1E9F2",
     "one_line": ("A chest X-ray is checked, contrast-enhanced, resized to 224 x 224 and read by a ternary vision "
-                 "transformer that outputs healthy / COPD / pneumonia probabilities, a 256-number embedding and a "
-                 "decision that refers uncertain images to 'Others'."),
-    "classes": ["Healthy", "COPD", "Pneumonia", "Others (referred)"],
+                 "transformer that outputs four probabilities (healthy, COPD, pneumonia, others), a 256-number "
+                 "embedding and the most probable class as its decision."),
+    "classes": ["Healthy", "COPD", "Pneumonia", "Others"],
     "inference": [
         dict(n=1, name="Read the image", group="Input",
              what="A PNG or JPEG is read as an 8-bit greyscale array (0-255).", detail=["DICOM is not supported."],
@@ -246,26 +246,29 @@ IMAGE = {
              what="Eight blocks of multi-head self-attention (3 heads) and a feed-forward layer (192->768->192) "
                   "relate every patch to every other patch.",
              detail=["All four linear layers per block are BitLinear: ternary weights, 8-bit activations.",
-                     "3,538,944 of 3,696,835 parameters (95.7 %) are ternary."],
+                     "3,538,944 of 3,697,092 parameters (95.7 %) are ternary."],
              out="tokens [197, 192]", why="Attention can relate distant regions of both lungs.",
              src=HASSAAN + "step4_encoder/model.py: Block"),
         dict(n=7, name="Embedding (256 numbers)", group="Model",
              what="The class token is normalised and projected to the 256-number image embedding.",
              detail=["LayerNorm + Linear 192->256 (full precision)."], out="z_img [256]",
              why="Same embedding size as the other branches, for fusion.", src=HASSAAN + "step4_encoder/model.py"),
-        dict(n=8, name="Classifier", group="Model", what="A linear layer gives three logits; softmax gives "
-             "probabilities for Healthy, COPD and Pneumonia.", detail=["Linear 256->3."], out="probs [3 classes]",
-             why="Three trained classes ('dump' mode: Others is not a trained class).",
+        dict(n=8, name="Classifier", group="Model", what="A linear layer gives four logits; softmax gives "
+             "probabilities for Healthy, COPD, Pneumonia and Others.", detail=["Linear 256->4 (full precision)."],
+             out="probs [4 classes]",
+             why="Others (any other finding, including TB) is a trained class since 16 Dec, so all four classes "
+                 "of the system are learned.",
              src=HASSAAN + "step4_encoder/model.py: ImageBranch"),
-        dict(n=9, name="Decision with per-class thresholds", group="Decision",
-             what="The top class is accepted only if its probability clears that class's threshold; otherwise the "
-                  "image goes to Others (referred). Thresholds tuned on validation: Healthy 0.35, COPD 0.65, "
-                  "Pneumonia 0.85.",
-             detail=["An out-of-distribution check exists but is switched off (score 0.0, no threshold).",
-                     "Validation with these thresholds: referral 21.1 %, healthy sensitivity 80.4 %, macro-F1 "
-                     "0.516."],
-             out="decision (0-3) + reason", why="Uncertain images are referred instead of guessed.",
-             src=HASSAAN + "step5_decision/decision.py; results/tuned_thresholds.json"),
+        dict(n=9, name="Decision: most probable class", group="Decision",
+             what="The decision is the class with the highest of the four probabilities (argmax). An image that "
+                  "failed the quality check (Step 2) is set to Others with reason 'poor_quality' before the model "
+                  "runs.",
+             detail=["The first model (12 Dec, three classes) instead accepted the top class only above a per-class "
+                     "threshold and referred the rest; with Others learned, no threshold is needed.",
+                     "An out-of-distribution score is part of the result but is a placeholder (0.0)."],
+             out="decision (0-3) + reason", why="Others is a real class, so the branch can answer 'another finding' "
+             "without a confidence rule; uncertainty is handled by the engine's fusion and referral rule.",
+             src=HASSAAN + "step5_decision/decision.py: decide_argmax"),
         dict(n=10, name="Result object", group="Decision", what="Embedding, probabilities, OOD score, decision, "
              "reason and quality flags are returned as one JSON-ready object for fusion.",
              detail=["Checks: embedding of 256 values, probabilities summing to 1."], out="ImageResult",
@@ -273,33 +276,36 @@ IMAGE = {
     ],
     "training": [
         dict(n=1, name="Build the manifest", what="One row per image from ChestX-ray14, Kermany and TBX11K with "
-             "its class and patient.", out="data/manifest.csv (not in the repository)",
+             "its class (Healthy, COPD, Pneumonia, Others) and patient.", out="data/manifest.csv (not in the repository)",
              src=HASSAAN + "data_prep/build_manifest.py"),
         dict(n=2, name="Patient-level split", what="StratifiedGroupKFold (5 folds, seed 42): fold 0 test, fold 1 "
-             "validation, folds 2-4 train.", out="test 25,043 images, validation 24,859 images",
+             "validation, folds 2-4 train.", out="test 26,650 images, validation 24,169 images",
              src=HASSAAN + "data_prep/manifest.py"),
-        dict(n=3, name="Train from scratch", what="Ternary ViT trained on Healthy, COPD and Pneumonia only, "
-             "class-weighted cross-entropy, AdamW (lr 1e-4), best checkpoint by validation macro-F1.",
-             out="checkpoint (not in the repository)", src=HASSAAN + "train/train.py"),
-        dict(n=4, name="Tune thresholds on validation", what="Per-class thresholds chosen for at most 30 % "
-             "referral and at least 80 % healthy sensitivity.", out="0.35 / 0.65 / 0.85",
-             src=HASSAAN + "results/tuned_thresholds.json"),
-        dict(n=5, name="Evaluate on test", what="Per dataset and per class.", out="summary_test.json (made with "
-             "placeholder thresholds; superseded by the 16 Dec run)", src=HASSAAN + "train/evaluate.py"),
+        dict(n=3, name="Pre-train the encoder", what="FP32 encoder trained on the 14 ChestX-ray14 findings "
+             "(multi-label), ChestX-ray14 training rows only.", out="encoder.pt (not in the repository)",
+             src=HASSAAN + "train/pretrain_nih.py"),
+        dict(n=4, name="FP32 teacher, four classes", what="The pre-trained encoder is fine-tuned on Healthy, COPD, "
+             "Pneumonia and Others.", out="teacher: test macro-F1 0.464 (one seed)",
+             src=HASSAAN + "train/train.py --fp32"),
+        dict(n=5, name="Distil the ternary student", what="The student starts from the teacher, switches to ternary "
+             "weights over 3 warm-up epochs and learns from the labels and the teacher's softened probabilities "
+             "(alpha 0.5, temperature 2.0).", out="trained/student_s0_best.pt: test macro-F1 0.482 (one seed)",
+             src=HASSAAN + "train/train.py, train/distill.py"),
+        dict(n=6, name="Pack and check", what="Ternary weights packed at 2 bits; the packed model agrees with the "
+             "PyTorch model on 64 of 64 test images.", out="deploy_s0/model_ternary.npz (1.25 MB)",
+             src=HASSAAN + "deploy/"),
     ],
-    "params": {"ternary": 3_538_944, "total": 3_696_835, "ternary_pct": 95.7},
+    "params": {"ternary": 3_538_944, "total": 3_697_092, "ternary_pct": 95.7},
     "notes": [
-        "Pneumonia is found in Kermany children (95 %) but in only 1 of 261 adult ChestX-ray14 test images, and "
+        "12 Dec model (three classes): pneumonia is found in Kermany children (95 %) but in only 1 of 261 adult ChestX-ray14 test images, and "
         "COPD (emphysema) in 18 of 449: the model has learned the Kermany image style, not pneumonia in general.",
-        "summary_val.json and summary_test.json were made with the placeholder thresholds; no overall number is quoted "
+        "12 Dec model: summary_val.json and summary_test.json were made with the placeholder thresholds; no overall number is quoted "
         "from them.",
         "16 December, branch image-pipeline: the same ViT trained in three stages (ChestX-ray14 pre-training, FP32 "
         "four-class teacher, distilled ternary student). On 26,650 test images, one seed: student macro-F1 0.482 vs "
         "teacher 0.464; pneumonia 97.7 % on Kermany children but 6 of 285 on ChestX-ray14 adults, so the shortcut "
         "remains (D-11). Since 17 December this code and the trained student are in the repository and the student "
         "runs in the engine.",
-        "The healthy threshold (0.35) is the lowest, against the design rule that a wrong 'healthy' is the "
-        "costliest error.",
         "Training-split counts and the training log of the 12 Dec model are not in the repository.",
     ],
 }
