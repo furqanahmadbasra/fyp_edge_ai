@@ -262,7 +262,7 @@ doc.table(["Member", "Branch / folder", "Version-control evidence", "Main contri
      "output); manifest builder with patient-level splits for ChestX-ray14, Kermany and TBX11K; GPU training with class "
      "weights; first trained model; validation threshold tuning; evaluation; ChestX-ray14 pre-training, FP32 teacher and distilled "
      "ternary student with a packed 1.25 MB file (16 Dec); tests"],
-    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "107 commits, 24 Nov to 17 Dec 2026 (earlier work, September to "
+    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "108 commits, 24 Nov to 17 Dec 2026 (earlier work, September to "
      "November, was kept outside version control until 24 November)", "Text branch end to end (NHAMCS cohort, tokenizer, "
      "teacher, ternary student, sweep, pneumonia experiments); integration package (quantization, fusion, export, engine, evaluation); Colab "
      "notebooks; Mid Defense documents"],
@@ -312,6 +312,7 @@ doc.bullets([
 doc.h1("7. Repository and Reproducibility")
 doc.table(["Item", "Location"], [
     ["Repository", "github.com/furqanahmadbasra/fyp_edge_ai"],
+    ["Live simulation", "furqanahmadbasra.github.io/fyp_edge_ai/pipeline_explorer (runs in the browser, offline once loaded; the trained text model runs live, audio and X-ray outputs are labelled simulated)"],
     ["Branches", "integration/mid-defense: every member's work in their own folder (Ahmed_Ibrahim/, Furqan_Basra/, "
      "Malik_Hassaan/), merged on 13 Dec 2026 with the history of main (audio) and image-pipeline (radiograph) kept"],
     ["Integration package", "Ahmed_Ibrahim/implementation (ternary_diagnostic, configs, tools, tests, colab)"],

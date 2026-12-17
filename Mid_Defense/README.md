@@ -1,6 +1,9 @@
 # Mid Defense: everything in one place
 
-Branch: **`integration/mid-defense`** · Last updated 16 December 2026
+Branch: **`integration/mid-defense`** · Last updated 17 December 2026
+
+**Online, nothing to install:**
+[Live simulation](https://furqanahmadbasra.github.io/fyp_edge_ai/pipeline_explorer/) · [Slides](https://furqanahmadbasra.github.io/fyp_edge_ai/Mid_Defense/2_Presentation/Ternary_Diagnostic_Mid_Defense.html) · [Full walkthrough video, 7 min](https://furqanahmadbasra.github.io/fyp_edge_ai/Mid_Defense/2_Presentation/media/Ternary_Diagnostic_Simulation_Full_Walkthrough.mp4)
 
 Start here. Everything we submit or show for the Mid Defense is in this folder. The code that produced it lives in
 each member's folder (links below).
