@@ -346,7 +346,7 @@ add(f"""
 
 # ================================================================ 5 research questions
 def rq(n, part, q, now, mark, ref):
-    return f"""<div class="abs card reveal" style="left:{120 if n == 1 else 980}px;top:250px;width:820px;height:570px;padding:40px 50px">
+    return f"""<div class="abs card reveal" style="left:{120 if n == 1 else 980}px;top:240px;width:820px;height:550px;padding:36px 50px">
 <div style="display:flex;justify-content:space-between;align-items:flex-start">
 <div style="display:flex;gap:12px;margin-top:14px">{pill(part, GKS[n])}{pill(ref, "g")}</div>
 <div class="big {'sun-t' if n == 1 else 'mint-t'}" style="font-size:96px;font-style:italic;line-height:1;opacity:.9">RQ{n}</div></div>
@@ -363,9 +363,10 @@ add(f"""
 {rq(2, "any subset", "How should such encoders be fused when they are trained on disjoint datasets and inputs are missing at test time?",
     "Any subset of the three inputs already gives a report: the branches are averaged. The learned fusion is Semester 8.",
     "Better than zero-filling the missing inputs", "NFR-05")}
-<div class="abs dark reveal" style="left:120px;top:850px;width:1680px;height:110px;display:flex;align-items:center;gap:26px;padding:0 44px">
+<div class="abs dark reveal" style="left:120px;top:812px;width:1680px;height:104px;display:flex;align-items:center;gap:26px;padding:0 44px">
   <div class="serif" style="font-size:44px;font-style:italic;color:var(--sun);white-space:nowrap;margin-right:10px">Objectives</div>
   {pill("1 · three ternary encoders", "wt")}{pill("2 · one 4-class space, unpaired data", "wt")}{pill("3 · fuse any of 7 input sets", "wt")}{pill("4 · offline app, tested on a laptop", "wt")}</div>
+{src("Scope: respiratory triage into four classes (normal, pneumonia, COPD, other respiratory) from lung sound, chest X-ray and triage record, on an ordinary laptop, offline. Decision support for a health worker, not a diagnosis. Success criteria: the pass marks above and the targets on the next slide (SRS 1.4, Table 12).")}
 {foot(5, [0, 1, 2])}
 """, "Presenter: Ahmed. These are the two research questions approved at the Proposal Defense, word for word. RQ1 is "
      "about the 1.58-bit part of the gap. For triage records and lung sounds the answer so far is yes: each ternary "
@@ -404,13 +405,13 @@ add(f"""
 <div class="abs tcard reveal" style="left:620px;top:330px;width:1180px">
 <table class="grid"><thead><tr><th>Requirement</th><th>Priority</th><th>Target</th><th>Measured, 4–17 Dec</th><th style="width:170px">Status</th></tr></thead>
 <tbody>{rtr}</tbody></table></div>
-{src("Every requirement has an ID, priority, stakeholder source (SRS Table 2) and verification method; privacy, safety, legal and ethical constraints are each checked by a test (SRS Table 10). Size, latency and memory here: integration package (TC-P01 to P03); members' own pipelines: TC-P05.", x=620, w=1180)}
+{src("Every requirement has an ID, priority, stakeholder source (SRS Table 3) and verification method; privacy, safety, legal and ethical constraints are each checked by a test (SRS Table 11). Size, latency and memory here: integration package (TC-P01 to P03); members' own pipelines: TC-P05.", x=620, w=1180)}
 {foot(6, [0, 1, 2])}
 """, "Presenter: Ahmed. Every requirement has an ID, a priority, a source and a verification method. The table shows "
      "the measurable ones that map onto the gap. We report the failing one openly: the ternary text student loses 7 "
      "points of pneumonia sensitivity against a target of 3. It is defect D-07: the gap is not significant (p = 0.078), and a pneumonia-weighted student meets the target. Where the requirements "
-     "came from: SRS Table 2 maps each stakeholder to the requirements it produced. The constraints (no network, nothing stored, "
-     "disclaimer, no diagnosis words, patient-disjoint splits) are each validated by an automated test: SRS Table 10.")
+     "came from: SRS Table 3 maps each stakeholder to the requirements it produced. The constraints (no network, nothing stored, "
+     "disclaimer, no diagnosis words, patient-disjoint splits) are each validated by an automated test: SRS Table 11.")
 
 # ================================================================ 7 change log
 events = [("6 Oct", "Text data: MIMIC-IV-ED → NHAMCS", "MIMIC needs credentialed access; NHAMCS is open (CDC) [17]", "P"),
@@ -483,20 +484,30 @@ add(f"""
 # ================================================================ 9 decisions
 decs = [("T", "Ternary training with distillation", "instead of INT8 post-training quantization",
          "11.6× smaller than FP32 overall. INT8 stays as a baseline, so the ternary claim is tested.", 1),
-        ("S", "Log-Mel + Mamba, distilled from Audio DASS", "instead of raw-waveform SincNet or AST (87 M)",
+        ("S", "Log-Mel + Mamba, distilled", "instead of raw-waveform SincNet or AST (87 M); teacher: Audio DASS",
          "Log-Mel is 4.8× faster on CPU and matches the teacher. Same teacher: Mamba 0.657 vs transformer 0.636.", 1),
         ("F", "Availability-aware set fusion", "instead of zero-imputation concatenation",
          "Any subset of inputs works; zeros are never presented to the model as evidence.", 2),
         ("P", "Pseudo-sets from separate datasets", "instead of paired data, which does not exist",
          "Same-class samples from different patients; a product of experts checks the assumption.", 0)]
-dec = "".join(f"""<div class="abs card reveal" style="left:{120 + (i % 2) * 860}px;top:{290 + (i // 2) * 320}px;width:820px;height:290px;padding:36px 40px">
+dec = "".join(f"""<div class="abs card reveal" style="left:{120 + (i % 2) * 860}px;top:{272 + (i // 2) * 280}px;width:820px;height:256px;padding:30px 40px">
 <div style="display:flex;gap:24px;align-items:flex-start"><span class="dot {GKS[p]} lg">{g}</span><div style="flex:1">
 <div class="ct">{t}</div><div class="alt">{a}</div></div>{pill(GAP[p], GK[p], "font-size:16px;padding:6px 14px")}</div>
-<p class="cx" style="margin-top:22px;font-size:25px;color:var(--body)">{w}</p></div>""" for i, (g, t, a, w, p) in enumerate(decs))
+<p class="cx" style="margin-top:18px;font-size:24px;color:var(--body)">{w}</p></div>""" for i, (g, t, a, w, p) in enumerate(decs))
+TOOLS = [("PyTorch, CPU", "plain Mamba scan, no CUDA kernels"),
+         ("Own 2-bit package", "ONNX cannot store 2-bit weights"),
+         ("Gradio, 127.0.0.1", "local, not a web service"),
+         ("Colab GPU", "training only; laptop runs it"),
+         ("pytest + JUnit", "tests mapped to requirement IDs"),
+         ("Git + GitHub", "one repository, a folder each")]
+tools = "".join(f'<div style="font-size:18px;line-height:1.3;color:var(--cream)"><b style="color:var(--sun)">{a}</b><br>'
+                f'<span style="color:var(--soft)">{b}</span></div>' for a, b in TOOLS)
 add(f"""
-{head("Methodology and design decisions", "Each design choice answers one part of the gap, <em>against a named alternative</em>", size=74)}
+{head("Methodology and design decisions", "Each design choice answers one part of the gap, <em>against an alternative</em>", size=68)}
 {dec}
-{src("Fifteen decisions, each with alternatives, reasons and the requirements it serves: SDS Section 8. Requirements mapped to components: SDS Section 9.")}
+<div class="abs dark reveal" style="left:120px;top:836px;width:1680px;height:104px;padding:14px 34px;display:grid;grid-template-columns:150px repeat(6, 1fr);gap:18px;align-items:center">
+  <div class="serif" style="font-size:36px;font-style:italic;color:var(--sun);line-height:1">Tools</div>{tools}</div>
+{src("Fifteen decisions and the tools, each with alternatives, reasons and the requirements it serves: SDS Section 8 (Table 19); test tools: Test Plan Table 4. Requirements mapped to components: SDS Section 9.")}
 {foot(9, [0, 1, 2])}
 """, "Presenter: Ahmed. Four of the fifteen recorded design decisions. Each names the alternative we rejected and keeps "
      "it as a baseline where possible, so the comparison is measured rather than taken on trust.")
@@ -678,22 +689,34 @@ add(f"""
      "all three branches now run with trained models.")
 
 # ================================================================ 15 risks
-risks = [("Ternary audio state-space model loses accuracy", "8-bit step-size and state projections; plain Mamba scan; full precision [21]",
+risks = [("Ternary audio state-space model loses accuracy", "Low", "High", "8-bit step-size and state projections; plain Mamba scan; full precision [21]",
           "Projection and scan option tests"),
-         ("Learned fusion not ready in time", "Plain averaging of the branches (the MVS rule)", "MVS package test"),
-         ("Latency above 500 ms", "Cap audio at 2 windows, or 1 on slow laptops", "Window-cap test; TC-P02"),
-         ("Ternary model below its target", "INT8 post-training quantization of the teacher", "INT8 tests; baseline run"),
-         ("Audio learns the dataset, not the disease", "Leave-one-dataset-out as headline; adversarial head",
-          "Cross-validation and adversarial tests")]
-TOP = '<span class="pill P" style="font-size:14px;padding:4px 10px;margin-right:10px">Top risk</span>'
+         ("Audio learns the dataset, not the disease", "Medium", "High", "Leave-one-dataset-out as headline; adversarial head",
+          "Cross-validation and adversarial tests"),
+         ("Learned fusion not ready in time", "Medium", "Medium", "Plain averaging of the branches (the MVS rule)", "MVS package test"),
+         ("Latency above 500 ms", "Low", "High", "Cap audio at 2 windows, or 1 on slow laptops", "Window-cap test; TC-P02"),
+         ("Ternary model below its target", "Low", "High", "INT8 post-training quantization of the teacher", "INT8 tests; baseline run")]
+TOP = '<span class="pill P" style="font-size:13px;padding:3px 9px;margin-right:8px">Riskiest component</span>'
+LV = {"High": "P", "Medium": "S", "Low": "M"}
 rk = "".join(f"<tr class='{'top' if i == 0 else ''}'><td class='w'>{TOP if i == 0 else ''}{a}</td>"
-             f"<td>{b}</td><td class='why'>{c}</td></tr>" for i, (a, b, c) in enumerate(risks))
+             f"<td>{pill(lk, LV[lk], 'font-size:15px;padding:4px 12px')}</td><td>{pill(im, LV[im], 'font-size:15px;padding:4px 12px')}</td>"
+             f"<td>{b}</td><td class='why'>{c}</td></tr>" for i, (a, lk, im, b, c) in enumerate(risks))
+GUARDS = [("Privacy", "No network call, nothing written to disk during a diagnosis (TC-S02, TC-S03)"),
+          ("Safety", "Decision support only, with a disclaimer; refers when unsure; warns when inputs disagree"),
+          ("Ethics", "Diagnosis words removed from complaints; no patient in two splits"),
+          ("Legal", "Open, de-identified datasets; each dataset's terms reviewed"),
+          ("Society", "SDG 3, 9 and 10: rural Basic Health Units, offline, ordinary laptops")]
+guards = "".join(f'<div><div class="lab" style="color:var(--sun)">{a}</div><p style="font-size:19px;line-height:1.35;margin-top:6px;color:var(--cream)">{b}</p></div>'
+                 for a, b in GUARDS)
 add(f"""
-{head("Technical risk", "The riskiest part is the ternary audio state-space model, and <em>every risk has a tested fallback</em>", size=74)}
-<div class="abs tcard reveal" style="left:120px;top:330px;width:1680px">
-<table class="grid" style="font-size:23px"><thead><tr><th style="width:620px">Risk</th><th>Fallback</th><th style="width:440px">Fallback tested by</th></tr></thead>
+{head("Risk, safety and ethics", "Risks rated by likelihood and impact, <em>each with a tested fallback</em>; safeguards each checked", size=66)}
+<div class="abs tcard reveal" style="left:120px;top:262px;width:1680px">
+<table class="grid" style="font-size:20px"><thead><tr><th style="width:520px">Risk</th><th style="width:130px">Likelihood</th><th style="width:120px">Impact</th><th>Fallback</th><th style="width:360px">Fallback tested by</th></tr></thead>
 <tbody>{rk}</tbody></table></div>
-{src("Design risks and responses: SDS Section 11; remaining risks with tested fallbacks: Baseline Verification and MVS Report, Section 4.4.")}
+<div class="abs dark reveal" style="left:120px;top:724px;width:1680px;height:216px;padding:22px 36px">
+  <div class="kicker" style="color:var(--soft)"><i></i>Professional and societal safeguards, each checked</div>
+  <div style="display:grid;grid-template-columns:repeat(5, 1fr);gap:28px;margin-top:14px">{guards}</div></div>
+{src("Ratings as of 17 Dec 2026, from the evidence so far. Risks: SDS Section 11; tested fallbacks: MVS Report Section 4.4. Safeguards: SRS Table 11 (each constraint and its test); SDGs: SRS Table 13.")}
 {foot(15, [1, 2])}
 """, "Presenter: Furqan. The riskiest component is the ternary audio state-space model, because published work shows "
      "that state-space scans are sensitive to low precision. Every risk has a fallback that is already implemented and "
@@ -749,7 +772,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 
           "Teacher and distilled ternary student, 1.25 MB (16 Dec)"],
          [("M1", "ChestX-ray14, Kermany, TBX11K manifests"), ("M2", "X-ray teacher and ternary student", "lead"),
           ("M3", "X-ray pipeline report")]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "110 commits · 24 Nov to 17 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "111 commits · 24 Nov to 17 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student",
           "Audio encoder code (SincNet, state-space) with Furqan",
           "Quantization, fusion, export, engine"],
@@ -803,8 +826,8 @@ concl = [("01", "One gap", "No compact model diagnoses from whichever of lung so
 cc = "".join(f"""<div class="reveal" style="display:flex;gap:28px;margin-bottom:34px"><div class="big {c}" style="font-size:78px;width:96px;font-style:italic">{n}</div>
 <div><div class="ct" style="font-size:44px">{t}</div><p class="cx" style="font-size:25px;margin-top:6px;color:var(--body)">{b}</p></div></div>"""
              for n, t, b, c in concl)
-docs = ["SRS and Literature Review v1.4", "System Design Specification v1.4", "Test Plan v1.4", "Baseline Verification and MVS Report v1.4",
-        "GitHub repository, 272 tests"]
+docs = ["SRS and Literature Review v1.4", "System Design Specification v1.4", "Test Plan v1.4", "Baseline and MVS Report v1.4",
+        "Rubric Coverage Matrix v1.0", "GitHub repository, 272 tests"]
 add(f"""
 {head("Conclusions", "One gap, two questions, and a <em>working system</em> on the way to answering both", w=1020, size=72)}
 <div class="abs" style="left:120px;top:400px;width:1000px">{cc}</div>
@@ -956,6 +979,36 @@ add(f"""
      "show the 1.5x version if time is short. Every frame says whether it is real processing, the real trained text "
      "model, or a simulated output.")
 
+# ================================================================ 30 backup: rubric coverage (Mid Defense and Proposal Defense)
+MD_RUB = [("1 Requirements specification", "4, 5", "SRS 4-6, App. C"),
+          ("2 Architecture and system design", "6, 7, 9, 11", "SDS 3-10"),
+          ("3 Test strategy and traceability", "10", "Test Plan 2-8"),
+          ("4 MVS and technical feasibility", "8, 11, 12", "MVS Report 2-4"),
+          ("5 Progress and contribution", "13, 14", "MVS Report 6"),
+          ("6 Documentation quality", "15", "All five, version history")]
+PD_RUB = [("1 Problem domain", "2, 12", "SRS 2"),
+          ("2 Literature review", "2, backup", "SRS 7, Lit-to-Design"),
+          ("3 Problem, objectives, scope", "2, 3, 4", "SRS 1.4, 6.3"),
+          ("4 Validity and novelty", "2, 8", "SRS 7.7"),
+          ("5 Professional and societal", "12", "SRS 6.2, 6.4"),
+          ("6 Tools and technologies", "7", "SDS 8, Test Plan 2.3"),
+          ("7 Presentation", "all", "-"),
+          ("8 Planning and organisation", "13, 14", "MVS Report 6, tracker"),
+          ("9 Risk analysis", "12", "SDS 11, MVS Report 4.4"),
+          ("10 Document quality", "15", "All five documents")]
+def rub_table(rows, size):
+    body = "".join(f"<tr><td class='w'>{a}</td><td>{b}</td><td class='why'>{c}</td></tr>" for a, b, c in rows)
+    return (f'<table class="grid" style="font-size:{size}px"><thead><tr><th>Criterion</th><th style="width:150px">Slides</th>'
+            f'<th style="width:270px">Document</th></tr></thead><tbody>{body}</tbody></table>')
+add(f"""
+{head("Backup · rubric coverage", "Where each rubric criterion is shown: <em>Mid Defense</em> and Proposal Defense", y=60, size=62)}
+<div class="abs tcard reveal" style="left:120px;top:230px;width:820px"><div class="lab" style="margin:8px 0 4px">Mid Defense rubric (6 criteria)</div>{rub_table(MD_RUB, 19)}</div>
+<div class="abs tcard reveal" style="left:980px;top:230px;width:820px"><div class="lab" style="margin:8px 0 4px">Proposal Defense rubric (10 criteria, same committee)</div>{rub_table(PD_RUB, 17)}</div>
+{src("Slide numbers refer to the 15 main slides. The full matrix, with what level 5 asks for and our evidence for every criterion: Mid_Defense/1_Documents/Ternary_Diagnostic_Rubric_Coverage_v1.0.pdf.")}
+{foot(0, [0, 1, 2])}
+""", "Backup for the evaluators: for each criterion of the Mid Defense rubric and of the Proposal Defense rubric, the "
+     "main slides and the document sections that show it.")
+
 # ---------------------------------------------------------------- deck order
 # Creation order above: 0 cover, 1 gap, 2 why, 3 gap evidence, 4 review breadth, 5 review evolution, 6 milestones,
 # 7 RQs, 8 requirements, 9 change log, 10 architecture, 11 decisions, 12 text RQ1, 13 edge, 14 evaluation design,
@@ -964,8 +1017,8 @@ add(f"""
 # 29 simulation film.
 # Main deck: 15 slides for a 15-minute talk, one per rubric point; the rest are backup for questions.
 MAIN = [0, 25, 7, 8, 9, 10, 11, 26, 13, 15, 16, 17, 18, 19, 21]
-BACKUP = [28, 29, 3, 4, 5, 6, 12, 14, 20, 24, 27, 22, 23]
-assert len(slides) == 30 and not set(MAIN) & set(BACKUP)
+BACKUP = [28, 29, 30, 3, 4, 5, 6, 12, 14, 20, 24, 27, 22, 23]
+assert len(slides) == 31 and not set(MAIN) & set(BACKUP)
 
 # Speaker notes for the main deck: about 14.5 minutes in total, seconds per slide in brackets.
 MAIN_NOTES = {
@@ -982,12 +1035,13 @@ MAIN_NOTES = {
        "triage records and lung sounds, yes: each ternary student is at most 1.1 macro-F1 points below its teacher, "
        "well inside the 5-point limit. X-ray agrees on one seed. RQ2: how should such encoders be fused when they are trained on "
        "disjoint datasets and inputs are missing at test time? Today any subset of inputs gives a report by averaging; "
-       "the learned fusion is Semester 8. The dark bar holds the constraints set by the clinic.",
+       "the learned fusion is Semester 8. The dark bar holds the four objectives of the proposal, and the line below states the "
+       "scope: four respiratory classes from three inputs, offline on a laptop, as decision support and not a diagnosis.",
     8: "[70 s] Requirements: 24 functional and 13 non-functional, each with an ID, a priority, the stakeholder it came "
        "from and a verification method. The table shows the measurable ones with their measured values. We report the "
        "weak one openly: text pneumonia recall drops 7 points against a target of 3, defect D-07, not significant at "
        "p = 0.078. Privacy, safety, legal and ethical constraints, such as no network, nothing stored, a disclaimer and "
-       "patient-disjoint splits, are each validated by an automated test (SRS Table 10).",
+       "patient-disjoint splits, are each validated by an automated test (SRS Table 11).",
     9: f"[45 s] The change log since the Proposal Defense has {N_CHANGES} dated entries, each with its reason and the "
        "requirements it touched (SRS Appendix C). Six main ones are shown: open NHAMCS data instead of credentialed "
        "MIMIC, a label leak removed, one class order after a swap bug, the latency requirement stated for two audio "
@@ -1000,7 +1054,10 @@ MAIN_NOTES = {
     11: "[50 s] Four of the fifteen design decisions, each against a named alternative that we keep as a baseline where "
         "possible: ternary training with distillation instead of INT8 quantization; log-Mel plus Mamba instead of "
         "SincNet or a large transformer, chosen on the same patients; set fusion instead of zero-filled concatenation; "
-        "pseudo-sets because paired data does not exist, checked by a product-of-experts baseline.",
+        "pseudo-sets because paired data does not exist, checked by a product-of-experts baseline. The dark bar shows the "
+        "tools, each chosen against an alternative: plain PyTorch so it runs on any CPU, our own 2-bit package because "
+        "ONNX cannot store 2-bit weights, a local Gradio interface so nothing leaves the laptop, Colab only for training, "
+        "and pytest with JUnit so every test maps to a requirement.",
     26: "[90 s] First evidence for RQ1 on all three branches. Lung sound: the 1.58-bit audio student reaches 0.678 "
         "macro-F1 against 0.672 for its 112.7 MB teacher, at 0.44 MB, evaluated by patient, which matters because "
         "splitting by breathing cycle inflates the same model from 0.50 to 0.98. Chest X-ray: the ternary student is "
@@ -1024,9 +1081,12 @@ MAIN_NOTES = {
         "that keeps its teacher's accuracy, is shown on text and audio, and the members' own audio and X-ray pipelines "
         "now run inside the engine. Live demo here if time allows; otherwise "
         "play the simulation film (backup slide B1), one patient through every component.",
-    17: "[45 s] The riskiest component is the ternary audio state-space model, because low-precision scans are fragile in "
-        "the literature. Every remaining risk has a fallback that is already implemented and covered by a test, so no "
-        "single risk stops the demonstration.",
+    17: "[55 s] Each risk is rated by likelihood and impact as of today. The riskiest component was the ternary audio "
+        "state-space model, because low-precision scans are fragile in the literature; it now matches its teacher, so its "
+        "likelihood is low, but its impact stays high. The most likely risk is the audio model learning the dataset rather "
+        "than the disease, which is why we report leave-one-dataset-out. Every risk has a fallback that is already "
+        "implemented and tested. The dark band shows the professional safeguards: privacy, safety, ethics, legal and the "
+        "SDGs, each checked by a test or a review (SRS Table 11).",
     18: "[55 s] Planned against done, from the proposal timeline. M1 is complete; M2 is done for text and audio, and the "
         "X-ray teacher and student came about a week late, on 16 December; M3 is this defense. The fusion and benchmark code for Semester 8 is already "
         "written and tested. Re-planning: training moved to Colab after the laptop could not run PyTorch for a time, "
@@ -1034,8 +1094,9 @@ MAIN_NOTES = {
     19: "[60 s] Each member speaks for 20 seconds about their own card. The branches meet at one class order and one "
         "interface contract. Coordination is visible in the defect log: reviews across members found the X-ray "
         "shortcut, the audio train/serve mismatch and the audio cut-off issue.",
-    21: "[30 s] Three conclusions: the gap, the first answer to RQ1, and a working system. All four documents are at "
-        "version 1.4 with version histories. This slide stays on screen during questions.",
+    21: "[30 s] Three conclusions: the gap, the first answer to RQ1, and a working system. The four main documents are at "
+        "version 1.4 with version histories, and the rubric coverage matrix shows where each criterion of both rubrics "
+        "is evidenced (backup slide B2). This slide stays on screen during questions.",
 }
 for k, v in MAIN_NOTES.items():
     assert k in MAIN, k
