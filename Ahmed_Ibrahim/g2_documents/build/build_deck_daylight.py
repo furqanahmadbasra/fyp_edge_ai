@@ -317,7 +317,7 @@ mrows = [("M1", "Data access, ontology", f"MIMIC-IV-ED needs credentials {c(24)}
          ("M2", "Teachers, ternary encoders", f"Ternary weights hold accuracy with distillation {c(25, 29, 17)}; low-bit state-space scans are fragile {c(31)}",
           "FP32 teacher first, then a ternary student per branch; 8-bit step-size option for audio", ("FB", "MH", "AI")),
          ("M3", "MVS, SRS, SDS, test plan", f"Patient leakage turns 0.50 into 0.98 {c(51)}; one device for 122 of 126 ICBHI patients {c(52)}",
-          "Patient-grouped cross-validation, leave-one-dataset-out, test traceability", ("FB", "AI")),
+          "Patient-grouped cross-validation, leave-one-dataset-out, test traceability", ("AI", "FB", "MH")),
          ("M4", "Alignment, reliability, fusion", f"Most multimodal models fail when an input is missing {c(34)}; set models and modality dropout {c(38, 37)}; unpaired learning {c(35, 36)}",
           "Availability-aware set fusion on pseudo-sets, product-of-experts baseline", ("AI", "FB", "MH")),
          ("M5", "Evaluation, CPU benchmark, app", f"Modern networks are over-confident {c(40)}; ternary kernels run fast on CPUs {c(27)}; few pneumonia patients {c(55)}",
@@ -695,7 +695,8 @@ add(f"""
      "covered by a test, so no single risk can stop the demonstration.")
 
 # ================================================================ 16 progress
-gx, gw, weeks = 740, 1020, 33
+gx, gw, weeks = 800, 960, 33
+MS_OWN = {m: o for m, _, _, _, o in mrows}
 wk = gw / weeks
 ms = [("M1 Proposal, data access, ontology", 0, 4, "done"), ("M2 Teachers, baselines, ternary encoders", 4, 12, "prog"),
       ("M3 MVS, SRS, SDS, test plan, repository", 12, 17, "prog"), ("M4 Alignment, reliability, fusion", 17, 25, "plan"),
@@ -704,7 +705,8 @@ ms = [("M1 Proposal, data access, ontology", 0, 4, "done"), ("M2 Teachers, basel
 g = ""
 for i, (name, a, b, k) in enumerate(ms):
     y = 380 + i * 68
-    g += f'<div class="abs gname reveal" style="left:150px;top:{y}px;width:580px">{name}</div>'
+    g += f'<div class="abs gname reveal" style="left:150px;top:{y}px;width:500px">{name}</div>'
+    g += f'<div class="abs reveal" style="left:660px;top:{y - 2}px;width:130px;white-space:nowrap">{owners(*MS_OWN[name[:2]])}</div>'
     g += f'<div class="abs gbar {k} reveal" style="left:{gx + a * wk:.0f}px;top:{y + 4}px;width:{(b - a) * wk:.0f}px"></div>'
 WEEK1 = date(2026, 9, 7)  # Monday of semester week 1
 week_off = (date.today() - WEEK1).days / 7
@@ -720,6 +722,7 @@ add(f"""
 <div class="abs lab pers-t" style="left:{today + 14:.0f}px;top:826px;width:300px">Today · week {int(week_off) + 1}</div>
 <div class="abs gleg" style="left:150px;top:880px"><span><i class="gbar done"></i>Done</span><span><i class="gbar prog"></i>In progress</span>
 <span><i class="gbar plan"></i>Planned (code for M4 and M5 already written and tested)</span></div>
+<div class="abs" style="left:1230px;top:884px;font-size:17px;font-weight:600;color:var(--mute);white-space:nowrap">Lead first: {owners("FB")}Furqan {owners("MH")}Hassaan {owners("AI")}Ahmed</div>
 {src("Re-planned since the PD: training moved to Colab with results saved to Drive after every phase; X-ray teacher and student about one week late (16 Dec); averaging is the fallback fusion. Milestones tracked in the monthly progress reports and on GitHub.")}
 {foot(16, [0, 1, 2])}
 """, "Presenter: Hassaan. Planned against done, from proposal Table 8. M1 is complete. M2 is done for text and for audio, "
@@ -732,20 +735,31 @@ add(f"""
 # ================================================================ 17 contributions
 team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 Dec", "P",
          ["4 kHz preprocessing for ICBHI, KAUH and BRACETS", "DASS teacher, FP32 and INT8 students, 1.58-bit student at 0.44 MB",
-          "Patient-grouped cross-validation, ablations, data requests"]),
+          "Patient-grouped cross-validation, ablations, data requests"],
+         [("M1", "three lung-sound datasets, patient-level splits"), ("M2", "audio teacher and 1.58-bit student", "lead"),
+          ("M3", "audio documents; audit of all documents")]),
         ("MH", "Malik Muhammad Hassaan", "Chest X-ray branch", "6 commits · 29 Nov to 17 Dec", "S",
          ["Six-step pipeline: quality check, CLAHE, ternary ViT", "Manifests with patient-level splits: ChestX-ray14, Kermany, TBX11K",
-          "Teacher and distilled ternary student, 1.25 MB (16 Dec)"]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "100 commits · 24 Nov to 17 Dec", "M",
-         ["NHAMCS cohort, tokenizer, teacher and ternary student", "Quantization, fusion, export, engine, evaluation",
-          "Colab notebooks and Mid Defense documents"])]
+          "Teacher and distilled ternary student, 1.25 MB (16 Dec)"],
+         [("M1", "ChestX-ray14, Kermany, TBX11K manifests"), ("M2", "X-ray teacher and ternary student", "lead"),
+          ("M3", "X-ray pipeline report")]),
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "101 commits · 24 Nov to 17 Dec", "M",
+         ["NHAMCS cohort, tokenizer, teacher and ternary student",
+          "Audio encoder code (SincNet, state-space) with Furqan",
+          "Quantization, fusion, export, engine"],
+         [("M1", "NHAMCS cohort, one 4-class order"), ("M2", "text teacher and student", "lead"),
+          ("M3", "SRS, SDS, test plan, MVS; engine", "lead")])]
 tm = "".join(f"""<div class="abs card reveal" style="left:{120 + i * 570}px;top:300px;width:540px;height:610px;padding:40px 42px">
 <div style="display:flex;gap:22px;align-items:center"><span class="dot {k} xl">{ini}</span><div>
 <div class="ct" style="font-size:38px">{name}</div><div class="lab" style="margin-top:6px">{role}</div></div></div>
 {pill(git, "g", "margin-top:26px;font-size:17px;padding:6px 14px")}
-<ul class="dash">{''.join(f'<li>{x}</li>' for x in items)}</ul></div>""" for i, (ini, name, role, git, k, items) in enumerate(team))
+<ul class="dash">{''.join(f'<li>{x}</li>' for x in items)}</ul>
+<div class="abs" style="left:42px;right:42px;bottom:34px;border-top:1px solid var(--line);padding-top:16px">
+<div class="lab" style="margin-bottom:8px">Milestones delivered</div>
+{''.join(f'<div style="font-size:18px;line-height:1.35;margin-top:6px;color:var(--body)"><b style="color:var(--ink)">{m[0]}</b> {m[1]}'
+         + (' <span class="pill M" style="font-size:12px;padding:2px 8px;margin-left:4px">lead</span>' if len(m) > 2 else '') + '</div>' for m in mls)}</div></div>""" for i, (ini, name, role, git, k, items, mls) in enumerate(team))
 add(f"""
-{head("Individual contribution", "Each member owns one branch, and all three meet in <em>one integration package</em>", size=74)}
+{head("Individual contribution", "Each member leads one branch; audio, the hardest, <em>had two of us</em>", size=74)}
 {tm}
 {src("Coordination: one class order and one branch interface (SDS Section 6.1); cross-member reviews found D-11, D-16 and D-17, and Furqan audited the audio documents (16 Dec); every member's pipeline re-measured on a team laptop (TC-P05). Commits from the shared GitHub repository (main, image-pipeline, Ahmed-ibrahim, integration branch), as of 17 Dec.")}
 {foot(17, [0])}
