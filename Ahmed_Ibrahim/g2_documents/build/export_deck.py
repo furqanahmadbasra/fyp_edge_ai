@@ -18,6 +18,7 @@ from pathlib import Path
 
 from PIL import Image
 from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE
 from pptx.util import Emu
 
 HERE = Path(__file__).resolve().parent
@@ -43,6 +44,9 @@ def main() -> None:
     # A slide may hold a video box: <div ... style="left:Xpx;top:Ypx;width:Wpx;height:Hpx;..." data-video="media/x.mp4">
     videos = [re.search(r'style="left:(\d+)px;top:(\d+)px;width:(\d+)px;height:(\d+)px;[^"]*" data-video="([^"]+)"', sec)
               for sec in text.split("<section class=\"slide")[1:]]
+    # Clickable boxes: <a ... style="left:Xpx;top:Ypx;width:Wpx;height:Hpx;" data-link="simulation/index.html">
+    links = [re.findall(r'style="left:(\d+)px;top:(\d+)px;width:(\d+)px;height:(\d+)px;[^"]*" data-link="([^"]+)"', sec)
+             for sec in text.split("<section class=\"slide")[1:]]
     work = Path(args.out_dir) if args.out_dir else Path(tempfile.mkdtemp())
     work.mkdir(parents=True, exist_ok=True)
     pngs = []
@@ -56,7 +60,7 @@ def main() -> None:
     images[0].save(PDF, save_all=True, append_images=images[1:], resolution=144)
     prs = Presentation()
     prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)  # 16:9
-    for png, note, video in zip(pngs, notes, videos):
+    for png, note, video, link in zip(pngs, notes, videos, links):
         slide = prs.slides.add_slide(prs.slide_layouts[6])
         pic = slide.shapes.add_picture(str(png), 0, 0, prs.slide_width, prs.slide_height)
         pic.name = f"Slide image {png.stem}"
@@ -67,6 +71,13 @@ def main() -> None:
             poster = movie.with_name(movie.stem + "_poster.jpg")
             slide.shapes.add_movie(str(movie), x, y, w, h, poster_frame_image=str(poster) if poster.exists() else None,
                                    mime_type="video/mp4")
+        for *box, target in link:   # invisible box over the button; the path is relative to the .pptx
+            x, y, w, h = (int(v) * 6350 for v in box)
+            hot = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, x, y, w, h)
+            hot.name = "Link: " + target
+            hot.fill.background()
+            hot.line.fill.background()
+            hot.click_action.hyperlink.address = target
     prs.save(PPTX)
     if not args.out_dir:
         shutil.rmtree(work, ignore_errors=True)

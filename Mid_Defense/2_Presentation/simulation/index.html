@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+  <link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ternary-Diagnostic · Pipeline Explorer</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>window.addEventListener("error", function (e) { document.documentElement.setAttribute("data-error", e.message + " @ " + (e.filename || "").split("/").pop() + ":" + e.lineno); });</script>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <div class="mast-top">
+      <div>
+        <div class="kicker">NUST SEECS · Final Year Project · Mid Defense</div>
+        <h1>Ternary-Diagnostic <em>Pipeline Explorer</em></h1>
+        <div class="sub">An interactive walk through our 1.58-bit multimodal diagnosis system: every component, its real results, and a live
+          simulation of one patient from inputs to report. Runs offline, in this browser.</div>
+      </div>
+      <div class="facts">
+        <div class="fact"><b>3.44 MB</b><span>integration package</span></div>
+        <div class="fact"><b>462 ms</b><span>per diagnosis, CPU</span></div>
+        <div class="fact"><b>0</b><span>network calls</span></div>
+        <div class="fact"><b>233</b><span>tests passing</span></div>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-page="tour"><span class="n">▶</span>Watch it end to end</button>
+      <button data-page="pipe"><span class="n">I</span>Pipeline</button>
+      <button data-page="run"><span class="n">II</span>Run a patient</button>
+      <button data-page="bits"><span class="n">III</span>Inside 1.58-bit</button>
+      <button data-page="res"><span class="n">IV</span>Results</button>
+      <button data-page="evi"><span class="n">V</span>Engineering evidence</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- I ------------------------------------------------------------------------------------------ -->
+  <section class="page" id="page-tour">
+    <h2 class="sec">Watch one patient go through <em>every component</em></h2>
+    <p class="lede">A guided film of the whole system. Each step zooms into one component, shows what happens inside it, and hands its
+      output to the next. Press <b>Play</b>, or step through with the arrow keys while you talk. Click a step on the left to jump to it.</p>
+    <div class="film">
+      <div class="film-top">
+        <label class="small">Patient <select id="tvCase"></select></label>
+        <span class="sp"></span>
+        <label class="small tv-opt"><input type="checkbox" id="tvStop"> Pause after each step</label>
+        <label class="small tv-opt"><input type="checkbox" id="tvVoice"> Read captions aloud</label>
+        <button class="btn ghost sm" id="tvOpen">Open this component's details</button>
+        <button class="btn ghost sm" id="tvFull" title="F">Full screen</button>
+      </div>
+      <div class="film-body">
+        <nav class="tv-rail" id="tvRail"></nav>
+        <div class="tv-main">
+          <div class="tv-stage" id="tvStage"></div>
+          <div class="tv-capbox"><p id="tvCap" class="tv-cap"></p><p id="tvTech" class="tv-tech"></p></div>
+        </div>
+      </div>
+      <div class="film-ctl">
+        <button class="btn sm" id="tvPrev" title="Left arrow">◀ Back</button>
+        <button class="btn" id="tvPlay" title="Space">▶ Play</button>
+        <button class="btn sm" id="tvNext" title="Right arrow">Next ▶</button>
+        <div class="tv-time" id="tvTime"></div>
+        <span class="tiny mute" id="tvClock"></span>
+        <span class="seg" id="tvSpeed"><button data-s="0.75">0.75×</button><button data-s="1" class="on">1×</button><button data-s="1.5">1.5×</button><button data-s="2">2×</button></span>
+        <button class="btn ghost sm" id="tvRestart">↺ From the start</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-pipe">
+    <h2 class="sec">The end-to-end pipeline, <em>component by component</em></h2>
+    <p class="lede">Three inputs that a rural clinic may or may not have. Each passes through its own ternary encoder; the branches meet in a
+      fusion layer that uses only the inputs that are present. <b>Click any box</b> to open what it does, what is inside it, and the evidence
+      behind it. Switch an input off to see the system work with the rest.</p>
+    <div class="toolbar">
+      <label class="switch" style="--c:var(--audio)"><input type="checkbox" data-avail="audio" checked><span class="tr"></span>Lung sound</label>
+      <label class="switch" style="--c:var(--xray)"><input type="checkbox" data-avail="image" checked><span class="tr"></span>Chest X-ray</label>
+      <label class="switch" style="--c:var(--text)"><input type="checkbox" data-avail="text" checked><span class="tr"></span>Triage record</label>
+      <span class="seg" id="viewSeg"><button class="on" data-view="plain">Plain view</button><button data-view="eng">Engineer view</button></span>
+      <button class="btn sm" id="flowBtn">Animate the data flow</button>
+      <button class="btn ghost sm" data-go="tour">▶ Watch the guided film</button>
+      <span class="sp"></span>
+      <div class="legend" id="statusLegend"></div>
+    </div>
+    <div class="diagram-wrap"><svg class="pipe" id="pipe" viewBox="0 0 1400 640"></svg></div>
+    <div class="statstrip" id="statstrip"></div>
+    <hr class="rule">
+    <div class="grid g3" id="laneCards"></div>
+  </section>
+
+  <!-- II ----------------------------------------------------------------------------------------- -->
+  <section class="page" id="page-run">
+    <h2 class="sec">Run one patient <em>through the whole system</em></h2>
+    <p class="lede">Fill in the inputs you have, or pick a prepared case. The <b>triage record runs through our real trained ternary text
+      student</b> in this browser (exported from PyTorch and checked against it). The lung-sound and X-ray branches show their real
+      preprocessing; their outputs are <b>simulated</b> and editable, because their trained models (Furqan's 1.58-bit audio student, Hassaan's first X-ray model) live in their own pipelines and are not yet loaded into this engine.
+      Fusion, conflict detection and the report follow the equations in our code.</p>
+    <div class="steps" id="steps"><div class="on"><b>1</b>Inputs</div><div><b>2</b>Branches</div><div><b>3</b>Fusion</div><div><b>4</b>Report</div></div>
+    <div class="presets" id="presets"><span class="small mute" style="font-weight:700;margin-right:4px">PREPARED CASES</span></div>
+    <div class="grid g3" id="inputs"></div>
+    <div class="runbar"><button class="btn" id="runBtn">Run diagnosis</button><div class="prog"><i id="runProg"></i></div><div class="msg" id="runMsg">Ready. All computation stays on this computer.</div></div>
+    <div id="fusionSec" style="display:none">
+      <div class="grid g-side">
+        <div class="card"><div class="card-h"><h4>Fusion of the available branches</h4><span class="tag st-sim"><i></i>reliability simulated</span></div><div id="fusionBody"></div></div>
+        <div class="card"><div class="card-h"><h4>Three ways to combine</h4></div><div id="rulesBody"></div></div>
+      </div>
+    </div>
+    <div id="reportSec" style="display:none;margin-top:22px"></div>
+  </section>
+
+  <!-- III ---------------------------------------------------------------------------------------- -->
+  <section class="page" id="page-bits">
+    <h2 class="sec">What <em>1.58-bit</em> means, on our own weights</h2>
+    <p class="lede">Every number on this page comes from the trained ternary text student (run <code>s_v2_sum_w0.5</code>). Each weight
+      becomes −1, 0 or +1, with one scale per layer; activations become 8-bit integers per token.</p>
+    <div id="bitsBody"></div>
+  </section>
+
+  <!-- IV ----------------------------------------------------------------------------------------- -->
+  <section class="page" id="page-res">
+    <h2 class="sec">Results, <em>from the result files</em></h2>
+    <p class="lede">Nothing here is typed in by hand: the numbers are read from the run reports (<code>runs_sweep/</code>, the audio
+      pipeline's out-of-fold predictions) and the Mid Defense data file. Where a number comes from elsewhere, it says so.</p>
+    <div id="resBody"></div>
+  </section>
+
+  <!-- V ------------------------------------------------------------------------------------------ -->
+  <section class="page" id="page-evi">
+    <h2 class="sec">Engineering <em>evidence</em></h2>
+    <p class="lede">How we know the system is correct: tests, the defects we found and fixed, and the decisions we changed after reading
+      the literature.</p>
+    <div id="eviBody"></div>
+  </section>
+</main>
+
+<footer><div class="wrap">Ternary-Diagnostic · Furqan Ahmad Basra (lung sounds), Malik Muhammad Hassaan (chest X-ray), Ahmed Ibrahim
+  (triage records and integration) · Data rebuilt with <code>tools/build_data.py</code>; browser model verified with
+  <code>tools/verify_model.js</code>.</div></footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <button class="drawer-x" id="drawerX" aria-label="Close">×</button>
+  <div class="drawer-h"><div class="kicker" id="dKicker"></div><h4 id="dTitle"></h4><div id="dTags"></div></div>
+  <div class="tabs2" id="dTabs"><button data-t="what" class="on">What it does</button><button data-t="inside">Inside</button><button data-t="evidence">Evidence</button></div>
+  <div class="drawer-b" id="dBody"></div>
+</aside>
+
+<script src="assets/data/results.js"></script>
+<script src="assets/data/text_student.js"></script>
+<script src="assets/js/model.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/media.js"></script>
+<script src="assets/js/nodes.js"></script>
+<script src="assets/js/tour.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

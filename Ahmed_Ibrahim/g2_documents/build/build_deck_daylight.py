@@ -65,6 +65,24 @@ def src(text: str, x: int = 120, w: int = 1680) -> str:
     return f'<div class="src" style="left:{x}px;width:{w}px">{text}</div>'
 
 
+SIM = "simulation/index.html"   # copy of pipeline_explorer next to the deck, made by copy_simulation()
+
+
+def sim_btn(x: int, y: int, w: int, sub: str = "Runs offline in Edge or Chrome, no internet needed") -> str:
+    """Clickable box that opens the interactive simulation; export_deck.py turns it into a PowerPoint hyperlink."""
+    return (f'<a class="abs simlink" style="left:{x}px;top:{y}px;width:{w}px;height:72px;" data-link="{SIM}" '
+            f'href="{SIM}" target="_blank"><b>&#9654;&nbsp; Open the live simulation</b><span>{sub}</span></a>')
+
+
+def copy_simulation() -> None:
+    """Copy the pipeline explorer next to the deck, so the 2_Presentation folder works on any computer."""
+    import shutil
+    src_dir = Path(__file__).resolve().parents[3] / "pipeline_explorer"
+    dst = PRESENTATION / "simulation"
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src_dir, dst, ignore=shutil.ignore_patterns("tools", "README.md"))
+
+
 def wave(seed: int, width: int = 1920, step: int = 6, amp: float = 1.0) -> tuple[str, float]:
     """A lung-sound-like trace: slow breathing envelope, a few tones and random crackles. Returns points and length."""
     random.seed(seed)
@@ -642,6 +660,7 @@ stp = "".join(f"""<div class="reveal" style="display:flex;align-items:center;gap
 add(f"""
 {head("Minimum viable solution", "The MVS already runs <em>end to end</em> on real file formats", w=820, size=74)}
 <div class="abs" style="left:120px;top:370px;width:800px"><div class="lab mint-t" style="margin-bottom:26px">Works today</div>{wk_html}</div>
+{sim_btn(120, 834, 640)}
 <div class="abs dark" style="left:1000px;top:80px;width:800px;height:860px;padding:56px 60px">
   <div class="kicker reveal" style="color:var(--soft)"><i></i>Path to the live demonstration</div>
   <div class="serif reveal" style="font-size:62px;margin:18px 0 26px;line-height:1.05">Five steps, <em class="sun-l">three done in code</em></div>{stp}</div>
@@ -717,7 +736,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 
         ("MH", "Malik Muhammad Hassaan", "Chest X-ray branch", "6 commits · 29 Nov to 17 Dec", "S",
          ["Six-step pipeline: quality check, CLAHE, ternary ViT", "Manifests with patient-level splits: ChestX-ray14, Kermany, TBX11K",
           "Teacher and distilled ternary student, 1.25 MB (16 Dec)"]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "99 commits · 24 Nov to 17 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "100 commits · 24 Nov to 17 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student", "Quantization, fusion, export, engine, evaluation",
           "Colab notebooks and Mid Defense documents"])]
 tm = "".join(f"""<div class="abs card reveal" style="left:{120 + i * 570}px;top:300px;width:540px;height:610px;padding:40px 42px">
@@ -910,7 +929,8 @@ add(f"""
   <video src="{FILM}" poster="{FILM_POSTER}" controls preload="metadata" style="width:100%;height:100%;display:block;background:#fff"></video></div>
 <div class="abs" style="left:1370px;top:262px;width:430px">
 {''.join(f'<div class="reveal" style="display:flex;gap:18px;margin-bottom:26px;align-items:flex-start"><span class="dot {k} sm">{g}</span><p style="font-size:21px;line-height:1.42;color:var(--ink)">{t}</p></div>' for g, t, k in film_points)}</div>
-{src("Recorded frame by frame from pipeline_explorer/index.html (case: older man, fever, cough, low SpO2). Interactive version: open that file in Edge or Chrome.")}
+{sim_btn(1370, 841, 430, "Interactive version, offline")}
+{src("Recorded frame by frame from pipeline_explorer/index.html (case: older man, fever, cough, low SpO2). Interactive version: the button opens the copy in the simulation folder next to this deck.")}
 {foot(0, [0, 1, 2])}
 """, "The film from the pipeline explorer, for anyone who will not run it. Use it in the demonstration slot, or "
      "show the 1.5x version if time is short. Every frame says whether it is real processing, the real trained text "
@@ -1091,6 +1111,10 @@ h1.cover em{color:var(--pers)}
 /* === SURFACES === */
 .card{background:#fff;border-radius:28px;box-shadow:0 26px 52px -30px rgba(29,27,44,.32),0 1px 2px rgba(29,27,44,.05)}
 .card.tint-p{background:#fff3ec}
+.simlink{display:flex;flex-direction:column;justify-content:center;padding:0 30px;border-radius:22px;background:var(--ink);color:#fff;text-decoration:none;box-shadow:0 18px 36px -22px rgba(29,27,44,.6);z-index:5}
+.simlink b{font-size:25px;font-weight:700}
+.simlink span{font-size:16px;opacity:.75;margin-top:2px}
+.simlink:hover{filter:brightness(1.25)}
 .dark{background:var(--ink);color:var(--cream);border-radius:28px;box-shadow:0 30px 60px -30px rgba(29,27,44,.55)}
 .dark .ct,.dark .serif{color:var(--cream)}
 .hot{background:linear-gradient(160deg,#F2643D 0%,#f4895c 100%);color:#fff;border-radius:28px;box-shadow:0 30px 60px -28px rgba(242,100,61,.6);overflow:hidden}
@@ -1237,7 +1261,7 @@ JS = """
   addEventListener('wheel',e=>{if(lock)return;lock=true;setTimeout(()=>lock=false,600);show(cur+(e.deltaY>0?1:-1));},{passive:true});
   let x0=null; addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
   addEventListener('touchend',e=>{if(x0===null)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50)show(cur+(d<0?1:-1));x0=null;});
-  addEventListener('click',e=>{if(e.target.closest('.notes'))return;show(cur+(e.clientX>innerWidth/3?1:-1));});
+  addEventListener('click',e=>{if(e.target.closest('.notes,a,video'))return;show(cur+(e.clientX>innerWidth/3?1:-1));});
   show((parseInt(location.hash.slice(1))||1)-1);
 })();
 """
@@ -1260,4 +1284,5 @@ markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="
 <script>{JS}</script>
 </body></html>"""
 OUT.write_text(doc, encoding="utf-8")
+copy_simulation()
 print(OUT, f"{OUT.stat().st_size / 1e6:.2f} MB", len(slides), "slides")
