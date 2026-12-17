@@ -392,7 +392,9 @@ req_rows = [("NFR-01 Size", "High", "< 4 MB, ≥ 10× smaller", "3.44 MB, 11.6×
             ("NFR-07 Offline", "High", "0 network calls", "0 in automated test", tag("Met", "met")),
             ("NFR-10 Memory", "Medium", "< 2 GB", "425 MB", tag("Met", "met"))]
 rtr = "".join(f"<tr><td class='w'>{esc(a)}</td><td>{esc(pr)}</td><td>{esc(b)}</td><td>{esc(c)}</td><td>{d}</td></tr>" for a, pr, b, c, d in req_rows)
-bigs = [("24", "functional requirements", "23 implemented, 1 partial", "pers-t"),
+from spec import FR as _FR  # noqa: E402
+_impl = sum(1 for r in _FR if "Implemented" in r)
+bigs = [(str(len(_FR)), "functional requirements", f"{_impl} implemented (code and tests)", "pers-t"),
         ("13", "non-functional", "each with a numeric target", "sun-t"),
         (str(N_CHANGES), "changes since the PD", "with reasons, SRS App. C", "mint-t")]
 big6 = "".join(f"""<div class="abs card reveal" style="left:0;top:{i * 200}px;width:460px;height:176px;padding:26px 32px;display:flex;gap:26px;align-items:center">
@@ -467,8 +469,8 @@ add(f"""
 {ln}
 <div class="abs hot reveal" style="left:1490px;top:300px;width:310px;height:408px;padding:36px 32px">
   <div class="big" style="position:absolute;right:22px;bottom:4px;font-size:200px;opacity:.22">Σ</div>
-  <div class="serif" style="font-size:56px;line-height:1">Set fusion</div>
-  <p style="font-size:23px;line-height:1.45;margin-top:16px">Weights from reliability. A missing branch is skipped, never zero-filled.</p></div>
+  <div class="serif" style="font-size:56px;line-height:1">Fusion</div>
+  <p style="font-size:21px;line-height:1.4;margin-top:14px"><b>Today (MVS):</b> average of the branches present.<br><b>Semester 8:</b> weights from reliability.<br>A missing branch is skipped, never zero-filled.</p></div>
 <div class="abs dark reveal" style="left:1490px;top:752px;width:310px;height:188px;padding:24px 30px">
   <div class="serif" style="font-size:38px">Report</div>
   <p style="font-size:20px;line-height:1.4;margin-top:6px;color:var(--soft)">4 classes, confidence, each branch's view, conflict warning</p></div>
@@ -772,7 +774,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 
           "Teacher and distilled ternary student, 1.25 MB (16 Dec)"],
          [("M1", "ChestX-ray14, Kermany, TBX11K manifests"), ("M2", "X-ray teacher and ternary student", "lead"),
           ("M3", "X-ray pipeline report")]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "115 commits · 24 Nov to 17 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "116 commits · 24 Nov to 17 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student",
           "Audio encoder code (SincNet, state-space) with Furqan",
           "Quantization, fusion, export, engine"],
@@ -1135,8 +1137,9 @@ add(f"""
 # Main deck: 15 slides for a 15-minute talk, one per rubric point; the rest are backup for questions.
 # Order set by the evaluators (Dec 2026): pitch, objectives, Proposal Defense questions and rebuttal in the first five
 # minutes; then architecture, features with % done, results, demo, roadmap, and task division last.
-# No backup slides (team decision, 17 Dec): 15 talk slides, then one reference slide for the numbered citations.
-MAIN = [0, 25, 7, 31, 32, 10, 11, 33, 26, 13, 15, 16, 29, 18, 19, 22]
+# No backup slides (team decision, 17 Dec): 17 talk slides (requirements and risks kept in the talk for Mid Defense
+# criteria 1 and 4), then one reference slide for the numbered citations.
+MAIN = [0, 25, 7, 31, 32, 10, 11, 8, 33, 26, 13, 15, 16, 29, 17, 18, 19, 22]
 BACKUP: list[int] = []
 assert len(slides) == 34 and not set(MAIN) & set(BACKUP)
 
@@ -1159,7 +1162,7 @@ MAIN_NOTES = {
        "scope: four respiratory classes from three inputs, offline on a laptop, as decision support and not a diagnosis.",
     31: "[25 s] The four questions from the Proposal Defense, as phrases: unpaired datasets, fusing data from different "
         "people, proof that fusion works, and whether the system states its confidence. The next slide answers each one.",
-    32: "[120 s] Q1: we pair by disease, not by person; same-class samples from different datasets form a training "
+    32: "[110 s] Q1: we pair by disease, not by person; same-class samples from different datasets form a training "
         "set, aligned to one shared point per class (pseudo_sets.py, alignment.py). Q2: at the clinic every input is from "
         "one patient; different people meet only in training. Each branch gives the same four classes, so fusion learns "
         "how much to trust each branch; 40 percent of inputs are dropped and 15 percent of sets conflict in training. Ages: "
@@ -1183,6 +1186,15 @@ MAIN_NOTES = {
         "percentage can be checked. The three branches are trained and run in one engine. Fusion is half done: averaging "
         "works on any input set today, and the learned fusion is written and tested but not yet trained. What is left in "
         "each row is the Semester 8 work on the roadmap.",
+    8: "[45 s] Requirements: 24 functional and 13 non-functional, each with an ID, a priority, the stakeholder it came "
+       "from (SRS Table 3) and a verification method. The table shows the measurable ones with the values we measured. We "
+       "report the weak one openly: text pneumonia recall drops 7 points against a target of 3, defect D-07, not "
+       "significant at p = 0.078. Privacy, safety, legal and ethical constraints are each validated by an automated test "
+       "(SRS Table 11), and all changes since the Proposal Defense are in the change log, SRS Appendix C.",
+    17: "[45 s] The remaining technical risks, each rated by likelihood and impact, and each with a fallback that is "
+        "already implemented and tested, so no single risk can stop the project. The riskiest component, the ternary "
+        "audio state-space model, now matches its teacher, so its likelihood is low. The dark band shows the safeguards "
+        "for privacy, safety, ethics, law and society, each checked by a test or a review.",
     26: "[75 s] First evidence for RQ1 on all three branches. Lung sound (Furqan): the 1.58-bit audio student reaches 0.678 "
         "macro-F1 against 0.672 for its 112.7 MB teacher, at 0.44 MB; the bars show every baseline on the same 190 "
         "patients, from the published OPERA-CE CNN at 0.470 to INT8 at 0.621. It is evaluated by patient, which matters because "
