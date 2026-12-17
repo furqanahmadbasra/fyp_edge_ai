@@ -276,7 +276,7 @@ def system_overview() -> str:
     lanes = [(P.AUDIO, "Stethoscope WAV", ["4 kHz, band-pass", "5 s chunks -> log-mel 64x157",
                                            "Ternary Mamba x4", "3 classes + gate 0.60"], "trained: 0.438 MB"),
              (P.IMAGE, "Chest X-ray PNG/JPEG", ["quality flags, CLAHE", "224x224, 196 patches",
-                                               "Ternary ViT x8", "3 classes + thresholds"], "trained: checkpoint not in repo"),
+                                               "Ternary ViT x8", "4 classes, most probable"], "trained: 1.25 MB, in engine"),
              (P.TEXT, "Triage record", ["clean values, complaints", "<=16 tokens of 50",
                                         "Ternary Transformer x6", "4 classes + referral 0.4155"], "trained: in engine")]
     for i, (pipe, src, steps, status) in enumerate(lanes):

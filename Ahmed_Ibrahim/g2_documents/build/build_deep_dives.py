@@ -500,12 +500,16 @@ def build_image() -> Path:
     doc.front(
         "This document explains, component by component, the chest X-ray branch built by Malik Muhammad Hassaan in "
         "Malik_Hassaan/image_pipeline (commit 919af88 of 12 Dec 2026), and summarises his three-stage teacher-student run "
-        "of 16 Dec (commit 3c9da40, branch image-pipeline) in Section 7. It is written for the evaluation panel and for the team.",
+        "of 16 Dec (commit 3c9da40, branch image-pipeline) in Section 7. Since 17 Dec that four-class code and the trained "
+        "student are in Malik_Hassaan/image_pipeline and the student runs in the engine; Sections 2 to 6 still describe the "
+        "12 Dec code. It is written for the evaluation panel and for the team.",
         ["The earlier version described a DeiT-shaped encoder with ImageNet initialisation and letterboxing; those "
          "belong to the engine's reference image encoder, not to Hassaan's pipeline. This version describes "
          "Hassaan's own model: a ternary ViT trained from scratch with a square resize.",
          "The first trained model (12 Dec), the tuned thresholds and the per-dataset test findings are included.",
-         "17 Dec: the teacher-student run of 16 Dec added, checked against its results file (comparison.json)."])
+         "17 Dec: the teacher-student run of 16 Dec added, checked against its results file (comparison.json).",
+         "17 Dec (later): Hassaan pushed the trained checkpoints; the student (trained/student_s0_best.pt) runs in the "
+         "engine (TC-S06)."])
 
     doc.h1("2 The branch at a glance")
     doc.p(I["one_line"])
@@ -521,7 +525,7 @@ def build_image() -> Path:
                      "distilled ternary student"),
         ("Validation (12 Dec)", "Macro-F1 0.516 with 21.1 % referred and healthy sensitivity 80.4 % (tuned thresholds)"),
         ("Status", "Teacher and ternary student trained 16 Dec (one seed, macro-F1 0.464 and 0.482); dataset shortcut "
-                   "remains (D-11); checkpoints not in the repository"),
+                   "remains (D-11); trained student in the repository and running in the engine (17 Dec)"),
     ], "X-ray branch in numbers")
     doc.figure("pipe_image_shapes.png", "Tensor shapes from the image to the probabilities", 16)
 
@@ -813,13 +817,14 @@ def build_text() -> Path:
         ["Whole package (deployment configuration)", "9,951,864 (87.9 % ternary)", "3.44 MB (39.82 MB in FP32, "
                                                                                    "11.6x)", ""],
     ], widths=[6.4, 3.6, 3.6, 2.4], caption="Integration package contents", size=9)
-    doc.p("Tests. The engine has 271 automated tests (16 Dec 2026, all passing), including 25 for input quality and "
+    doc.p("Tests. The engine has 272 automated tests (17 Dec 2026, all passing), including 25 for input quality and "
           "referral; system test TC-S01 passes 8 of 8 checks with the new summary.", bold_lead="")
 
     doc.h1("10 Known issues and next steps")
     doc.issues(T["notes"], [
-        ("Load Hassaan's trained X-ray checkpoint into the engine (the trained audio model runs there since 16 Dec) "
-         "and fit the reliability head.", "Open", ""),
+        ("Load Hassaan's trained X-ray checkpoint into the engine (done 17 Dec; the trained audio model runs there "
+         "since 16 Dec).", "Done", ""),
+        ("Fit the reliability heads on the trained branches.", "Open", ""),
         ("Documents written before Oct 2026 still name MIMIC-IV-ED; the data is NHAMCS.", "Open", ""),
     ])
     doc.h1("11 Source files")

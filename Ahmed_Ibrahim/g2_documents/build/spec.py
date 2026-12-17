@@ -11,7 +11,7 @@ from collections import defaultdict
 from pathlib import Path
 
 JUNIT = Path(r"C:/Users/DELL/AppData/Local/Temp/claude/7a0800c8897795a9/28d955af-623b-4a7a-b856-c5b3b6e79583/scratchpad/g2/junit.xml")
-LOCAL_JUNIT = Path(__file__).resolve().parent / "junit_2026-12-16.xml"   # 271 tests; 15 Dec (258), 13 Dec (233), 4 Dec (227) kept
+LOCAL_JUNIT = Path(__file__).resolve().parent / "junit_2026-12-17.xml"   # 272 tests; 16 Dec (271), 15 Dec (258), 13 Dec (233), 4 Dec (227) kept
 
 # ---------------------------------------------------------------------------------------------------------------
 # Functional requirements: id, feature, statement, priority, source, status, verification, automated test prefixes
@@ -430,8 +430,14 @@ CHANGES = [
     ["2026-12-16", "Radiograph branch retrained in three stages: FP32 encoder pre-trained on the 14 ChestX-ray14 "
      "findings, FP32 four-class teacher, ternary student distilled from it; 'Others' is now a learned class; packed "
      "file 1.25 MB (Hassaan's branch image-pipeline).", "The first model had no FP32 teacher, so NFR-03 and NFR-04 "
-     "could not be measured. The engine still runs the 12 Dec pipeline until the new checkpoint is handed over.",
+     "could not be measured.",
      "FR-08, FR-18, NFR-03, NFR-04"],
+    ["2026-12-17", "Hassaan's trained ternary student (16 Dec) is in the repository "
+     "(Malik_Hassaan/image_pipeline/trained) and runs in the engine; the engine follows his four-class pipeline "
+     "(decision by the most probable class, 'Others' mapped to other respiratory); TC-S06 repeated with the three "
+     "trained branch models (272 tests).",
+     "Hassaan pushed the trained checkpoints on 17 Dec; until then the engine used a checkpoint with random weights in "
+     "his format.", "FR-08, FR-09, FR-18"],
 ]
 
 # ---------------------------------------------------------------------------------------------------------------

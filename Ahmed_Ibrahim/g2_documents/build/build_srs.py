@@ -22,7 +22,7 @@ doc.revision_history([
      "input and an answer-or-refer decision with reasons; FR-04 states both resize rules; test counts from the run of "
      "15 Dec (258 tests); defects D-15 to D-17. 16 Dec: glossary extended (class names, radiograph, MVS, packed "
      "size, edge device); hardware constraint states the measured footprint; change log entry for the members' "
-     "pipelines in the engine (271 tests); FR-21 adds the majority rule for averaged inputs; defect D-18. 17 Dec: NFR-03 and NFR-04 updated with the radiograph teacher-student run of 16 Dec; TBD-6 and change log updated. Feature descriptions of Section 4 expanded (priority, rationale, referral step).", "1.4"],
+     "pipelines in the engine (271 tests); FR-21 adds the majority rule for averaged inputs; defect D-18. 17 Dec: NFR-03 and NFR-04 updated with the radiograph teacher-student run of 16 Dec; TBD-6 and change log updated. Feature descriptions of Section 4 expanded (priority, rationale, referral step). 17 Dec (later): change log entry for the trained radiograph student in the engine.", "1.4"],
 ])
 doc.review_table()
 doc.start_body()

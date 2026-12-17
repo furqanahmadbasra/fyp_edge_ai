@@ -13,7 +13,7 @@ Appendix B (TBD items), SRS Appendix C (change log).
 |---|---|---|---|---|
 | M1 | Proposal, dataset access, label ontology | Sem 7, Weeks 1-4 | Done | Proposal defended; `data/ontology.py` and its tests |
 | M2 | FP32 teachers and baselines; ternary encoders | Sem 7, Weeks 5-12 | Text done (13 Dec); audio done (9 Dec); radiograph teacher and ternary student (16 Dec, one seed; branch `image-pipeline`) | `runs_clean_2026_12_13/`, audio pipeline outputs, `Malik_Hassaan/image_pipeline/results/` |
-| M3 | MVS; SRS, SDS, Test Plan; repository | Sem 7, Weeks 13-17 | Documents done; interface tested (TC-S01, 14 Dec); members' pipelines run in the engine (TC-S06, 16 Dec); trained audio file in the repository and running (16 Dec); radiograph file still to be handed over | `Mid_Defense/`, `g2_documents/evidence/` |
+| M3 | MVS; SRS, SDS, Test Plan; repository | Sem 7, Weeks 13-17 | Documents done; interface tested (TC-S01, 14 Dec); members' pipelines run in the engine (TC-S06, 16 Dec); trained audio file (16 Dec) and trained radiograph student (17 Dec) in the repository and running in the engine | `Mid_Defense/`, `g2_documents/evidence/` |
 | M4 | Alignment, reliability heads, fusion | Sem 8, Weeks 1-8 | Implemented and tested; training pending | `tests/test_fusion_and_system.py` |
 | M5 | Evaluation, CPU benchmarking, application | Sem 8, Weeks 9-11 | Benchmark and interface implemented | TC-P01 to TC-P05 |
 | M6 | Industrial evaluation | Sem 8, Week 12 | Not started | - |
@@ -24,7 +24,7 @@ Appendix B (TBD items), SRS Appendix C (change log).
 | # | Item | Type | Owner | Due | Linked IDs | State |
 |---|---|---|---|---|---|---|
 | 1 | Hand over the trained audio file `best_ternary_1_58bit_audio_encoder_packed.pt` (0.438 MB) | Integration | Furqan | Before the Mid Defense | M3, TC-S06 | Done (committed 16 Dec; runs in the engine, TC-S06) |
-| 2 | Hand over the trained radiograph checkpoint `image_best.pt` on the team Drive | Integration | Hassaan | Before the Mid Defense | M3, TC-S06 | Open |
+| 2 | Hand over the trained radiograph checkpoint `image_best.pt` on the team Drive | Integration | Hassaan | Before the Mid Defense | M3, TC-S06 | Done (pushed 17 Dec; runs in the engine, TC-S06) |
 | 3 | Run the interface with `--members` and the three trained files; repeat TC-S01 and TC-P02 | Test | All | Mid Defense, Weeks 14-15 | TC-S01, TC-P02 | Open |
 | 4 | D-16: align the plug-and-play audio preprocessing with training (band-pass order, loudness) | Defect | Furqan | Mid Defense | D-16, FR-02 | Open |
 | 5 | D-17: choose the audio referral cut-off on the validation folds, report once on test | Defect | Furqan | Mid Defense | D-17, FR-21 | Open |

@@ -1,11 +1,11 @@
 {
-  "prediction": "normal",
-  "confidence": 0.428230722228686,
+  "prediction": "pneumonia",
+  "confidence": 0.3192232041358948,
   "probabilities": {
-    "normal": 0.428230722228686,
-    "pneumonia": 0.3423422464529673,
-    "copd": 0.1978927072286606,
-    "other_respiratory": 0.031534346441427864
+    "normal": 0.3094752326409022,
+    "pneumonia": 0.3192232041358948,
+    "copd": 0.31396035019556684,
+    "other_respiratory": 0.05734121551116308
   },
   "modalities_used": [
     "audio",
@@ -20,10 +20,10 @@
       "other_respiratory": 0.0
     },
     "image": {
-      "normal": 0.4624396562576294,
-      "pneumonia": 0.35584893822669983,
-      "copd": 0.18171145021915436,
-      "other_respiratory": 0.0
+      "normal": 0.10617318749427795,
+      "pneumonia": 0.2864918112754822,
+      "copd": 0.529914379119873,
+      "other_respiratory": 0.07742060720920563
     },
     "text": {
       "normal": 0.04575251042842865,
@@ -38,10 +38,10 @@
     "text": 0.3333333333333333
   },
   "conflict_warning": false,
-  "latency_ms": 219.87670000089565,
+  "latency_ms": 254.89780000134488,
   "decision": "refer",
   "referral_reasons": [
-    "after averaging the inputs no class reaches 0.50 (top: normal 0.43)"
+    "after averaging the inputs no class reaches 0.50 (top: pneumonia 0.32)"
   ],
   "input_quality": {
     "audio": {

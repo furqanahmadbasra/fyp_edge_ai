@@ -296,10 +296,11 @@ IMAGE = {
         "16 December, branch image-pipeline: the same ViT trained in three stages (ChestX-ray14 pre-training, FP32 "
         "four-class teacher, distilled ternary student). On 26,650 test images, one seed: student macro-F1 0.482 vs "
         "teacher 0.464; pneumonia 97.7 % on Kermany children but 6 of 285 on ChestX-ray14 adults, so the shortcut "
-        "remains (D-11). That checkpoint is not in the repository yet.",
+        "remains (D-11). Since 17 December this code and the trained student are in the repository and the student "
+        "runs in the engine.",
         "The healthy threshold (0.35) is the lowest, against the design rule that a wrong 'healthy' is the "
         "costliest error.",
-        "Training-split counts, the training log and the checkpoint are not in the repository.",
+        "Training-split counts and the training log of the 12 Dec model are not in the repository.",
     ],
 }
 

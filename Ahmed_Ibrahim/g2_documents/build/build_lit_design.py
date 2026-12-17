@@ -395,7 +395,7 @@ doc.contents()
 doc.revision_history([
     ["Team Ternary-Diagnostic", "2026-12-16", "First version: every pipeline step linked to the papers behind it, what "
      "we took, what we did not take and why, and a comparison of the alternatives we measured. Same day, after "
-     "Furqan's audit: the log-Mel/SincNet comparison shows the from-scratch results of both backbones. 17 Dec: X-ray rows updated with the teacher-student run of 16 Dec.", "1.0"],
+     "Furqan's audit: the log-Mel/SincNet comparison shows the from-scratch results of both backbones. 17 Dec: X-ray rows updated with the teacher-student run of 16 Dec. The trained X-ray student runs in the engine (17 Dec).", "1.0"],
 ])
 doc.review_table()
 doc.start_body()
@@ -444,8 +444,8 @@ doc.bullets([
     "precision.",
     "**Missing inputs.** The missing-modality and unpaired-learning papers leave test-time missing inputs open; our "
     "set fusion and RQ2 address exactly that.",
-    "**Still to do.** Removing the X-ray dataset shortcut (D-11), loading the trained X-ray model into the engine (the trained "
-    "audio model runs there since 16 December), "
+    "**Still to do.** Removing the X-ray dataset shortcut (D-11) (the trained audio and X-ray models run in the engine "
+    "since 16 and 17 December), "
     "learned fusion, and a ternary CPU kernel for speed.",
 ])
 used = [REFS[n - 1] for n in _order]

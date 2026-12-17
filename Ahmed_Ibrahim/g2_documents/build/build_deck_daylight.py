@@ -620,10 +620,10 @@ ch += "".join(f'<div class="vline" style="left:52px;top:{116 + i * 146}px"></div
 squares = "".join(f'<i class="{c}">{t}</i>' for c, t in [("fx", "✓")] * 12 + [("mi", "~"), ("mi", "~")] + [("op", "!")] * 4)
 add(f"""
 <div class="abs dark" style="left:120px;top:80px;width:440px;height:860px;padding:56px 50px">
-  <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 16 Dec 2026</div>
-  <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">271</div><div class="lab soft-t">automated tests</div></div>
+  <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 17 Dec 2026</div>
+  <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">272</div><div class="lab soft-t">automated tests</div></div>
   <div class="reveal" style="margin-top:40px"><div class="big mint-l" style="font-size:150px">0</div><div class="lab soft-t">failures</div></div>
-  <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">70 s</div><div class="lab soft-t">full run on a laptop</div></div>
+  <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">73 s</div><div class="lab soft-t">full run on a laptop</div></div>
   <div class="reveal" style="margin-top:34px;font-size:20px;line-height:1.45;color:var(--cream);font-weight:600">Four levels: unit, integration, system, evaluation</div></div>
 {head("Test strategy and traceability", "Every requirement traces to a <em>test case, a test and a result</em>", x=640, w=1160, size=72)}
 <div class="abs" style="left:640px;top:350px;width:740px;height:560px">{ch}</div>
@@ -646,13 +646,13 @@ add(f"""
 # ================================================================ 14 MVS
 works = ["All 7 input combinations, from WAV, PNG, JPEG and typed vital signs to the report, on a CPU",
          "Riskiest idea proven on two branches: ternary text within 1.1 points of its teacher; ternary audio matches its teacher",
-         "The members' own audio and X-ray pipelines run inside the engine, averaged with text; Furqan's trained audio file included (16 Dec, 13 tests)",
+         "The members' own audio and X-ray pipelines run inside the engine, averaged with text; the trained audio and X-ray files included (16 and 17 Dec, 14 tests)",
          "Size, latency, memory and offline targets met"]
 wk_html = "".join(f'<div class="reveal" style="display:flex;gap:22px;margin-bottom:30px;align-items:flex-start"><span class="dot M">✓</span>'
                   f'<p style="font-size:27px;line-height:1.4;color:var(--ink)">{w}</p></div>' for w in works)
 steps = [("Text (13 Dec), audio (9 Dec) and X-ray (16 Dec) trained", "Done", "M"),
          ("Members' pipelines in the engine, averaged (--members)", "Done", "M"),
-         ("Trained audio file runs in the engine (16 Dec); X-ray file next", "Half", "S"),
+         ("Trained audio (16 Dec) and X-ray (17 Dec) files run in the engine", "Done", "M"),
          ("Local interface on 127.0.0.1, tested with the text package", "Done", "M"),
          ("All 7 combinations + empty request: 8/8 (14 Dec); repeat with Wi-Fi off", "Tested", "M")]
 stp = "".join(f"""<div class="reveal" style="display:flex;align-items:center;gap:22px;padding:20px 0;border-top:{'0' if i == 0 else '1px solid rgba(255,255,255,.12)'}">
@@ -664,14 +664,15 @@ add(f"""
 {sim_btn(120, 834, 640)}
 <div class="abs dark" style="left:1000px;top:80px;width:800px;height:860px;padding:56px 60px">
   <div class="kicker reveal" style="color:var(--soft)"><i></i>Path to the live demonstration</div>
-  <div class="serif reveal" style="font-size:62px;margin:18px 0 26px;line-height:1.05">Five steps, <em class="sun-l">three done in code</em></div>{stp}</div>
+  <div class="serif reveal" style="font-size:62px;margin:18px 0 26px;line-height:1.05">Five steps, <em class="sun-l">four done in code</em></div>{stp}</div>
 {src("MVS as defined in the proposal: three quantized encoders, each giving its own diagnosis, combined by averaging, offline in a local interface.", w=820)}
 {foot(14, [0, 1, 2])}
 """, "Presenter: Ahmed. The full inference path already runs end to end from real file formats, for all seven "
      "combinations of inputs. The riskiest idea, a ternary encoder that keeps its teacher's accuracy, is proven on the "
      "text branch. Since 16 December the engine also runs Furqan's audio pipeline and Hassaan's X-ray pipeline "
-     "unchanged and averages them with the text branch; thirteen automated tests check that. Furqan's trained audio "
-     "file is in the repository and runs in the engine; what remains is Hassaan's trained X-ray file.")
+     "unchanged and averages them with the text branch; fourteen automated tests check that. Furqan's trained audio "
+     "file and, since 17 December, Hassaan's trained X-ray student are in the repository and run in the engine, so "
+     "all three branches now run with trained models.")
 
 # ================================================================ 15 risks
 risks = [("Ternary audio state-space model loses accuracy", "8-bit step-size and state projections; plain Mamba scan; full precision [21]",
@@ -744,7 +745,7 @@ team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 
           "Teacher and distilled ternary student, 1.25 MB (16 Dec)"],
          [("M1", "ChestX-ray14, Kermany, TBX11K manifests"), ("M2", "X-ray teacher and ternary student", "lead"),
           ("M3", "X-ray pipeline report")]),
-        ("AI", "Ahmed Ibrahim", "Text branch and integration", "102 commits · 24 Nov to 17 Dec", "M",
+        ("AI", "Ahmed Ibrahim", "Text branch and integration", "103 commits · 24 Nov to 17 Dec", "M",
          ["NHAMCS cohort, tokenizer, teacher and ternary student",
           "Audio encoder code (SincNet, state-space) with Furqan",
           "Quantization, fusion, export, engine"],
@@ -769,7 +770,7 @@ add(f"""
      "because members commit at different granularity; the files and features listed are the substance.")
 
 # ================================================================ 18 semester 8
-nxt = [("01", "Train", "X-ray: remove the dataset shortcut, more seeds, checkpoint into the engine; agree the pneumonia operating point", [1]),
+nxt = [("01", "Train", "X-ray: remove the dataset shortcut, more seeds; agree the pneumonia operating point", [1]),
        ("02", "Fuse", "Learn reliability-weighted fusion on pseudo-sets", [0, 2]),
        ("03", "Test", "All 7 input subsets against concatenation and a product of experts; leave-one-dataset-out", [2]),
        ("04", "Validate", "Clinician review of the report, live offline demo, final report", [0, 1, 2])]
@@ -799,7 +800,7 @@ cc = "".join(f"""<div class="reveal" style="display:flex;gap:28px;margin-bottom:
 <div><div class="ct" style="font-size:44px">{t}</div><p class="cx" style="font-size:25px;margin-top:6px;color:var(--body)">{b}</p></div></div>"""
              for n, t, b, c in concl)
 docs = ["SRS and Literature Review v1.4", "System Design Specification v1.4", "Test Plan v1.4", "Baseline Verification and MVS Report v1.4",
-        "GitHub repository, 271 tests"]
+        "GitHub repository, 272 tests"]
 add(f"""
 {head("Conclusions", "One gap, two questions, and a <em>working system</em> on the way to answering both", w=1020, size=72)}
 <div class="abs" style="left:120px;top:400px;width:1000px">{cc}</div>
@@ -1008,7 +1009,7 @@ MAIN_NOTES = {
         f"1.58-bit branches take {_packed:.2f} MB against {_fp32:.0f} MB in full precision. Peak memory is {_peak:.0f} MB, "
         f"{EDGE_BASELINE_MB:.0f} MB of which is Python and PyTorch. Honest limit: without a ternary kernel, 1.58-bit "
         "saves size, not time; the speed-up is Semester 8 work (backup slide).",
-    15: "[65 s] Test strategy: four levels, unit, integration, system and evaluation. 271 automated tests, 0 failures, about 70 "
+    15: "[65 s] Test strategy: four levels, unit, integration, system and evaluation. 272 automated tests, 0 failures, about 73 "
         "seconds on a laptop. Every test is mapped to a requirement ID and the Test Plan tables are generated from the "
         "JUnit report, so they cannot drift from the code. The chain shows one example, the offline requirement. All 37 "
         "requirements map to test cases with pass/fail criteria; the coverage matrix is Test Plan Section 7. Eighteen "

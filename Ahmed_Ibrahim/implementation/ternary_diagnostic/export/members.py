@@ -5,13 +5,13 @@ the MVS rule of the proposal (average the class probabilities of the available b
 
 * lung sound -> Furqan's `TernaryAudioPredictor` (audio_inference.py: 4 kHz resampling, 100-1,950 Hz band-pass,
   5 s chunks, log-mel front end, 1.58-bit Mamba student, temperature scaling, his "refer to doctor" gate);
-* radiograph -> Hassaan's `ImagePipeline` (pipeline.py: steps 1-6, quality flags, CLAHE, ternary ViT, his
-  validation-tuned class thresholds, "Others" when unsure);
+* radiograph -> Hassaan's `ImagePipeline` (pipeline.py: steps 1-6, quality flags, CLAHE, ternary ViT student of
+  16 Dec, four classes Healthy, COPD, Pneumonia, Others, decision by the highest probability);
 * triage record -> the text branch of an engine package (`DiagnosisEngine`, trained clinical text student).
 
 It returns the same `DiagnosisResult` as `DiagnosisEngine`, so the command line and the local interface use either.
-Class names are mapped into the engine order (normal, pneumonia, copd, other_respiratory, FR-18): the audio and
-radiograph branches predict three classes and give 0 to other_respiratory.
+Class names are mapped into the engine order (normal, pneumonia, copd, other_respiratory, FR-18): the audio branch
+predicts three classes and gives 0 to other_respiratory; the radiograph's "Others" maps to other_respiratory.
 
 A case is referred (FR-14) when any branch's own safety rule refers it, when an input fails the engine's quality
 check (FR-15), or when two confident branches disagree (conflict rule, as in models/fusion/set_fusion.py).
@@ -35,10 +35,13 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 AUDIO_DIR = (REPO_ROOT / "Furqan_Basra/project_fyp/audio_pipeline/final_organized_ipynb_pipelines/"
              "outputs_of_those_ipynb_files/actual_usage_plug_and_play")
 IMAGE_DIR = REPO_ROOT / "Malik_Hassaan" / "image_pipeline"
+TRAINED_IMAGE = IMAGE_DIR / "trained" / "student_s0_best.pt"   # Hassaan's ternary student, 16 Dec, seed 0
+TRAINED_AUDIO = (AUDIO_DIR.parent / "outputs_our_fyp_pipline" / "stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59"
+                 / "best_ternary_1_58bit_audio_encoder_packed.pt")
 
 # Members' class names -> engine class names
 MEMBER_TO_ENGINE = {"Healthy": "normal", "COPD": "copd", "Pneumonia": "pneumonia", "Others": "other_respiratory"}
-IMAGE_CLASSES = ("Healthy", "COPD", "Pneumonia")   # order of Hassaan's three probabilities
+IMAGE_CLASSES = ("Healthy", "COPD", "Pneumonia", "Others")   # order of Hassaan's four probabilities (his common.py)
 CONFLICT_THRESHOLD = 0.7                            # FusionConfig.conflict_threshold
 MAJORITY = 0.5                                      # averaged inputs: refer when no class reaches half
 MIN_AUDIO_SECONDS = 5.0                             # one chunk of Furqan's pipeline
@@ -149,19 +152,19 @@ def _run_from_step2(pipe, gray: np.ndarray) -> dict:
     from common import OTHERS
     from step2_quality.quality import quality_flags
     from step3_preprocess.preprocess import preprocess
-    from step5_decision.decision import decide
+    from step5_decision.decision import decide_argmax
     from step6_output.output import build_result, to_dict
 
     quality = quality_flags(gray)
     if not quality["usable"]:
-        return to_dict(build_result(z=[0.0] * pipe.model.encoder.proj.out_features, probs3=[1 / 3, 1 / 3, 1 / 3],
+        return to_dict(build_result(z=[0.0] * pipe.model.encoder.proj.out_features, probs=[0.25, 0.25, 0.25, 0.25],
                                     ood_score=0.0, decision=OTHERS, reason="poor_quality", quality=quality))
     with torch.no_grad():
         x = torch.from_numpy(preprocess(gray)).unsqueeze(0).to(pipe.device)
         z, logits = pipe.model(x)
-        probs3 = torch.softmax(logits, dim=1)[0].cpu().numpy()
-    decision, reason = decide(probs3, 0.0, pipe.thresholds)
-    return to_dict(build_result(z[0].cpu().numpy(), probs3, 0.0, decision, reason, quality))
+        probs = torch.softmax(logits, dim=1)[0].cpu().numpy()
+    decision, reason = decide_argmax(probs)
+    return to_dict(build_result(z[0].cpu().numpy(), probs, 0.0, decision, reason, quality))
 
 
 class MemberPipelineEngine:
@@ -179,7 +182,8 @@ class MemberPipelineEngine:
                          text_package: str | Path | None = None, device: str = "cpu",
                          audio_temperature: float | None = None) -> MemberPipelineEngine:
         """audio_checkpoint: Furqan's packed ternary file (best_ternary_1_58bit_audio_encoder_packed.pt).
-        image_checkpoint: Hassaan's checkpoint (dict with num_classes, emb_dim, encoder_kwargs, state_dict).
+        image_checkpoint: Hassaan's four-class checkpoint (dict with num_classes, emb_dim, encoder_kwargs, state_dict),
+            e.g. TRAINED_IMAGE.
         text_package: an engine package whose text branch is the trained student (tools/build_demo_package.py)."""
         add_member_paths()
         audio = image = text = None
@@ -189,13 +193,9 @@ class MemberPipelineEngine:
 
             audio = TernaryAudioPredictor(audio_checkpoint, device=device, temperature=audio_temperature)
         if image_checkpoint is not None:
-            import yaml
             from pipeline import ImagePipeline
-            from step5_decision.decision import load_thresholds
 
-            cfg = yaml.safe_load((IMAGE_DIR / "configs" / "image_config.yaml").read_text())
-            thresholds, _ = load_thresholds(cfg["thresholds"])   # his validation-tuned thresholds when present
-            image = ImagePipeline(str(image_checkpoint), thresholds, device=device)
+            image = ImagePipeline(str(image_checkpoint), device=device)
         if text_package is not None:
             text = DiagnosisEngine.from_package(text_package, device)
         if audio is None and image is None and text is None:
@@ -239,12 +239,8 @@ class MemberPipelineEngine:
             out = _run_from_step2(self.image, gray)           # same steps 2-6 on an array: nothing written to disk
         report = check_image(gray, spread)
         probs = dict(zip(IMAGE_CLASSES, out["probs"]))
-        reasons = []
-        if out["decision_name"] == "Others":
-            why = {"poor_quality": "the radiograph failed its quality flags",
-                   "low_confidence": "the top probability is below its tuned class threshold",
-                   "ood": "the radiograph is out of distribution"}.get(out["reason"], out["reason"])
-            reasons.append(f"radiograph pipeline: {why}")
+        # Four-class mode: "Others" is a real class (other findings), so only an unusable image is referred here.
+        reasons = ["radiograph pipeline: the radiograph failed its quality flags"] if out["reason"] == "poor_quality" else []
         return to_engine_order(probs), reasons, report
 
     def _text(self, record: TriageRecord) -> tuple[dict[str, float], list[str], InputQuality] | None:

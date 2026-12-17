@@ -2,12 +2,11 @@
 
     python g2_documents/evidence/tc_s06/run_tc_s06.py
 
-What runs: Furqan's TernaryAudioPredictor with his trained 0.438 MB checkpoint (committed by him on 16 Dec), Hassaan's
-ImagePipeline, unchanged, and the trained text student (runs_clean_2026_12_13/.../s_v2_nolayer). Hassaan's trained
-radiograph file is not in the repository yet, so this run writes a radiograph checkpoint with random weights in
-exactly his file format: the radiograph probabilities carry no clinical meaning. The recording and radiograph are
-synthetic test files, so the run shows the integration (loading, preprocessing, class mapping, averaging, referral),
-not accuracy.
+What runs: the three trained models. Furqan's TernaryAudioPredictor with his trained 0.438 MB checkpoint (committed by
+him on 16 Dec), Hassaan's four-class ImagePipeline, unchanged, with his trained ternary student (16 Dec, pushed on
+17 Dec, Malik_Hassaan/image_pipeline/trained/student_s0_best.pt), and the trained text student
+(runs_clean_2026_12_13/.../s_v2_nolayer). The recording and radiograph are synthetic test files, so the run shows the
+integration (loading, preprocessing, class mapping, averaging, referral), not accuracy.
 
 A second part feeds five sounds that are not lung sounds (noise, a tone, near silence) to the trained audio model
 alone and records whether it answers or refers (defect D-18).
@@ -30,7 +29,7 @@ IMPL = HERE.parents[2] / "implementation"
 TEXT_CKPT = HERE.parents[2] / "runs_clean_2026_12_13/results/s_v2_nolayer/checkpoints/students/text.pt"
 sys.path.insert(0, str(IMPL))
 
-from ternary_diagnostic.export.members import (AUDIO_DIR, IMAGE_DIR, REPO_ROOT,  # noqa: E402
+from ternary_diagnostic.export.members import (AUDIO_DIR, IMAGE_DIR, REPO_ROOT, TRAINED_IMAGE,  # noqa: E402
                                                MemberPipelineEngine, add_member_paths,
                                                install_torchaudio_stand_in)
 
@@ -67,16 +66,13 @@ def ood_probe() -> list[dict]:
 def main() -> None:
     add_member_paths()
     install_torchaudio_stand_in()
-    from step4_encoder.model import ImageBranch
 
     torch.manual_seed(0)
     rng = np.random.default_rng(0)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         audio_ckpt = AUDIO_CKPT
-        image_ckpt = tmp / "image_best.pt"
-        torch.save({"num_classes": 3, "emb_dim": 256, "encoder_kwargs": {},
-                    "state_dict": ImageBranch(num_classes=3, emb_dim=256).state_dict()}, image_ckpt)
+        image_ckpt = TRAINED_IMAGE   # Hassaan's trained ternary student (16 Dec), handed over on 17 Dec
         text_pkg = tmp / "text.pt"
         subprocess.run([sys.executable, str(IMPL / "tools/build_demo_package.py"), str(TEXT_CKPT), str(text_pkg)],
                        check=True, cwd=IMPL, capture_output=True)
@@ -100,13 +96,13 @@ def main() -> None:
     probe = ood_probe()
     (HERE / "ood_probe.json").write_text(json.dumps(probe, indent=2), encoding="utf-8")
     (HERE / "run.json").write_text(json.dumps({
-        "date": "2026-12-16",
+        "date": "2026-12-17",
         "command": "python -m ternary_diagnostic " + " ".join(a if not a.endswith((".pt", ".wav", ".png")) else
                                                               "<" + Path(a).name + ">" for a in argv),
         "audio_branch": f"Furqan's TernaryAudioPredictor ({AUDIO_DIR.relative_to(HERE.parents[3]).as_posix()}), "
                         "his trained 0.438 MB packed checkpoint (stage5b_part2 ... 2026_12_09_09_59)",
-        "image_branch": f"Hassaan's ImagePipeline ({IMAGE_DIR.relative_to(HERE.parents[3]).as_posix()}), random "
-                        "weights in his checkpoint format, his tuned thresholds",
+        "image_branch": f"Hassaan's ImagePipeline ({IMAGE_DIR.relative_to(HERE.parents[3]).as_posix()}), his "
+                        "trained four-class ternary student (trained/student_s0_best.pt, 16 Dec, seed 0)",
         "text_branch": "trained text student, runs_clean_2026_12_13/results/s_v2_nolayer",
         "inputs": "synthetic 20 s recording at 8 kHz; synthetic 1024 x 1024 radiograph; typed triage record",
         "ood_probe": "five non-lung sounds, 10 s at 4 kHz, through the trained audio model alone (ood_probe.json)",

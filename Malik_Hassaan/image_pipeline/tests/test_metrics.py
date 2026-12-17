@@ -24,6 +24,20 @@ class MetricsTests(unittest.TestCase):
         self.assertAlmostEqual(r["referral_rate"], 1 / 6)
         self.assertAlmostEqual(r["accuracy_on_kept"], 0.8)
 
+    def test_two_macro_f1_numbers_are_different_things(self):
+        # Others is class 3 and is predicted correctly here: only the 4-class number sees it.
+        r = report([0, 1, 2, 3, 3], [0, 1, 2, 3, 0])
+        self.assertAlmostEqual(r["macro_f1_disease"], (2 / 3 + 1.0 + 1.0) / 3, places=4)
+        self.assertAlmostEqual(r["macro_f1_4class"], (2 / 3 + 1.0 + 1.0 + 2 / 3) / 4, places=4)
+        self.assertAlmostEqual(r["predicted_others_rate"], 0.2)
+
+    def test_auroc_one_vs_rest(self):
+        import numpy as np
+        y = [0, 0, 1, 1, 2, 2, 3, 3]
+        probs = np.eye(4)[y] * 0.8 + 0.05
+        r = report(y, probs.argmax(1), probs)
+        self.assertTrue(all(abs(v - 1.0) < 1e-9 for v in r["auroc"].values()))
+
     def test_macro_f1(self):
         r = report(self.Y, self.D)
         self.assertAlmostEqual(r["macro_f1_disease"], (0.5 + 1.0 + 2 * 0.5 / 1.5) / 3, places=4)

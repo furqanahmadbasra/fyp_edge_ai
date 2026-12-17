@@ -33,25 +33,5 @@ class Step5Decision(unittest.TestCase):
             decide([0.5, 0.5], 0.1, THR)
 
 
-class LoadThresholds(unittest.TestCase):
-    def test_tuned_file_overrides_config_placeholders(self):
-        import json
-        import tempfile
-        from pathlib import Path
-
-        from step5_decision.decision import load_thresholds
-        path = Path(tempfile.mkdtemp()) / "tuned.json"
-        path.write_text(json.dumps({"class": [0.35, 0.65, 0.85]}))
-        thr, source = load_thresholds({"ood": None, "class": [0.9, 0.7, 0.7]}, path)
-        self.assertEqual(thr, {"ood": None, "class": [0.35, 0.65, 0.85]})
-        self.assertEqual(source, str(path))
-
-    def test_config_used_when_no_tuned_file(self):
-        from step5_decision.decision import load_thresholds
-        thr, source = load_thresholds({"ood": 0.5, "class": [0.9, 0.7, 0.7]}, tuned_path=None)
-        self.assertEqual(thr, {"ood": 0.5, "class": [0.9, 0.7, 0.7]})
-        self.assertIn("placeholders", source)
-
-
 if __name__ == "__main__":
     unittest.main()

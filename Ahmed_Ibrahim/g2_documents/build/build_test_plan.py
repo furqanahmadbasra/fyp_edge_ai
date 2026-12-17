@@ -83,7 +83,7 @@ doc.revision_history([
      "defects D-15 to D-17; TC-P05 edge footprint of the members' pipelines on the team laptop (Section 6.2). 16 Dec: "
      "TC-S06, the members' pipelines run end to end in the engine, repeated with Furqan's trained audio file "
      "(271 tests); defect D-18; superseded 16 kHz runs marked (Table 14); audio comparison models added; TC-E07 "
-     "run for audio. 17 Dec: radiograph teacher-student results of 16 Dec (Table of TC-E03, verified against the results file); D-10 closed; D-11 evidence updated.", "1.4"],
+     "run for audio. 17 Dec: radiograph teacher-student results of 16 Dec (Table of TC-E03, verified against the results file); D-10 closed; D-11 evidence updated. 17 Dec (later): TC-S06 re-run with Hassaan's trained radiograph student (14 tests; 272 in total).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -209,8 +209,8 @@ nfr_tc = [
     ["TC-S05", "NFR-11", "Run the full suite on Linux (Colab).", "All tests pass.", "Planned"],
     ["TC-S06", "FR-01, FR-08, FR-09, FR-14, FR-18, FR-21, NFR-08", "Run the members' own pipelines in the engine "
      "(MemberPipelineEngine, --members): Furqan's audio predictor with his trained 0.438 MB checkpoint and "
-     "Hassaan's radiograph pipeline (checkpoint with random weights in his format), both unchanged, plus the text "
-     "package; files and in-memory inputs; an unusable radiograph; an empty request; five non-lung sounds (13 "
+     "Hassaan's four-class radiograph pipeline with his trained ternary student (17 Dec), both unchanged, plus the "
+     "trained text package; files and in-memory inputs; an unusable radiograph; an empty request; five non-lung sounds (14 "
      "automated tests).", "Branch outputs equal the members' own outputs, mapped to the engine class order; the "
      "result is their average; referral follows each branch's own rule, the quality check, the conflict rule and "
      "the majority rule; nothing written to disk.", "Pass (16 Dec, 13 of 13; log: g2_documents/evidence/tc_s06/); "
@@ -282,8 +282,8 @@ doc.p("Tables 10 and 11 were measured on 4 December with the integration package
       "own preprocessing and model, in the form in which it is deployed, on a team laptop. The laptop is the target "
       "device class of the project: a CPU-only consumer computer that works offline. Latency and memory depend on the "
       "architecture and the input size, not on the weight values, so the audio and radiograph models were timed with "
-      "random weights (the trained checkpoints were not yet in the repository); the text branch used the trained "
-      "student.",
+      "random weights (the trained checkpoints were not yet in the repository on 15 December); the text branch used "
+      "the trained student.",
       bold_lead="Edge footprint of the members' pipelines (TC-P05).")
 doc.table(EDGE_HEADERS, EDGE_ROWS, widths=[3.4, 1.9, 1.4, 1.4, 1.9, 2.2, 2.2, 1.6],
           caption=f"Edge footprint on the team laptop ({EDGE_DEVICE}; TC-P05)", size=7.5)

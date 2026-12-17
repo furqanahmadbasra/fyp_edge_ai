@@ -25,7 +25,7 @@ doc.revision_history([
      "measured on the team laptop (Section 5.6). 16 Dec: the members' pipelines run in the engine "
      "(MemberPipelineEngine, component C7, Sections 5.11.4 and 10); after Furqan's audit: distillation weights per "
      "stage (5.3.1), BRACETS in Table 5, audio trade-off in Section 8, C12 traced to FR-21, NFR-02, NFR-06; "
-     "Furqan's trained audio file runs in the engine. 17 Dec: radiograph teacher-student run of 16 Dec (Section 5.3.2, decisions, MVS table). Diagrams of Sections 3.3, 3.4, 4.1, 4.2 and 5.1 explained in full; data model figure redrawn.", "1.4"],
+     "Furqan's trained audio file runs in the engine. 17 Dec: radiograph teacher-student run of 16 Dec (Section 5.3.2, decisions, MVS table). Diagrams of Sections 3.3, 3.4, 4.1, 4.2 and 5.1 explained in full; data model figure redrawn. Hassaan's trained radiograph student runs in the engine (17 Dec).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -343,8 +343,8 @@ doc.p("In his branch (image-pipeline) the same ViT is trained in three stages: t
       "a learned class, and the decision is the most probable class), and the ternary student starts from the teacher, "
       "switches to ternary weights over three rounds and learns from the labels and the teacher (weights 0.5 and 0.5, "
       "temperature 2). The packed file holds the ternary weights at 2 bits and the rest at 16 bits: 1.25 MB, 11.8 times "
-      "smaller than FP32. Results and limits are in the Test Plan (TC-E03, D-11). The engine runs the 12 December pipeline "
-      "until this checkpoint is handed over.", bold_lead="Teacher-student run of 16 December.")
+      "smaller than FP32. Results and limits are in the Test Plan (TC-E03, D-11). Since 17 December this code and the trained "
+      "student are in Malik_Hassaan/image_pipeline, and the student runs in the engine (TC-S06).", bold_lead="Teacher-student run of 16 December.")
 doc.p("The target design, which addresses the "
       "weaknesses of training a small ViT from scratch:", bold_lead="Reference encoder in the integration package (C3, not trained).")
 doc.p("The radiograph is enhanced with CLAHE [47] and letterboxed to 224 x 224. A 16 x 16 patch embedding (INT8) feeds "
@@ -473,14 +473,14 @@ doc.p("The engine receives whatever inputs the clinic has and runs the seven ste
       "encoders are loaded into the package (Section 10).")
 doc.p("A second engine, MemberPipelineEngine (export/members.py, 16 December 2026), runs the members' own code without "
       "changing it: the recording goes through Furqan Ahmad Basra's TernaryAudioPredictor (C12) and the radiograph "
-      "through Malik Muhammad Hassaan's ImagePipeline with his validation-tuned thresholds (C13); the triage record "
+      "through Malik Muhammad Hassaan's four-class ImagePipeline (C13); the triage record "
       "goes through the text branch of the package. Each branch's classes are mapped into the engine order (FR-18), "
       "the available branches are averaged, which is the MVS rule of the proposal, and the case is referred when a "
       "branch's own safety rule refers it, an input fails the quality check, two confident branches disagree or no "
       "class reaches half of the averaged probability. It returns the same result report, so the interface and the "
-      "command line use it with the option --members. TC-S06 tests it end to end with Furqan's trained 0.438 MB "
-      "checkpoint (in the repository since 16 December) and a radiograph checkpoint in Hassaan's file format; a probe "
-      "with non-lung sounds found defect D-18.",
+      "command line use it with the option --members. TC-S06 tests it end to end with the three trained "
+      "models: Furqan's 0.438 MB audio checkpoint (in the repository since 16 December), Hassaan's ternary radiograph "
+      "student (since 17 December) and the text student; a probe with non-lung sounds found defect D-18.",
       bold_lead="Members' pipelines in the engine.")
 doc.figure("pipe_engine_runtime.png", "Integration engine: run-time steps from inputs to the answer or referral", 16.0)
 doc.table(["#", "Step", "What happens", "Code"],
@@ -675,8 +675,8 @@ doc.table(["Part", "Implemented", "Trained / measured", "Plan"], [
      "TC-S06); add a lung-sound check (D-18)"],
     ["Audio reference encoder (C2)", "Yes", "No (fallback)", "Kept for comparison"],
     ["Radiograph branch (C13)", "Yes", "First model (12 Dec); teacher and ternary student (16 Dec, one seed, branch image-pipeline)",
-     "Runs in the engine unchanged through MemberPipelineEngine with the tuned thresholds (TC-S06); hand over the 16 Dec "
-     "checkpoint; remove the dataset shortcut (D-11)"],
+     "Trained student in the repository (17 Dec); runs in the engine unchanged through MemberPipelineEngine (TC-S06); "
+     "remove the dataset shortcut (D-11)"],
     ["Integration, fusion, engine, interface (C6, C7)", "Yes", "Runs end to end with any input combination (random and "
      "partly trained weights); interface test TC-S01 passed on 14 Dec (8 of 8 cases); the members' pipelines run end "
      "to end in the engine with the MVS averaging rule (TC-S06, 16 Dec)", "Fusion training after the three branches"],

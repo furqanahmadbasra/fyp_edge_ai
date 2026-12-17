@@ -1,8 +1,8 @@
 """The minimum viable system on the members' own pipelines (export/members.py, TC-I06).
 
-Furqan's audio predictor and Hassaan's radiograph pipeline run unchanged. Their trained checkpoints are not in the
-repository, so the tests write checkpoints with random weights in exactly the members' file formats: the loading
-code, preprocessing, class mapping, averaging and referral rules are what is tested, not accuracy."""
+Furqan's audio predictor and Hassaan's radiograph pipeline run unchanged. Most tests write checkpoints with random
+weights in exactly the members' file formats, so the loading code, preprocessing, class mapping, averaging and referral
+rules are tested independently of accuracy; the last tests load the members' trained files from the repository."""
 
 import json
 
@@ -15,8 +15,9 @@ from conftest import synthetic_breath, write_wav
 from ternary_diagnostic.cli import main as cli_main
 from ternary_diagnostic.constants import CLASS_NAMES
 from ternary_diagnostic.export import export_package
-from ternary_diagnostic.export.members import (AUDIO_DIR, IMAGE_DIR, MemberPipelineEngine, add_member_paths,
-                                               conflict, no_majority, install_torchaudio_stand_in, to_engine_order)
+from ternary_diagnostic.export.members import (AUDIO_DIR, IMAGE_CLASSES, IMAGE_DIR, TRAINED_AUDIO, TRAINED_IMAGE,
+                                               MemberPipelineEngine, add_member_paths, conflict, no_majority,
+                                               install_torchaudio_stand_in, to_engine_order)
 from ternary_diagnostic.models import TernaryDiagnostic
 from ternary_diagnostic.models.text.tokenizer import TriageRecord
 
@@ -61,9 +62,9 @@ def image_checkpoint(tmp_path_factory):
     from step4_encoder.model import ImageBranch
 
     torch.manual_seed(0)
-    model = ImageBranch(num_classes=3, emb_dim=256)
+    model = ImageBranch(num_classes=4, emb_dim=256)
     path = tmp_path_factory.mktemp("hassaan") / "image_best.pt"
-    torch.save({"num_classes": 3, "emb_dim": 256, "encoder_kwargs": {}, "state_dict": model.state_dict()}, path)
+    torch.save({"num_classes": 4, "emb_dim": 256, "encoder_kwargs": {}, "state_dict": model.state_dict()}, path)
     return path
 
 
@@ -119,8 +120,7 @@ def test_all_three_member_pipelines_run_end_to_end(audio_checkpoint, image_check
     assert sum(result.probabilities.values()) == pytest.approx(1.0, abs=1e-4)
     for m in result.modalities_used:   # every branch output is a distribution in the engine order
         assert sum(result.branch_probabilities[m].values()) == pytest.approx(1.0, abs=1e-4)
-    for m in ("audio", "image"):       # three-class branches give nothing to other_respiratory
-        assert result.branch_probabilities[m]["other_respiratory"] == 0.0
+    assert result.branch_probabilities["audio"]["other_respiratory"] == 0.0   # audio predicts three classes
     for c in CLASS_NAMES:              # MVS rule: the average of the branch probabilities
         expected = np.mean([result.branch_probabilities[m][c] for m in result.modalities_used])
         assert result.probabilities[c] == pytest.approx(expected, abs=1e-6)
@@ -141,17 +141,14 @@ def test_audio_branch_is_furqans_predictor(audio_checkpoint, patient):
     assert (any(r.startswith("audio pipeline:") for r in result.referral_reasons)) == own["refer_to_doctor"]
 
 
-def test_image_branch_is_hassaans_pipeline_with_his_tuned_thresholds(image_checkpoint, patient):
+def test_image_branch_is_hassaans_four_class_pipeline(image_checkpoint, patient):
     engine = MemberPipelineEngine.from_checkpoints(image_checkpoint=image_checkpoint)
-    tuned = json.loads((IMAGE_DIR / "results" / "tuned_thresholds.json").read_text())["class"]
-    assert engine.image.thresholds["class"] == tuned
     _, png, _ = patient
     own = engine.image.run(str(png))
     result = engine.diagnose(image=png)
-    assert result.branch_probabilities["image"] == pytest.approx(
-        to_engine_order(dict(zip(["Healthy", "COPD", "Pneumonia"], own["probs"]))))
-    assert (any(r.startswith("radiograph pipeline:") for r in result.referral_reasons)) == \
-        (own["decision_name"] == "Others")
+    assert len(own["probs"]) == 4 and own["reason"] == "argmax"
+    assert result.branch_probabilities["image"] == pytest.approx(to_engine_order(dict(zip(IMAGE_CLASSES, own["probs"]))))
+    assert not any(r.startswith("radiograph pipeline:") for r in result.referral_reasons)   # usable image
 
 
 def test_unusable_radiograph_is_referred_not_called_healthy(image_checkpoint, tmp_path):
@@ -217,10 +214,6 @@ def test_cli_diagnose_with_the_members_pipelines(audio_checkpoint, image_checkpo
     assert list(report["probabilities"]) == list(CLASS_NAMES)
 
 
-TRAINED_AUDIO = (AUDIO_DIR.parent / "outputs_our_fyp_pipline" / "stage5b_part2_ternary_1_58bit_5fold_results_2026_12_09_09_59"
-                 / "best_ternary_1_58bit_audio_encoder_packed.pt")
-
-
 @pytest.mark.skipif(not TRAINED_AUDIO.exists(), reason="Furqan's trained checkpoint is not in this checkout")
 def test_furqans_trained_checkpoint_runs_in_the_engine(patient):
     engine = MemberPipelineEngine.from_checkpoints(audio_checkpoint=TRAINED_AUDIO)
@@ -245,3 +238,15 @@ def test_d18_trained_audio_model_answers_pink_noise():
     result = engine.diagnose(audio=((0.3 * x / np.abs(x).max()).astype(np.float32), 4000))
     assert result.prediction == "copd" and result.confidence > 0.9
     assert result.decision == "answer"
+
+
+@pytest.mark.skipif(not TRAINED_IMAGE.exists(), reason="Hassaan's trained checkpoint is not in this checkout")
+def test_hassaans_trained_checkpoint_runs_in_the_engine(patient):
+    """The 16 Dec ternary student (four classes) loads and runs; its output equals his own pipeline's."""
+    engine = MemberPipelineEngine.from_checkpoints(image_checkpoint=TRAINED_IMAGE)
+    png = patient[1]
+    own = engine.image.run(str(png))
+    result = engine.diagnose(image=png)
+    assert result.modalities_used == ["image"]
+    assert sum(result.probabilities.values()) == pytest.approx(1.0, abs=1e-4)
+    assert result.branch_probabilities["image"] == pytest.approx(to_engine_order(dict(zip(IMAGE_CLASSES, own["probs"]))))
