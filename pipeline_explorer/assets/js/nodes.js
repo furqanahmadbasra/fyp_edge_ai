@@ -77,9 +77,9 @@ refer  if max p < 0.60          pneumonia alert  if p_pneumonia ≥ 0.35</div><p
       <dt>Resize</dt><dd>square 224 × 224, INTER_AREA (aspect ratio not kept)</dd></dl><p>The six quality measures on the Run page are the integration engine's, used for its reliability score.</p>`,
     evidence: `<p>${code("Malik_Hassaan/image_pipeline/step2_quality/quality.py", "Malik_Hassaan/image_pipeline/step3_preprocess/preprocess.py")}</p>`, demo: "run" };
   N.i_enc = { lane: "image", col: 2, title: "Ternary ViT", plain: "Reads the X-ray in patches", eng: "196 patches · d192 · 8 blocks · 3 heads", status: "training",
-    teacher: "No FP32 teacher: trained from scratch", short: "none (from scratch)",
+    teacher: "Same ViT in FP32, pre-trained on ChestX-ray14 (16 Dec)", short: "FP32 ViT (16 Dec)",
     what: `<p>A small vision transformer cuts the image into 196 squares of 16 × 16 pixels and reads them like words; eight ternary blocks relate every square to every other one. The class token becomes the 256-number image embedding.</p>
-      <p><b>Trained from scratch in Hassaan's pipeline (12 Dec)</b> on Healthy, COPD and Pneumonia: validation macro-F1 0.516 with 21 % referred. It finds pneumonia on children's X-rays (801 of 845) but not on adults' (1 of 261), so it learned the dataset style (defect D-11). It is not loaded into this site, so the X-ray output here is simulated.</p>`,
+      <p><b>Trained in three stages in Hassaan's pipeline (16 Dec, one seed):</b> an FP32 encoder pre-trained on the 14 ChestX-ray14 findings, an FP32 teacher on Healthy, COPD, Pneumonia and Others, and this ternary student distilled from it. Student macro-F1 0.482 against the teacher's 0.464 on 26,650 test images. It finds pneumonia on children's X-rays (97.7 %) but rarely on adults' (6 of 285), so it partly learned the dataset style (defect D-11). It is not loaded into this site, so the X-ray output here is simulated.</p>`,
     inside: `<dl class="kv"><dt>Shape</dt><dd>Conv2d patch 16 → 196 tokens + class token; dim 192, depth 8, 3 heads, MLP 768</dd>
       <dt>Precision</dt><dd>qkv, attention output and both MLP layers BitLinear (ternary, 8-bit activations); patch embedding, norms, projection 192→256 and classifier full precision</dd>
       <dt>Parameters</dt><dd>3,696,835 · 3,538,944 ternary (95.7 %)</dd></dl>

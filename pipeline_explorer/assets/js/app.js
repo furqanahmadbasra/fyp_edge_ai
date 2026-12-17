@@ -196,7 +196,7 @@
     const a = R.audio.pooled, t = R.text.student;
     const cards = [
       ["audio", "Lung-sound branch", "Furqan Ahmad Basra", `1.58-bit Mamba trained in Furqan's pipeline (9 Dec): <b>${(a.accuracy * 100).toFixed(2)} % accuracy, macro-F1 ${a.macro_f1.toFixed(3)}</b>, AUROC ${a.auroc.toFixed(3)} over ${R.audio.patients} patients (5-fold, by patient) at 0.438 MB, level with its 112.7 MB teacher. Runs in Furqan's plug-and-play module; not yet loaded into this engine.`, "a_enc"],
-      ["image", "Chest X-ray branch", "Malik Muhammad Hassaan", "Ternary ViT trained from scratch in Hassaan's pipeline (12 Dec): validation macro-F1 0.516 with 21 % referred; recognises pneumonia on children's X-rays but not yet on adults' (D-11); not loaded into this engine. The planned fix is the engine's DeiT-initialised encoder (cosine 1.00000 to DeiT-Tiny).", "i_enc"],
+      ["image", "Chest X-ray branch", "Malik Muhammad Hassaan", "Ternary ViT student distilled from an FP32 teacher pre-trained on ChestX-ray14 (16 Dec, one seed): macro-F1 0.482 against the teacher's 0.464 on 26,650 test images. It still finds pneumonia on children's X-rays far more than on adults' (6 of 285; D-11). His pipeline runs in the Python engine (TC-S06) with a placeholder checkpoint until the trained file is handed over; it is not in this browser site.", "i_enc"],
       ["text", "Triage-record branch", "Ahmed Ibrahim", `Trained. Clean cohort: student <b>0.447</b> against teacher 0.458 macro-F1 (−1.1 points). The trained student (${t.run}) runs live in this site.`, "t_enc"],
     ];
     $("#laneCards").innerHTML = cards.map(([id, name, who, txt, node]) => `<div class="card in-card" style="--c:${LANE[id].hex}">

@@ -229,7 +229,7 @@ def data_model():
     fig, ax = canvas(11, 5.4)
 
     def ent(x, y, name, fields, kind="store"):
-        h = 0.32 + 0.19 * len(fields)
+        h = 0.47 + 0.19 * len(fields)
         box(ax, x, y, 2.5, h, "", kind, rounded=False)
         ax.text(x + 1.25, y + h - 0.17, name, ha="center", va="center", fontweight="bold", fontsize=8)
         ax.plot([x, x + 2.5], [y + h - 0.33, y + h - 0.33], color=INK, lw=0.8)

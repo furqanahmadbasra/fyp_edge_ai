@@ -25,7 +25,7 @@ doc.revision_history([
      "8 cases); demonstration steps and milestone M3 updated; Reviewed By table.", "1.3"],
     ["Team Ternary-Diagnostic", "2026-12-15", "MVS reports an answer-or-refer decision and the quality of each input; "
      "258 automated tests (271 on 16 Dec, with TC-S06); audio results of 13-15 Dec (calibration, referral gate); edge footprint of the members' "
-     "pipelines on the team laptop (Section 5). 16 Dec: results summarised in one table with the full tables kept in the Test Plan only; commit counts updated; members' pipelines run in the engine (Section 4.2, TC-S06), with Furqan's trained audio file; D-18. 17 Dec: radiograph teacher-student result of 16 Dec; audio paragraph of Section 2 corrected (the trained audio model runs in the engine).", "1.4"],
+     "pipelines on the team laptop (Section 5). 16 Dec: results summarised in one table with the full tables kept in the Test Plan only; commit counts updated; members' pipelines run in the engine (Section 4.2, TC-S06), with Furqan's trained audio file; D-18. 17 Dec: radiograph teacher-student result of 16 Dec; audio paragraph of Section 2 corrected (the trained audio model runs in the engine). Worked example of one diagnosis added to Section 4.2.", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -177,6 +177,29 @@ doc.bullets([
     "package with equal fusion weights, i.e. averaging, and is covered by an automated test.",
     "Size, latency and memory meet their targets with the deployment configuration (Section 5).",
 ])
+doc.p("One diagnosis through the engine, step by step (TC-S06, 16 December 2026). The engine was started from the "
+      "command line with --members and given all three inputs. The triage record was typed: a 67-year-old man, "
+      "respiratory rate 26, SpO2 91 %, temperature 38.4 \u00b0C, heart rate 108, systolic pressure 132, complaint "
+      "\"cough and shortness of breath\". The recording (20 s) and the radiograph (1024 x 1024) are synthetic files, so "
+      "this example shows how the engine joins the branches and decides, not how accurate it is; the radiograph branch "
+      "also still has random weights in Hassaan's format. Table 4 gives the report the engine returned (file "
+      "g2_documents/evidence/tc_s06/result.json).", bold_lead="Worked example. ")
+doc.table(["Step", "Normal", "Pneumonia", "COPD", "Other", "What happened"], [
+    ["Input check", "", "", "", "", "All three inputs rated good: recording 20 s, no clipping or silence; radiograph "
+     "1024 x 1024; 7 of 7 triage fields present"],
+    ["Audio branch (trained, Furqan)", "0.78", "0.01", "0.21", "0.00", "Reads the synthetic sound as normal"],
+    ["Radiograph branch (random weights, Hassaan)", "0.46", "0.36", "0.18", "0.00", "No clinical meaning yet"],
+    ["Text branch (trained student)", "0.05", "0.66", "0.20", "0.09", "Fever, fast breathing and low SpO2 point "
+     "to pneumonia"],
+    ["Average (weights 1/3 each)", "0.43", "0.34", "0.20", "0.03", "Top class normal, but below 0.50"],
+    ["Decision", "", "", "", "", "Refer: \"after averaging the inputs no class reaches 0.50 (top: normal 0.43)\"; "
+     "220 ms on the laptop CPU"],
+], widths=[3.6, 1.3, 1.6, 1.2, 1.2, 7.1], caption="One diagnosis through the engine (TC-S06 evidence)", size=8.5)
+doc.p("The example shows the behaviour the design asks for when the inputs disagree: the text branch points to "
+      "pneumonia while the audio branch says normal, no class is clear after averaging, and the engine refers the "
+      "case instead of giving a weak answer (FR-21). With learned fusion in Semester 8 the weights will follow the "
+      "reliability of each input instead of being equal; with Hassaan's trained file the radiograph row will carry "
+      "real evidence. The same command is used for the live demonstration (Section 4.3, step 3).")
 doc.h2("4.3 Steps to the Live Demonstration")
 doc.table(["Step", "Action", "Owner", "Evidence produced"], [
     ["1", "Hand over the radiograph checkpoint (image_best.pt); the audio file "
@@ -252,7 +275,7 @@ doc.table(["Member", "Branch / folder", "Version-control evidence", "Main contri
      "output); manifest builder with patient-level splits for ChestX-ray14, Kermany and TBX11K; GPU training with class "
      "weights; first trained model; validation threshold tuning; evaluation; ChestX-ray14 pre-training, FP32 teacher and distilled "
      "ternary student with a packed 1.25 MB file (16 Dec); tests"],
-    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "96 commits, 24 Nov to 17 Dec 2026 (earlier work, September to "
+    ["Ahmed Ibrahim", "Ahmed-ibrahim; Ahmed_Ibrahim/", "97 commits, 24 Nov to 17 Dec 2026 (earlier work, September to "
      "November, was kept outside version control until 24 November)", "Text branch end to end (NHAMCS cohort, tokenizer, "
      "teacher, ternary student, sweep, pneumonia experiments); integration package (quantization, fusion, export, engine, evaluation); Colab "
      "notebooks; Mid Defense documents"],

@@ -25,7 +25,7 @@ doc.revision_history([
      "measured on the team laptop (Section 5.6). 16 Dec: the members' pipelines run in the engine "
      "(MemberPipelineEngine, component C7, Sections 5.11.4 and 10); after Furqan's audit: distillation weights per "
      "stage (5.3.1), BRACETS in Table 5, audio trade-off in Section 8, C12 traced to FR-21, NFR-02, NFR-06; "
-     "Furqan's trained audio file runs in the engine. 17 Dec: radiograph teacher-student run of 16 Dec (Section 5.3.2, decisions, MVS table).", "1.4"],
+     "Furqan's trained audio file runs in the engine. 17 Dec: radiograph teacher-student run of 16 Dec (Section 5.3.2, decisions, MVS table). Diagrams of Sections 3.3, 3.4, 4.1, 4.2 and 5.1 explained in full; data model figure redrawn.", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -163,11 +163,33 @@ doc.p("Two nodes are involved (Figure 3). Training runs on Google Colab with a T
       "are kept on Google Drive. The clinic laptop receives one file, the model package, and runs the engine and the "
       "interface locally. The two nodes are never connected during clinical use.")
 doc.figure("fig_deployment.png", "Deployment view")
+doc.p("The left node holds everything needed to train: the ternary_diagnostic package with its pipelines and "
+      "configuration files, the public datasets (Kaggle, NIH, CDC and Mendeley) and Google Drive, where every phase saves "
+      "its checkpoints, reports and split files so that a lost Colab session can resume. The right node is the clinic "
+      "laptop: a CPU-only machine with 8 GB of memory and no network. It holds the model package (about 3.4 MB, ternary "
+      "weights at 2 bits), the DiagnosisEngine and the Gradio interface, which listens only on http://127.0.0.1:7860 and "
+      "is never shared. The stethoscope is connected by USB, radiographs arrive as files and the triage record is typed "
+      "in. The only link between the nodes is one copy of the package, by USB stick or download, before the laptop is "
+      "used; updating the model means replacing that one file. Because no patient data leaves the laptop, the offline "
+      "requirement (NFR-07) and the privacy constraints of SRS Section 6.2 follow from this deployment, and the offline "
+      "test (TC-S02) checks it by blocking every network socket during a diagnosis.")
 doc.h2("3.4 Training Workflow")
 doc.p("Figure 4 shows the phases. Each phase is started with python -m ternary_diagnostic train --phase <name>, reads the "
       "previous phase's checkpoint and writes its own checkpoint and a JSON report. Baselines and the audio "
       "cross-validation use the same split files as the main workflow.")
 doc.figure("fig_training_workflow.png", "Training and evaluation workflow")
+doc.p("The nine phases run from left to right. Pretrain teaches the image encoder the 14 findings of ChestX-ray14, "
+      "because a small vision transformer learns poorly from a few thousand labelled images. Teachers trains the "
+      "full-precision models (Bio_ClinicalBERT for text). Students trains the ternary encoders with quantization-aware "
+      "training and distillation from those teachers (Section 5.4). Alignment maps the three embeddings into one shared "
+      "space with class prototypes; calibration fits a temperature per branch and the reliability heads on validation "
+      "data; fusion trains the set fusion on pseudo-sets; finetune runs a short end-to-end pass with the quantizers on; "
+      "evaluate writes metrics with confidence intervals for all seven input subsets; and export writes the 2-bit "
+      "package and reloads it to check that its probabilities match (FR-15). The two dashed branches reuse the same "
+      "split files: the baselines start from the teacher phase, and the audio cross-validation from the student phase. "
+      "On 16 December 2026 the teacher and student phases had run for all three branches (text in this workflow, audio "
+      "and radiograph in the members' pipelines, C12 and C13); alignment, calibration of the reliability heads, fusion "
+      "and finetune are implemented and tested and wait for the final branch models.")
 
 # ================================================================ 4
 doc.h1("4. Detailed Design: Structure and Data")
@@ -177,10 +199,36 @@ doc.p("Figure 5 shows the main classes. UnimodalModel joins an encoder with its 
       "branches and the integration layer. DiagnosisEngine wraps a loaded TernaryDiagnostic for one-patient use. Every "
       "ternary layer is a BitLinear or BitConv1d.")
 doc.figure("fig_class_diagram.png", "Class diagram of the main components")
+doc.p("Read from the bottom up. BitLinear and BitConv1d are the only ternary layer types: they quantize weights with "
+      "absmean to {-1, 0, +1}, activations with absmax to 8 bits, and freeze() switches them to the integer path used "
+      "after export. The three encoders are built from them: AudioEncoder (SincNet front end, ternary CNN, four "
+      "state-space layers and attentive statistics pooling), ImageEncoder (an INT8 patch embedding and eight ternary "
+      "transformer blocks with a class token) and TextEncoder (an INT8 embedding table, six ternary blocks and masked "
+      "mean pooling). Each encoder is wrapped by a UnimodalModel with its classifier head; the audio model also has the "
+      "breathing-cycle head for the ICBHI score and a source head that is used only in training. TernaryDiagnostic holds "
+      "the three UnimodalModels and the integration parts: projectors and the order adapter, class prototypes, three "
+      "ReliabilityHeads, the TemperatureScaler and AvailabilityAwareFusion, whose weights follow the reliability scores "
+      "and the availability mask (beta is chosen on validation data). Its integrate() method is the single entry point "
+      "of fusion. DiagnosisEngine is what the interface and the command line call: it holds the model and the "
+      "ClinicalTokenizer (vocabulary v1 with 32 tokens, v2 with 50), prepares each input and returns a DiagnosisResult. "
+      "MemberPipelineEngine (export/members.py, Section 5.11.4) offers the same diagnose() call but runs the members' "
+      "own audio and radiograph pipelines instead of the reference encoders, so the interface works with either engine.")
 doc.h2("4.2 Data Model")
 doc.p("Figure 6 shows the records the system works with. Every record carries a patient (or group) identifier, which is "
       "the unit of every split, and a label in the system-wide class order.")
 doc.figure("fig_data_model.png", "Data model")
+doc.p("Patient / group is the centre of the model because it is the unit of every split (FR-17): a patient, or for "
+      "NHAMCS an emergency department in one year, belongs to exactly one of train, validation and test, so no record of "
+      "the same person can appear on both sides of an evaluation. Each input type has its own record. An AudioRecord "
+      "keeps the file, the label, the source dataset, the duration and the annotated breathing cycles with crackle and "
+      "wheeze flags. An ImageRecord keeps the official split of its dataset and the 14 ChestX-ray14 findings; an image "
+      "without a four-class label, used only for pre-training, carries -100, the index the loss ignores. A TriageRecord "
+      "is one row of the NHAMCS cohort: age, sex, six vital signs, complaints, the ICD-10 codes the label comes from and "
+      "the survey year. A ChunkRecord is a five-second piece of a recording from the audio pipeline, with its number of "
+      "real (not padded) samples. Every label uses the one class order printed under the figure, and split files are "
+      "written once to runs/<name>/splits/<modality>.json and read by every phase and baseline. DiagnosisResult is the "
+      "only record produced at run time; it is not stored, because nothing about a patient is kept after the report is "
+      "shown.")
 doc.h2("4.3 Data Dictionary")
 doc.table(["Item", "Type / shape", "Meaning"], [
     ["waveform", "float32 [W, 80000]", "Integration package: W windows of 5 s at 16 kHz, peak-normalised, band 100-2000 Hz. "
@@ -220,6 +268,17 @@ doc.p("Figure 7 shows one diagnosis. The engine prepares each available input, r
       "present, and passes the embeddings, the availability mask and the quality features to the integration layer. A "
       "missing input receives a zero embedding and availability 0, so its fusion weight is exactly zero.")
 doc.figure("fig_sequence_diagnosis.png", "Sequence of one diagnosis")
+doc.p("The figure follows one request from left to right and back. (1) The health worker gives any subset of the "
+      "three inputs to the Gradio interface, which calls diagnose(audio, image, record). (2) The engine asks the "
+      "preprocessing functions to prepare each input that is present: windows for the recording, CLAHE and resizing for "
+      "the radiograph, tokens for the triage record. They return tensors and the quality features of FR-07. (3) The "
+      "engine calls embed() only on the branches whose input exists, and each returns a 256-value embedding. (4) "
+      "integrate() receives the embeddings, the availability mask and the quality features, and returns the class "
+      "probabilities, the fusion weights and the conflict flag. (5) The engine adds the processing time, applies the "
+      "referral rules of FR-21 (low confidence, poor input, conflict, or no class reaching a majority) and returns the "
+      "DiagnosisResult, which the interface shows with the decision first, then the probabilities, the evidence table "
+      "and any warning. A missing input never enters steps 2 to 4 as data: it is represented only by availability 0, "
+      "so its weight is exactly zero.")
 doc.h2("5.2 Quantization Design")
 doc.p("Every ternary layer stores full-precision latent weights during training and uses their ternary version in the "
       "forward pass; gradients pass through the rounding with the straight-through estimator [28]. For a weight matrix W "

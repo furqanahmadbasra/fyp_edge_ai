@@ -22,7 +22,7 @@ doc.revision_history([
      "input and an answer-or-refer decision with reasons; FR-04 states both resize rules; test counts from the run of "
      "15 Dec (258 tests); defects D-15 to D-17. 16 Dec: glossary extended (class names, radiograph, MVS, packed "
      "size, edge device); hardware constraint states the measured footprint; change log entry for the members' "
-     "pipelines in the engine (271 tests); FR-21 adds the majority rule for averaged inputs; defect D-18. 17 Dec: NFR-03 and NFR-04 updated with the radiograph teacher-student run of 16 Dec; TBD-6 and change log updated.", "1.4"],
+     "pipelines in the engine (271 tests); FR-21 adds the majority rule for averaged inputs; defect D-18. 17 Dec: NFR-03 and NFR-04 updated with the radiograph teacher-student run of 16 Dec; TBD-6 and change log updated. Feature descriptions of Section 4 expanded (priority, rationale, referral step).", "1.4"],
 ])
 doc.review_table()
 doc.start_body()
@@ -230,30 +230,55 @@ doc.p("At inference the only communication is HTTP between the browser and the l
 # ================================================================ 4
 doc.h1("4. System Features")
 doc.p("Requirements are grouped by feature. Table 5 lists every functional requirement with its priority, origin, status "
-      "and verification; the number of automated tests that verify it, all of which passed on 13 December 2026, is given in "
+      "and verification; the number of automated tests that verify it, all of which passed on 16 December 2026, is given in "
       "the last column. The Test Plan maps each requirement to its test cases.")
 features = [
     ("4.1 Diagnosis of one patient", ["FR-01", "FR-12", "FR-13", "FR-14"],
-     "High. The core use case: a health worker supplies whatever inputs are available and receives a structured result.",
+     "Priority: High. This is the core use case of the proposal. A health worker at a Basic Health Unit supplies whichever "
+     "inputs the visit produced (a stethoscope recording, a chest radiograph, a triage record, or any combination of them) and "
+     "receives one structured result: the decision (answer or refer) first, then the class, its confidence, each branch's "
+     "own answer and the quality of each input. The feature is reached through the local browser interface (FR-13) or the "
+     "command line (FR-14) and works without a network. It is High because every other feature exists to serve it: "
+     "without it there is no diagnosis to show. It depends on features 4.2 to 4.4 and on a model package from feature 4.5.",
      ["The health worker opens the interface, adds a recording and/or a radiograph and/or fills in the record, and presses "
       "Diagnose.", "The system checks that at least one input is present; otherwise it shows a message and stops.",
       "The system prepares each input, runs the matching branch, fuses the evidence and shows the result with the evidence "
       "table and any warning."]),
     ("4.2 Input preparation and quality", ["FR-02", "FR-03", "FR-04", "FR-05", "FR-06", "FR-07"],
-     "High. Prepares raw inputs so that every branch sees data in the form it was trained on.",
+     "Priority: High. Raw inputs arrive in many forms: recordings at different sample rates and lengths, radiographs of any "
+     "size and bit depth, and hand-typed vital signs with missing or impossible values. This feature turns each of them into "
+     "exactly the form its branch was trained on, removes diagnosis words that would leak the label (FR-06), and measures "
+     "the quality of each input with fixed rules (FR-07). It is High because a model fed data that differs from its "
+     "training data gives confident but wrong answers; defect D-16, a difference between the audio training and "
+     "inference scripts, shows the risk. Poor inputs are not rejected silently: they are reported and lead to referral.",
      ["A recording of any rate is converted, band-limited and cut into windows; at most N windows are analysed.",
       "A radiograph is converted to grey scale, enhanced with CLAHE and letterboxed.",
       "A triage record is cleaned; implausible values and diagnosis words are dropped."]),
     ("4.3 Branch analysis", ["FR-08"],
-     "High. Each modality has its own ternary encoder and classifier, so any single input already gives a prediction.",
+     "Priority: High. Each input type has its own ternary encoder, built and trained by one team member: lung sound "
+     "(Furqan Ahmad Basra), chest radiograph (Malik Muhammad Hassaan) and triage record (Ahmed Ibrahim). Each branch "
+     "returns a 256-value embedding and its own class probabilities, so a single input already gives a prediction and the "
+     "branches can be developed, tested and replaced separately. The main layers use ternary weights and 8-bit "
+     "activations, which is what makes the whole system fit in a few megabytes (NFR-01). It is High because it answers "
+     "RQ1: whether such encoders keep the accuracy of their full-precision teachers.",
      ["The engine passes each prepared input to the branch of its modality.",
       "The ternary encoder returns a 256-value embedding and the branch head returns class probabilities.",
       "The probabilities and the branch's fusion weight appear in the evidence table."]),
     ("4.4 Evidence fusion and safety output", ["FR-09", "FR-10", "FR-11"],
-     "High. Combines the available branches and flags disagreement.",
-     ["Missing inputs get weight zero; the others are weighted by reliability.",
-      "If two confident branches disagree, the result carries a conflict warning."]),
-    ("4.5 Model packaging", ["FR-15"], "High. Produces the deployable model.",
+     "Priority: High. This feature combines the branches that are present and leaves out the ones that are not: a missing "
+     "input is never replaced by zeros or imputed values (FR-09). In the final design each branch is weighted by a learned "
+     "reliability score; in the minimum viable solution the available branches are averaged. When two confident branches "
+     "disagree, the result carries a conflict warning (FR-11), and the referral rules of FR-21 decide whether the case is "
+     "answered or sent to a clinician. It is High because it answers RQ2, and because a system that hides disagreement "
+     "between its inputs would be unsafe in a clinic.",
+     ["Missing inputs get weight zero; the others are weighted by reliability (averaged in the minimum viable solution).",
+      "If two confident branches disagree, the result carries a conflict warning.",
+      "The referral rules (FR-21) then decide whether the case is answered or referred, and the reason is stated."]),
+    ("4.5 Model packaging", ["FR-15"], "Priority: High. This feature turns the trained models into the file that is installed on the clinic laptop: ternary "
+     "weights packed at 2 bits, other matrices at INT8, and training-only parts such as the distillation heads removed. "
+     "The package is then reloaded and its probabilities are compared with the trained model's, so that compression "
+     "cannot change a diagnosis unnoticed (FR-15). It is High because the size, speed and memory targets (NFR-01, NFR-02, "
+     "NFR-10) are measured on this package, and because the edge deployment is one of the three parts of the research gap.",
      ["The developer runs the export phase on the final model.",
       "The system packs ternary weights at 2 bits and other matrices at INT8, removes training-only heads and writes "
       "the package.",
@@ -261,8 +286,13 @@ features = [
       "reported."]),
     ("4.6 Training, evaluation and baselines (developer features)",
      ["FR-16", "FR-17", "FR-18", "FR-19", "FR-20", "FR-21", "FR-22", "FR-23", "FR-24"],
-     "High. These features produce the evidence for every claim: patient-level splits, one label ontology, baselines on the "
-     "same splits, intervals and checks against dataset shortcuts.",
+     "Priority: High. These features are used by the team, not by the health worker, and they produce the evidence for "
+     "every claim in the documents: one command per training phase (FR-16), patient-level splits written once and reused "
+     "(FR-17), one class order for all datasets (FR-18), the dataset readers (FR-19), evaluation with intervals and per-"
+     "dataset results (FR-20), selective prediction (FR-21), baselines on the same splits (FR-22) and checks against "
+     "dataset shortcuts (FR-23). They are High because results that leak patients between splits or that rest on a "
+     "dataset shortcut would be wrong, however good they look: per-dataset reporting is how the X-ray shortcut (D-11) "
+     "was found. FR-24 (training-data augmentation) is Medium.",
      ["The developer runs a training phase with one command and a configuration file.",
       "The system reads the split files (written once), trains, and writes a checkpoint and a JSON report.",
       "Evaluation reports metrics with intervals, per class and per dataset; baselines run on the same splits."]),
