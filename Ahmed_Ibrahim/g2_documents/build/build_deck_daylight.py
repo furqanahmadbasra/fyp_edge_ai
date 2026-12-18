@@ -50,9 +50,7 @@ def pill(text: str, kind: str, style: str = "") -> str:
 
 def foot(n: int, active: list[int]) -> str:
     """Footer: the gap tracker (which parts of the gap this slide answers) and the slide counter."""
-    tags = "".join(f'<span class="gt {GK[i] if i in active else "off"}">{GAP[i]}</span>' for i in range(3))
-    return (f'<div class="foot"><div class="tracker"><b><i></i>The gap</b>{tags}</div>'
-            f'<div class="count">@@N@@<span> / @@T@@</span></div></div>')
+    return f'<div class="foot"><div></div><div class="count">@@N@@<span> / @@T@@</span></div></div>'
 
 
 def head(kicker: str, title: str, x: int = 120, y: int = 80, w: int = 1680, size: int = 80) -> str:
@@ -344,39 +342,27 @@ add(f"""
      "missing-modality literature, and the clinician review from IMCI and TIMCI. The first owner listed leads the "
      "milestone; the branch owners deliver their own encoder in M2.")
 
-# ================================================================ 5 research questions
-def rq(n, part, q, now, mark, ref):
-    return f"""<div class="abs card reveal" style="left:{120 if n == 1 else 980}px;top:240px;width:820px;height:550px;padding:36px 50px">
-<div style="display:flex;justify-content:space-between;align-items:flex-start">
-<div style="display:flex;gap:12px;margin-top:14px">{pill(part, GKS[n])}{pill(ref, "g")}</div>
-<div class="big {'sun-t' if n == 1 else 'mint-t'}" style="font-size:96px;font-style:italic;line-height:1;opacity:.9">RQ{n}</div></div>
-<div class="serif" style="font-size:40px;line-height:1.15;margin-top:18px">{q}</div>
-<div class="lab" style="margin-top:30px">Where we are now</div><p class="cx" style="margin-top:8px;font-size:24px;line-height:1.45">{now}</p>
-<div class="lab" style="margin-top:20px">Pass mark</div><p style="margin-top:8px;font-size:24px;line-height:1.45;font-weight:700;color:var(--ink)">{mark}</p></div>"""
-
-
+# ================================================================ 5 goal, objectives and the research question
+OBJ = [("1", "Three ternary encoders: lung sound, chest X-ray, triage record", "Done: all three trained", "M"),
+       ("2", "One 4-class output shared by all three branches", "Done: one class order", "M"),
+       ("3", "A report from any of the 7 input combinations", "Done: averaging today", "M"),
+       ("4", "An offline application, tested on an ordinary laptop", "Done: 272 tests", "M")]
+obj = "".join(f"""<div class="reveal" style="display:flex;gap:20px;align-items:center;padding:20px 0;border-top:{'0' if i == 0 else '2px solid var(--line)'}">
+<span class="dot {k}">{n}</span><p style="flex:1;font-size:25px;line-height:1.35;color:var(--ink)">{t}</p>{pill(st, "m", "font-size:15px;padding:5px 12px;white-space:nowrap")}</div>"""
+              for i, (n, t, st, k) in enumerate(OBJ))
 add(f"""
-{head("Goals and objectives", "Four objectives and the two <em>approved</em> research questions")}
-{rq(1, "1.58-bit, offline", "Can ternary-weight encoders preserve diagnostic accuracy on clinical audio, chest radiographs and structured clinical data?",
-    "So far, yes: each ternary student is at most 1.1 macro-F1 points below its teacher. X-ray is on one seed and has a dataset shortcut.",
-    "Macro-F1 drop of at most 5 points", "NFR-03")}
-{rq(2, "any subset", "How should such encoders be fused when they are trained on disjoint datasets and inputs are missing at test time?",
-    "Any subset of the three inputs already gives a report: the branches are averaged. The learned fusion is Semester 8.",
-    "Better than zero-filling the missing inputs", "NFR-05")}
-<div class="abs dark reveal" style="left:120px;top:812px;width:1680px;height:104px;display:flex;align-items:center;gap:26px;padding:0 44px">
-  <div class="serif" style="font-size:44px;font-style:italic;color:var(--sun);white-space:nowrap;margin-right:10px">Objectives</div>
-  {pill("1 · three ternary encoders", "wt")}{pill("2 · one 4-class space, unpaired data", "wt")}{pill("3 · fuse any of 7 input sets", "wt")}{pill("4 · offline app, tested on a laptop", "wt")}</div>
-{src("Scope: respiratory triage into four classes (normal, pneumonia, COPD, other respiratory) from lung sound, chest X-ray and triage record, on an ordinary laptop, offline. Decision support for a health worker, not a diagnosis. Success criteria: the pass marks above and the targets on the next slide (SRS 1.4, Table 12).")}
+{head("Goal and objectives", "One goal: diagnose from <em>whichever inputs</em> a clinic has, offline", size=72)}
+<div class="abs card reveal" style="left:120px;top:270px;width:800px;height:620px;padding:40px 48px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start">
+  <div style="display:flex;gap:12px;margin-top:14px">{pill("1.58-bit, offline", "S")}{pill("NFR-03", "g")}</div>
+  <div class="big sun-t" style="font-size:52px;font-style:italic;line-height:1;opacity:.9;white-space:nowrap">Research question</div></div>
+  <div class="serif" style="font-size:42px;line-height:1.15;margin-top:22px">Can ternary-weight encoders preserve diagnostic accuracy on clinical audio, chest radiographs and structured clinical data?</div>
+  <div class="lab" style="margin-top:30px">Where we are now</div><p class="cx" style="margin-top:8px;font-size:24px;line-height:1.45">Yes so far: each ternary student is at most 1.1 macro-F1 points below its teacher. X-ray is on one seed.</p>
+  <div class="lab" style="margin-top:20px">Pass mark</div><p style="margin-top:8px;font-size:24px;font-weight:700;color:var(--ink)">Macro-F1 drop of at most 5 points</p></div>
+<div class="abs reveal" style="left:980px;top:270px;width:820px"><div class="lab" style="margin-bottom:6px">Objectives</div>{obj}</div>
+{src("Scope: respiratory triage into four classes (normal, pneumonia, COPD, other respiratory) from lung sound, chest X-ray and triage record, on an ordinary laptop, offline. Decision support for a health worker, not a diagnosis (SRS 1.4, Table 12).")}
 {foot(5, [0, 1, 2])}
-""", "Presenter: Ahmed. These are the two research questions approved at the Proposal Defense, word for word. RQ1 is "
-     "about the 1.58-bit part of the gap. For triage records and lung sounds the answer so far is yes: each ternary "
-     "student is at most 1.1 macro-F1 points below its full-precision teacher, well inside the 5-point limit. For X-ray, Hassaan's "
-     "teacher-student run of 16 December agrees, but it is one seed and the model still partly recognises the dataset. RQ2 is about the missing-input part. Today the system already gives a report from any subset of "
-     "the inputs by averaging the branches; the learned fusion, and the test against zero-filling, are Semester 8. "
-     "The dark bar holds the four objectives of the proposal: three ternary encoders, one four-class space learned "
-     "from unpaired public datasets, fusion of any of the seven input combinations, and an offline application "
-     "evaluated on a laptop against the baselines. Objectives 1 and 4 are largely done, 2 and 3 run today by "
-     "averaging, and the learned versions are Semester 8.")
+""", "Goal and objectives.")
 
 
 # ================================================================ 6 requirements
@@ -392,7 +378,7 @@ req_rows = [("NFR-01 Size", "High", "< 4 MB, ≥ 10× smaller", "3.44 MB, 11.6×
             ("NFR-07 Offline", "High", "0 network calls", "0 in automated test", tag("Met", "met")),
             ("NFR-10 Memory", "Medium", "< 2 GB", "425 MB", tag("Met", "met"))]
 rtr = "".join(f"<tr><td class='w'>{esc(a)}</td><td>{esc(pr)}</td><td>{esc(b)}</td><td>{esc(c)}</td><td>{d}</td></tr>" for a, pr, b, c, d in req_rows)
-from spec import FR as _FR  # noqa: E402
+from spec import FR as _FR, NFR  # noqa: E402
 _impl = sum(1 for r in _FR if "Implemented" in r)
 bigs = [(str(len(_FR)), "functional requirements", f"{_impl} implemented (code and tests)", "pers-t"),
         ("13", "non-functional", "each with a numeric target", "sun-t"),
@@ -488,13 +474,13 @@ decs = [("T", "Ternary training with distillation", "instead of INT8 post-traini
          "Audio: 0.678 macro-F1 at 0.44 MB, against INT8 0.621 at 1.75 MB. INT8 stays a baseline, so the claim is tested.", 1),
         ("S", "Log-Mel + Mamba, distilled", "instead of raw-waveform SincNet or AST (87 M); teacher: Audio DASS",
          "Log-Mel is 4.8× faster on CPU and matches the teacher. Same teacher: Mamba 0.657 vs transformer 0.636.", 1),
-        ("F", "Availability-aware set fusion", "instead of zero-imputation concatenation",
-         "Any subset of inputs works; zeros are never presented to the model as evidence.", 2),
-        ("P", "Pseudo-sets from separate datasets", "instead of paired data, which does not exist",
-         "Same-class samples from different patients; a product of experts checks the assumption.", 0)]
+        ("E", "Evaluate by patient, per dataset", "instead of random splits of breathing cycles or images",
+         "One patient in train and test turns 0.50 into 0.98; per-dataset tests found the X-ray shortcut.", 0),
+        ("X", "Pre-trained teacher, then distil", "instead of a ternary model trained from scratch (12 Dec)",
+         "X-ray: teacher pre-trained on ChestX-ray14, ternary student 0.482 against teacher 0.464.", 1)]
 dec = "".join(f"""<div class="abs card reveal" style="left:{120 + (i % 2) * 860}px;top:{272 + (i // 2) * 280}px;width:820px;height:256px;padding:30px 40px">
 <div style="display:flex;gap:24px;align-items:flex-start"><span class="dot {GKS[p]} lg">{g}</span><div style="flex:1">
-<div class="ct">{t}</div><div class="alt">{a}</div></div>{pill(GAP[p], GK[p], "font-size:16px;padding:6px 14px")}</div>
+<div class="ct">{t}</div><div class="alt">{a}</div></div></div>
 <p class="cx" style="margin-top:18px;font-size:24px;color:var(--body)">{w}</p></div>""" for i, (g, t, a, w, p) in enumerate(decs))
 TOOLS = [("PyTorch, CPU", "plain Mamba scan, no CUDA kernels"),
          ("Own 2-bit package", "ONNX cannot store 2-bit weights"),
@@ -636,19 +622,22 @@ ch += "".join(f'<div class="vline" style="left:52px;top:{116 + i * 146}px"></div
 squares = "".join(f'<i class="{c}">{t}</i>' for c, t in [("fx", "✓")] * 12 + [("mi", "~"), ("mi", "~")] + [("op", "!")] * 4)
 add(f"""
 <div class="abs dark" style="left:120px;top:80px;width:440px;height:860px;padding:56px 50px">
-  <div class="kicker reveal" style="color:var(--soft)"><i></i>Executed 17 Dec 2026</div>
-  <div class="reveal" style="margin-top:44px"><div class="big" style="font-size:150px;color:var(--cream)">272</div><div class="lab soft-t">automated tests</div></div>
-  <div class="reveal" style="margin-top:40px"><div class="big mint-l" style="font-size:150px">0</div><div class="lab soft-t">failures</div></div>
-  <div class="reveal" style="margin-top:40px"><div class="big sun-l" style="font-size:150px">73 s</div><div class="lab soft-t">full run on a laptop</div></div>
-  <div class="reveal" style="margin-top:34px;font-size:20px;line-height:1.45;color:var(--cream);font-weight:600">Four levels: unit, integration, system, evaluation</div></div>
+  <div class="kicker reveal" style="color:var(--soft)"><i></i>State on 17 Dec 2026</div>
+  <div class="reveal" style="margin-top:36px"><div class="big" style="font-size:110px;color:var(--cream)">34<span style="font-size:56px">/41</span></div><div class="lab soft-t">test cases pass</div>
+  <div style="font-size:19px;color:var(--soft);margin-top:4px">4 partly, 3 not yet run</div></div>
+  <div class="reveal" style="margin-top:30px"><div class="big sun-l" style="font-size:110px">31<span style="font-size:56px">/37</span></div><div class="lab soft-t">requirements met</div>
+  <div style="font-size:19px;color:var(--soft);margin-top:4px">5 partly, 1 not yet tested (fusion)</div></div>
+  <div class="reveal" style="margin-top:30px"><div class="big mint-l" style="font-size:110px">18</div><div class="lab soft-t">defects our tests found</div>
+  <div style="font-size:19px;color:var(--soft);margin-top:4px">12 fixed, 2 handled, 4 open</div></div>
+  <div class="reveal" style="margin-top:26px;font-size:18px;line-height:1.45;color:var(--cream)">Suite: 227 checks on 4 Dec, 272 on 17 Dec; four levels: unit, integration, system, evaluation</div></div>
 {head("Test strategy and traceability", "Every requirement traces to a <em>test case, a test and a result</em>", x=640, w=1160, size=72)}
 <div class="abs" style="left:640px;top:350px;width:740px;height:560px">{ch}</div>
 <div class="abs reveal" style="left:1440px;top:350px;width:360px">
   <div class="lab">18 defects logged</div><div class="sq">{squares}</div>
-  <p class="cx" style="font-size:20px;margin-top:16px;line-height:1.4"><b class="mint-t">12 fixed</b>.
+  <p class="cx" style="font-size:19px;margin-top:14px;line-height:1.35"><b class="mint-t">12 fixed</b>.
   <b style="color:var(--sun-d)">2 handled:</b> D-01 audio latency (mitigated); D-07 pneumonia, not significant (investigated).
   <b class="pers-t">4 open:</b> D-11 X-ray dataset shortcut; D-16 audio train/serve mismatch; D-17 audio cut-offs read on test patients; D-18 audio answers some non-lung sounds.</p>
-  <p class="cx" style="font-size:20px;margin-top:14px">37 of 37 requirements map to test cases with pass/fail criteria (matrix: Test Plan §7).</p></div>
+  <p class="cx" style="font-size:18px;margin-top:10px">Matrix: Test Plan §7. Partly met: NFR-02, 04, 06, 07, 11; not yet tested: NFR-05.</p></div>
 {foot(13, [0, 1, 2])}
 """, "Presenter: Ahmed. Traceability is automated: each test is mapped to a requirement ID, and the Test Plan tables are "
      "generated from the JUnit report, so they cannot drift from the code. The chain in the middle is one example: the "
@@ -754,14 +743,13 @@ add(f"""
 <div class="abs gleg" style="left:150px;top:880px"><span><i class="gbar done"></i>Done</span><span><i class="gbar prog"></i>In progress</span>
 <span><i class="gbar plan"></i>Planned (code for M4 and M5 already written and tested)</span></div>
 <div class="abs" style="left:1230px;top:884px;font-size:17px;font-weight:600;color:var(--mute);white-space:nowrap">Lead first: {owners("FB")}Furqan {owners("MH")}Hassaan {owners("AI")}Ahmed</div>
-{src("Re-planned since the PD: training moved to Colab with results saved to Drive after every phase; X-ray teacher and student about one week late (16 Dec); averaging is the fallback fusion. Dated milestones and action items, each with an owner, tracked on GitHub (Mid_Defense/4_Supporting/PROJECT_TRACKER.md) and in the monthly progress reports.")}
+{src("Re-planned since the PD: X-ray teacher and student about one week late (16 Dec); averaging is the fallback fusion. Dated milestones and action items, each with an owner, tracked on GitHub (Mid_Defense/4_Supporting/PROJECT_TRACKER.md) and in the monthly progress reports.")}
 {foot(16, [0, 1, 2])}
 """, "Presenter: Hassaan. Planned against done, from proposal Table 8. M1 is complete. M2 is done for text and for audio, "
      "where the 1.58-bit student finished on 9 December; the X-ray teacher and ternary student followed on 16 December, "
      "about a week late. M3 is this "
      "defense: documents and repository are done and the demo steps are under way. The fusion and benchmark code for "
-     "Semester 8 is already written and tested. Re-planning: training moved to Colab after the laptop could no longer "
-     "run PyTorch, and results are saved to Drive after every phase.")
+     "Semester 8 is already written and tested. Re-planning: averaging is the fallback fusion.")
 
 # ================================================================ 17 contributions
 team = [("FB", "Furqan Ahmad Basra", "Audio branch", "58 commits · 4 Oct to 16 Dec", "P",
@@ -1128,29 +1116,227 @@ add(f"""
      "Fusion is half done: averaging works on any input set today and the learned fusion is written and tested, but not "
      "yet trained. What is left in each row is the Semester 8 work on the roadmap.")
 
-# ================================================================ 34 challenges and difficulties
+# ================================================================ 34 major functional and non-functional requirements
+_FRD = {r[0]: r for r in _FR}
+_nt = lambda *ids: sum(len(_FRD[i][7]) for i in ids)  # noqa: E731
+FR_MAJOR = [("FR-01", "Accept any mix of lung sound, X-ray and triage record; reject an empty request", ("FR-01",), ""),
+            ("FR-02, 04, 05", "Read WAV recordings, PNG or JPEG radiographs and triage fields (vital signs, complaints)", ("FR-02", "FR-04", "FR-05"), ""),
+            ("FR-07", "Give each input a quality status: too short, silent, clipped, blank, outside the population", ("FR-07",), ""),
+            ("FR-08", "Each branch: ternary weights, 8-bit activations, probabilities for the 4 classes", ("FR-08",), ""),
+            ("FR-09", "Combine only the inputs present (averaging today); never fill a missing input with zeros", ("FR-09",), ""),
+            ("FR-11", "Warn when two confident branches (≥ 0.7) disagree", ("FR-11",), ""),
+            ("FR-12", "Report the class, its confidence, each branch's view and the inputs used", ("FR-12",), ""),
+            ("FR-21", "Refer uncertain cases, with the reason; thresholds set on validation data only", ("FR-21",), "")]
+frr = "".join(f"<tr><td class='w' style='white-space:nowrap'>{i}</td><td>{t}</td><td>{_FRD[ids[0]][3]}</td>"
+              f"<td class='why'>{(str(_nt(*ids)) + ' tests') if _nt(*ids) else 'demonstration'}{extra}</td></tr>"
+              for i, t, ids, extra in FR_MAJOR)
+NFR_MAJOR = [("NFR-01", "Size", "< 4 MB → 3.44 MB, 11.6× smaller"), ("NFR-02", "Latency", "< 500 ms → 462 ms median"),
+             ("NFR-03", "Accuracy kept", "drop ≤ 5 points → 1.1 at most"), ("NFR-10", "Memory", "< 2 GB → 425 MB"),
+             ("NFR-07", "Offline", "0 network calls → 0 (test)"), ("NFR-08", "Privacy", "no input written to disk → met"),
+             ("NFR-09", "Safety", "disclaimer, referral, conflict warning → met")]
+nfr = "".join(f'<div style="display:flex;gap:16px;align-items:baseline;padding:12px 0;border-top:{"0" if i == 0 else "1px solid rgba(255,255,255,.12)"}">'
+              f'<div style="width:96px;font-weight:700;color:var(--sun);font-size:18px">{a}</div>'
+              f'<div style="flex:1"><div style="font-size:22px;font-weight:700;color:var(--cream)">{b}</div>'
+              f'<div style="font-size:18px;color:var(--soft);margin-top:2px">{c}</div></div></div>' for i, (a, b, c) in enumerate(NFR_MAJOR))
+add(f"""
+{head("Major requirements", "What the system <em>must do</em>, and how well it must do it", size=74)}
+<div class="abs tcard reveal" style="left:120px;top:262px;width:1080px">
+<div class="lab" style="margin:8px 0 4px">Major functional requirements ({len(FR_MAJOR)} of {len(_FR)})</div>
+<table class="grid" style="font-size:18px"><thead><tr><th style="width:150px">ID</th><th>The system shall</th><th style="width:90px">Priority</th><th style="width:230px">Verified by</th></tr></thead>
+<tbody>{frr}</tbody></table></div>
+<div class="abs dark reveal" style="left:1240px;top:262px;width:560px;height:676px;padding:30px 36px">
+  <div class="kicker" style="color:var(--soft)"><i></i>Major non-functional: target → measured</div>
+  <div style="margin-top:12px">{nfr}</div></div>
+{src(f"All {len(_FR)} functional and {len(NFR)} non-functional requirements, each with priority, stakeholder source and verification method: SRS Sections 4 and 5 (Tables 5 to 9). Measured 4–17 Dec: Test Plan Section 6. Every change since the Proposal Defense: SRS Appendix C ({N_CHANGES} dated entries).", w=1080)}
+{foot(8, [0, 1, 2])}
+""", "Major requirements.")
+
+# ================================================================ 35 challenges and difficulties
 CHAL = [("P", "1", "No paired patients", "No dataset has one patient with a lung sound, an X-ray and a triage record.",
-         "Paired by disease, not by person: class-consistent pseudo-sets and one shared point per class."),
+         "Each branch learns from its own datasets with the same 4 classes; at the clinic all inputs are one patient."),
         ("S", "2", "Data access", "MIMIC-IV-ED needs credentialed access, which the team did not get (6 Oct).",
          "Switched to the open CDC NHAMCS emergency-department files, which have the same fields."),
         ("M", "3", "Hidden shortcuts", "Splitting by breathing cycle turns 0.50 into 0.98; 16 kHz audio revealed the hospital; X-ray learned the dataset (D-11).",
          "Patient-level splits, all audio at 4 kHz, a test per dataset; D-11 open and named."),
         ("K", "4", "1.58-bit audio is fragile", "Published work shows low-precision state-space scans lose accuracy.",
          "Distilled from a teacher, 8-bit step-size option: 0.678, matching the 0.672 teacher."),
-        ("P", "5", "Laptop could not run PyTorch", "Windows blocked PyTorch on the team laptop for weeks in Oct to Dec.",
-         "Training moved to Colab, results saved to Drive after every phase; X-ray one week late."),
-        ("S", "6", "Three branches, one system", "Each member built a branch in their own way; audio had pneumonia and COPD swapped (D-02).",
+        ("S", "5", "Three branches, one system", "Each member built a branch in their own way; audio had pneumonia and COPD swapped (D-02).",
          "One class order and one interface contract for all; 14 tests run the members' own pipelines.")]
-chal = "".join(f"""<div class="abs card reveal" style="left:{120 + (i % 3) * 570}px;top:{262 + (i // 3) * 330}px;width:540px;height:306px;padding:28px 32px">
+chal = "".join(f"""<div class="abs card reveal" style="left:{(120 + i * 570) if i < 3 else (405 + (i - 3) * 570)}px;top:{262 + (i // 3) * 330}px;width:540px;height:306px;padding:28px 32px">
 <div style="display:flex;gap:16px;align-items:center"><span class="dot {k}">{n}</span><div class="ct" style="font-size:31px">{t}</div></div>
 <p class="cx" style="margin-top:14px;font-size:19px;line-height:1.4"><b class="pers-t">Difficulty:</b> {d}</p>
 <p style="margin-top:10px;font-size:19px;line-height:1.4;color:var(--ink)"><b class="mint-t">What we did:</b> {w}</p></div>""" for i, (k, n, t, d, w) in enumerate(CHAL))
 add(f"""
-{head("Challenges and difficulties", "Six difficulties we hit, and <em>what we did about each one</em>", size=74)}
+{head("Challenges and difficulties", "Five difficulties we hit, and <em>what we did about each one</em>", size=74)}
 {chal}
 {src(f"Recorded in the change log (SRS Appendix C, {N_CHANGES} entries), the defect log (Test Plan Section 8), the risk register (SDS Section 11) and the re-planning table (MVS Report Table 8).")}
 {foot(15, [0, 1, 2])}
 """, "Challenges and difficulties.")
+
+# ================================================================ 36-38 one slide per pipeline (inference steps, training, key points)
+import pipelines as _PL  # noqa: E402
+
+GROUPS = ("Input", "Preprocessing", "Model", "Decision")
+
+
+def pipe_flow(d, k):
+    cols = ""
+    for gi, gname in enumerate(GROUPS):
+        steps = [st for st in d["inference"] if st["group"] == gname]
+        rows = "".join(f'<div style="margin-top:12px"><div style="font-size:18px;font-weight:700;color:var(--ink);line-height:1.25">'
+                       f'{st["n"]}. {esc(st["name"])}</div><div class="mono" style="font-size:14px;color:var(--mute)">{esc(str(st.get("out", ""))[:44]).replace("[", "&#91;")}</div></div>'
+                       for st in steps)
+        arrow = '' if gi == 3 else '<div style="position:absolute;right:-22px;top:46%;font-size:26px;color:var(--mute)">→</div>'
+        cols += (f'<div class="card" style="position:relative;flex:1;padding:16px 18px;min-height:420px">'
+                 f'<div class="lab" style="color:var(--ink)"><span class="dot {k} sm" style="width:14px;height:14px;display:inline-block;margin-right:8px;vertical-align:middle"></span>{gname}</div>{rows}{arrow}</div>')
+    return f'<div style="display:flex;gap:24px">{cols}</div>'
+
+
+def train_strip(stages):
+    return "".join(f'<div style="flex:1;padding:0 14px;border-left:{"0" if i == 0 else "1px solid rgba(255,255,255,.15)"}">'
+                   f'<div class="big sun-l" style="font-size:30px;font-style:italic">{i + 1}</div>'
+                   f'<div style="font-size:17px;font-weight:700;color:var(--cream);line-height:1.25;margin-top:2px">{a}</div>'
+                   f'<div style="font-size:15px;color:var(--soft);line-height:1.3;margin-top:4px">{b}</div></div>' for i, (a, b) in enumerate(stages))
+
+
+def pipe_slide(d, k, who, title, stages, side_title, side, side_cls="hot"):
+    sd = "".join(f'<div style="display:flex;gap:12px;margin-top:14px;align-items:flex-start"><span style="font-size:20px;line-height:1.3">✓</span>'
+                 f'<p style="font-size:19px;line-height:1.38">{t}</p></div>' for t in side)
+    return f"""
+{head(f"{d['title']} · {who}", title, size=58)}
+<div class="abs reveal" style="left:120px;top:236px;width:1240px">{pipe_flow(d, k)}</div>
+<div class="abs dark reveal" style="left:120px;top:690px;width:1240px;height:232px;padding:20px 14px">
+  <div class="kicker" style="color:var(--soft);margin-left:14px"><i></i>How it was trained</div>
+  <div style="display:flex;margin-top:14px">{train_strip(stages)}</div></div>
+<div class="abs {side_cls} reveal" style="left:1400px;top:236px;width:400px;height:686px;padding:32px 30px">
+  <div class="serif" style="font-size:40px;line-height:1.05">{side_title}</div>{sd}</div>
+{foot(0, [0, 1, 2])}
+"""
+
+
+_A, _I, _T = _PL.AUDIO, _PL.IMAGE, _PL.TEXT
+add(pipe_slide(_A, "P", "Furqan", "Lung sound: 4 kHz chunks, log-Mel, a <em>1.58-bit Mamba</em>, one answer per patient",
+               [("Clean 4 kHz data", "ICBHI, KAUH, BRACETS; 190 patients"),
+                ("Patient 5-fold split", "0 patients shared between folds"),
+                ("FP32 teacher", "Audio DASS, 112.7 MB: 0.672"),
+                ("FP32 student, distilled", "Mamba, 4.66 MB: 0.657"),
+                ("1.58-bit student", "QAT + distillation: 0.678, 0.438 MB"),
+                ("Calibrate, package", "ECE 0.047; referral gate; plug-and-play")],
+               "Our novel contribution",
+               ["A <b>1.58-bit (ternary) Mamba</b> state-space model for lung sounds: 93.7 % of its 1.21 M weights are −1, 0 or +1",
+                "<b>Matches its teacher</b>: 0.678 against 0.672 macro-F1 at 0.438 MB, <b>257× smaller</b>",
+                "<b>Beats the published OPERA-CE</b> lung model (15.32 MB) on the same 190 patients: 0.678 against 0.470",
+                "<b>Leakage-free</b>: split by patient, all three datasets at 4 kHz so the hospital cannot be recognised"]),
+    "Presenter: Furqan.")
+add(pipe_slide(_I, "S", "Hassaan", "Chest X-ray: quality check, CLAHE, 224 × 224, a <em>ternary vision transformer</em>",
+               [("Manifest", "ChestX-ray14, Kermany, TBX11K"),
+                ("Patient split", "test 26,650 · validation 24,169 images"),
+                ("Pre-train encoder", "14 ChestX-ray14 findings"),
+                ("FP32 teacher", "4 classes: 0.464"),
+                ("Ternary student", "distilled: 0.482 (one seed)"),
+                ("Pack 2-bit", "1.25 MB; agrees with the model")],
+               "Key points",
+               ["<b>3.70 M parameters, 95.7 % ternary</b>, packed in 1.25 MB",
+                "Teacher <b>pre-trained on ChestX-ray14</b>, then a ternary student distilled from it",
+                "Student 0.482 against teacher 0.464 macro-F1: <b>no loss</b> (one seed)",
+                "Our test per dataset found a <b>shortcut</b>: pneumonia caught in 97.7 % of children, 6 of 285 adults (D-11); next run trains on adults"],
+               side_cls="card"),
+    "Presenter: Hassaan.")
+add(pipe_slide(_T, "M", "Ahmed", "Triage record: vital signs and complaints become <em>16 tokens</em> for a ternary transformer",
+               [("NHAMCS ED 2016–22", "123,040 records"),
+                ("Adult respiratory cohort", "14,127 visits"),
+                ("Split by ED and year", "11,188 / 1,523 / 1,416"),
+                ("Teacher", "Bio_ClinicalBERT, 110 M: 0.458"),
+                ("Ternary student", "3.17 M: 0.447, ECE 0.051"),
+                ("Referral threshold", "0.4155, set on validation")],
+               "Key points",
+               ["<b>Own tokenizer</b>: a fixed 50-token vocabulary, at most 16 tokens per visit",
+                "Diagnosis words removed from complaints, so the label cannot leak (D-06)",
+                "<b>35× fewer parameters</b> than its teacher, only 1.1 macro-F1 points lower; 99.4 % ternary, 0.81 MB",
+                "Refers uncertain visits, with the reason: 80 % answered at the validation threshold"],
+               side_cls="card"),
+    "Presenter: Ahmed.")
+
+# ================================================================ 39 our work, September to now
+WORK = [("September", "S7 weeks 1–4", "M1", "done", [
+            ("Sep", "Proposal written and defended", ("FB", "MH", "AI")),
+            ("Sep", "Datasets chosen: three lung-sound sets, ChestX-ray14, Kermany, TBX11K", ("FB", "MH")),
+            ("Sep", "Label ontology: one 4-class order", ("AI",))]),
+        ("October", "S7 weeks 5–8", "M2", "prog", [
+            ("4 Oct", "Repository started; lung-sound preprocessing", ("FB",)),
+            ("6 Oct", "Text data moved from MIMIC to open NHAMCS", ("AI",)),
+            ("14 Oct", "50-token triage vocabulary; cohort rules", ("AI",))]),
+        ("November", "S7 weeks 9–12", "M2", "prog", [
+            ("13–30 Nov", "Audio model runs and data processing", ("FB",)),
+            ("26 Nov", "X-ray teacher pre-trained on ChestX-ray14", ("MH",)),
+            ("29 Nov", "X-ray six-step pipeline in the repository", ("MH",))]),
+        ("December", "S7 weeks 13–15", "M3", "prog", [
+            ("9 Dec", "Audio 1.58-bit student: 0.678 at 0.44 MB", ("FB",)),
+            ("13 Dec", "Text ternary student reproduced: 0.447", ("AI",)),
+            ("15 Dec", "Quality check, referral, edge benchmark", ("AI", "FB")),
+            ("16 Dec", "X-ray teacher and ternary student, 1.25 MB", ("MH",)),
+            ("17 Dec", "All three trained models in one engine; 272 tests; SRS, SDS, Test Plan", ("AI", "FB", "MH"))])]
+_st = {"done": ("Done", "g"), "prog": ("In progress", "M")}
+wcols = ""
+for i, (mon, wks, m, k, evs) in enumerate(WORK):
+    x = 120 + i * 318
+    rows = "".join(f'<div style="margin-top:14px;font-size:18px;line-height:1.35;color:var(--body)">'
+                   f'<b style="color:var(--ink);white-space:nowrap">{d}</b> · {t}<div style="margin-top:4px">{owners(*w)}</div></div>'
+                   for d, t, w in evs)
+    wcols += f"""<div class="abs card reveal" style="left:{x}px;top:236px;width:298px;height:684px;padding:24px 24px">
+<div class="ct" style="font-size:30px">{mon}</div><div class="lab" style="margin-top:4px">{wks}</div>
+<div style="margin-top:10px">{pill(f"{m} · {_st[k][0]}", _st[k][1], "font-size:15px;padding:4px 12px")}</div>
+{rows}</div>"""
+ACTIVE = [("M2", "Teachers, ternary encoders", "S7 weeks 5–12, finishing late",
+           [("MH", "Hassaan: X-ray dataset shortcut (D-11), 3 or 4 classes"), ("FB", "Furqan: audio preprocessing and referral cut-off (D-16, D-17)")]),
+          ("M3", "MVS, SRS, SDS, test plan", "S7 weeks 13–17, active now",
+           [("AI", "Ahmed (lead): engine, documents, text operating point (D-07)"), ("FB", "Furqan with Ahmed: lung-sound check (D-18)"),
+            (("AI", "FB", "MH"), "All three: Mid Defense demo with test-split files")])]
+act = "".join(f"""<div style="margin-top:{0 if j == 0 else 26}px"><div style="display:flex;align-items:center;gap:12px">
+{pill(m + " · In progress", "M", "font-size:15px;padding:4px 12px")}</div>
+<div class="ct" style="font-size:26px;margin-top:10px;color:#fff">{t}</div><div class="lab" style="margin-top:4px;color:var(--soft)">{w}</div>
+{''.join(f'<div style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:18px;line-height:1.35;color:#fff"><span style="white-space:nowrap">{owners(*(o if isinstance(o, tuple) else (o,)))}</span><span>{x}</span></div>' for o, x in who)}</div>"""
+              for j, (m, t, w, who) in enumerate(ACTIVE))
+add(f"""
+{head("Our work so far", "September to today: <em>M1 done, M2 and M3 active now</em>", size=70)}
+{wcols}
+<div class="abs dark reveal" style="left:1410px;top:236px;width:390px;height:684px;padding:28px 30px">
+<div class="kicker" style="color:var(--soft)"><i></i>Active now · week {int(week_off) + 1}</div>
+<div style="margin-top:18px">{act}</div></div>
+{src("Dates from the git history (first commit 4 Oct 2026), the change log (SRS Appendix C) and the project tracker (Mid_Defense/4_Supporting/PROJECT_TRACKER.md, open items 4 to 15). Initials: FB Furqan, MH Hassaan, AI Ahmed.")}
+{foot(16, [0, 1, 2])}
+""", "Our work so far.")
+
+# ================================================================ 40 lung-sound architectures compared
+ARCH = [("OPERA-CE", "published lung-sound CNN, pre-trained", "15.32", "0.470", "0.689", "35× larger and 0.21 lower on our patients"),
+        ("Audio DASS-Small", "AudioSet transformer, 29.5 M params", "112.71", "0.672", "0.868", "Accurate but too big for a clinic laptop: our teacher"),
+        ("Transformer student", "distilled from the same teacher", "4.61", "0.636", "0.837", "Same size as the Mamba, 2.1 points lower"),
+        ("Mamba from scratch", "same model, no teacher", "–", "0.569", "0.845", "190 patients are too few: needs a teacher"),
+        ("Mamba student, FP32", "distilled from the teacher", "4.66", "0.657", "0.849", "Our model before quantization"),
+        ("Mamba student, INT8", "quantized after training", "1.75", "0.621", "0.841", "4× bigger than ours and 5.7 points lower"),
+        ("Ours: 1.58-bit Mamba", "ternary training + distillation", "0.438", "0.678", "0.863", "Smallest, and the best macro-F1")]
+arows = "".join(
+    f'<tr{" class=ours" if i == len(ARCH) - 1 else ""}><td><b>{a}</b><div style="font-size:15px;color:var(--mute);margin-top:2px">{t}</div></td>'
+    f'<td style="text-align:right">{s}</td><td style="text-align:right"><b>{f}</b></td><td style="text-align:right">{u}</td><td>{w}</td></tr>'
+    for i, (a, t, s, f, u, w) in enumerate(ARCH))
+add(f"""
+<style>tr.ours td{{background:rgba(17,128,107,.12)}}</style>
+{head("Lung-sound branch · architectures compared", "Seven models on <em>the same 190 patients</em>: why we built a 1.58-bit Mamba", size=66)}
+<div class="abs tcard reveal" style="left:120px;top:262px;width:1180px">
+<table class="grid" style="font-size:19px"><thead><tr><th style="width:400px">Architecture</th><th style="width:110px;text-align:right">Size MB</th>
+<th style="width:120px;text-align:right">Macro-F1</th><th style="width:100px;text-align:right">AUROC</th><th>Why kept or not</th></tr></thead>
+<tbody>{arows}</tbody></table></div>
+<div class="abs dark reveal" style="left:1330px;top:262px;width:470px;height:676px;padding:30px 32px">
+  <div class="kicker" style="color:var(--soft)"><i></i>Proposal vs built</div>
+  <div style="margin-top:16px;font-size:19px;line-height:1.4;color:var(--soft)">Proposal Defense</div>
+  <div style="font-size:23px;line-height:1.35;color:#fff;font-weight:600;margin-top:4px">Raw waveform → SincNet → <span style="white-space:nowrap">Mamba-3</span></div>
+  <div style="margin-top:18px;font-size:19px;line-height:1.4;color:var(--soft)">Built (7 Dec)</div>
+  <div style="font-size:23px;line-height:1.35;color:#fff;font-weight:600;margin-top:4px">4 kHz log-Mel → Conv1d stem → 4 bidirectional Mamba blocks, 1.58-bit, distilled</div>
+  <div class="lab" style="margin-top:26px;color:var(--soft)">Why we changed</div>
+  <div style="margin-top:4px"><div style="display:flex;gap:12px;margin-top:12px;font-size:19px;line-height:1.4;color:#fff"><span style="color:var(--sun-l)">✓</span><span>SincNet was not better in the fold-1 ablations, and log-Mel ran 4.8× faster on the CPU (23 vs 110 ms)</span></div><div style="display:flex;gap:12px;margin-top:12px;font-size:19px;line-height:1.4;color:#fff"><span style="color:var(--sun-l)">✓</span><span>The teacher reads log-Mel, so the student can copy it (distillation)</span></div><div style="display:flex;gap:12px;margin-top:12px;font-size:19px;line-height:1.4;color:#fff"><span style="color:var(--sun-l)">✓</span><span>4 kHz for all datasets: at 16 kHz the empty band revealed the hospital</span></div></div></div>
+{src("Patient-grouped 5-fold cross-validation, 190 patients (ICBHI, KAUH, BRACETS), 3 classes. Furqan's audio pipeline outputs (stage 4 to 5B); change log 7 Dec (SRS Appendix C).")}
+{foot(5, [0, 1])}
+""", "Audio architectures compared.")
 
 # ---------------------------------------------------------------- deck order
 # Creation order above: 0 cover, 1 gap, 2 why, 3 gap evidence, 4 review breadth, 5 review evolution, 6 milestones,
@@ -1161,11 +1347,11 @@ add(f"""
 # Main deck: 15 slides for a 15-minute talk, one per rubric point; the rest are backup for questions.
 # Order set by the evaluators (Dec 2026): pitch, objectives, Proposal Defense questions and rebuttal in the first five
 # minutes; then architecture, features with % done, results, demo, roadmap, and task division last.
-# No backup slides (team decision, 17 Dec): 18 talk slides (requirements and risks kept in the talk for Mid Defense
+# No backup slides (team decision, 17 Dec): 19 talk slides (requirements and risks kept in the talk for Mid Defense
 # criteria 1 and 4), then one reference slide for the numbered citations.
-MAIN = [0, 25, 7, 31, 32, 10, 11, 8, 33, 26, 13, 15, 16, 29, 34, 17, 18, 19, 22]
+MAIN = [0, 25, 7, 10, 36, 40, 37, 38, 11, 26, 13, 34, 15, 16, 29, 35, 17, 39, 18, 19, 22]
 BACKUP: list[int] = []
-assert len(slides) == 35 and not set(MAIN) & set(BACKUP)
+assert len(slides) == 41 and not set(MAIN) & set(BACKUP)
 
 # Speaker notes for the main deck: about 14.5 minutes in total, seconds per slide in brackets.
 MAIN_NOTES = {
@@ -1177,56 +1363,43 @@ MAIN_NOTES = {
         "record. The gap has three parts, each with a colour used on every slide: all three inputs together, small "
         "enough to run offline at 1.58 bits, and working with any subset. Each part exists in the literature; no system "
         "has all three. The full comparison table is SRS Table 14.",
-    7: "[45 s] These are the two research questions approved at the Proposal Defense. RQ1: can ternary-weight "
-       "encoders preserve diagnostic accuracy on clinical audio, chest radiographs and structured clinical data? For "
-       "triage records and lung sounds, yes: each ternary student is at most 1.1 macro-F1 points below its teacher, "
-       "well inside the 5-point limit. X-ray agrees on one seed. RQ2: how should such encoders be fused when they are trained on "
-       "disjoint datasets and inputs are missing at test time? Today any subset of inputs gives a report by averaging; "
-       "the learned fusion is Semester 8. The dark bar holds the four objectives of the proposal, and the line below states the "
-       "scope: four respiratory classes from three inputs, offline on a laptop, as decision support and not a diagnosis.",
-    31: "[25 s] The four questions from the Proposal Defense, as phrases: unpaired datasets, fusing data from different "
-        "people, proof that fusion works, and whether the system states its confidence. The next slide answers each one.",
-    32: "[100 s] Q1: we pair by disease, not by person; same-class samples from different datasets form a training "
-        "set, aligned to one shared point per class (pseudo_sets.py, alignment.py). Q2: at the clinic every input is from "
-        "one patient; different people meet only in training. Each branch gives the same four classes, so fusion learns "
-        "how much to trust each branch; 40 percent of inputs are dropped and 15 percent of sets conflict in training. Ages: "
-        "triage data are adults, KAUH 21 to 90, and our own test found the children-only Kermany shortcut (D-11). Q3: no "
-        "promise, a pass mark: beat zero-filled concatenation and a product of experts, or ship the product of experts, "
-        "which is coded and tested. Q4: each input gets a quality status and each result is answered or referred with "
-        "its reason; thresholds come from validation data only. That closes the first five minutes.",
-    10: "[55 s] Architecture. Each input has its own ternary encoder: lung sound through log-Mel and a bidirectional "
+    7: "[40 s] One goal: a small model that diagnoses from whichever inputs a rural clinic has, offline on a laptop. "
+       "Our research question, approved at the Proposal Defense: can ternary-weight encoders keep their accuracy on lung "
+       "sounds, chest X-rays and triage records? So far yes: each ternary student is at most 1.1 macro-F1 points below its "
+       "teacher. The four objectives on the right are each done for the Mid Defense.",
+    10: "[50 s] Architecture. Each input has its own ternary encoder: lung sound through log-Mel and a bidirectional "
         "Mamba, chest X-ray through a ternary vision transformer, the triage record through a six-layer ternary "
         "transformer. A projector maps each into one shared space, and a reliability head scores each branch for this "
-        "patient. Set fusion weights the branches that are present and skips a missing one rather than filling it with "
-        "zeros. The detailed design, class and sequence diagrams, and the requirement-to-component map are in the SDS.",
-    11: "[40 s] Four of the fifteen design decisions, each against a named alternative that we keep as a baseline where "
-        "possible: ternary training with distillation instead of INT8 quantization; log-Mel plus Mamba instead of "
-        "SincNet or a large transformer, chosen on the same patients; set fusion instead of zero-filled concatenation; "
-        "pseudo-sets because paired data does not exist, checked by a product-of-experts baseline. The dark bar shows the "
-        "tools, each chosen against an alternative: plain PyTorch so it runs on any CPU, our own 2-bit package because "
-        "ONNX cannot store 2-bit weights, a local Gradio interface so nothing leaves the laptop, Colab only for training, "
-        "and pytest with JUnit so every test maps to a requirement.",
-    33: "[60 s] Six features, each with the percentage of its planned steps that is done, and every step listed so the "
-        "percentage can be checked. The three branches are trained and run in one engine. Fusion is half done: averaging "
-        "works on any input set today, and the learned fusion is written and tested but not yet trained. What is left in "
-        "each row is the Semester 8 work on the roadmap.",
-    8: "[45 s] Requirements: 24 functional and 13 non-functional, each with an ID, a priority, the stakeholder it came "
-       "from (SRS Table 3) and a verification method. The table shows the measurable ones with the values we measured. We "
-       "report the weak one openly: text pneumonia recall drops 7 points against a target of 3, defect D-07, not "
-       "significant at p = 0.078. Privacy, safety, legal and ethical constraints are each validated by an automated test "
-       "(SRS Table 11), and all changes since the Proposal Defense are in the change log, SRS Appendix C.",
-    34: "[60 s] The difficulties we hit, each with what we did. One: no dataset has the same patient with all three "
-        "inputs, so we pair by disease, not by person. Two: MIMIC needed credentialed access we did not get, so we moved "
-        "to the open NHAMCS data. Three: shortcuts: splitting by breathing cycle inflates 0.50 to 0.98, 16 kHz audio "
-        "gave away the hospital, and the X-ray model learned the dataset; our own tests caught all three. Four: ternary "
-        "state-space audio is fragile in the literature; with distillation it now matches its teacher. Five: Windows "
-        "blocked PyTorch on our laptop, so training moved to Colab. Six: three members' branches had to become one "
-        "system; one class order and one interface contract fixed that.",
-    17: "[35 s] The remaining technical risks, each rated by likelihood and impact, and each with a fallback that is "
-        "already implemented and tested, so no single risk can stop the project. The riskiest component, the ternary "
-        "audio state-space model, now matches its teacher, so its likelihood is low. The dark band shows the safeguards "
-        "for privacy, safety, ethics, law and society, each checked by a test or a review.",
-    26: "[70 s] First evidence for RQ1 on all three branches. Lung sound (Furqan): the 1.58-bit audio student reaches 0.678 "
+        "patient. Today, in the MVS, the branches that are present are averaged and a missing one is skipped, never "
+        "filled with zeros; in Semester 8 the reliability scores set the weights. The detailed design, class and sequence diagrams, and the requirement-to-component map are in the SDS.",
+    36: "[60 s] Furqan: the lung-sound pipeline. A recording is resampled to 4 kHz, band-passed, cut into 5-second chunks "
+        "and normalised; a log-Mel front end and a convolutional stem feed four ternary Mamba blocks; chunk answers are "
+        "combined into one answer per patient, calibrated, and referred when unsure. Training: a 112.7 MB Audio DASS "
+        "teacher, then a distilled Mamba student, then the 1.58-bit student. Our contribution: a ternary Mamba for lung "
+        "sounds that matches its teacher at 0.438 MB, 257 times smaller, and beats the published OPERA-CE model on the "
+        "same 190 patients, evaluated by patient so nothing leaks.",
+    40: "[50 s] Furqan: the architectures we compared, all on the same 190 patients and the same patient-level folds. The "
+        "published OPERA-CE lung model reaches 0.470 at 15 MB. The Audio DASS transformer reaches 0.672 but is 112.7 MB, so it "
+        "became our teacher. With the same teacher, a transformer student reaches 0.636 and a Mamba student 0.657; trained "
+        "from scratch the Mamba reaches only 0.569, so the teacher matters. INT8 after training gives 0.621 at 1.75 MB. Our "
+        "1.58-bit Mamba gives 0.678 at 0.438 MB. On the right: at the Proposal Defense we planned SincNet on the raw waveform "
+        "with Mamba-3; SincNet was not better in our ablations and log-Mel was 4.8 times faster on the CPU and matches the "
+        "teacher's input, and all audio is at 4 kHz so the model cannot recognise the hospital.",
+    37: "[55 s] Hassaan: the chest X-ray pipeline. The image is checked for quality, contrast-enhanced with CLAHE, resized to "
+        "224 by 224 and read by a ternary vision transformer with eight blocks, which gives four probabilities and the most "
+        "probable class. Training: the encoder is pre-trained on the 14 ChestX-ray14 findings, fine-tuned as a teacher, then "
+        "distilled into the ternary student, packed in 1.25 MB. Our per-dataset test found that it partly recognises the "
+        "children's dataset, so the next run trains on adult images.",
+    38: "[55 s] Ahmed: the triage-record pipeline. Age, sex, five vital signs and complaints are cleaned and turned into at most "
+        "16 tokens from our own 50-token vocabulary; diagnosis words are removed so the label cannot leak. Six ternary "
+        "transformer blocks give four probabilities, and an uncertain visit is referred with its reason. The student is "
+        "distilled from Bio_ClinicalBERT on 14,127 NHAMCS visits split by emergency department and year: 35 times fewer "
+        "parameters, 1.1 points lower.",
+    11: "[30 s] Four design decisions, each against a named alternative: ternary training with distillation instead of "
+        "INT8, log-Mel plus Mamba instead of SincNet or a large transformer, evaluation by patient and per dataset instead "
+        "of random splits, and a pre-trained teacher before the ternary X-ray student instead of training from scratch. "
+        "The dark bar shows the tools, each chosen for the laptop.",
+    26: "[55 s] First evidence for RQ1 on all three branches. Lung sound (Furqan): the 1.58-bit audio student reaches 0.678 "
         "macro-F1 against 0.672 for its 112.7 MB teacher, at 0.44 MB; the bars show every baseline on the same 190 "
         "patients, from the published OPERA-CE CNN at 0.470 to INT8 at 0.621. It is evaluated by patient, which matters because "
         "splitting by breathing cycle inflates the same model from 0.50 to 0.98. Chest X-ray: the ternary student is "
@@ -1234,28 +1407,50 @@ MAIN_NOTES = {
         "adults; it partly learned the dataset, not the disease. Our per-dataset test found this; the next run trains on "
         "adult images only. Triage record: the ternary student is "
         "1.1 points below its 110 M parameter teacher with 35 times fewer parameters.",
-    13: "[35 s] Our laptops are the edge devices: CPU only, offline. We measured each member's own pipeline on one of "
+    13: "[30 s] Our laptops are the edge devices: CPU only, offline. We measured each member's own pipeline on one of "
         f"them. One patient with all three inputs takes {EDGE_SYSTEM_MS:.0f} ms, under the 500 ms target. The three "
         f"1.58-bit branches take {_packed:.2f} MB against {_fp32:.0f} MB in full precision. Peak memory is {_peak:.0f} MB, "
         f"{EDGE_BASELINE_MB:.0f} MB of which is Python and PyTorch. Honest limit: without a ternary kernel, 1.58-bit "
         "saves size, not time; the speed-up is Semester 8 work.",
-    15: "[40 s] Test strategy: four levels, unit, integration, system and evaluation. 272 automated tests, 0 failures, about 73 "
-        "seconds on a laptop. Every test is mapped to a requirement ID and the Test Plan tables are generated from the "
-        "JUnit report, so they cannot drift from the code. The chain shows one example, the offline requirement. All 37 "
-        "requirements map to test cases with pass/fail criteria; the coverage matrix is Test Plan Section 7. Eighteen "
-        "defects are tracked: 12 fixed, 1 mitigated, 1 investigated, 4 open, and we name the open ones.",
-    16: "[45 s] The minimum viable solution, as defined in the proposal: three quantized encoders, each giving its own "
+    34: "[45 s] The major requirements. Functional, on the left: accept any mix of the three inputs, check the quality "
+        "of each, run each branch with ternary weights, fuse only what is present and never zero-fill, warn on conflict, "
+        "report each branch's view, and refer uncertain cases. Each one has a priority and the number of automated tests "
+        "that check it. Non-functional, on the right: under 4 MB, under 500 ms, at most 5 points of accuracy lost, better "
+        "than zero-filling when inputs are missing, offline, nothing stored, and decision support only.",
+    15: "[40 s] Test strategy: four levels, unit, integration, system and evaluation. Not everything passes, and we show "
+        "that. Of 41 test cases, 34 pass, 4 are partly done and 3 are not yet run, mostly evaluation cases such as the "
+        "learned fusion. Of 37 requirements, 31 are met, 5 partly and 1, fusion, is not yet tested. Our tests found 18 "
+        "defects: 12 fixed, 2 handled and 4 open, named on the slide. The automated suite grew from 227 checks on 4 December "
+        "to 272 on 17 December. Every test is mapped to a requirement ID; the chain shows one example, the offline "
+        "requirement. The coverage matrix is Test Plan Section 7.",
+    16: "[35 s] The minimum viable solution, as defined in the proposal: three quantized encoders, each giving its own "
         "diagnosis, combined by averaging, offline in a local interface. It runs end to end on real file formats for all "
         "seven input combinations, and all three trained models run in the engine.",
-    29: "[65 s] Demo, live in the local Python app with the three trained models. Step 1: add a lung sound, a chest X-ray "
+    29: "[60 s] Demo, live in the local Python app with the three trained models. Step 1: add a lung sound, a chest X-ray "
         "and a triage record from the test split. Step 2: read the report: each branch's scores, the decision and its "
         "reason. Step 3: remove the X-ray and run the same patient again; the report still comes, from two inputs. If the "
         "live app fails, play this film (1.5x version in the media folder, also on Google Drive) and say that in the browser "
         "film the audio and X-ray outputs are simulated; the Python engine runs all three trained models.",
-    18: "[50 s] Remaining tasks and roadmap. M1 is complete; M2 is done for text and audio, and the X-ray teacher and "
+    35: "[55 s] The difficulties we hit, each with what we did. One: no dataset has the same patient with all three "
+        "inputs, so each branch learns from its own datasets with the same four classes. Two: MIMIC needed credentialed access we did not get, so we moved "
+        "to the open NHAMCS data. Three: shortcuts: splitting by breathing cycle inflates 0.50 to 0.98, 16 kHz audio "
+        "gave away the hospital, and the X-ray model learned the dataset; our own tests caught all three. Four: ternary "
+        "state-space audio is fragile in the literature; with distillation it now matches its teacher. Five: three members' branches had to become one "
+        "system; one class order and one interface contract fixed that.",
+    17: "[30 s] The remaining technical risks, each rated by likelihood and impact, and each with a fallback that is "
+        "already implemented and tested, so no single risk can stop the project. The riskiest component, the ternary "
+        "audio state-space model, now matches its teacher, so its likelihood is low. The dark band shows the safeguards "
+        "for privacy, safety, ethics, law and society, each checked by a test or a review.",
+    39: "[40 s] Our work from September to today. September was M1: the proposal, the datasets and one 4-class order, "
+        "now done. October and November were M2: Furqan's lung-sound preprocessing and audio models, the move to NHAMCS "
+        "and the triage vocabulary, and Hassaan's X-ray teacher and pipeline. December is M3: the 1.58-bit audio student "
+        "on 9 December, the text student on 13 December, the X-ray student on 16 December, and on 17 December all three "
+        "trained models in one engine with 272 tests. Active now, on the right: M2 is finishing, with Hassaan on the X-ray "
+        "shortcut and Furqan on the audio defects; M3 is this defense, led by Ahmed, with all three of us on the demo.",
+    18: "[40 s] Remaining tasks and roadmap. M1 is complete; M2 is done for text and audio, and the X-ray teacher and "
         "student came about a week late, on 16 December; M3 is this defense. Semester 8: M4 alignment and learned fusion, "
         "M5 evaluation and app, M6 clinician review, M7 final report, with the weeks shown. The code for M4 and M5 is "
-        "already written and tested. Re-planning: training moved to Colab, and averaging is the fallback fusion.",
+        "already written and tested. Re-planning: averaging is the fallback fusion.",
     19: "[60 s] Each member speaks for 20 seconds about their own card. The branches meet at one class order and one "
         "interface contract. Coordination is visible in the defect log: reviews across members found the X-ray "
         "shortcut, the audio train/serve mismatch and the audio cut-off issue. Then: thank you, questions.",
